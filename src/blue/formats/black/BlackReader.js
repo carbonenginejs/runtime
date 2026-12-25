@@ -22,6 +22,8 @@ import { IRootReaderException } from "../../format/IRootReaderException.js";
 import { InvalidAttributeException } from "../../format/InvalidAttributeException.js";
 import { TelemetryZone } from "../../../global/statistics/TelemetryZone.js";
 import { BlueStatistics } from "../../services/BlueStatistics.js";
+import { BeTimer } from "#exposure/BeTimer";
+import * as CcpLog from "#logging";
 
 const BEQI_SILENT = BlueClasses.BLUEQIOPT.BEQI_SILENT;
 
@@ -65,8 +67,8 @@ COMPONENT_SIZE[DT_BOOL8] = 1;
  *   tables and the data (`m_stringData`, `m_wstringData`, `m_data`) are views of them where Carbon copies each from
  *   an IBlueStream, and the stream's position is `_streamPosition`. Values are little-endian, as Carbon's memory. A
  *   value read goes to the member's BlueVariable (the base's handlers), and so does each member of a structure record,
- *   through its item class's layout field (ReadStructureList). There are no tasklets, so the `CCP_STACKLESS`
- *   code is not ported: nothing yields, and nothing waits for another tasklet reading the same file. Each
+ *   through its item class's layout field (ReadStructureList). There are no tasklets: a CreateObjectWithYield build
+ *   is a generator, which yields where the `CCP_STACKLESS` code yields its tasklet. Each
  *   BLUE_STATS_ZONE is a `TelemetryZone` (User Timing), named by MSVC's `__FUNCTION__`.
  */
 export class BlackReader extends IBlueObjectBuilder
@@ -103,8 +105,7 @@ export class BlackReader extends IBlueObjectBuilder
   _doInitialize = true;
 
   /**
-   * `m_timeSlice`: the most CreateObjectWithYield runs before yielding, in seconds (BlackReader.h:112); only the
-   * Stackless build reads it.
+   * `m_timeSlice`: the most CreateObjectWithYield runs before yielding, in seconds (BlackReader.h:112).
    *
    * @type {number}
    */
@@ -187,6 +188,21 @@ export class BlackReader extends IBlueObjectBuilder
    * @type {Map<number, object|null>}
    */
   _referenceMap = new Map();
+
+  /**
+   * `m_allowYield`: whether the build running may yield (BlackReader.h:152); true while a CreateObjectWithYield build
+   * is under way, which another build waits for.
+   *
+   * @type {boolean}
+   */
+  _allowYield = false;
+
+  /**
+   * `m_timeSinceYield`: the time since the build last yielded (BlackReader.h:155).
+   *
+   * @type {BeTimer}
+   */
+  _timeSinceYield = new BeTimer();
 
   /**
    * Ours: the position in the stream being read, which Carbon's IBlueStream keeps itself.
@@ -559,16 +575,17 @@ export class BlackReader extends IBlueObjectBuilder
   }
 
   /**
-   * `CreateObjectWithYield(objectMarker, callingProxy)`: creates the object at the marker, yielding the tasklet as it
-   * goes.
+   * `CreateObjectWithYield(objectMarker, callingProxy)`: creates the object at the marker, yielding each time the
+   * time slice is spent.
    *
    * Carbon: BlackReader::CreateObjectWithYield (blue/src/BlackReader.cpp:199-202)
    *
-   * @adapted there are no tasklets, so it builds to the end without yielding: YR_ALLOW_YIELD is read only by the
-   *   `CCP_STACKLESS` code, which is not ported
+   * @adapted JavaScript has no stackful coroutines: returns the build as a generator, which yields where Carbon yields
+   *   its tasklet, and which the caller resumes until it is done
    * @param {number} objectMarker The marker: 0 for the root object, or the one a proxy was given.
    * @param {object|null} callingProxy The proxy asking, or null.
-   * @returns {object|null} The object, or null; GetErrorMessage then says why, when it was an error.
+   * @returns {Generator<boolean|undefined, object|null>} The build, which yields true while it waits for another; its
+   *   value is the object, or null, when GetErrorMessage says why if it was an error.
    */
   CreateObjectWithYield(objectMarker, callingProxy)
   {
@@ -587,24 +604,32 @@ export class BlackReader extends IBlueObjectBuilder
    */
   CreateObject(objectMarker, callingProxy)
   {
-    return this._CreateObjectHelper(objectMarker, callingProxy, BlackReader.YR_YIELD_BEHAVIOR.YR_DONT_ALLOW_YIELD);
+    // A build that may not yield never does, so its first step is the whole of it.
+    return this._CreateObjectHelper(objectMarker, callingProxy, BlackReader.YR_YIELD_BEHAVIOR.YR_DONT_ALLOW_YIELD).next().value;
   }
 
   /**
    * `CreateObjectHelper(objectMarker, callingProxy, yieldBehavior)`: reads the object at the marker; an error is
-   * kept, and the object is null.
+   * kept, and the object is null. While a build that may yield is under way, another that may yield waits for it to
+   * end, and one that may not gets null, logged unless a proxy asked, as a proxy asks again (:236-275).
    *
    * Carbon: BlackReader::CreateObjectHelper (blue/src/BlackReader.cpp:209-306)
    *
-   * @adapted the `CCP_STACKLESS` code (:217-278, :301-304) is not ported: there are no tasklets to yield, to wait for,
-   *   or to be killed (TaskletKilledException, :293-297), so `callingProxy` and `yieldBehavior` are unused.
-   *   JavaScript catches every error, and testing its class is C++'s catch of IRootReaderException
+   * @adapted JavaScript has no stackful coroutines: a generator, which yields where Carbon's tasklet does, and whose
+   *   caller stands in for the tasklet: a build allowed to yield can (`PyOS->CanYield`, :232), none is killed
+   *   (TaskletKilledException, :293-297), and Carbon's check that a tasklet is not waiting for its own build (:258-262)
+   *   is not ported: a LoadObject made during a build queues a build of its own, which waits for this one, so an object
+   *   whose Initialize loads its own file builds again after each build without end, where Carbon logs that the object
+   *   references itself and returns null. The reference map and `_allowYield` are cleared on every way out, as
+   *   Carbon clears them after its catches (:299-304). JavaScript catches every error, and testing its class is C++'s
+   *   catch of IRootReaderException
    * @param {number} objectMarker The marker.
    * @param {object|null} callingProxy The proxy asking, or null.
    * @param {number} yieldBehavior A `BlackReader.YR_YIELD_BEHAVIOR`.
-   * @returns {object|null} The object, or null.
+   * @returns {Generator<boolean|undefined, object|null>} The build, which yields true while it waits for another; its
+   *   value is the object, or null.
    */
-  _CreateObjectHelper(objectMarker, callingProxy, yieldBehavior)
+  *_CreateObjectHelper(objectMarker, callingProxy, yieldBehavior)
   {
     // BLUE_STATS_ZONE (BlackReader.cpp:211).
     const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlackReader::CreateObjectHelper");
@@ -615,13 +640,43 @@ export class BlackReader extends IBlueObjectBuilder
 
       this._errorMessage = "";
 
+      const taskletCanYield = yieldBehavior === BlackReader.YR_YIELD_BEHAVIOR.YR_ALLOW_YIELD;
+
+      if (this._allowYield)
+      {
+        // If m_allowYield is true and we get to this point it's because
+        // another tasklet is calling CreateObject for the same .black file.
+        // We have to yield until the first one is done. If the new caller
+        // can't block, we're in trouble.
+        if (!taskletCanYield)
+        {
+          if (callingProxy === null)
+          {
+            // If this CreateObject request comes from a proxy object we silently
+            // return NULL and rely on it to try again.
+            CcpLog.CCP_LOGERR("Trying to create an object from '%S' on a non-yielding"
+              + "tasklet while another tasklet is still creating an object from it.", this._filename);
+          }
+          return null;
+        }
+
+        // A waiting build yields true, so the queue resuming it can tell it from a build under way.
+        while (this._allowYield)
+        {
+          yield true;
+        }
+      }
+
+      this._allowYield = taskletCanYield;
+      this._timeSinceYield.Reset();
+
       this._curData = this._objectMarkers[objectMarker];
 
       let ret = null;
 
       try
       {
-        ret = this._ReadIRootClass();
+        ret = yield* this._ReadIRootClass();
       }
       catch (exc)
       {
@@ -629,8 +684,11 @@ export class BlackReader extends IBlueObjectBuilder
         this._errorMessage = exc.message;
         ret = null;
       }
-
-      this._referenceMap.clear();
+      finally
+      {
+        this._referenceMap.clear();
+        this._allowYield = false;
+      }
 
       return ret;
     }
@@ -649,11 +707,12 @@ export class BlackReader extends IBlueObjectBuilder
    *
    * @adapted `BlueCastPtr` is `QueryInterface` with BEQI_SILENT (BlueSmartPtr.h:278-288); the reference map's key is an
    *   int (BlackReader.h:148), so a proxied object's unsigned index is converted to one
-   * @returns {object|null} The object, or null.
+   * @adapted JavaScript has no stackful coroutines: a generator, so its members can yield the build
+   * @returns {Generator<undefined, object|null>} The read; its value is the object, or null.
    * @throws {IRootReaderException} When the class cannot be created, a proxy holds another member than its object, or
    *   the bytes do not read.
    */
-  _ReadIRootClass()
+  *_ReadIRootClass()
   {
     // BLUE_STATS_ZONE (BlackReader.cpp:310).
     const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlackReader::ReadIRootClass");
@@ -740,7 +799,7 @@ export class BlackReader extends IBlueObjectBuilder
       }
       else
       {
-        this._ReadMembers(instance, startPos + dataSize);
+        yield* this._ReadMembers(instance, startPos + dataSize);
       }
 
       if (this._doInitialize)
@@ -772,15 +831,16 @@ export class BlackReader extends IBlueObjectBuilder
    *
    * Carbon: BlackReader::ReadMembers (blue/src/BlackReader.cpp:411-440)
    *
-   * @adapted the `CCP_STACKLESS` yield (:426-435) is not ported: there are no tasklets; `BlueCastPtr` is
-   *   `QueryInterface` with BEQI_SILENT
+   * @adapted JavaScript has no stackful coroutines: a generator, which yields before an attribute once the time slice is
+   *   spent, as Carbon yields its tasklet (:426-435); a member that holds objects is read through the generator
+   *   HandleAttribute returns. `BlueCastPtr` is `QueryInterface` with BEQI_SILENT
    * @param {object} instance The object.
    * @param {number} streamEnd The offset in `_data` where its members end.
-   * @returns {void}
+   * @returns {Generator<undefined, void>} The read.
    * @throws {IRootReaderException} When an attribute does not read; InvalidAttributeException for a name the class
    *   does not persist.
    */
-  _ReadMembers(instance, streamEnd)
+  *_ReadMembers(instance, streamEnd)
   {
     // BLUE_STATS_ZONE (BlackReader.cpp:413).
     const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlackReader::ReadMembers");
@@ -796,8 +856,15 @@ export class BlackReader extends IBlueObjectBuilder
 
     while (this._curData < streamEnd)
     {
+      if (this._allowYield && (this._timeSinceYield.GetSeconds() > this._timeSlice))
+      {
+        yield;
+        this._timeSinceYield.Reset();
+      }
+
       const attributeName = this._ReadString();
-      this._HandleAttribute(attributeName, instance, notify);
+      const reading = this._HandleAttribute(attributeName, instance, notify);
+      if (reading !== null) yield* reading;
     }
     TelemetryZone.end(zone);
   }
@@ -886,10 +953,11 @@ export class BlackReader extends IBlueObjectBuilder
    * Carbon: BlackReader::ReadList (blue/src/BlackReader.cpp:483-511)
    *
    * @adapted `ListInfo` (IList.h:29-35) is the record the list's GetInfo fills, its `mNotify` the `notify` key
+   * @adapted JavaScript has no stackful coroutines: a generator, so its objects can yield the build
    * @param {object} list The list (IList).
-   * @returns {void}
+   * @returns {Generator<undefined, void>} The read.
    */
-  _ReadList(list)
+  *_ReadList(list)
   {
     // BLUE_STATS_ZONE (BlackReader.cpp:485).
     const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlackReader::ReadList");
@@ -904,7 +972,7 @@ export class BlackReader extends IBlueObjectBuilder
 
     for (let i = 0; i < numEntries; ++i)
     {
-      const p = this._ReadIRootClass();
+      const p = yield* this._ReadIRootClass();
       if (p !== null)
       {
         list.Append(p);
@@ -925,11 +993,11 @@ export class BlackReader extends IBlueObjectBuilder
    *
    * Carbon: BlackReader::ReadDict (blue/src/BlackReader.cpp:513-533)
    *
-   * @implemented
+   * @adapted JavaScript has no stackful coroutines: a generator, so its objects can yield the build
    * @param {object} dict The dictionary (IBlueDict).
-   * @returns {void}
+   * @returns {Generator<undefined, void>} The read.
    */
-  _ReadDict(dict)
+  *_ReadDict(dict)
   {
     // BLUE_STATS_ZONE (BlackReader.cpp:515).
     const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlackReader::ReadDict");
@@ -939,7 +1007,7 @@ export class BlackReader extends IBlueObjectBuilder
     for (let i = 0; i < numEntries; ++i)
     {
       const key = this._ReadString();
-      const p = this._ReadIRootClass();
+      const p = yield* this._ReadIRootClass();
 
       if (p !== null)
       {
@@ -1123,10 +1191,11 @@ export class BlackReader extends IBlueObjectBuilder
    * Carbon: BlackReader::ReadIRoot (blue/src/BlackReader.cpp:617-639)
    *
    * @adapted `BlueCastPtr` is `QueryInterface` with BEQI_SILENT
+   * @adapted JavaScript has no stackful coroutines: a generator, so its members can yield the build
    * @param {object} obj The object.
-   * @returns {void}
+   * @returns {Generator<undefined, void>} The read.
    */
-  _ReadIRoot(obj)
+  *_ReadIRoot(obj)
   {
     // BLUE_STATS_ZONE (BlackReader.cpp:619).
     const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlackReader::ReadIRoot");
@@ -1137,7 +1206,7 @@ export class BlackReader extends IBlueObjectBuilder
 
     this._ReadString();
 
-    this._ReadMembers(obj, startPos + dataSize);
+    yield* this._ReadMembers(obj, startPos + dataSize);
 
     if (this._doInitialize)
     {
@@ -1565,7 +1634,7 @@ export class BlackReader extends IBlueObjectBuilder
    * @param {string} attributeName The attribute's name.
    * @param {object} instance The object.
    * @param {object|null} notify The object's INotify, or null.
-   * @returns {void}
+   * @returns {Generator<undefined, void>|null} The member's read, for a member that holds objects; otherwise null.
    * @delegates IRootReaderBase#_HandleAttribute
    */
   _HandleAttribute(attributeName, instance, notify)
@@ -1684,7 +1753,7 @@ export class BlackReader extends IBlueObjectBuilder
    * @param {object} holder The member's holder.
    * @param {string|number} key The member's key in it.
    * @param {object} entry The member's row.
-   * @returns {void}
+   * @returns {Generator<undefined, void>} The member's read.
    * @throws {IRootReaderException} When the object does not have the row's interface.
    * @delegates IRootReaderBase#_HandlePropertyIRootPtr
    */
@@ -1702,7 +1771,7 @@ export class BlackReader extends IBlueObjectBuilder
    * @param {object} holder The member's holder.
    * @param {string|number} key The member's key in it.
    * @param {object} entry The member's row.
-   * @returns {void}
+   * @returns {Generator<undefined, void>} The member's read.
    * @throws {IRootReaderException} When the object does not have the row's interface.
    * @delegates IRootReaderBase#_HandlePropertyIRootWeakRef
    */
@@ -1720,7 +1789,7 @@ export class BlackReader extends IBlueObjectBuilder
    * @param {object} holder The member's holder.
    * @param {string|number} key The member's key in it.
    * @param {object} entry The member's row.
-   * @returns {void}
+   * @returns {Generator<undefined, void>} The member's read.
    * @delegates IRootReaderBase#_HandlePropertyIRoot
    */
   _HandlePropertyIRoot(holder, key, entry)
@@ -1948,6 +2017,25 @@ export class BlackReader extends IBlueObjectBuilder
   _Store(entry, holder, key, value)
   {
     return IRootReaderBase.prototype._Store.call(this, entry, holder, key, value);
+  }
+
+  /**
+   * IRootReaderBase's (ours): the rest of HandleAttribute for a member whose handler reads objects.
+   *
+   * @adapted as IRootReaderBase's: a generator, as JavaScript has no stackful coroutines
+   * @param {Function} handler The row type's handler, a generator.
+   * @param {string} attributeName The attribute's name.
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @param {object|null} notify The object's INotify, or null.
+   * @returns {Generator<undefined, void>} The member's read.
+   * @throws {IRootReaderException} When the handler fails.
+   * @delegates IRootReaderBase#_HandleObjectAttribute
+   */
+  _HandleObjectAttribute(handler, attributeName, holder, key, entry, notify)
+  {
+    return IRootReaderBase.prototype._HandleObjectAttribute.call(this, handler, attributeName, holder, key, entry, notify);
   }
 }
 

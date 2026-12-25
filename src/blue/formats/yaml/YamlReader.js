@@ -3,7 +3,7 @@
 // Source: blue/src/YamlReader_Blue.cpp:9-61 (BLUE_DEFINE, the exposure)
 //
 // Carbon's reader of Red (YAML) files. These files have no BLUE_WITH_PYTHON block; their guarded code is CCP_STACKLESS,
-// the tasklet code, which is not ported (no tasklets). Each BLUE_STATS_ZONE is a `TelemetryZone` (User Timing).
+// the tasklet yield, which a CreateObjectWithYield build makes as a generator's yield. Each BLUE_STATS_ZONE is a `TelemetryZone` (User Timing).
 //
 // The `yaml` package's node types are touched only in the statics at the end of the class (`parseStream` to
 // `countEvents`) and in `emptyScalar` after it; every other method sees a node's event type and asks those statics
@@ -27,6 +27,7 @@ import { meta, type } from "#schema";
 import { exposure as be } from "#be";
 import { BLUELISTEVENT, BlueStructureDataType, VARTYPE } from "#consts/blue";
 import * as CcpLog from "#logging";
+import { BeTimer } from "#exposure/BeTimer";
 import { IRootReaderBase } from "../../format/IRootReaderBase.js";
 import { IRootReaderException } from "../../format/IRootReaderException.js";
 import { InvalidAttributeException } from "../../format/InvalidAttributeException.js";
@@ -126,7 +127,7 @@ const utf8 = new TextEncoder();
  *   anchor with a character other than letters, digits, `_` and `-` (`&x.y`). Files Carbon's writer makes are in
  *   neither set. Values go to the member's BlueVariable, as IRootReaderBase; output parameters are return values. No
  *   BLUE_STATS_ZONE: JavaScript has no profiler zones. Not ported: `m_dataStream` (the bytes are parsed whole),
- *   `m_locale` (JavaScript's number parsing has no locale), `m_timeSinceYield` and `m_currentTasklet` (no tasklets),
+ *   `m_locale` (JavaScript's number parsing has no locale), `m_currentTasklet` (no tasklets),
  *   `m_allocatedStrings` (JavaScript frees strings), `PoolAllocatedYamlEvent`'s allocator, and `ReadFloatSequence`,
  *   which Carbon declares (YamlReader.h:97) and never defines.
  */
@@ -248,11 +249,19 @@ export class YamlReader extends IBlueObjectBuilder
   _timeSlice = Math.fround(0.005);
 
   /**
-   * `m_allowYield`: whether the reader may yield the current tasklet. Never set: there are no tasklets.
+   * `m_allowYield`: whether the build running may yield; true while a CreateObjectWithYield build is under way, which
+   * another build waits for.
    *
    * @type {boolean}
    */
   _allowYield = false;
+
+  /**
+   * `m_timeSinceYield`: the time since the build last yielded.
+   *
+   * @type {BeTimer}
+   */
+  _timeSinceYield = new BeTimer();
 
   /**
    * `YR_YIELD_BEHAVIOR` (blue/src/YamlReader.h:73).
@@ -351,7 +360,8 @@ export class YamlReader extends IBlueObjectBuilder
           if (this._eventType === YAML_MAPPING_START_EVENT)
           {
             foundStart = true;
-            ret = this._ReadIRootClassInternal();
+            // No build is allowed to yield here, so the read's first step is the whole of it.
+            ret = this._ReadIRootClassInternal().next().value;
           }
         }
 
@@ -463,22 +473,29 @@ export class YamlReader extends IBlueObjectBuilder
 
   /**
    * `CreateObjectHelper(objectMarker, callingProxy, yieldBehavior)`: builds the object a marker points at, from the
-   * file read for caching.
+   * file read for caching. While a build that may yield is under way, another that may yield waits for it to end, and
+   * one that may not gets null, logged unless a proxy asked, as a proxy asks again (:263-299).
    *
    * Carbon: YamlReader::CreateObjectHelper (blue/src/YamlReader.cpp:247-333)
    *
-   * @adapted no tasklets, so the CCP_STACKLESS block (waiting for another tasklet's build of the same file, :253-306)
-   *   and the catch of TaskletKilledException go. A marker is its object's node alone, so the position holds that
-   *   node and then the stream's end, where Carbon's iterator goes on into the events after the object (:308). A read
+   * @adapted JavaScript has no stackful coroutines: a generator, which yields where Carbon's tasklet does, and whose
+   *   caller stands in for the tasklet: `PyOS->CanYield()` (:261) is whether the caller can resume the build, which only
+   *   CreateObjectWithYield's can, none is killed (TaskletKilledException, :320-324), and Carbon's check that a tasklet
+   *   is not waiting for its own build (:285-289) is not ported: a LoadObject made during a build queues a build of its
+   *   own, which waits for this one, so an object whose Initialize loads its own file builds again after each build
+   *   without end, where Carbon logs that the object references itself and returns null. The reader's state is reset
+   *   on every way out, as Carbon resets it after its catches (:326-328). A marker is its object's node alone, so the
+   *   position holds that node and then the stream's end, where Carbon's iterator goes on into the events after the object (:308). A read
    *   that has lost its place at the object's end differs: cached, with `m` a float array member of a size other than
    *   3 or 4, a proxy holding `object:` of `type: X`, `bogus: m`, followed by the proxy's own `name: foo`, sets X's
    *   `name` to "foo" in Carbon and stops at the stream's end here
    * @param {number} objectMarker The marker.
    * @param {object|null} callingProxy The proxy asking, or null.
-   * @param {number} yieldBehavior A `YR_YIELD_BEHAVIOR`; unused, as in Carbon.
-   * @returns {object|null} The object, or null.
+   * @param {number} yieldBehavior A `YR_YIELD_BEHAVIOR`: whether the caller can resume the build.
+   * @returns {Generator<boolean|undefined, object|null>} The build, which yields true while it waits for another; its
+   *   value is the object, or null.
    */
-  _CreateObjectHelper(objectMarker, callingProxy, yieldBehavior)
+  *_CreateObjectHelper(objectMarker, callingProxy, yieldBehavior)
   {
     // BLUE_STATS_ZONE (YamlReader.cpp:249).
     const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::CreateObjectHelper");
@@ -486,12 +503,42 @@ export class YamlReader extends IBlueObjectBuilder
     {
       // CCP_ASSERT( objectMarker < m_objectMarkers.size() ) is compiled out of the release build.
 
+      const taskletCantYield = yieldBehavior !== YamlReader.YR_YIELD_BEHAVIOR.YR_ALLOW_YIELD;
+
+      if (this._allowYield)
+      {
+        // If m_allowYield is true and we get to this point it's because
+        // another tasklet is calling CreateObject for the same .red file.
+        // We have to yield until the first one is done. If the new caller
+        // can't block, we're in trouble.
+        if (taskletCantYield)
+        {
+          if (callingProxy === null)
+          {
+            // If this CreateObject request comes from a proxy object we silently
+            // return NULL and rely on it to try again.
+            CcpLog.CCP_LOGERR("Trying to create an object from '%S' on a non-yielding"
+              + "tasklet while another tasklet is still creating an object from it.", this._fileName);
+          }
+          return null;
+        }
+
+        // A waiting build yields true, so the queue resuming it can tell it from a build under way.
+        while (this._allowYield)
+        {
+          yield true;
+        }
+      }
+
+      this._allowYield = !taskletCantYield;
+      this._timeSinceYield.Reset();
+
       this._currentEvent = { node: null, nodes: [ this._objectMarkers[objectMarker] ], index: 0, end: YAML_STREAM_END_EVENT, parent: null };
 
       let ret = null;
       try
       {
-        ret = this._ReadIRootClass();
+        ret = yield* this._ReadIRootClass();
       }
       catch (exc)
       {
@@ -500,12 +547,14 @@ export class YamlReader extends IBlueObjectBuilder
         this._errorMessage = exc.message;
         ret = null;
       }
-
-      this._event = null;
-      this._eventType = YAML_NO_EVENT;
-      this._endNode = null;
-      this._anchorClassMap.clear();
-      this._allowYield = false;
+      finally
+      {
+        this._event = null;
+        this._eventType = YAML_NO_EVENT;
+        this._endNode = null;
+        this._anchorClassMap.clear();
+        this._allowYield = false;
+      }
       return ret;
     }
     finally
@@ -519,18 +568,25 @@ export class YamlReader extends IBlueObjectBuilder
    *
    * Carbon: YamlReader::CreateObjectWithYield (blue/src/YamlReader.cpp:335-340)
    *
-   * @adapted no tasklets: it builds to the end without yielding
+   * @adapted JavaScript has no stackful coroutines: returns the build as a generator, which yields where Carbon yields
+   *   its tasklet, and which the caller resumes until it is done
    * @param {number} objectMarker The marker.
    * @param {object|null} callingProxy The proxy asking, or null.
-   * @returns {object|null} The object, or null; GetErrorMessage then says why.
+   * @returns {Generator<boolean|undefined, object|null>} The build, which yields true while it waits for another;
+   *   its value is the object, or null, when GetErrorMessage says why.
    */
-  CreateObjectWithYield(objectMarker, callingProxy)
+  *CreateObjectWithYield(objectMarker, callingProxy)
   {
     // BLUE_STATS_ZONE (YamlReader.cpp:337).
     const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::CreateObjectWithYield");
-    const object = this._CreateObjectHelper(objectMarker, callingProxy, YamlReader.YR_YIELD_BEHAVIOR.YR_ALLOW_YIELD);
-    TelemetryZone.end(zone);
-    return object;
+    try
+    {
+      return yield* this._CreateObjectHelper(objectMarker, callingProxy, YamlReader.YR_YIELD_BEHAVIOR.YR_ALLOW_YIELD);
+    }
+    finally
+    {
+      TelemetryZone.end(zone);
+    }
   }
 
   /**
@@ -547,7 +603,8 @@ export class YamlReader extends IBlueObjectBuilder
   {
     // BLUE_STATS_ZONE (YamlReader.cpp:344).
     const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::CreateObject");
-    const object = this._CreateObjectHelper(objectMarker, callingProxy, YamlReader.YR_YIELD_BEHAVIOR.YR_DONT_ALLOW_YIELD);
+    // A build that may not yield never does, so its first step is the whole of it.
+    const object = this._CreateObjectHelper(objectMarker, callingProxy, YamlReader.YR_YIELD_BEHAVIOR.YR_DONT_ALLOW_YIELD).next().value;
     TelemetryZone.end(zone);
     return object;
   }
@@ -674,7 +731,7 @@ export class YamlReader extends IBlueObjectBuilder
    *
    * @adapted the next event is the next node at the position, the cached file's or the parser's (`_TakeNode`). A file
    *   that did not parse is reported here before its first node, where Carbon reports libyaml's failure when it
-   *   reaches it. No tasklet yield (:423-432)
+   *   reaches it. Its tasklet yield (:423-432) is made before each member, in `_ReadMembers`
    * @returns {void}
    * @throws {IRootReaderException} When the file did not parse.
    */
@@ -1331,10 +1388,11 @@ export class YamlReader extends IBlueObjectBuilder
    * Carbon: YamlReader::ReadIRoot (blue/src/YamlReader.cpp:887-928)
    *
    * @adapted `BlueCastPtr` is `QueryThisInterface` on the instance
+   * @adapted JavaScript has no stackful coroutines: a generator, so its members can yield the build
    * @param {object} instance The object.
-   * @returns {void}
+   * @returns {Generator<undefined, void>} The read.
    */
-  _ReadIRoot(instance)
+  *_ReadIRoot(instance)
   {
     // BLUE_STATS_ZONE (YamlReader.cpp:889).
     const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ReadIRoot");
@@ -1364,7 +1422,7 @@ export class YamlReader extends IBlueObjectBuilder
           return;
         }
 
-        this._ReadMembers(instance);
+        yield* this._ReadMembers(instance);
 
         if (this.doInitialize)
         {
@@ -1538,9 +1596,10 @@ export class YamlReader extends IBlueObjectBuilder
    *
    * @adapted `BlueCastPtr` is `QueryThisInterface` on the instance; the marker is the `object`'s node, the
    *   next the cached position gives, where Carbon's is the iterator `m_currentEvent`
-   * @returns {object|null} The object, or null for an unknown class.
+   * @adapted JavaScript has no stackful coroutines: a generator, so its members can yield the build
+   * @returns {Generator<undefined, object|null>} The read; its value is the object, or null for an unknown class.
    */
-  _ReadIRootClassInternal()
+  *_ReadIRootClassInternal()
   {
     // BLUE_STATS_ZONE (YamlReader.cpp:953).
     const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ReadIRootClassInternal");
@@ -1600,7 +1659,7 @@ export class YamlReader extends IBlueObjectBuilder
         else
         {
           // Read members
-          this._ReadMembers(instance);
+          yield* this._ReadMembers(instance);
         }
       }
       catch (e)
@@ -1650,10 +1709,11 @@ export class YamlReader extends IBlueObjectBuilder
    * Bug (YamlReader.cpp:1075-1085; Carbon known defect CE-209): only the anchor's first eight bytes make the id.
    *
    * @adapted a `uint64_t` is a bigint
-   * @returns {object|null} The object, or null.
+   * @adapted JavaScript has no stackful coroutines: a generator, so its members can yield the build
+   * @returns {Generator<undefined, object|null>} The read; its value is the object, or null.
    * @throws {IRootReaderException} When the value is not an object, or the alias names no anchor.
    */
-  _ReadIRootClass()
+  *_ReadIRootClass()
   {
     // BLUE_STATS_ZONE (YamlReader.cpp:1044).
     const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ReadIRootClass");
@@ -1675,7 +1735,7 @@ export class YamlReader extends IBlueObjectBuilder
     }
     else if (this._eventType === YAML_MAPPING_START_EVENT)
     {
-      instance = this._ReadIRootClassInternal();
+      instance = yield* this._ReadIRootClassInternal();
     }
     else if (this._eventType === YAML_ALIAS_EVENT)
     {
@@ -2078,10 +2138,13 @@ export class YamlReader extends IBlueObjectBuilder
    * and a mapping or sequence ends the object's members there, with the reader inside it.
    *
    * @adapted `BlueCastPtr` is `QueryThisInterface` on the instance
+   * @adapted JavaScript has no stackful coroutines: a generator, which yields before a member once the time slice is
+   *   spent, where Carbon yields in GetNextEvent (:424-430) before any event, as scalar reads are not generators; a
+   *   member that holds objects is read through the generator HandleAttribute returns
    * @param {object} instance The object.
-   * @returns {void}
+   * @returns {Generator<undefined, void>} The read.
    */
-  _ReadMembers(instance)
+  *_ReadMembers(instance)
   {
     // BLUE_STATS_ZONE (YamlReader.cpp:1344).
     const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ReadMembers");
@@ -2109,9 +2172,16 @@ export class YamlReader extends IBlueObjectBuilder
         }
         first = false;
 
+        if (this._allowYield && (this._timeSinceYield.GetSeconds() > this._timeSlice))
+        {
+          yield;
+          this._timeSinceYield.Reset();
+        }
+
         try
         {
-          this._HandleAttribute(name, instance, notify);
+          const reading = this._HandleAttribute(name, instance, notify);
+          if (reading !== null) yield* reading;
         }
         catch (e)
         {
@@ -2189,11 +2259,12 @@ export class YamlReader extends IBlueObjectBuilder
    * Carbon: YamlReader::ReadList (blue/src/YamlReader.cpp:1397-1430)
    *
    * @adapted `ListInfo` is a plain record, which the library's `GetInfo` fills
+   * @adapted JavaScript has no stackful coroutines: a generator, so its objects can yield the build
    * @param {object} list The list.
-   * @returns {void}
+   * @returns {Generator<undefined, void>} The read.
    * @throws {IRootReaderException} When the value is not a sequence.
    */
-  _ReadList(list)
+  *_ReadList(list)
   {
     // BLUE_STATS_ZONE (YamlReader.cpp:1399).
     const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ReadList");
@@ -2209,7 +2280,7 @@ export class YamlReader extends IBlueObjectBuilder
 
         while (this._ReadVectorNext())
         {
-          const p = this._ReadIRootClass();
+          const p = yield* this._ReadIRootClass();
           if (p !== null)
           {
             list.Insert(-1, p);
@@ -2240,12 +2311,12 @@ export class YamlReader extends IBlueObjectBuilder
    *
    * Carbon: YamlReader::ReadDict (blue/src/YamlReader.cpp:1432-1454)
    *
-   * @implemented
+   * @adapted JavaScript has no stackful coroutines: a generator, so its objects can yield the build
    * @param {object} dict The dictionary.
-   * @returns {void}
+   * @returns {Generator<undefined, void>} The read.
    * @throws {IRootReaderException} When the value is not a sequence.
    */
-  _ReadDict(dict)
+  *_ReadDict(dict)
   {
     // BLUE_STATS_ZONE (YamlReader.cpp:1434).
     const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "YamlReader::ReadDict");
@@ -2256,7 +2327,7 @@ export class YamlReader extends IBlueObjectBuilder
         while (this._ReadVectorNext())
         {
           const key = this._ReadString();
-          const p = this._ReadIRootClass();
+          const p = yield* this._ReadIRootClass();
           if (p !== null)
           {
             dict.AssignSubscript(key, p);
@@ -2582,8 +2653,7 @@ export class YamlReader extends IBlueObjectBuilder
   }
 
   /**
-   * `SetTimeSlice(t)`: the maximum time slice for CreateObjectWithYield, not below 0. Nothing reads it: there are no
-   * tasklets.
+   * `SetTimeSlice(t)`: the maximum time slice for CreateObjectWithYield, not below 0.
    *
    * Carbon: YamlReader::SetTimeSlice (blue/src/YamlReader.cpp:1693-1701)
    *
@@ -2696,7 +2766,7 @@ export class YamlReader extends IBlueObjectBuilder
    * @param {string} attributeName The attribute's name.
    * @param {object} instance The object.
    * @param {object|null} notify The object's INotify, or null.
-   * @returns {void}
+   * @returns {Generator<undefined, void>|null} The member's read, for a member that holds objects; otherwise null.
    * @delegates IRootReaderBase#_HandleAttribute
    */
   _HandleAttribute(attributeName, instance, notify)
@@ -2815,7 +2885,7 @@ export class YamlReader extends IBlueObjectBuilder
    * @param {object} holder The member's holder.
    * @param {string|number} key The member's key in it.
    * @param {object} entry The member's row.
-   * @returns {void}
+   * @returns {Generator<undefined, void>} The member's read.
    * @delegates IRootReaderBase#_HandlePropertyIRootPtr
    */
   _HandlePropertyIRootPtr(holder, key, entry)
@@ -2832,7 +2902,7 @@ export class YamlReader extends IBlueObjectBuilder
    * @param {object} holder The member's holder.
    * @param {string|number} key The member's key in it.
    * @param {object} entry The member's row.
-   * @returns {void}
+   * @returns {Generator<undefined, void>} The member's read.
    * @delegates IRootReaderBase#_HandlePropertyIRootWeakRef
    */
   _HandlePropertyIRootWeakRef(holder, key, entry)
@@ -2849,7 +2919,7 @@ export class YamlReader extends IBlueObjectBuilder
    * @param {object} holder The member's holder.
    * @param {string|number} key The member's key in it.
    * @param {object} entry The member's row.
-   * @returns {void}
+   * @returns {Generator<undefined, void>} The member's read.
    * @delegates IRootReaderBase#_HandlePropertyIRoot
    */
   _HandlePropertyIRoot(holder, key, entry)
@@ -3074,6 +3144,25 @@ export class YamlReader extends IBlueObjectBuilder
   _Store(entry, holder, key, value)
   {
     return IRootReaderBase.prototype._Store.call(this, entry, holder, key, value);
+  }
+
+  /**
+   * IRootReaderBase's (ours): the rest of HandleAttribute for a member whose handler reads objects.
+   *
+   * @adapted as IRootReaderBase's: a generator, as JavaScript has no stackful coroutines
+   * @param {Function} handler The row type's handler, a generator.
+   * @param {string} attributeName The attribute's name.
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @param {object|null} notify The object's INotify, or null.
+   * @returns {Generator<undefined, void>} The member's read.
+   * @throws {IRootReaderException} When the handler fails.
+   * @delegates IRootReaderBase#_HandleObjectAttribute
+   */
+  _HandleObjectAttribute(handler, attributeName, holder, key, entry, notify)
+  {
+    return IRootReaderBase.prototype._HandleObjectAttribute.call(this, handler, attributeName, holder, key, entry, notify);
   }
 
   /**

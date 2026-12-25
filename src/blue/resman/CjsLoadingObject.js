@@ -53,8 +53,8 @@ export class CjsLoadingObject extends BlueAsyncRes
 
   /**
    * Ours: registers how an extension's files become objects the way Carbon's LoadObject does (BlueResMan.cpp:654,
-   * cache :723-774): `createBuilder(bytes, context)` returns an IBlueObjectBuilder, anything with
-   * `CreateObject(objectMarker)`, which resMan keeps; every LoadObject builds a new object from it, so the parse is
+   * cache :723-774): `createBuilder(bytes, context)` returns an IBlueObjectBuilder, anything whose
+   * `CreateObjectWithYield(objectMarker, callingProxy)` returns the build as a generator, which resMan keeps; every LoadObject builds a new object from it, so the parse is
    * shared and no two callers share an object.
    *
    * @param {string} ext Input extension with or without a leading dot.

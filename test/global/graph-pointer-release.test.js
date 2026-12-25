@@ -402,10 +402,10 @@ test("a reader releases the object already in a pointer member before storing th
 {
   const owner = new Owner(), old = owner.child = new ChildA(), read = new ChildB();
   const row = ClassInfo.exposeToBlue(Owner).GetEntry("child");
-  const reader = { _ReadIRootClass: () => read, _Store: IRootReaderBase.prototype._Store };
+  const reader = { *_ReadIRootClass() { return read; }, _Store: IRootReaderBase.prototype._Store };
   withReleaseObservation(owner, "child", releases =>
   {
-    IRootReaderBase.prototype._HandlePropertyIRootPtr.call(reader, owner, "child", row);
+    IRootReaderBase.prototype._HandlePropertyIRootPtr.call(reader, owner, "child", row).next();
     assert.deepEqual(releases, [["child", old, old]], "released while still in the slot, as Carbon unlocks it");
   });
   assert.equal(owner.child, read);

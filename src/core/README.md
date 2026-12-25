@@ -78,7 +78,8 @@ Fetch does not create another loop.
 Supported entry shapes are the existing owner inputs: `extensions` classes (a
 resource class, which reads its own bytes, or `CjsLoadingObject` for an object
 route), function-valued `objectLoaders`/`objectBuilders` (the loading object's
-readers), and `resourceConstructors` classes (constructed
+readers; a builder they return has `IBlueObjectBuilder`'s `CreateObjectWithYield`, a generator, as LoadObject builds
+with it), and `resourceConstructors` classes (constructed
 with the chosen manager) or prepared instances. `imageHandlers` contains codec
 classes; `paths` contains prepared filesystem instances; `resMan` contains its
 providers (`motherLode`, `source`, `mainThreadLoader`, `workerLoader`) and `autoPurgePolicy`, while its budgets are

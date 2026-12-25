@@ -186,7 +186,7 @@ test("real object manager caches a builder while repeated placeable loads constr
   let reads = 0;
   blue.resMan = new BlueResMan({ source: { Read() { ++reads; return new Uint8Array([1]); } } });
   const values = { visualModel: { _type: "Tr2Model", name: "authored", meshes: [] }, nearFadeDistance: 81 };
-  CjsLoadingObject.registerObjectBuilder("placeable", () => ({ CreateObject() { return blue.classes.graph.ClassFrom(WodPlaceableRes, values); } }));
+  CjsLoadingObject.registerObjectBuilder("placeable", () => ({ *CreateObjectWithYield() { return blue.classes.graph.ClassFrom(WodPlaceableRes, values); } }));
   value.placeableResPath = "res:/fixture.placeable";
   const first = await value.LoadPlaceableRes();
   first.visualModel.name = "edited";

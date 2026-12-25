@@ -111,7 +111,7 @@ test("real manager builder hydrates independent material parents through shared 
   CjsLoadingObject.registerObjectBuilder("storefixture", bytes =>
   {
     const dictionary = JSON.parse(new TextDecoder().decode(bytes));
-    return { CreateObject() { builds++; return new DictReader().CreateObject(dictionary); } };
+    return { *CreateObjectWithYield() { builds++; return new DictReader().CreateObject(dictionary); } };
   });
   blue.resMan = manager;
   const first = new Tr2MaterialParameterStore(), second = new Tr2MaterialParameterStore();

@@ -199,7 +199,11 @@ test("cache builds independent objects and resets completed anchors", () => {
   const name = register(Root, { value: type.int32 });
   const reader = new YamlReader();
   assert.equal(reader.ReadForCachingFromStream(stream(`&root {type: ${name}, value: 8}`)), true);
-  const first = reader.CreateObject(0, null), second = reader.CreateObjectWithYield(0, null);
+  const first = reader.CreateObject(0, null);
+  const build = reader.CreateObjectWithYield(0, null);
+  let step = build.next();
+  while (!step.done) step = build.next();
+  const second = step.value;
   assert.notEqual(first, second);
   assert.equal(first.value, 8);
   assert.equal(second.value, 8);
@@ -285,6 +289,43 @@ test("native IList drops null entries and restores its observer after successful
   const info = {};
   object.items.GetInfo(info);
   assert.equal(info.notify, observer);
+});
+
+test("a build that may yield gives CreateObject's object in steps, a second waits, and one that may not is refused", t => {
+  class Item extends IRoot { value = 0; }
+  const item = register(Item, { value: type.int32 });
+  class Owner extends IRoot {
+    items = new BlueList();
+    constructor() { super(); bindListMember(this.items, Owner, "items"); }
+  }
+  const owner = register(Owner, { items: type.list(item) });
+  const reader = new YamlReader();
+  reader.SetFileName("res:/data/owner.red");
+  assert.equal(reader.ReadForCachingFromStream(stream(`type: ${owner}\nitems: [{type: ${item}, value: 1}, {type: ${item}, value: 2}, {type: ${item}, value: 3}]`)), true);
+  reader.SetTimeSlice(0);
+  // The build's timer reads performance.now; each read is a millisecond later, so the slice is always spent.
+  let clock = 0;
+  t.mock.method(performance, "now", () => ++clock);
+  const values = object => Array.from(object.items, entry => entry.value);
+
+  const first = reader.CreateObjectWithYield(0, null);
+  assert.equal(first.next().done, false);
+  // YamlReader.cpp:269-282: refused while a build is under way; :291-299: a second build that may yield waits.
+  assert.equal(reader.CreateObject(0, {}), null);
+  const second = reader.CreateObjectWithYield(0, null);
+  for (let i = 0; i < 3; i++) assert.equal(second.next().done, false);
+
+  let steps = 1, step = first.next();
+  while (!step.done) { steps++; step = first.next(); }
+  assert.ok(steps > 3, `one step per member at least, got ${steps}`);
+  assert.deepEqual(values(step.value), [ 1, 2, 3 ]);
+  step = second.next();
+  while (!step.done) step = second.next();
+  assert.deepEqual(values(step.value), [ 1, 2, 3 ]);
+
+  // Negative control: with the clock still, no slice is ever spent, and the build ends in its first step.
+  t.mock.method(performance, "now", () => clock);
+  assert.equal(reader.CreateObjectWithYield(0, null).next().done, true);
 });
 
 test("half storage reproduces native infinity spelling and exact ties", () => {

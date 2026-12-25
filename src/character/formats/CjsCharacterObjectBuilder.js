@@ -73,6 +73,17 @@ export class CjsCharacterObjectBuilder
     }
 
     /**
+     * IBlueObjectBuilder's CreateObjectWithYield, which LoadObject builds with: the whole build in one step, as it reads
+     * no Blue object file whose read could yield.
+     * @param {number} [objectMarker=0] IBlueObjectBuilder root marker; only zero applies.
+     * @returns {Generator<undefined, object>} The build; its value is CreateObject's object.
+     */
+    *CreateObjectWithYield(objectMarker = 0)
+    {
+        return this.CreateObject(objectMarker);
+    }
+
+    /**
      * Creates a detached object through the existing values transport.
      * @param {number} [objectMarker=0] IBlueObjectBuilder root marker; only zero applies.
      * @returns {object} The configured source class, with authored references intact.

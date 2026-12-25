@@ -124,13 +124,26 @@ export class CjsBlackRecordReader extends BlackReader
     }
 
     /**
+     * BlackReader's ReadIRootClass, which its build starts from, as this reader reads it: the next object as a record.
+     *
+     * @adapted BlackReader's read is a generator, as JavaScript has no stackful coroutines; a record holds no object
+     *   whose read could yield, so this one never yields
+     * @returns {Generator<undefined, object|null>} The read; its value is the record, or null.
+     * @throws {IRootReaderException} When no class of that name is registered.
+     */
+    *_ReadIRootClass()
+    {
+        return this._ReadRecordClass();
+    }
+
+    /**
      * Reads a referenced object into a new record: null, a marker for one already read, or a new record.
      *
      * @adapted Authored identity is represented by records and markers instead of native object references.
      * @returns {object|null} The record.
      * @throws {IRootReaderException} When no class of that name is registered.
      */
-    _ReadIRootClass()
+    _ReadRecordClass()
     {
         const referenceIx = this._ReadValue__Int32();
 
@@ -246,7 +259,7 @@ export class CjsBlackRecordReader extends BlackReader
      */
     _HandlePropertyIRootPtr(holder, key, entry)
     {
-        holder[key] = this._ReadIRootClass();
+        holder[key] = this._ReadRecordClass();
     }
 
     /**
@@ -303,7 +316,7 @@ export class CjsBlackRecordReader extends BlackReader
         const items = [];
         for (let i = 0; i < numEntries; ++i)
         {
-            items.push(this._ReadIRootClass());
+            items.push(this._ReadRecordClass());
         }
 
         holder[key] = items;
@@ -326,7 +339,7 @@ export class CjsBlackRecordReader extends BlackReader
         for (let i = 0; i < numEntries; ++i)
         {
             const name = this._ReadString();
-            entries.push([ name, this._ReadIRootClass() ]);
+            entries.push([ name, this._ReadRecordClass() ]);
         }
 
         holder[key] = Object.fromEntries(entries);

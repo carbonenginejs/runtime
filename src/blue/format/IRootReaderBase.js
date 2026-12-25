@@ -42,12 +42,15 @@ export class IRootReaderBase
    *
    * Carbon: IRootReaderBase::HandleAttribute (blue/src/IRootReader.cpp:57-119)
    *
-   * @adapted JavaScript catches by type with a test of the error's class, where C++ catches `IRootReaderException`;
-   *   `notify.OnModified` takes the member's stored key, as our INotify does, where Carbon passes the `Be::Var*`.
+   * @adapted JavaScript has no stackful coroutines: a member whose handler reads objects is returned as a generator
+   *   (`_HandleObjectAttribute`) for the reader to drive, so a build can yield inside it; any other member is read
+   *   here, and null returned. JavaScript catches by type with a test of the error's class, where C++ catches
+   *   `IRootReaderException`; `notify.OnModified` takes the member's stored key, as our INotify does, where Carbon
+   *   passes the `Be::Var*`.
    * @param {string} attributeName The attribute's name.
    * @param {object} instance The object.
    * @param {object|null} notify The object's INotify, or null.
-   * @returns {void}
+   * @returns {Generator<undefined, void>|null} The member's read, for a member that holds objects; otherwise null.
    * @throws {InvalidAttributeException} When the class persists no member of that name.
    * @throws {IRootReaderException} When the row's type has no handler, or the handler fails.
    */
@@ -86,6 +89,11 @@ export class IRootReaderBase
         throw new IRootReaderException("Invalid attribute type: " + attributeName);
       }
 
+      if (readsObjects[entry.type] === 1)
+      {
+        return this._HandleObjectAttribute(func, attributeName, holder, key, entry, notify);
+      }
+
       // Call the property handler
       try
       {
@@ -93,16 +101,41 @@ export class IRootReaderBase
       }
       catch (exc)
       {
-        // @adapted JavaScript catches every error; testing its class is C++'s catch of IRootReaderException.
-        if (!(exc instanceof IRootReaderException)) throw exc;
-        throw new IRootReaderException(attributeName + ": " + exc.message);
+        throw attributeError(attributeName, exc);
       }
     }
 
-    if (notify !== null && (entry.editFlags & EDITFLAGS.NOTIFY))
+    notifyMember(notify, entry);
+    return null;
+  }
+
+  /**
+   * Ours: the rest of HandleAttribute for a member whose handler reads objects: the handler, then the notice.
+   *
+   * Modelled on: IRootReaderBase::HandleAttribute (blue/src/IRootReader.cpp:85-118)
+   *
+   * @adapted JavaScript has no stackful coroutines: a generator, so the objects the handler reads can yield the build.
+   * @param {Function} handler The row type's handler, a generator.
+   * @param {string} attributeName The attribute's name.
+   * @param {object} holder The member's holder.
+   * @param {string|number} key The member's key in it.
+   * @param {object} entry The member's row.
+   * @param {object|null} notify The object's INotify, or null.
+   * @returns {Generator<undefined, void>} The member's read.
+   * @throws {IRootReaderException} When the handler fails.
+   */
+  *_HandleObjectAttribute(handler, attributeName, holder, key, entry, notify)
+  {
+    try
     {
-      notify.OnModified(entry.key);
+      yield* handler.call(this, holder, key, entry);
     }
+    catch (exc)
+    {
+      throw attributeError(attributeName, exc);
+    }
+
+    notifyMember(notify, entry);
   }
 
   /**
@@ -213,13 +246,14 @@ export class IRootReaderBase
    * @adapted BlueVariable stores the value (class); the row's IID is its interface's registered name, so the interface
    *   is the class registered under it
    * @adapted the old object goes to the desMan's ReleaseChild where Carbon unlocks it, as Unlock counts nothing here.
+   * @adapted JavaScript has no stackful coroutines: a generator, so the object it reads can yield the build.
    * @param {object} holder The member's holder.
    * @param {string|number} key The member's key in it.
    * @param {object} entry The member's row.
-   * @returns {void}
+   * @returns {Generator<undefined, void>} The member's read.
    * @throws {IRootReaderException} When the object does not have the row's interface.
    */
-  _HandlePropertyIRootPtr(holder, key, entry)
+  *_HandlePropertyIRootPtr(holder, key, entry)
   {
     // First, we must check to see if there is an object already in the slot and remove it properly (:192-197)
     if (holder[key] !== null)
@@ -227,7 +261,7 @@ export class IRootReaderBase
       BeClasses.graph.desMan.ReleaseChild(entry, holder[key]);
     }
 
-    const obj = this._ReadIRootClass();
+    const obj = yield* this._ReadIRootClass();
     if (obj !== null)
     {
       // Carbon's QueryInterface writes the member, null when the object lacks the interface (:203).
@@ -252,15 +286,16 @@ export class IRootReaderBase
    * Carbon: IRootReaderBase::HandlePropertyIRootWeakRef (blue/src/IRootReader.cpp:216-246)
    *
    * @adapted BlueVariable stores the value (class); the row's IID is its interface's registered name
+   * @adapted JavaScript has no stackful coroutines: a generator, so the object it reads can yield the build.
    * @param {object} holder The member's holder.
    * @param {string|number} key The member's key in it.
    * @param {object} entry The member's row.
-   * @returns {void}
+   * @returns {Generator<undefined, void>} The member's read.
    * @throws {IRootReaderException} When the object does not have the row's interface.
    */
-  _HandlePropertyIRootWeakRef(holder, key, entry)
+  *_HandlePropertyIRootWeakRef(holder, key, entry)
   {
-    const obj = this._ReadIRootClass();
+    const obj = yield* this._ReadIRootClass();
     if (obj !== null)
     {
       // Typed assignment
@@ -291,25 +326,27 @@ export class IRootReaderBase
    * @adapted `BlueCastPtr` is `QueryThisInterface` on the member (class); a wrapped math member, which holds our storage
    *   in place of Carbon's embedded wrapper object, is read by the format as it holds it (`_ReadWrapped`)
    *   (the wrapper class is never instantiated)
+   * @adapted JavaScript has no stackful coroutines: a generator, so the objects a list, a dictionary or an embedded
+   *   object holds can yield the build.
    * @param {object} holder The member's holder.
    * @param {string|number} key The member's key in it.
    * @param {object} entry The member's row.
-   * @returns {void}
+   * @returns {Generator<undefined, void>} The member's read.
    */
-  _HandlePropertyIRoot(holder, key, entry)
+  *_HandlePropertyIRoot(holder, key, entry)
   {
     const member = holder[key];
     const list = BeClasses.QueryThisInterface(member, IList, member.constructor, BEQI_SILENT);
     if (list !== null)
     {
-      this._ReadList(list);
+      yield* this._ReadList(list);
     }
     else
     {
       const dict = BeClasses.QueryThisInterface(member, IBlueDict, member.constructor, BEQI_SILENT);
       if (dict !== null)
       {
-        this._ReadDict(dict);
+        yield* this._ReadDict(dict);
       }
       else
       {
@@ -331,7 +368,7 @@ export class IRootReaderBase
         }
         else
         {
-          this._ReadIRoot(member);
+          yield* this._ReadIRoot(member);
         }
       }
     }
@@ -700,8 +737,9 @@ export class IRootReaderBase
    * `ReadList(list)`: fills a list member.
    *
    * @abstract
+   * @adapted JavaScript has no stackful coroutines: a generator, so its objects can yield the build.
    * @param {object} list The list.
-   * @returns {void}
+   * @returns {Generator<undefined, void>} The list's read.
    */
   _ReadList(list) {}
 
@@ -709,8 +747,9 @@ export class IRootReaderBase
    * `ReadDict(dict)`: fills a dictionary member.
    *
    * @abstract
+   * @adapted JavaScript has no stackful coroutines: a generator, so its objects can yield the build.
    * @param {object} dict The dictionary.
-   * @returns {void}
+   * @returns {Generator<undefined, void>} The dictionary's read.
    */
   _ReadDict(dict) {}
 
@@ -727,8 +766,9 @@ export class IRootReaderBase
    * `ReadIRoot(obj)`: reads an embedded object's members.
    *
    * @abstract
+   * @adapted JavaScript has no stackful coroutines: a generator, so its members can yield the build.
    * @param {object} obj The object.
-   * @returns {void}
+   * @returns {Generator<undefined, void>} The object's read.
    */
   _ReadIRoot(obj) {}
 
@@ -736,7 +776,8 @@ export class IRootReaderBase
    * `ReadIRootClass()`: creates and reads the object the file holds next.
    *
    * @abstract
-   * @returns {object|null} The object, or null.
+   * @adapted JavaScript has no stackful coroutines: a generator, so its members can yield the build.
+   * @returns {Generator<undefined, object|null>} The object's read; its value is the object, or null.
    */
   _ReadIRootClass() {}
 
@@ -792,3 +833,45 @@ propertyHandlers[VARTYPE.BYTE] = IRootReaderBase.prototype._HandlePropertyByte;
 propertyHandlers[VARTYPE.SHORT] = IRootReaderBase.prototype._HandlePropertyShort;
 propertyHandlers[VARTYPE.SHAREDSTRING] = IRootReaderBase.prototype._HandlePropertySharedString;
 propertyHandlers[VARTYPE.SHAREDSTRINGW] = IRootReaderBase.prototype._HandlePropertySharedStringW;
+
+/**
+ * Ours: 1 for each VARTYPE whose handler reads objects and is a generator, which `_HandleAttribute` returns for the
+ * reader to drive.
+ *
+ * @type {Uint8Array}
+ */
+const readsObjects = new Uint8Array(VARTYPE.VARTYPE_MAX + 1);
+readsObjects[VARTYPE.IROOT] = 1;
+readsObjects[VARTYPE.IROOTPTR] = 1;
+readsObjects[VARTYPE.IROOTWEAKREF] = 1;
+
+/**
+ * Ours: HandleAttribute's notice, after a member is read: the object's INotify is told of a NOTIFY member
+ * (IRootReader.cpp:114-117).
+ *
+ * @param {object|null} notify The object's INotify, or null.
+ * @param {object} entry The member's row.
+ * @returns {void}
+ */
+function notifyMember(notify, entry)
+{
+  if (notify !== null && (entry.editFlags & EDITFLAGS.NOTIFY))
+  {
+    notify.OnModified(entry.key);
+  }
+}
+
+/**
+ * Ours: the error HandleAttribute throws when a handler fails: a reader's error with the attribute's name before its
+ * message, as Carbon's catch rethrows it (IRootReader.cpp:105-110), or any other error as it is.
+ *
+ * @adapted JavaScript catches every error; testing its class is C++'s catch of IRootReaderException.
+ * @param {string} attributeName The attribute's name.
+ * @param {*} exc The error caught.
+ * @returns {*} The error to throw.
+ */
+function attributeError(attributeName, exc)
+{
+  if (!(exc instanceof IRootReaderException)) return exc;
+  return new IRootReaderException(attributeName + ": " + exc.message);
+}

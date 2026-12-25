@@ -384,6 +384,12 @@ export class BlueResMan extends IBlueResMan
   _loadingThreadCount = 6;
 
   /**
+   * `m_loadObjectTimeSlice( 0.005f )` (BlueResMan.cpp:73) [READWRITE]: the seconds a LoadObject build runs before it
+   * yields and goes on in a later frame; each build's reader takes it (`SetTimeSlice`, BlueResMan.cpp:780).
+   */
+  loadObjectTimeSlice = 0.005;
+
+  /**
    * `m_backgroundLoadMemoryBudget( 256*1024*1024 )` (BlueResMan.cpp:76) [READWRITE]: the bytes background loads may
    * reserve at once; it limits nothing until the scheduler manages it (ReserveBackgroundLoadMemory).
    */
@@ -536,10 +542,10 @@ export class BlueResMan extends IBlueResMan
   /** `UpdateWatched`'s reused copy of `_watches`. */
   _watchScan = [];
   // Carbon caches a LoadObject BUILDER and creates a new object per call
-  // (BlueResMan.cpp:654-796). This records, per loading object, the builder
-  // each caller builds from.
-  /** Ours: the builder each object resource creates its objects with. */
-  _objectBuilders = new WeakMap();
+  // (BlueResMan.cpp:654-796). This records the loading objects whose payload
+  // is such a builder, which each caller builds from.
+  /** Ours: the object resources whose payload is an object builder. */
+  _objectBuilders = new WeakSet();
 
   /**
    * The default source: the file through blue.paths, the bytes Carbon's
@@ -1772,7 +1778,7 @@ export class BlueResMan extends IBlueResMan
    * @param {BlueAsyncRes} resource The loading object.
    * @param {string} path The requested path, for the message.
    * @param {number} [init=LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE] The caller's `Be::LOADOBJECT_INIT_FLAG`.
-   * @returns {*} The caller's object.
+   * @returns {Promise<object|null>} The caller's object.
    * @throws {TypeError} When the load yielded plain values.
    */
   _ObjectOutcome(resource, path, init = LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE)
@@ -1956,64 +1962,84 @@ export class BlueResMan extends IBlueResMan
     // the payload. Objects are built in LoadObject, one per caller, the
     // loading caller included - the load may have been started by the
     // resource's own object loader, whose result nobody receives.
-    if (builds) this._objectBuilders.set(resource, { Create: BlueResMan._createObjectFromBuilder });
+    if (builds) this._objectBuilders.add(resource);
     this._GetResourceRecord(resource).payload = values;
   }
 
   /**
-   * One LoadObject build from a registered object builder, as a MAIN-queue
-   * task. Carbon builds with CreateObjectWithYield (BlueResMan.cpp:786), and a
-   * BlackReader serves one build at a time, a second caller waiting until the
-   * first is done (the m_allowYield wait, BlackReader.cpp:234-263). Here the
-   * queue is that wait: builds run FIFO (a re-entrant request queues behind
-   * the rest), each whole - one construction is never split - and the prepare
-   * loop stops once its time slice is spent, at least one build per pass. The
-   * budget is the measured reason (in ccpwgl): 80 copies
-   * built at once were one 2.7 s task; drained within the budget, no slice
-   * exceeded 50 ms.
+   * One LoadObject build from a registered object builder, as MAIN-queue
+   * tasks. Carbon builds with CreateObjectWithYield (BlueResMan.cpp:786), which
+   * yields its tasklet each time `loadObjectTimeSlice` is spent and goes on in
+   * a later frame, and a reader serves one build at a time, a second waiting
+   * until the first is done (the m_allowYield wait, BlackReader.cpp:236-275).
+   * Here the build is a generator: each queue entry resumes it, and a build that
+   * yields queues an entry to go on in a later pass, behind what was queued
+   * meanwhile, with the caller's flags, or none while it waits for another build
+   * of the same reader. The prepare loop stops once its own slice is spent, at least one
+   * entry per pass, so one long build spreads over frames.
    *
    * The promise is the object path's own, LoadObject's stand-in for Carbon's
-   * Stackless yield (see `LoadObject`); the queue entry itself carries none.
-   * It settles when the entry runs. An entry still queued when `Clear` runs
+   * Stackless yield (see `LoadObject`); the queue entries carry none. It
+   * settles when the build ends. An entry still queued when `Clear` runs
    * stays queued, as Carbon's queues have no clear, and builds from the builder
    * it holds, as Carbon's LoadObject holds its own.
+   *
+   * A builder that creates no object is logged with its GetErrorMessage, and
+   * the caller receives null (BlueResMan.cpp:788-793).
    *
    * @param {object} builder The IBlueObjectBuilder: the cached one, or the one this call's load read.
    * @param {number} init This caller's `Be::LOADOBJECT_INIT_FLAG`.
    * @param {number} flags The queue entry's `IBlueCallbackMan` flags: `BCBF_URGENT` for an urgent load.
-   * @returns {Promise<object>} This caller's new object.
+   * @returns {Promise<object|null>} This caller's new object, or null.
    */
   _QueueObjectBuild(builder, init, flags)
   {
     return new Promise((resolve, reject) =>
     {
-      this.AddToQueue(BlueResManQueue.BRMQ_MAIN, queued =>
+      let build = null;
+      const step = queued =>
       {
         try
         {
-          resolve(BlueResMan._createObjectFromBuilder(queued, init));
+          // Fix (BlueResMan.cpp:777-786; Carbon known defect CE-486): this caller's flags go in before every step.
+          this._PrepareBuilder(queued, init);
+          if (build === null) build = queued.CreateObjectWithYield(0, null);
+
+          const next = build.next();
+          if (!next.done)
+          {
+            // A build that yields goes on behind what was queued meanwhile, keeping the caller's priority. One that
+            // waits for another build of the same reader yields true and has none, as Carbon's waiting tasklets have
+            // none, so an urgent build waiting for a regular one never shuts it out.
+            const waiting = next.value === true;
+            this.AddToQueue(BlueResManQueue.BRMQ_MAIN, step, queued, waiting ? IBlueCallbackMan.BCBF_NONE : flags);
+            return;
+          }
+
+          if (next.value === null) CcpLog.CCP_LOGERR_CH(s_ch, queued.GetErrorMessage());
+          resolve(next.value);
         }
         catch (error)
         {
           reject(error);
         }
-      }, builder, flags);
+      };
+      this.AddToQueue(BlueResManQueue.BRMQ_MAIN, step, builder, flags);
     });
   }
 
   /**
-   * Builds a new object from the resource payload through its registered object
-   * builder.
+   * Builds a new object from the resource payload, the object builder it holds, as every LoadObject build is queued.
    *
    * @implemented
    * @param {BlueAsyncRes} resource Resource whose lifecycle belongs to this manager.
    * @param {number} [init=LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE] This caller's `Be::LOADOBJECT_INIT_FLAG`, applied to a
    *   reader payload before it builds.
-   * @returns {object} New object graph owned by this caller.
+   * @returns {Promise<object|null>} New object graph owned by this caller.
    */
   _BuildObject(resource, init = LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE)
   {
-    return this._objectBuilders.get(resource).Create(this.GetResourcePayload(resource), init);
+    return this._QueueObjectBuild(this.GetResourcePayload(resource), init, BlueResMan._urgentFlags(resource));
   }
 
   /**
@@ -4056,25 +4082,29 @@ export class BlueResMan extends IBlueResMan
   }
 
   /**
-   * BlueResMan.cpp:777-793: set a reader's initialization from the caller's flag, then build one object.
-   * `BlueCastPtr<IRootReader>` reads the builder's `MAP_INTERFACE` table, so this asks `QueryThisInterface`;
-   * a builder that is not a reader is built as it is. Shared by all internal handler records.
+   * BlueResMan.cpp:777-781: set a reader's initialization from the caller's flag and its time slice from
+   * `loadObjectTimeSlice`, before its build. `BlueCastPtr<IRootReader>` reads the builder's `MAP_INTERFACE` table,
+   * so this asks `QueryThisInterface`; a builder that is not a reader is built as it is.
    *
-   * A builder that creates no object is logged with its GetErrorMessage, and the caller receives null (:788-793).
+   * Fix (BlueResMan.cpp:777-786; Carbon known defect CE-486): Carbon sets the flag once, before CreateObjectWithYield,
+   * which may then wait behind another build of the same reader, so a second caller's flag reaches the build under
+   * way and its remaining objects take the wrong Initialize. Ours is called before every step of a build
+   * (`_QueueObjectBuild`), so the build that runs always reads its own.
    *
-   * @adapted No SetTimeSlice (:780): resMan has no loadObjectTimeSlice and a reader has nothing to yield to.
+   * @adapted JavaScript has no stackful coroutines: the build is a generator the main queue resumes
+   *   (`_QueueObjectBuild`), where Carbon's LoadObject runs it in its tasklet
    * @param {IBlueObjectBuilder} builder Parsed object-file builder.
-   * @param {number} [init=LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE] The caller's `Be::LOADOBJECT_INIT_FLAG`.
-   * @returns {object|null} A new graph for one caller; null when the builder creates none.
+   * @param {number} init The caller's `Be::LOADOBJECT_INIT_FLAG`.
+   * @returns {void}
    */
-  static _createObjectFromBuilder(builder, init = LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE)
+  _PrepareBuilder(builder, init)
   {
     const reader = blueService.classes.QueryThisInterface(builder, IRootReader, builder.constructor, BEQI_SILENT);
-    if (reader !== null) reader.SetDoInitialize(init === LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE);
-
-    const obj = builder.CreateObject(0);
-    if (obj === null) CcpLog.CCP_LOGERR_CH(s_ch, builder.GetErrorMessage());
-    return obj;
+    if (reader !== null)
+    {
+      reader.SetDoInitialize(init === LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE);
+      reader.SetTimeSlice(this.loadObjectTimeSlice);
+    }
   }
 }
 
@@ -4152,7 +4182,7 @@ function createThreadQueues(loadingThreadCount, onBackgroundSlotFree)
 meta.decorateField(BlueResMan, "loadObjectCache", type.object.embed("MotherLode"));
 meta.decorateField(BlueResMan, "backgroundLoadMemoryBudget", type.uint64);
 meta.decorateField(BlueResMan, "backgroundLoadMemoryInUse", type.uint64);
-for (const name of [ "mainThreadTimeSlice", "mainThreadMaxTime", "loadQueueTimeAverage", "loadQueueTimeMax", "prepareQueueTimeAverage",
+for (const name of [ "loadObjectTimeSlice", "mainThreadTimeSlice", "mainThreadMaxTime", "loadQueueTimeAverage", "loadQueueTimeMax", "prepareQueueTimeAverage",
   "prepareQueueTimeMax" ]) meta.decorateField(BlueResMan, name, type.float32);
 for (const name of [ "pendingLoads", "pendingPrepares", "preparesHandledLastTick", "preparesHandledPerTickMax", "preparesHandledTotal",
   "maxAllowedInPrepareQueue" ]) meta.decorateField(BlueResMan, name, type.uint32);
@@ -4163,9 +4193,9 @@ be.define({
   // BlueResMan.h:21-23: the C++ base list, in Carbon's order.
   inherit: [ IBlueResMan, IBlueEvents ],
   interfaces: [ IBlueResMan ],
-  // Left out: loadObjectCacheEnabled and loadObjectTimeSlice (BlueResMan_Blue.cpp:90-106), whose behaviour ours
-  // does not have.
+  // Left out: loadObjectCacheEnabled (BlueResMan_Blue.cpp:90-96), whose behaviour ours does not have.
   members: [
+    [ be.ATTR, "loadObjectTimeSlice", be.READWRITE ],
     [ be.ATTR, "loadObjectCache", be.READ ],
     [ be.ATTR, "mainThreadTimeSlice", be.READWRITE ],
     [ be.ATTR, "mainThreadMaxTime", be.READWRITE ],

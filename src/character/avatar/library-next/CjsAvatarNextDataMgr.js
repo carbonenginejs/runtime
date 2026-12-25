@@ -315,6 +315,14 @@ export class CjsAvatarNextDataMgr extends IRoot
             const values = CjsYamlFormat.readRaw(bytes, { sourceName: context.path });
             return {
                 /**
+                 * IBlueObjectBuilder's CreateObjectWithYield, which LoadObject builds with: the whole build in one step.
+                 * @returns {Generator<undefined, CjsAvatarNextLibrary>} The build; its value is the hydrated library.
+                 */
+                *CreateObjectWithYield()
+                {
+                    return this.CreateObject();
+                },
+                /**
                  * Creates a detached catalogue through its existing graph-values boundary.
                  * @returns {CjsAvatarNextLibrary} The hydrated library.
                  */

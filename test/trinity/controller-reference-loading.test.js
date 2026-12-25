@@ -148,7 +148,7 @@ test("references sharing a path get separate controllers built from one cached d
   const values = { variables: [ { _type: "Tr2ControllerFloatVariable", name: "x", value: 2 } ] };
   const red = CjsLoadingObject.getObjectLoader("red");
   CjsLoadingObject.registerObjectBuilder("red", () => ({
-    CreateObject() { return blue.classes.graph.ClassFrom(Tr2Controller, values); }
+    *CreateObjectWithYield() { return blue.classes.graph.ClassFrom(Tr2Controller, values); }
   }));
   const previous = blue.resMan;
   blue.resMan = manager;

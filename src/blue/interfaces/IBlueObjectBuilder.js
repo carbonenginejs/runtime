@@ -18,12 +18,15 @@ export class IBlueObjectBuilder extends IRoot
 {
   /**
    * `CreateObjectWithYield` - create the object from its marker; may yield the
-   * calling tasklet.
+   * calling tasklet. LoadObject builds with it, so every object builder has it.
    *
    * @abstract
+   * @adapted JavaScript has no stackful coroutines: returns the build as a generator, which yields where Carbon yields
+   *   the tasklet and is resumed until it is done
    * @param {number} _objectMarker Marker the proxy was given in SetBuilder.
    * @param {object} _callingProxy The proxy asking.
-   * @returns {object|null} The new object, or null; GetErrorMessage then says why.
+   * @returns {Generator<undefined, object|null>} The build; its value is the new object, or null, when GetErrorMessage
+   *   says why.
    * @carbon
    */
   CreateObjectWithYield(_objectMarker, _callingProxy) {}

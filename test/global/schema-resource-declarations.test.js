@@ -101,7 +101,7 @@ test("a CjsLoadingObject's LoadObject waiter gets the built payload", async t =>
   // Prepares run only in resMan's per-frame Update, so this test is its frame loop.
   const frame = setInterval(() => resMan.Update(), 1);
   t.after(() => { clearInterval(frame); blue.resMan = previous; });
-  CjsLoadingObject.registerObjectBuilder("handlermode", () => ({ CreateObject() { return new Built(); } }));
+  CjsLoadingObject.registerObjectBuilder("handlermode", () => ({ *CreateObjectWithYield() { return new Built(); } }));
 
   const path = "res:/data/one.handlermode";
   const loading = resMan.LoadObject(path);
@@ -109,7 +109,7 @@ test("a CjsLoadingObject's LoadObject waiter gets the built payload", async t =>
   const carrier = resMan.loadObjectCache.Lookup(getMotherLodeKey(path, ""));
   assert.equal(carrier.constructor, CjsLoadingObject);
   const payload = await resMan.Ready(carrier);
-  assert.equal(typeof payload.CreateObject, "function", "the carrier's waiter resolves to the payload, the builder, not the carrier");
+  assert.equal(typeof payload.CreateObjectWithYield, "function", "the carrier's waiter resolves to the payload, the builder, not the carrier");
   const built = await loading;
   assert.equal(built.constructor, Built);
   assert.equal(built.value, 7);
