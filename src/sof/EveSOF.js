@@ -486,6 +486,16 @@ export class EveSOF extends IRoot
   _spriteSetEffect = null;
 
   /**
+   * Carbon's EveSOF constructor (EveSOF.cpp:112-156).
+   *
+   * @adapted SOF may not import trinity's variable store (layers.json), so it does not pre-register "DepthMap" in the global store as Carbon does (EveSOF.cpp:128); EveSpaceScene registers it (EveSpaceScene.cpp:192).
+   */
+  constructor()
+  {
+    super();
+  }
+
+  /**
    * Add standalone SOF configuration or accept CjsLibrary topic forwarding.
    *
    * Only the options present are applied:
