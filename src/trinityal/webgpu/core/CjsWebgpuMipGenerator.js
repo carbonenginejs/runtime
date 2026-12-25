@@ -109,6 +109,15 @@ export class CjsWebgpuMipGenerator
   _unorderedAccessMips = new WeakMap();
 
   /**
+   * Per texture, each layer's and mip's render pass descriptor and bind group on the render path, made on first use,
+   * as the unordered-access path keeps its records: a texture whose mips are regenerated every frame makes no views
+   * or bind groups again.
+   *
+   * @type {WeakMap<GPUTexture, Array<{descriptor: object, bindGroup: GPUBindGroup}>>}
+   */
+  _renderMips = new WeakMap();
+
+  /**
    * @param {GPUDevice} device The device the textures belong to.
    */
   constructor(device)
@@ -126,37 +135,60 @@ export class CjsWebgpuMipGenerator
   Encode(commandEncoder, texture)
   {
     const pipeline = this._Pipeline(texture.format);
+    const mips = this._renderMips.get(texture) ?? this._RenderMips(texture, pipeline);
+
+    for (let i = 0; i < mips.length; i += 1)
+    {
+      const pass = commandEncoder.beginRenderPass(mips[i].descriptor);
+
+      pass.setPipeline(pipeline);
+      pass.setBindGroup(0, mips[i].bindGroup);
+      pass.draw(3);
+      pass.end();
+    }
+  }
+
+  /**
+   * Makes a texture's records for the render path: for each layer, and each mip below the top, a bind group sampling
+   * the mip above and a pass rendering into the mip.
+   *
+   * @param {GPUTexture} texture The texture.
+   * @param {GPURenderPipeline} pipeline The pipeline for its format.
+   * @returns {Array<object>} The records, layer by layer, each from mip 1.
+   */
+  _RenderMips(texture, pipeline)
+  {
     const layers = texture.depthOrArrayLayers;
+    const mips = [];
 
     for (let layer = 0; layer < layers; layer += 1)
     {
+      const view = (level) => texture.createView({
+        dimension: "2d",
+        baseMipLevel: level,
+        mipLevelCount: 1,
+        baseArrayLayer: layer,
+        arrayLayerCount: 1
+      });
       for (let mip = 1; mip < texture.mipLevelCount; mip += 1)
       {
-        const view = (level) => texture.createView({
-          dimension: "2d",
-          baseMipLevel: level,
-          mipLevelCount: 1,
-          baseArrayLayer: layer,
-          arrayLayerCount: 1
+        mips.push({
+          descriptor: {
+            label: `Tr2TextureAL mip ${mip} layer ${layer}`,
+            colorAttachments: [ { view: view(mip), loadOp: "clear", storeOp: "store", clearValue: [ 0, 0, 0, 0 ] } ]
+          },
+          bindGroup: this._device.createBindGroup({
+            layout: pipeline.getBindGroupLayout(0),
+            entries: [
+              { binding: 0, resource: view(mip - 1) },
+              { binding: 1, resource: this._sampler }
+            ]
+          })
         });
-        const bindGroup = this._device.createBindGroup({
-          layout: pipeline.getBindGroupLayout(0),
-          entries: [
-            { binding: 0, resource: view(mip - 1) },
-            { binding: 1, resource: this._sampler }
-          ]
-        });
-        const pass = commandEncoder.beginRenderPass({
-          label: `Tr2TextureAL mip ${mip} layer ${layer}`,
-          colorAttachments: [ { view: view(mip), loadOp: "clear", storeOp: "store", clearValue: [ 0, 0, 0, 0 ] } ]
-        });
-
-        pass.setPipeline(pipeline);
-        pass.setBindGroup(0, bindGroup);
-        pass.draw(3);
-        pass.end();
       }
     }
+    this._renderMips.set(texture, mips);
+    return mips;
   }
 
   /**
