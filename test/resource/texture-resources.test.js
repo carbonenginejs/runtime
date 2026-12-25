@@ -354,3 +354,24 @@ afterEach(() =>
   try { if (blue.resMan !== previousManager) blue.resMan.Clear(); }
   finally { blue.resMan = previousManager; }
 });
+
+test("Create makes an empty good texture from its usage flags, and OpenShared returns the backend refusal (TriTextureRes.cpp:1070-1158)", async () =>
+{
+  const { StubContext, MainStubContext } = await import("../support/stubContext.js");
+  const { BufferUsageFlags, TextureType } = await import("../../npm/dist/trinityal/consts/index.js");
+  const { ALResult } = await import("../../npm/dist/trinityal/index.js");
+
+  const texture = new TriTextureRes();
+  assert.equal(texture.Create(8, 4, 1, PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM, BufferUsageFlags.USAGE_CPU_READ, StubContext()), true);
+  assert.equal(texture.IsPrepared(), true);
+  assert.equal(texture.IsGood(), true);
+  assert.notEqual(texture.texture, null);
+  assert.deepEqual([ texture.width, texture.height, texture.GetType(), texture.GetOriginalResolution() ], [ 8, 4, TextureType.TEX_TYPE_2D, 0 ]);
+  assert.equal(texture._memoryUse, 8 * 4 * 4);
+  assert.equal(texture.originalMemoryUsage, 8 * 4 * 4);
+
+  // A page has no shared texture handles: the backend refuses and the texture is let go first.
+  MainStubContext();
+  assert.equal(texture.OpenShared(1), ALResult.E_FAIL);
+  assert.equal(texture.texture, null);
+});

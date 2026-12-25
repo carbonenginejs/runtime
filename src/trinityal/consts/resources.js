@@ -26,6 +26,22 @@ export const Tr2GpuUsage = {
     SHARED: 512
 };
 
+/**
+ * Buffer and texture usage flags, combined into a `BufferUsage` (`Tr2RenderContextEnum.h:107-127`).
+ *
+ * Carbon also registers a `BUFFER_USAGE_FLAGS` Blue enum over them (`Tr2RenderContext_Blue.cpp:109-121`), which is not
+ * ported.
+ */
+export const BufferUsageFlags = {
+    USAGE_CPU_READ: 1 << 0,
+    USAGE_CPU_WRITE: 1 << 1,
+    USAGE_LOCK_FREQUENTLY: 1 << 2,
+    USAGE_IMMUTABLE: 1 << 3,
+    USAGE_HINT_MANAGED: 1 << 4,
+    USAGE_UNORDERED_ACCESS: 1 << 5,
+    USAGE_SHADER_RESOURCE: 1 << 6
+};
+
 /** The constant-buffer slot an effect's own parameters bind to (`Tr2RenderContextEnum.h:406`). */
 export const CONSTANT_BUFFER_FOR_EFFECT_PARAMETERS = 0;
 

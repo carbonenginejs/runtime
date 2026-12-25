@@ -811,14 +811,9 @@
     "CacheTexture"
   ],
   "TriTextureRes": [
-    "Create",
     "DoCleanupAsyncSave",
     "DoExecuteAsyncSave",
     "DoPrepareAsyncSave",
-    "GetOriginalResolution",
-    "GetType",
-    "OpenShared",
-    "ResourcePrepFinished",
     "TrimLods"
   ],
   "TriVariable": [

@@ -18,7 +18,8 @@ import * as CcpLog from "#logging";
 import { CjsImageFormat } from "#resource/format";
 import { CjsDdsFormat } from "#resource/formats/dds";
 import { CJS_COMPRESS_BC7, compressionPixelFormat, isCompressionSourceSupported } from "#resource/codecs/bcn";
-import { PixelFormat as P, TextureType as T, IsCompressedFormat } from "#consts/render-context";
+import { PixelFormat as P, TextureType as T, IsCompressedFormat, BufferUsageFlags, Tr2CpuUsage, Tr2GpuUsage } from "#consts/render-context";
+import { ALResult, Failed, Tr2TextureAL } from "#trinityal";
 import { PixelFormatFromCanonical } from "../../../trinityal/consts/formats.js";
 import { compressBitmapAsync } from "../../core/Tr2DxtCompressor.js";
 import { DECODE_BITMAP_CALLBACK, IMAGE_DECODE_FORMATS } from "#resource/imageio/decode-callbacks";
@@ -30,7 +31,7 @@ import { exposure as be } from "#be";
 // Source: trinity/trinity/Resources/TriTextureRes.cpp
 // Source: trinity/trinity/Resources/TriTextureRes_Blue.cpp
 import { meta, type, SettingCategory, SettingApplies } from "#schema";
-import { HostBitmap, ImageIO, LoadParameters, Metadata } from "#imageio";
+import { BitmapDimensions, HostBitmap, ImageIO, LoadParameters, Metadata } from "#imageio";
 import "../../core/imageioDefinitions.js";
 import { TriStorageFlags, Tr2ALMemoryType } from "#consts/graphics";
 import { BlueAsyncRes, IBlueResource, ICacheable } from "#blue";
@@ -712,8 +713,8 @@ export class TriTextureRes extends BlueAsyncRes
 
 
   /**
-   * Carbon's pipeline completion, adapted to await browser inputs. Preserve the
-   * native quirk: a failed Execute still prepares a good, empty texture.
+   * Carbon's pipeline load (TriTextureRes.cpp:240-257): asks for each input image and waits for them all, as
+   * m_pipelineFence does; ResourcePrepFinished then makes the texture.
    *
    * @adapted Browser inputs and optional, explicitly tagged pack encoding await before guarded publication.
    * @param {Tr2TexturePipeline} pipeline Recipe supplied by a dynamic constructor.
@@ -744,6 +745,33 @@ export class TriTextureRes extends BlueAsyncRes
     // Carbon's m_pipelineFence: wait for every input, whatever became of it.
     await Promise.allSettled([ ...images.values() ].filter(Boolean).map(image => blueService.resMan.Ready(image)));
 
+    return await this._ResourcePrepFinished(images, attempt, compression);
+    }
+    catch (error)
+    {
+      if (blueService.resMan._IsResourceLoadCurrent(this, attempt)) blueService.resMan._FailResourceLoad(this, error);
+      return false;
+    }
+  }
+
+  /**
+   * Carbon ResourcePrepFinished (TriTextureRes.cpp:296-339): the pipeline's inputs are in, so it runs, and the texture
+   * is made from its result.
+   *
+   * Quirk (TriTextureRes.cpp:312-337; Carbon known defect CE-498): a pipeline whose Execute fails still leaves the
+   * texture prepared and good, with no contents.
+   *
+   * @adapted the fence callback is LoadPipeline's continuation after its inputs, and awaits: Execute and the optional
+   *   load compression may. The texture comes through CreateFromHostBitmap, which keeps the bitmap for the first bind
+   *   while the device cannot create resources, where Carbon's leaves the texture not good (cpp:320-322, :328-331)
+   * @param {Map<string, object|null>} images Each input path's image resource.
+   * @param {object} attempt The load attempt resMan started.
+   * @param {object|null} compression The load compression snapshot, or null.
+   * @returns {Promise<boolean>} Whether execution produced a bitmap.
+   * @carbon
+   */
+  async _ResourcePrepFinished(images, attempt, compression)
+  {
     // Carbon: it->second && it->second->IsGood() ? &it->second->GetBitmap() : nullptr
     const inputs = new Map();
 
@@ -752,7 +780,7 @@ export class TriTextureRes extends BlueAsyncRes
     }
 
     let result = new HostBitmap();
-    const executed = await pipeline.Execute(result, inputs);
+    const executed = await this._pipeline.Execute(result, inputs);
 
     blueService.resMan._AssertResourceLoad(this, attempt);
     if (executed && compression)
@@ -767,12 +795,6 @@ export class TriTextureRes extends BlueAsyncRes
     blueService.resMan._FinishResourceLoad(this);
     this._NotifyRebuildCachedData();
     return executed;
-    }
-    catch (error)
-    {
-      if (blueService.resMan._IsResourceLoadCurrent(this, attempt)) blueService.resMan._FailResourceLoad(this, error);
-      return false;
-    }
   }
 
   /**
@@ -954,6 +976,140 @@ export class TriTextureRes extends BlueAsyncRes
 
 
   /**
+   * Carbon Create (TriTextureRes.cpp:1070-1130): a new texture of the given size with undefined contents, its usage
+   * saying how it is written; the texture is good at once.
+   *
+   * Bug (TriTextureRes.cpp:1116-1125, :1142-1151; Carbon known defect CE-499): the memory statistic is set to the new
+   * size without the old one taken off, so a Create over a texture that had counted its memory overcounts
+   * textureResBytes. Reproduced.
+   *
+   * @adapted the dimensions are copied into the fields this class keeps; it keeps no mip count (GetMipCount reads the
+   *   loaded bitmap)
+   * @param {number} width Width of mip zero.
+   * @param {number} height Height of mip zero.
+   * @param {number} mipCount Mip count.
+   * @param {number} format A `PixelFormat`.
+   * @param {number} usage `BufferUsageFlags` bits.
+   * @param {object} renderContext The context to create against.
+   * @returns {boolean} Whether the texture was created.
+   * @carbon
+   */
+  Create(width, height, mipCount, format, usage, renderContext)
+  {
+    this._DestroyOwnTexture();
+
+    let gpuUsage = Tr2GpuUsage.SHADER_RESOURCE;
+    let cpuUsage = Tr2CpuUsage.NONE;
+    if ((usage & BufferUsageFlags.USAGE_IMMUTABLE) !== 0)
+    {
+      cpuUsage = cpuUsage | Tr2CpuUsage.READ;
+    }
+    else if ((usage & BufferUsageFlags.USAGE_LOCK_FREQUENTLY) !== 0)
+    {
+      cpuUsage = cpuUsage | Tr2CpuUsage.WRITE_OFTEN;
+    }
+    else
+    {
+      cpuUsage = cpuUsage | Tr2CpuUsage.WRITE;
+    }
+    if ((usage & BufferUsageFlags.USAGE_CPU_READ) !== 0)
+    {
+      cpuUsage = cpuUsage | Tr2CpuUsage.READ;
+    }
+    if ((usage & BufferUsageFlags.USAGE_UNORDERED_ACCESS) !== 0)
+    {
+      gpuUsage = gpuUsage | Tr2GpuUsage.UNORDERED_ACCESS;
+    }
+    if ((usage & BufferUsageFlags.USAGE_SHADER_RESOURCE) !== 0)
+    {
+      gpuUsage = gpuUsage | Tr2GpuUsage.SHARED;
+    }
+
+    this._ownTexture = new Tr2TextureAL();
+    const description = BitmapDimensions.create__WidthHeightMipCountFormat(width, height, mipCount, format);
+    if (Failed(this._ownTexture.Create__GpuUsageCpuUsage(description, gpuUsage, cpuUsage, renderContext)))
+    {
+      return false;
+    }
+
+    const desc = this._ownTexture.GetDesc();
+    this.type = desc.GetType();
+    this.format = desc.GetFormat();
+    this.width = desc.GetWidth();
+    this.height = desc.GetHeight();
+    this.depth = desc.GetDepth();
+    this.arraySize = desc.GetArraySize();
+
+    // CE-499: the old size is not taken off first.
+    this._memoryUse = 0;
+    const trueMipCount = desc.GetTrueMipCount();
+    for (let i = 0; i < trueMipCount; ++i)
+    {
+      this._memoryUse += desc.GetMipSize(i);
+    }
+    this._memoryUse *= Math.max(1, desc.GetArraySize());
+    this.originalMemoryUsage = this._memoryUse;
+
+    textureResBytes.Add(this._memoryUse);
+    this.SetTexture(this._ownTexture);
+    this._isPrepared = true;
+    this._isGood = true;
+    return true;
+  }
+
+
+  /**
+   * Carbon OpenShared (TriTextureRes.cpp:1132-1158): the texture another process shares through `handle`, which the
+   * backend's OpenShared opens (a page has none, so it refuses).
+   *
+   * Bug (TriTextureRes.cpp:1116-1125, :1142-1151; Carbon known defect CE-499): as Create, the memory statistic is set
+   * without the old size taken off. Reproduced.
+   *
+   * @adapted the dimensions are copied into the fields this class keeps; it keeps no mip count
+   * @param {number} handle The shared texture handle.
+   * @returns {number} An `ALResult`: the backend's failure, or `S_OK`.
+   * @carbon
+   */
+  OpenShared(handle)
+  {
+    this._DestroyOwnTexture();
+
+    const renderContext = TriDevice.Tr2RenderContext_GetMainThreadRenderContext();
+
+    this._ownTexture = new Tr2TextureAL();
+    const result = this._ownTexture.OpenShared(handle, Tr2GpuUsage.SHADER_RESOURCE, renderContext);
+    if (Failed(result))
+    {
+      return result;
+    }
+
+    const desc = this._ownTexture.GetDesc();
+    this.type = desc.GetType();
+    this.format = desc.GetFormat();
+    this.width = desc.GetWidth();
+    this.height = desc.GetHeight();
+    this.depth = desc.GetDepth();
+    this.arraySize = desc.GetArraySize();
+
+    // CE-499: the old size is not taken off first.
+    this._memoryUse = 0;
+    const trueMipCount = desc.GetTrueMipCount();
+    for (let i = 0; i < trueMipCount; ++i)
+    {
+      this._memoryUse += desc.GetMipSize(i);
+    }
+    this._memoryUse *= Math.max(1, desc.GetArraySize());
+    this.originalMemoryUsage = this._memoryUse;
+
+    textureResBytes.Add(this._memoryUse);
+    this.SetTexture(this._ownTexture);
+    this._isPrepared = true;
+    this._isGood = true;
+    return ALResult.S_OK;
+  }
+
+
+  /**
    * Carbon DoLoad (TriTextureRes.cpp:583-641). Browser image decoding may await
    * a worker; the manager rejects cancelled attempts before adoption.
    *
@@ -1085,6 +1241,30 @@ export class TriTextureRes extends BlueAsyncRes
     this.hadLodRequests = true;
     // AtomicMinUpdate (cpp:119-125); JS has one thread, so a plain min.
     this.requestedMip = Math.min(this.requestedMip, requestedLod);
+  }
+
+  /**
+   * Carbon GetOriginalResolution (TriTextureRes.cpp:814-817).
+   *
+   * @implemented
+   * @returns {number} The original resolution.
+   * @carbon
+   */
+  GetOriginalResolution()
+  {
+    return this.originalResolution;
+  }
+
+  /**
+   * Carbon GetType (TriTextureRes.h:69-72): its Tr2BitmapDimensions base's type, which this class keeps as `type`.
+   *
+   * @implemented
+   * @returns {number} A `TextureType`.
+   * @carbon
+   */
+  GetType()
+  {
+    return this.type;
   }
 
   /**
