@@ -1646,16 +1646,16 @@ export class EveChildMesh extends EveSpaceObjectChild
       }
     }
 
-    // Carbon (cpp:422-430): attachments always refresh visibility, fed the bone
-    // palette so a bone-parented attachment is placed by its bone.
-    const { bones, boneCount } = this.GetBoneTransforms();
-
+    // Carbon (cpp:422-430): attachments refresh visibility, fed the bone palette so a bone-parented attachment is
+    // placed by its bone; the palette is fetched only when there are attachments.
     const attachments = this.attachments;
-    for (let i = 0; i < attachments.length; i++)
+    if (attachments.length !== 0)
     {
-      const attachment = attachments[i];
-      if (!attachment) continue;
-      attachment.UpdateVisibility(updateContext, this.worldTransform, bones, boneCount);
+      const palette = this.GetBoneTransforms();
+      for (let i = 0; i < attachments.length; i++)
+      {
+        attachments[i].UpdateVisibility(updateContext, this.worldTransform, palette.bones, palette.boneCount);
+      }
     }
 
     if (this._isVisible)
@@ -1664,14 +1664,14 @@ export class EveChildMesh extends EveSpaceObjectChild
       // each decal the mesh's bone palette before the decal's own visibility, so
       // a decal follows the bone it is parented to. Carbon passes &m_parentData
       // (cpp:442), refreshed in UpdateAsyncronous.
+      // Carbon fetches the palette for each decal (cpp:438); it is the same palette, so it is fetched once.
       const updater = this.animationUpdater;
-      const animated = !!updater && updater.IsInitialized();
-
       const decals = this.decals;
+      const palette = decals.length !== 0 && updater && updater.IsInitialized() ? this.GetBoneTransforms() : null;
       for (let i = 0; i < decals.length; i++)
       {
         const decal = decals[i];
-        if (animated) decal.SetBoneMatrix(bones, boneCount);
+        if (palette !== null) decal.SetBoneMatrix(palette.bones, palette.boneCount);
         decal.UpdateVisibility(updateContext, this._parentData);
       }
     }
