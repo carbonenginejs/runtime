@@ -360,7 +360,10 @@ test("PySetAttr on a pointer member claims the new object and releases the old o
   const events = [];
   t.mock.method(blue.desMan, "Claim", object => events.push([ "claim", object ]));
   t.mock.method(blue.desMan, "ReleaseChild", (entry, child) => { if (entry.edgeKind !== "weak") events.push([ "release", child ]); });
-  const holder = new PointerHolder(), first = new IRoot(), second = new IRoot();
+  // IRoot is an interface, so the pointed-to objects are of a class.
+  class PlainRoot extends IRoot {}
+  be.define({ name: "BlueWrapperPlainRoot", inherit: [ IRoot ] })(PlainRoot);
+  const holder = new PointerHolder(), first = new PlainRoot(), second = new PlainRoot();
   const wrap = BlueWrapper.create(holder);
 
   wrap.PySetAttr("child", BlueWrapper.create(first));

@@ -48,7 +48,9 @@ test("IRoot inherits the graph ingress while retaining its native exposure", () 
 
 test("IRoot exposes root identity and shared concrete class metadata", () =>
 {
-  for (const Type of [IRoot, RootTestObject, RootTestChild])
+  // Carbon declares IRoot as an interface with no exposure block (BlueTypes.h:481): every exposed class names it.
+  assert.equal(ClassInfo.getData(IRoot).interface, true);
+  for (const Type of [RootTestObject, RootTestChild])
   {
     const value = new Type();
     const info = ClassInfo.exposeToBlue(Type);

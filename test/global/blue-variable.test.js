@@ -3,6 +3,7 @@ import { test } from "node:test";
 // Composes Blue: a pointer Copy hands the object it replaces to the desMan.
 import { blue } from "../../npm/dist/blue/index.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
+import { be } from "../../npm/dist/blue/exposure/index.js";
 import { BlueVariable } from "../../npm/dist/blue/exposure/BlueVariable.js";
 import { VARTYPE } from "../../npm/dist/blue/exposure/graph/index.js";
 import { VarEntry } from "../../npm/dist/blue/exposure/VarEntry.js";
@@ -70,11 +71,15 @@ test("copy: value types assign, arrays copy their storage, a weak reference shar
   assert.equal(script.variable.Copy(script, {}, { value: callback }, "value", null), false, "SCRIPTCALLBACK has no Copy: Carbon's default fails");
 });
 
+/** A Blue object whose class adds nothing but its exposure: IRoot is an interface, so a test needs a class. */
+class PlainRoot extends IRoot {}
+be.define({ name: "BlueVariablePlainRoot", inherit: [ IRoot ] })(PlainRoot);
+
 // BlueVariable.cpp:419-425: the slot is cleared first, and the old object is released at scope end, after the copy's lock.
 test("pointer Copy clears the slot, queries the new object and then releases the copy's lock and the old object", t =>
 {
   const pointer = row("rootRef"), events = [];
-  const old = new IRoot(), copy = new IRoot(), dst = { value: old };
+  const old = new PlainRoot(), copy = new PlainRoot(), dst = { value: old };
   t.mock.method(blue.desMan, "ReleaseChild", (entry, child) =>
   {
     assert.equal(entry, pointer);
@@ -99,14 +104,14 @@ test("pointer Copy clears the slot, queries the new object and then releases the
 
   events.length = 0;
   dst.value = old;
-  assert.equal(pointer.variable.Copy(pointer, dst, { value: new IRoot() }, "value", copier), true);
+  assert.equal(pointer.variable.Copy(pointer, dst, { value: new PlainRoot() }, "value", copier), true);
   assert.equal(dst.value, copy);
   assert.deepEqual(events, [ [ "copy", copy ], [ "old", copy ] ]);
 
   events.length = 0;
   dst.value = old;
   copier._QueryInterface = () => null;
-  assert.equal(pointer.variable.Copy(pointer, dst, { value: new IRoot() }, "value", copier), false);
+  assert.equal(pointer.variable.Copy(pointer, dst, { value: new PlainRoot() }, "value", copier), false);
   assert.equal(dst.value, null);
   assert.deepEqual(events, [ [ "copy", null ], [ "old", null ] ]);
 });

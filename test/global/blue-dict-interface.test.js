@@ -36,6 +36,10 @@ class WriterDictionary extends IBlueDict
 }
 be.define({ name: "WriterDictionary", inherit: [IBlueDict], interfaces: [IBlueDict], members: [] })(WriterDictionary);
 
+/** A Blue object whose class adds nothing but its exposure: IRoot is an interface, so a test needs a class. */
+class PlainRoot extends IRoot {}
+be.define({ name: "BlueDictInterfacePlainRoot", inherit: [ IRoot ] })(PlainRoot);
+
 test("IBlueDict declares four abstract obligations and retains root identity", () =>
 {
     const raw = Object.create(IBlueDict.prototype);
@@ -46,7 +50,7 @@ test("IBlueDict declares four abstract obligations and retains root identity", (
     const dict = new WriterDictionary();
     assert.equal(blue.classes.QueryThisInterface(dict, IBlueDict, WriterDictionary), dict);
     assert.equal(blue.classes.QueryThisInterface(dict, IRoot, WriterDictionary), dict);
-    assert.equal(blue.classes.QueryThisInterface(new IRoot(), IBlueDict, IRoot, BlueClasses.BLUEQIOPT.BEQI_SILENT), null);
+    assert.equal(blue.classes.QueryThisInterface(new PlainRoot(), IBlueDict, PlainRoot, BlueClasses.BLUEQIOPT.BEQI_SILENT), null);
 });
 
 test("native writer dictionary loop preserves names, object identity, null and framing order", () =>
@@ -71,7 +75,7 @@ test("native writer dictionary loop preserves names, object identity, null and f
             this.calls.push(["end", size]);
         }
     }
-    const child = new IRoot();
+    const child = new PlainRoot();
     const dict = new WriterDictionary();
     dict.AssignSubscript("first", child);
     dict.AssignSubscript("second", child);

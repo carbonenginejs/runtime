@@ -17,6 +17,10 @@ meta.decorateField(InterimLeaf, "value", type.int32);
 be.define({ name: "ListInterimLeaf", inherit: [IRoot], chainTo: IRoot,
   members: [[be.ATTR, "value", be.PERSIST]] })(InterimLeaf);
 
+/** A Blue object whose class adds nothing but its exposure: IRoot is an interface, so a test needs a class. */
+class PlainRoot extends IRoot {}
+be.define({ name: "ListInterimPlainRoot", inherit: [ IRoot ] })(PlainRoot);
+
 class ListOwner extends IRoot
 {
   items = new BlueList();
@@ -89,7 +93,7 @@ test("an item taken out and put back before the claims walk stays held", t =>
 test("the desMan's DestructItem on a list item keeps its boundary and options", t =>
 {
   t.after(() => manager.ProcessAllPendingDeletes());
-  const owner = new ListOwner(), scope = new IRoot(), [ a ] = leaves(1);
+  const owner = new ListOwner(), scope = new PlainRoot(), [ a ] = leaves(1);
   owner.items.Append(a);
   const options = { parent: owner, member: "items", item: a, boundary: scope };
   assert.equal(manager.DestructItem(options), true);
