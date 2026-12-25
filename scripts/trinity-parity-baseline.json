@@ -12,8 +12,6 @@
     "missing-class EveTurretSetVSData",
     "missing-class MergeMorphsConstantBuffer",
     "missing-class Tr2PrimaryRenderContext",
-    "missing-class TriFloatArrayParameter",
-    "missing-class TriVector4",
     "omitted EveChildContainer.DoUpdateAsyncronous",
     "omitted EveChildContainer.GetPerObjectDataSize",
     "omitted EveChildContainer.UpdatePerObjectBuffer",
