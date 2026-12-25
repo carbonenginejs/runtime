@@ -553,25 +553,21 @@ export class Tny
     }
 
     /**
-     * Keeps the canvas back buffer at its displayed size times `pixelRatio`. A new size goes to the
-     * device's present parameters (`TriDevice.SetPresentParameters`), whose abstraction layer resizes
-     * the canvas and its back buffer.
+     * Keeps the canvas back buffer at its displayed size times `pixelRatio`. A new size is told to the device
+     * (`TriDevice.SetPresentation`, which keeps it for a device made again after a loss), then applied
+     * (`TriDevice.SetPresentParameters`), whose abstraction layer resizes the canvas and its back buffer.
      */
     _FitCanvas()
     {
         const canvas = this.canvas;
         const width = Math.max(1, Math.round(canvas.clientWidth * this.pixelRatio));
         const height = Math.max(1, Math.round(canvas.clientHeight * this.pixelRatio));
-        const device = this._engine.trinity.device;
+        if (width === canvas.width && height === canvas.height) return;
 
-        // The backend creates the AL device directly rather than through
-        // TriDevice.CreateDevice, which records these (TriDevice.cpp).
-        device.width = width;
-        device.height = height;
-        if (width !== canvas.width || height !== canvas.height)
-        {
-            if (!device.SetPresentParameters(device.adapter, { mode: { width, height } })) throw new Error("Tny: resize failed");
-        }
+        const device = this._engine.trinity.device;
+        const presentParameters = { ...device.GetPresentParameters(), mode: { width, height } };
+        device.SetPresentation(device.adapter, presentParameters);
+        if (!device.SetPresentParameters(device.adapter, presentParameters)) throw new Error("Tny: resize failed");
     }
 
     /**

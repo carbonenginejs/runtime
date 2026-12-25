@@ -351,3 +351,24 @@ test("Tny attaches the selected stub, and the renderer takes the shaderModel set
     await host.Close();
     assert.equal(Tny.instance, null);
 });
+
+test("Tny tells the device a new canvas size before applying it, so a device made again after a loss keeps it", async t =>
+{
+    const { TnyInputMan } = await import("../../../npm/dist/wrap/input/TnyInputMan.js");
+    const { EveSpaceScene } = await import("../../../npm/dist/trinity/eve/scene/EveSpaceScene.js");
+    t.mock.method(TnyInputMan.prototype, "Attach", function() { return this; });
+    t.mock.method(EveSpaceScene.prototype, "Initialize", () => {});
+    t.mock.method(Tny.prototype, "_Start", () => {});
+    const host = new Tny();
+    t.after(() => host._Stop());
+    const canvas = { width: 1, height: 1, clientWidth: 3, clientHeight: 2 };
+    await host.Initialize({ canvas, services: services(), configuration: { backends: { request: Backend.GPU_FREE } }, pixelRatio: 1 });
+
+    host._FitCanvas();
+
+    const device = host._engine.trinity.device;
+    assert.deepEqual(device.GetPresentParameters().mode, { width: 3, height: 2 });
+    assert.equal(device.GetPresentParameters().outputWindow, canvas);
+    assert.deepEqual([ device.width, device.height ], [ 3, 2 ]);
+    await host.Close();
+});

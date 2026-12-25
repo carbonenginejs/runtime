@@ -145,7 +145,8 @@ export class CjsLibraryBackendWebgpu
             renderTarget.Destruct();
             webgpu.Destruct();
         };
-        renderTarget.Configure({ width: canvas.width, height: canvas.height });
+        backend.presentParameters = { mode: { width: canvas.width, height: canvas.height }, outputWindow: canvas };
+        renderTarget.Configure(backend.presentParameters.mode);
         backend.name = Backend.WEBGPU;
         backend.al = new CjsWebgpuRenderContextAL({ webgpu, renderTarget });
         if (Failed(backend.al.CreateDevice())) throw new Error("WebGPU device creation failed");

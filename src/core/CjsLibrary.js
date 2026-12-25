@@ -169,7 +169,11 @@ export class CjsLibrary
     blue.settings.SetValue("characterPublishSrgb", this.backend.name === Backend.WEBGL2);
     Tr2RenderContext_GetMainThreadRenderContext().SetRenderContextAL(this.backend.al);
     trinity.Initialize();
-    trinity.SetDevice(new TriDevice());
+    // The backend created the layer's device, so the device is told the parameters it was created with, as an app
+    // that set up the device tells it (TriDevice::SetPresentation, TriDevice.cpp:669-685).
+    const device = new TriDevice();
+    device.SetPresentation(0, this.backend.presentParameters);
+    trinity.SetDevice(device);
 
     await this.sof.Initialize();
     await this.audio.Initialize(view);

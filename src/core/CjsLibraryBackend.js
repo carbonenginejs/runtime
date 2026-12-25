@@ -27,6 +27,9 @@ export class CjsLibraryBackend
     /** The abstraction layer the library hands to the main render context; null before acquisition. */
     al = null;
 
+    /** The present parameters the layer's device was created with, which the library hands to the TriDevice; null before acquisition. */
+    presentParameters = null;
+
     /** The selection report, shared with its caller for realization updates. */
     _decision = null;
 
@@ -163,6 +166,7 @@ export class CjsLibraryBackend
             this.al.Destroy();
             this.al = null;
         }
+        this.presentParameters = null;
         if (this._release !== null)
         {
             this._release();

@@ -107,7 +107,8 @@ export class CjsLibraryBackendWebgl
         if (!gl.getExtension("EXT_color_buffer_float")) throw new Error("Content HDR targets require EXT_color_buffer_float");
         backend.name = Backend.WEBGL2;
         backend.al = new Tr2RenderContextALWebgl2({ gl });
-        if (Failed(backend.al.CreateDevice({ mode: { width: canvas.width, height: canvas.height } })))
+        backend.presentParameters = { mode: { width: canvas.width, height: canvas.height }, outputWindow: canvas };
+        if (Failed(backend.al.CreateDevice(backend.presentParameters)))
             throw new Error(`${Backend.WEBGL2} device creation failed`);
         return {};
     }

@@ -141,6 +141,11 @@ test("the library builds the device for its backend's abstraction layer and star
   {
     assert.notEqual(trinity.device, null);
     assert.equal(library.backend.al.constructor, Tr2RenderContextALStub);
+    // The device is told the parameters the backend created the layer's device with (TriDevice.cpp:669-685), so a
+    // device made again after a loss is made with them.
+    assert.equal(trinity.device.GetPresentParameters(), library.backend.presentParameters);
+    assert.deepEqual([ trinity.device.width, trinity.device.height ], [ 1, 1 ], "the stub's size without a canvas");
+    assert.equal(trinity.device.DeviceExists(), true);
     assert.ok(trinity.fontManager);
     assert.ok(trinity.variableStore.FindVariable("Time"), "the renderer's globals are registered");
     assert.deepEqual([ CjsTriDeviceResources.resourceIdleRule, CjsTriDeviceResources.resourceSweepInterval ], [ 5, 20 ], "the sweep's settings configure it");

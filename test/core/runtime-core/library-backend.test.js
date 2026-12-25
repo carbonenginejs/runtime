@@ -43,7 +43,7 @@ test("retains the returned report for realization while readback is detached", a
     assert.equal(owner.GetDecision().committed, true);
     assert.deepEqual(owner.GetDecision().realized.enabledFeatures, ["texture-compression-bc"]);
     assert.deepEqual(result.report.candidates[0].evidence.enabledFeatures, ["texture-compression-bc"]);
-    assert.deepEqual(Object.keys(owner).sort(), ["_acquisition", "_decision", "_probeCache", "_release", "_releaseLoadCompression", "al", "name"]);
+    assert.deepEqual(Object.keys(owner).sort(), ["_acquisition", "_decision", "_probeCache", "_release", "_releaseLoadCompression", "al", "name", "presentParameters"]);
 });
 
 test("awaits handler output and returns configuration without retaining or publishing it", async () =>
