@@ -559,7 +559,7 @@ export class Tr2Vector3Parameter extends ITriEffectParameter
   /**
    * Refreshes the linear mirror for an sRGB constant: gamma-to-linear on all
    * three components. Nothing reads the mirror otherwise, so a non-sRGB
-   * parameter neither creates nor refreshes it.
+   * parameter does not refresh it.
    */
   _updateLinearValue()
   {
