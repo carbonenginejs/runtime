@@ -1,7 +1,8 @@
 // Checks that the bind-group layouts of every shipped effect the WebGPU translator builds survive the backend block:
-// each dx11 .sm_depth under res:/graphics/effect.dx11/ is built for WebGPU, every layout's bind groups are written
-// into a backend block and read back, as a package is read at run time, and every binding's descriptor (buffer,
-// texture, sampler, storageTexture) must come back as the translator wrote it.
+// each dx11 .sm_depth under res:/graphics/effect.dx11/ is built for WebGPU in mode all, the bind groups of every
+// layout of every translated body (counted once per shared pass unit) are written into a backend block and read
+// back, as a package is read at run time, and every binding's descriptor (buffer, texture, sampler,
+// storageTexture) must come back as the translator wrote it.
 //   node scripts/resource/webgpuLayoutCorpus.mjs [--host http://127.0.0.1:5510] [--build latest]
 // Needs tools-core. Builds from this checkout's src. Prints counts and res: paths only, never game bytes; exits 1 on
 // a mismatch.
@@ -18,21 +19,41 @@ for (let index = 0; index < args.length; index += 2)
 }
 const base = `${options.host}/eve/${options.build}`;
 
-const listing = await fetch(`${base}/resfiles`);
-if (!listing.ok) throw new Error(`resfiles: ${listing.status}`);
-const paths = (await listing.json()).filter((path) => /^res:\/graphics\/effect\.dx11\/.*\.sm_depth$/u.test(path)).sort();
+// tools-core now and then resets a connection (ECONNRESET, about one fetch in 540 over five runs), so a fetch that
+// fails before its bytes arrive is tried again, up to three times, and each retry is named on stderr.
+async function fetchBytes(name, url)
+{
+    for (let attempt = 1; ; attempt++)
+    {
+        let response;
+        try
+        {
+            response = await fetch(url);
+            if (response.ok) return new Uint8Array(await response.arrayBuffer());
+        }
+        catch (error)
+        {
+            if (attempt === 3) throw new Error(`${name}: ${error.message}`, { cause: error });
+            console.error(`retrying ${name}: ${error.cause ? error.cause.code : error.message}`);
+            continue;
+        }
+        throw new Error(`${name}: ${response.status}`);
+    }
+}
+
+const listing = JSON.parse(new TextDecoder().decode(await fetchBytes("resfiles", `${base}/resfiles`)));
+const paths = listing.filter((path) => /^res:\/graphics\/effect\.dx11\/.*\.sm_depth$/u.test(path)).sort();
 
 const DESCRIPTORS = [ "buffer", "texture", "sampler", "storageTexture" ];
 let built = 0, refused = 0, layouts = 0, bindings = 0;
 const mismatches = [];
 for (const path of paths)
 {
-    const response = await fetch(`${base}/resources/${path.slice("res:/".length)}`);
-    if (!response.ok) throw new Error(`${path}: ${response.status}`);
+    const bytes = await fetchBytes(path, `${base}/resources/${path.slice("res:/".length)}`);
     let effect;
     try
     {
-        effect = CjsWebgpuFormat.buildEffect(new Uint8Array(await response.arrayBuffer()), { source: path, mode: "all" });
+        effect = CjsWebgpuFormat.buildEffect(bytes, { source: path, mode: "all" });
     }
     catch
     {
@@ -41,21 +62,24 @@ for (const path of paths)
     }
     built++;
 
-    for (const layout of effect.wgsl.layouts)
+    for (const unit of effect.backendBodySet.passUnits)
     {
-        layouts++;
-        const block = readBackendBlock(writeBackendBlock({ bindGroups: layout.bindGroups, transforms: layout.transforms ?? [] }), { layoutKey: layout.key });
-        for (let group = 0; group < layout.bindGroups.length; group++)
+        for (const layout of unit.layouts)
         {
-            const written = layout.bindGroups[group].bindings, read = block.bindGroups[group].bindings;
-            for (let index = 0; index < written.length; index++)
+            layouts++;
+            const block = readBackendBlock(writeBackendBlock({ bindGroups: layout.bindGroups, transforms: layout.transforms ?? [] }), { layoutKey: layout.key });
+            for (let group = 0; group < layout.bindGroups.length; group++)
             {
-                bindings++;
-                for (const key of DESCRIPTORS)
+                const written = layout.bindGroups[group].bindings, read = block.bindGroups[group].bindings;
+                for (let index = 0; index < written.length; index++)
                 {
-                    if (JSON.stringify(written[index][key]) !== JSON.stringify(read[index][key]))
+                    bindings++;
+                    for (const key of DESCRIPTORS)
                     {
-                        mismatches.push({ path, layout: layout.key, binding: written[index].binding, key, written: written[index][key], read: read[index][key] });
+                        if (JSON.stringify(written[index][key]) !== JSON.stringify(read[index][key]))
+                        {
+                            mismatches.push({ path, unit: unit.key, layout: layout.key, binding: written[index].binding, key, written: written[index][key], read: read[index][key] });
+                        }
                     }
                 }
             }
