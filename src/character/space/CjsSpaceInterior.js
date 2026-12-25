@@ -107,20 +107,27 @@ import { Tr2InteriorPerObjectLightData } from "../generated/interior/Tr2Interior
     [ meta.ATTR, "scaling", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "rotation", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "translation", meta.READWRITE | meta.PERSIST ],
-    [ meta.ATTR, "sunScale", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "sunScale", meta.READWRITE | meta.NOTIFY | meta.PERSIST ],
+    [ meta.ATTR, "sunTint", meta.READWRITE | meta.NOTIFY | meta.PERSIST ],
     [ meta.ATTR, "castShadow", meta.READWRITE | meta.NOTIFY | meta.PERSIST ],
     [ meta.ATTR, "shadowSizeThreshold", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "lights", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "shadowCount", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "lightMatchPoint", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "ambientColor", meta.READWRITE | meta.NOTIFY | meta.PERSIST ],
-    [ meta.ATTR, "reflectionScale", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "reflectionScale", meta.READWRITE | meta.NOTIFY | meta.PERSIST ],
+    [ meta.ATTR, "skinReflectionTint", meta.READWRITE | meta.NOTIFY | meta.PERSIST ],
+    [ meta.ATTR, "garmentReflectionTint", meta.READWRITE | meta.NOTIFY | meta.PERSIST ],
+    [ meta.ATTR, "localLightTint", meta.READWRITE | meta.NOTIFY | meta.PERSIST ],
+    [ meta.ATTR, "localLightScale", meta.READWRITE | meta.NOTIFY | meta.PERSIST ],
     [ meta.ATTR, "shLightingSampling", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "shLightingScale", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "characterLighting", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "reflectionMapPath", meta.READWRITE | meta.NOTIFY | meta.PERSIST ],
     [ meta.ATTR, "reflectionVariableNames", meta.READWRITE | meta.NOTIFY ],
     [ meta.METHOD, "AddDynamic", meta.WRAP ],
     [ meta.METHOD, "RemoveDynamic", meta.WRAP ],
+    [ meta.METHOD, "SetCharacterLighting", meta.WRAP ],
     [ meta.METHOD, "AddLightSource", meta.WRAP ],
     [ meta.METHOD, "RemoveLightSource", meta.WRAP ]
   ]
@@ -160,10 +167,18 @@ export class CjsSpaceInterior extends IEveSpaceObject2
 
   /**
    * What the sun's radiance on its characters is multiplied by: 1, the full sun, or 0 where the interior keeps the
-   * sun from its characters. It reaches the V5 character entries as `CharacterSpaceSceneData.z`.
+   * sun from its characters. Its characters take it in their lighting settings (`Sun.w`), handed when it changes
+   * (`OnModified`); its statics read it as `CharacterSpaceSceneData.z`, registered each update.
    */
   @type.float32
   sunScale = 1;
+
+  /**
+   * The tint of the sun's light on its characters, in rgb, linear as a light's colour is; white by default. Its
+   * characters take it in their lighting settings (`Sun.rgb`), handed when it changes (`OnModified`). Ours.
+   */
+  @type.color
+  sunTint = vec4.fromValues(1, 1, 1, 1);
 
   /**
    * Whether its characters cast into the sun cascades, as `EveSpaceObject2.castShadow` (EveSpaceObject2_Blue.cpp:233-234);
@@ -216,11 +231,41 @@ export class CjsSpaceInterior extends IEveSpaceObject2
 
   /**
    * The gain of its characters' environment reflection (the V5 skin entries' `SkinReflection.fxh`): x skin, y the
-   * garment material; z and w unused. At 0 a term adds nothing, so its characters look as they do without it. It
-   * reaches them as `CharacterSpaceReflection` on the global store, which every interior writes each update. Ours.
+   * garment material; z and w unused. At 0 a term adds nothing, so its characters look as they do without it. Its
+   * characters take x and y in their lighting settings (`SkinReflection.w`, `GarmentReflection.w`), handed when it
+   * changes (`OnModified`). Ours.
    */
   @type.vec4
   reflectionScale = vec4.fromValues(1, 1, 1, 0);
+
+  /**
+   * The tint of its characters' environment reflection on skin, in rgb, linear; white by default. Its characters take it
+   * in their lighting settings (`SkinReflection.rgb`), handed when it changes (`OnModified`). Ours.
+   */
+  @type.color
+  skinReflectionTint = vec4.fromValues(1, 1, 1, 1);
+
+  /**
+   * The tint of its characters' environment reflection on the garment material, in rgb, linear; white by default. Its
+   * characters take it in their lighting settings (`GarmentReflection.rgb`), handed when it changes (`OnModified`). Ours.
+   */
+  @type.color
+  garmentReflectionTint = vec4.fromValues(1, 1, 1, 1);
+
+  /**
+   * The tint of the space scene's local lights on its characters, in rgb, linear as a light's colour is; white by
+   * default. Its characters take it in their lighting settings (`LocalLights.rgb`), handed when it changes
+   * (`OnModified`). Ours.
+   */
+  @type.color
+  localLightTint = vec4.fromValues(1, 1, 1, 1);
+
+  /**
+   * The gain of the space scene's local lights on its characters: 1 as they come, 0 none. Its characters take it in their
+   * lighting settings (`LocalLights.w`), handed when it changes (`OnModified`). Ours.
+   */
+  @type.float32
+  localLightScale = 1;
 
   /**
    * Where the scene's SH lighting is sampled for its characters (`shLightingSampling`). `SH_LIGHTING_PER_INTERIOR`:
@@ -245,6 +290,28 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    */
   @type.float32
   shLightingScale = 1;
+
+  /** The colour spaces `characterLighting.x` takes incoming light in. Ours. */
+  static IncomingColorSpace = {
+    INCOMING_COLOR_SPACE_LINEAR: 0,
+    INCOMING_COLOR_SPACE_SRGB: 1
+  };
+
+  /**
+   * Its characters' lighting settings, which convert the space scene's light for them: x the incoming colour space
+   * (`IncomingColorSpace`), linear by default, where sRGB has its characters' shaders decode each local light's colour
+   * and the sun's with pow( color, y ); y that exponent, 2.2; z a gamma adjust and w a spare, kept for later and not
+   * read yet. It hands them to each character when it adds one and at `Initialize`; a change goes through
+   * `SetCharacterLighting`. Nothing hands them per frame. Ours.
+   */
+  @type.vec4
+  characterLighting = vec4.fromValues(CjsSpaceInterior.IncomingColorSpace.INCOMING_COLOR_SPACE_LINEAR, 2.2, 0, 0);
+
+  /**
+   * The sixteen registers it hands its characters: `characterLighting`, then each source's tint and strength, and the
+   * rest kept for later settings, all written on every hand-over, so a character reads no register it was not given.
+   */
+  _characterLightingBlock = new Float32Array(16 * 4);
 
   /** The per-interior SH it hands its characters: the sampled coefficients times `shLightingScale`. */
   _shLightingCharacters = new Float32Array(28);
@@ -517,7 +584,50 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     this._SetReflectionMapPath();
     this._RegisterReflectionVariables();
     this._DecodeAmbient();
+    this._HandCharacterLighting();
     return true;
+  }
+
+  /**
+   * Fills its lighting settings block and hands it to each of its characters.
+   *
+   * @returns {void}
+   */
+  _HandCharacterLighting()
+  {
+    this._FillCharacterLightingBlock();
+    for (let i = 0; i < this.renderables.length; i++) this.renderables[i].SetCharacterLighting(this._characterLightingBlock);
+  }
+
+  /**
+   * Its sixteen lighting settings registers, every one written: `characterLighting`; each source's tint in rgb and
+   * strength in w, the sun, the local lights, the skin reflection and the garment reflection; then the reserved
+   * registers, zero.
+   *
+   * @returns {void}
+   */
+  _FillCharacterLightingBlock()
+  {
+    const block = this._characterLightingBlock;
+    block.set(this.characterLighting, 0);
+    FillTintRegister(block, 4, this.sunTint, this.sunScale);
+    FillTintRegister(block, 8, this.localLightTint, this.localLightScale);
+    FillTintRegister(block, 12, this.skinReflectionTint, this.reflectionScale[0]);
+    FillTintRegister(block, 16, this.garmentReflectionTint, this.reflectionScale[1]);
+    block.fill(0, 20);
+  }
+
+  /**
+   * Takes new character lighting settings and hands them to each of its characters, which write them into their
+   * per-object data. Ours.
+   *
+   * @param {ArrayLike<number>} lighting The settings: colour space (`IncomingColorSpace`), exponent, gamma adjust, spare.
+   * @returns {void}
+   */
+  SetCharacterLighting(lighting)
+  {
+    vec4.copy(this.characterLighting, lighting);
+    this._HandCharacterLighting();
   }
 
   /**
@@ -591,6 +701,8 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     dynamic.sceneInputs = CjsAvatar.SceneInputs.SCENE_INPUTS_V5;
     const renderable = new CjsSpaceInteriorDynamicRenderable();
     renderable.InitializeRenderable(this, dynamic);
+    this._FillCharacterLightingBlock();
+    renderable.SetCharacterLighting(this._characterLightingBlock);
     const registry = this.GetComponentRegistry();
     if (registry && this.castShadow) renderable.Register(registry);
     this.renderables.Append(renderable);
@@ -1071,6 +1183,9 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     if (IsMatch(propertyName, "reflectionMapPath")) this._SetReflectionMapPath();
     if (IsMatch(propertyName, "reflectionVariableNames")) this._RegisterReflectionVariables();
     if (IsMatch(propertyName, "ambientColor")) this._DecodeAmbient();
+    if (IsMatch(propertyName, "sunScale") || IsMatch(propertyName, "sunTint") || IsMatch(propertyName, "localLightTint")
+      || IsMatch(propertyName, "localLightScale") || IsMatch(propertyName, "reflectionScale")
+      || IsMatch(propertyName, "skinReflectionTint") || IsMatch(propertyName, "garmentReflectionTint")) this._HandCharacterLighting();
     return true;
   }
 
@@ -1577,4 +1692,21 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     vec3_4: vec3.create(),
     vec3_5: vec3.create()
   };
+}
+
+/**
+ * Writes one tint register of a character lighting settings block: the tint's rgb, then the strength.
+ *
+ * @param {Float32Array} block The block.
+ * @param {number} offset Where the register starts.
+ * @param {ArrayLike<number>} tint The tint; rgb is read.
+ * @param {number} strength The strength.
+ * @returns {void}
+ */
+function FillTintRegister(block, offset, tint, strength)
+{
+  block[offset] = tint[0];
+  block[offset + 1] = tint[1];
+  block[offset + 2] = tint[2];
+  block[offset + 3] = strength;
 }

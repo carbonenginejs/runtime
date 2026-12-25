@@ -124,7 +124,7 @@ float3 GetEyeWetnessShaderSpaceColor( EyeWetnessShaderSurface surface, float3 wo
     // The sun is one more light, scaled by the interior's sun scale.
     // Departure: the sun added, with its shadow.
     // Not taken: the quad v5 stage's horizon factor on its sun; characters keep their BRDF.
-    float3 sunColor = PerFramePS.SunDiffuseColor.rgb * GetSunShadow( vpos ) * CharacterSpaceSceneData.z;
+    float3 sunColor = GetCharacterSunColor( PerFramePS.SunDiffuseColor.rgb, PerObjectPS.LightingSettings.IncomingLight, PerObjectPS.LightingSettings.Sun ) * GetSunShadow( vpos );
     float3 color = GetEyeWetnessShaderLight( surface, PerFramePS.SunDirection.xyz, sunColor );
 
     // The effect has no Depth technique, so it is not in the depth the opaque
@@ -136,7 +136,7 @@ float3 GetEyeWetnessShaderSpaceColor( EyeWetnessShaderSurface surface, float3 wo
     for( uint node = GetDynamicLightingListHead( uint2( vpos ), uint( PerFramePS.RenderTargetData.x ), LIGHT_LIST_TYPE_TRANSPARENT ); node != 0; node = LightIndexBuffer[node + 1] )
     {
         ComputedDynamicLight light;
-        if( GetQuadV5DynamicLight( shadowData, LightIndexBuffer[node], worldPosition, PerFramePS, light ) )
+        if( GetCharacterDynamicLight( shadowData, LightIndexBuffer[node], worldPosition, PerFramePS, PerObjectPS.LightingSettings.IncomingLight, PerObjectPS.LightingSettings.LocalLights, light ) )
         {
             color += GetEyeWetnessShaderLight( surface, light.lightDirection, light.lightColor );
         }

@@ -698,6 +698,19 @@ export function shippedResources(shipped, c)
 }
 
 /**
+ * Our side's CharacterObjectDataPS (cb4): no SH, the interior's ambient (linear) and the lighting settings a new interior
+ * hands, linear and 2.2, each source's tint white and its strength 1, but where given.
+ *
+ * @param {{ ambient?: number[], sun?: number[], localLights?: number[] }} [values] The ambient, the sun's tint and scale,
+ *   and the local lights' tint and gain, four values each.
+ * @returns {GPUBuffer} cb4.
+ */
+export function characterObjectData({ ambient = [ 0, 0, 0, 0 ], sun = [ 1, 1, 1, 1 ], localLights = [ 1, 1, 1, 1 ] } = {})
+{
+    return uniformBuffer(registers(24, { 7: ambient, 8: [ 0, 2.2, 0, 0 ], 9: sun, 10: localLights, 11: [ 1, 1, 1, 1 ], 12: [ 1, 1, 1, 1 ] }));
+}
+
+/**
  * Our side's resources: the sun along the shipped light's direction with its colour, unshadowed, sun scale 1; no
  * tile lights; ambient, environment map and SH 0; SSAO 1; fog 0 and gamma 1.
  *
@@ -711,6 +724,7 @@ export function oursResources(ours, c)
     return {
         "pixel:cb0": uniformBuffer(localConstants(ours, ours.pixel, { ...effect.material, ...c.material, ...c.ours, CharacterSpaceSceneData: [ c.oursCull ?? c.cull, 0, 1, 0 ] })),
         "pixel:cb2": uniformBuffer(registers(118, { 12: [ ...(c.sunDirection ?? direction(c.light)), 0 ], 13: [ ...LIGHT_COLOR, 0 ], 14: [ 0, 0, 0, 0 ], 15: [ 0, 0, 0, 0 ], 17: [ W, H, 1, 0 ], 21: [ 0, 0, 1, 1 ] })),
+        "pixel:cb4": characterObjectData(),
         EveSpaceSceneShadowMap: dummies.one,
         SSAOMap: dummies.one,
         ...c.maps

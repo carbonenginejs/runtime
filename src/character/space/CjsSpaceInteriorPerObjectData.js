@@ -58,14 +58,20 @@ export class CjsSpaceInteriorPerObjectData extends Tr2PerObjectData
   /** Last frame's palette; null until the first update. */
   jointTransformsLast = null;
 
-  /** The pixel block, `CharacterObjectDataPS`: eight registers. */
-  pixelData = new Float32Array(8 * 4); // alloc: retained pixel constant block
+  /** The pixel block, `CharacterObjectDataPS`: the SH, the ambient and the sixteen registers of the lighting settings. */
+  pixelData = new Float32Array(24 * 4); // alloc: retained pixel constant block
 
   /** `CharacterObjectDataPS.ShLighting`: seven coefficients, the SH lighting the holder received; zero until it receives any. */
   shLighting = this.pixelData.subarray(0, 7 * 4);
 
   /** `CharacterObjectDataPS.AmbientColor`: the holder's ambient, linear, which the V5 entries take in place of the space scene's. */
   ambientColor = this.pixelData.subarray(7 * 4, 8 * 4);
+
+  /**
+   * `CharacterObjectDataPS.LightingSettings`: the holder's character lighting settings, sixteen registers
+   * (`CjsSpaceInterior.characterLighting` first), written whole when it hands them; zero, the linear colour space, until then.
+   */
+  characterLighting = this.pixelData.subarray(8 * 4, 24 * 4);
 
   /** The character's palette the copies were taken from; a different one is a new rig. */
   _sourcePalette = null;

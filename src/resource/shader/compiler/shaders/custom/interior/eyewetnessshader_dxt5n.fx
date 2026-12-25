@@ -24,6 +24,8 @@
 EveSpaceSceneDataVS PerFrameVS;
 EveSpaceSceneDataPS PerFramePS;
 CharacterSkinnedObjectDataVS PerObjectVS;
+// Ours: only its character lighting settings are read (EyeWetnessShader.fxh), as eye wetness has no ambient.
+CharacterObjectDataPS PerObjectPS;
 
 // EyeWetnessShader.fxh reads the per-frame and per-object data declared above.
 #include "EyeWetnessShader.fxh"

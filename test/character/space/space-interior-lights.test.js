@@ -172,7 +172,7 @@ test("its ambient reaches each character's pixel block after the SH, decoded as 
     interior.UpdateSyncronous({ GetTime: () => 0 });
 
     const block = interior.renderables[0].GetPerObjectData(null).pixelData;
-    assert.equal(block.length, 32, "seven SH registers and the ambient");
+    assert.equal(block.length, 96, "seven SH registers, the ambient and the sixteen of the character lighting settings");
     // A write the interior is not told of makes no linear copy.
     close(Array.from(block.subarray(28, 31)), [ 0, 0, 0 ]);
 
@@ -180,5 +180,43 @@ test("its ambient reaches each character's pixel block after the SH, decoded as 
     interior.UpdateSyncronous({ GetTime: () => 0 });
     // Set, it is decoded once.
     close(Array.from(block.subarray(28, 31)), [ Math.pow(0.5, 2.2), Math.pow(0.25, 2.2), 1 ]);
+    for (const renderable of interior.renderables) renderable.InitializeRenderable(null, null);
+});
+
+test("its character lighting settings reach each character's pixel block when it is added and when they change, not per frame", () =>
+{
+    const interior = new CjsSpaceInterior();
+    const { INCOMING_COLOR_SPACE_LINEAR, INCOMING_COLOR_SPACE_SRGB } = CjsSpaceInterior.IncomingColorSpace;
+    assert.deepEqual(Array.from(interior.characterLighting), [ INCOMING_COLOR_SPACE_LINEAR, Math.fround(2.2), 0, 0 ], "linear, 2.2, no adjust");
+
+    const meshes = [ Mesh({ [TriBatchType.TRIBATCHTYPE_OPAQUE]: [ Area("body", { mapping: Uint32Array.of(0) }) ] }) ];
+    const dynamic = Object.assign(new StandInDynamic(), Dynamic(meshes), { PrePhysicsUpdate() {}, PostPhysicsUpdate() {} });
+    interior.AddDynamic(dynamic);
+    const block = interior.renderables[0].GetPerObjectData(null).pixelData;
+    const white = [ 1, 1, 1, 1 ];
+    assert.deepEqual(Array.from(block.subarray(32, 96)), [ ...interior.characterLighting, ...white, ...white, ...white, ...white, ...new Array(44).fill(0) ],
+        "handed whole when added: the settings, then the sun, local lights, skin and garment reflection, each white at 1");
+
+    interior.SetCharacterLighting([ INCOMING_COLOR_SPACE_SRGB, 2.4, 0, 0 ]);
+    assert.deepEqual(Array.from(block.subarray(32, 36)), [ INCOMING_COLOR_SPACE_SRGB, Math.fround(2.4), 0, 0 ], "handed when changed");
+
+    interior.sunScale = 0;
+    interior.reflectionScale[1] = 0.5;
+    interior.OnModified([ "sunScale", "reflectionScale" ]);
+    assert.deepEqual(Array.from(block.subarray(36, 52)), [ 1, 1, 1, 0, ...white, ...white, 1, 1, 1, 0.5 ], "a changed sun scale or reflection gain is handed");
+
+    interior.sunTint.set([ 0.5, 0.25, 0.125, 1 ]);
+    interior.localLightTint.set([ 0.25, 0.5, 1, 1 ]);
+    interior.localLightScale = 2;
+    interior.skinReflectionTint.set([ 1, 0.5, 0.5, 1 ]);
+    interior.garmentReflectionTint.set([ 0.5, 1, 0.5, 1 ]);
+    interior.OnModified([ "sunTint", "localLightTint", "localLightScale", "skinReflectionTint", "garmentReflectionTint" ]);
+    assert.deepEqual(Array.from(block.subarray(36, 52)), [ 0.5, 0.25, 0.125, 0, 0.25, 0.5, 1, 2, 1, 0.5, 0.5, 1, 0.5, 1, 0.5, 0.5 ],
+        "a changed tint or local-light gain is handed, each tint in rgb beside its strength");
+
+    // A write the interior is not told of is not handed: its update hands nothing.
+    interior.characterLighting[0] = INCOMING_COLOR_SPACE_LINEAR;
+    interior.UpdateSyncronous({ GetTime: () => 0 });
+    assert.equal(block[32], INCOMING_COLOR_SPACE_SRGB);
     for (const renderable of interior.renderables) renderable.InitializeRenderable(null, null);
 });

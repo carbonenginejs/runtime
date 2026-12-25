@@ -33,7 +33,7 @@ import {
     W, H, SENTINEL, LIGHTS, direction, hash, texture, makeRecords, setup, compileOurs, translateShipped,
     draw, pipeline, uniformBuffer, registers, localConstants, shippedResources, oursResources, recordOursVS,
     RECORD_SHIPPED_VS, makeGrid, GRID_LAYOUT, sceneRegisters, dumpPS, SHIPPED_VARYINGS, OURS_VARYINGS
-} from "./support/skinSpaceDawn.js";
+, characterObjectData } from "./support/skinSpaceDawn.js";
 import { clientResources } from "../support/clientResources.js";
 
 after(releaseDevice);
@@ -528,7 +528,7 @@ test("the ambient: the shipped ambient colour raised to 2.2 against ours as the 
     const [ a0 ] = await draw(pipelines.shippedTap, shippedBound("Main"), { records: c.records });
     const [ a1 ] = await draw(shippedTap1, shippedBound("Main/1"), { records: c.records });
     const linear = ambient.map(v => Math.fround(v) ** 2.2);
-    const [ b ] = await draw(pipelines.oursTap, { ...oursResources(ours.get("Tap"), c), ...await tileLight(c.light.position, [ 0, 0, 0 ], 1, { 14: [ ...linear, 0 ] }) }, { records: c.records });
+    const [ b ] = await draw(pipelines.oursTap, { ...oursResources(ours.get("Tap"), c), ...await tileLight(c.light.position, [ 0, 0, 0 ], 1, { 14: [ ...linear, 0 ] }), "pixel:cb4": characterObjectData({ ambient: [ ...linear, 0 ] }) }, { records: c.records });
     const r = compareTaps({ a0, a1, b });
     measured.push([ "ambient", 808, { ...r, lit: lit(b) } ]);
     assert.equal(r.overSpecular, 0, `largest differences ${r.maxRel} relative, ${r.maxAbs} absolute`);

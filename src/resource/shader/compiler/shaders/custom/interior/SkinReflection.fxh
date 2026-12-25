@@ -8,8 +8,9 @@
 // (CjsAvatarBuildLayer.addConsumers): x the garment weight, 0 for skin and 1 for
 // the garment material; y and z the roughness at full and at zero gloss; w the
 // reflectance at normal incidence. Zero, the default, adds nothing.
-// CharacterSpaceReflection (CharacterSpaceSceneData.fxh) is the interior's gain
-// for skin (x) and garments (y); at 0 nothing is added.
+// The interior's tints and gains for skin and garments are its character lighting
+// settings' SkinReflection and GarmentReflection, tint in rgb and gain in w
+// (CharacterSpaceObjectData.fxh); at gain 0 nothing is added.
 //
 // The including effect includes CharacterSpaceSceneData.fxh and
 // AvatarSpaceEntry.fxh before this file.
@@ -23,7 +24,9 @@ float4 MaterialSpaceReflection = float4( 0.0, 0.0, 0.0, 0.0 );
 // direction to the eye, its specular colour and its gloss.
 float3 GetSkinReflection( float3 normal, float3 view, float3 specular, float gloss )
 {
-    float gain = lerp( CharacterSpaceReflection.x, CharacterSpaceReflection.y, MaterialSpaceReflection.x );
+    float4 skin = PerObjectPS.LightingSettings.SkinReflection;
+    float4 garment = PerObjectPS.LightingSettings.GarmentReflection;
+    float gain = lerp( skin.w, garment.w, MaterialSpaceReflection.x );
     if( gain <= 0.0 || MaterialSpaceReflection.w <= 0.0 )
     {
         return float3( 0.0, 0.0, 0.0 );
@@ -32,7 +35,8 @@ float3 GetSkinReflection( float3 normal, float3 view, float3 specular, float glo
     float roughness = lerp( MaterialSpaceReflection.z, MaterialSpaceReflection.y, saturate( gloss ) );
     float grazing = 1.0 - saturate( dot( normal, view ) );
     float fresnel = lerp( MaterialSpaceReflection.w, 1.0, grazing * grazing * grazing * grazing * grazing );
-    return GetAvatarSpaceReflection( normal, view, roughness ) * saturate( specular ) * ( fresnel * gain );
+    float3 tint = lerp( skin.rgb, garment.rgb, MaterialSpaceReflection.x );
+    return GetAvatarSpaceReflection( normal, view, roughness ) * saturate( specular ) * ( fresnel * gain ) * tint;
 }
 
 #endif // SKIN_REFLECTION_FXH

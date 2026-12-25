@@ -86,20 +86,20 @@ float3 GetEyeShaderSpaceColor( EyeShaderSurface surface, float3 worldPosition, f
     // Departure: the sun added, with its shadow.
     // Not taken: the quad v5 stage's horizon factor on its sun; characters keep their BRDF.
     float sunShadow = GetSunShadow( vpos );
-    float3 sunColor = PerFramePS.SunDiffuseColor.rgb * sunShadow * CharacterSpaceSceneData.z;
+    float3 sunColor = GetCharacterSunColor( PerFramePS.SunDiffuseColor.rgb, PerObjectPS.LightingSettings.IncomingLight, PerObjectPS.LightingSettings.Sun ) * sunShadow;
     float sunWeight;
     color += GetEyeShaderLight( surface, PerFramePS.SunDirection.xyz, sunColor, sunWeight );
 
     // The reflection's weight: each light's share times its shadow, summed over the lights, saturated after the sum.
     // Departure: the space scene's lights in place of the interior's: the shipped sum counted all ten interior slots, in range or not, and the tile list holds only the tile's lights. The sun scale scales the sun's share as it scales its light.
-    float reflectionWeight = sunShadow * CharacterSpaceSceneData.z * sunWeight;
+    float reflectionWeight = sunShadow * PerObjectPS.LightingSettings.Sun.w * sunWeight;
 
     // Departure: local lights from the opaque tile list only, with their shadows, in place of the interior's ten lights, their falloff and cone, their four spot shadow maps and noise map.
     ShadowData shadowData = GetShadowData( vpos, PerFramePS );
     for( uint node = GetDynamicLightingListHead( uint2( vpos ), uint( PerFramePS.RenderTargetData.x ), LIGHT_LIST_TYPE_OPAQUE ); node != 0; node = LightIndexBuffer[node + 1] )
     {
         ComputedDynamicLight light;
-        if( GetQuadV5DynamicLight( shadowData, LightIndexBuffer[node], worldPosition, PerFramePS, light ) )
+        if( GetCharacterDynamicLight( shadowData, LightIndexBuffer[node], worldPosition, PerFramePS, PerObjectPS.LightingSettings.IncomingLight, PerObjectPS.LightingSettings.LocalLights, light ) )
         {
             float lightWeight;
             color += GetEyeShaderLight( surface, light.lightDirection, light.lightColor, lightWeight );

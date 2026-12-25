@@ -207,6 +207,19 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
   }
 
   /**
+   * Takes its holder's character lighting settings into the per-object pixel block, where the V5 entries read them
+   * (`CharacterObjectDataPS.LightingSettings`). Its holder hands them when it adds the character and when they change;
+   * the block outlives a rebuild of the character, so they stay. Ours.
+   *
+   * @param {Float32Array} lighting The settings' sixteen registers, 64 floats.
+   * @returns {void}
+   */
+  SetCharacterLighting(lighting)
+  {
+    this._perObjectData.characterLighting.set(lighting);
+  }
+
+  /**
    * Takes its holder's ambient, linear, into the per-object pixel block, where the V5 entries read it in place of the
    * space scene's. Modelled on: EveSwarmRenderable::SetShaderData (EveSwarm.cpp:135-152), which copies the holder's pixel
    * data.

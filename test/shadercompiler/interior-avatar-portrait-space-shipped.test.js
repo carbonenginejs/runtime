@@ -27,7 +27,7 @@ import {
     W, H, SENTINEL, DIFFUSE_TOLERANCE, LIGHTS, direction, hash, texture, makeRecords, setup, drawLit, litCase,
     draw, pipeline, uniformBuffer, registers, shippedResources, oursResources,
     makeGrid, GRID_LAYOUT, sceneRegisters, dumpPS, SHIPPED_VARYINGS, OURS_VARYINGS
-} from "./support/skinSpaceDawn.js";
+, characterObjectData } from "./support/skinSpaceDawn.js";
 
 after(releaseDevice);
 
@@ -226,10 +226,10 @@ test("the ambient: the shipped scene ambient and our AmbientColor of the same li
     const shippedBound = { ...shippedResources(shipped.get("Main"), c), cb2: uniformBuffer(registers(15, { 4: [ ...scene, 0 ], 9: [ 0, 0, 0, c.cull ], 14: [ 0, 0, 1, 1 ] })) };
     const oursCb2 = ambient => uniformBuffer(registers(118, { 12: [ ...direction(c.light), 0 ], 13: [ 1.3, 0.9, 0.6, 0 ], 14: [ ...ambient, 0 ], 15: [ 0, 0, 0, 0 ], 17: [ W, H, 1, 0 ], 21: [ 0, 0, 1, 1 ] }));
     const [ a ] = await draw(pipelines.shippedTap, shippedBound, { records: c.records });
-    const [ b ] = await draw(pipelines.oursTap, { ...oursResources(ours.get("Tap"), c), "pixel:cb2": oursCb2(linear) }, { records: c.records });
+    const [ b ] = await draw(pipelines.oursTap, { ...oursResources(ours.get("Tap"), c), "pixel:cb2": oursCb2(linear), "pixel:cb4": characterObjectData({ ambient: [ ...linear, 0 ] }) }, { records: c.records });
     // Negative control: our ShadingOptions.x at 1, in place of 0.7.
     const unscaled = { ...c, ours: { ShadingOptions: [ 1, 0.4, 0.3, 0.2 ] } };
-    const [ d ] = await draw(pipelines.oursTap, { ...oursResources(ours.get("Tap"), unscaled), "pixel:cb2": oursCb2(linear) }, { records: c.records });
+    const [ d ] = await draw(pipelines.oursTap, { ...oursResources(ours.get("Tap"), unscaled), "pixel:cb2": oursCb2(linear), "pixel:cb4": characterObjectData({ ambient: [ ...linear, 0 ] }) }, { records: c.records });
     // The ambient's share of the shipped colour, so the comparison is not of the sun alone.
     const [ sunOnly ] = await draw(pipelines.shippedTap, shippedResources(shipped.get("Main"), c), { records: c.records });
     let worst = 0, worstUnscaled = 0, smallestShare = Infinity;

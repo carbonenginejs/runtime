@@ -49,19 +49,17 @@ float GetLocalLightFalloff( float distance, float radius )
     return saturate( ( 1.0 / ( distance + offset ) - atRadius ) / ( 1.0 / offset - atRadius ) ) / offset;
 }
 
-// Not in Carbon: the colour the shipped quad v5 stage shades a surface with for
-// one light of the list, Carbon's GetDynamicLight (the overload that reads
-// LightBuffer[index]) for a light that affects surfaces, its colour then
-// scaled by GetLocalLightFalloff and by 1 minus the light's fuzziness.
-// lightDirection, distance, roughnessIncrease, radius and innerRadius are
-// Carbon's. Returns false for a light out of range or not affecting surfaces.
-bool GetQuadV5DynamicLight( ShadowData shadowData, uint index, float3 litPosition, EveSpaceSceneDataPS perFramePS, out ComputedDynamicLight computedDynamicLight )
+// Not in Carbon: GetQuadV5DynamicLight's body for a light record already read,
+// through Carbon's GetDynamicLight overload that takes the record
+// (DynamicLighting.fxh:238-246), with the per-frame values its index overload reads
+// (DynamicLighting.fxh:393-400).
+bool GetQuadV5DynamicLightFromData( ShadowData shadowData, PerLightData lightData, float3 litPosition, EveSpaceSceneDataPS perFramePS, out ComputedDynamicLight computedDynamicLight )
 {
     // Departure: the shipped stage gives these lights no shadow; Carbon's
     // GetDynamicLight applies the shadow atlas and the raytraced mask to a light
     // flagged as casting (Tr2LightManager clears the flag while
     // useDynamicLightsShadows is off, Tr2LightManager.cpp:451-457).
-    if( !GetDynamicLight( shadowData, index, litPosition, perFramePS, LIGHT_FLAG_AFFECTS_SURFACE, computedDynamicLight ) )
+    if( !GetDynamicLight( shadowData, asfloat( perFramePS.MiscData2.z ), asuint( perFramePS.MiscData2.w ), asuint( perFramePS.ShadowMapSettings2.w ), lightData, litPosition, LIGHT_FLAG_AFFECTS_SURFACE, computedDynamicLight ) )
     {
         return false;
     }
@@ -74,6 +72,34 @@ bool GetQuadV5DynamicLight( ShadowData shadowData, uint index, float3 litPositio
     computedDynamicLight.lightColor *= GetLocalLightFalloff( computedDynamicLight.distance, computedDynamicLight.radius );
     computedDynamicLight.lightColor *= 1.0 - pointLightFuzzyness;
     return true;
+}
+
+// Not in Carbon: the colour the shipped quad v5 stage shades a surface with for
+// one light of the list, Carbon's GetDynamicLight (the overload that reads
+// LightBuffer[index]) for a light that affects surfaces, its colour then
+// scaled by GetLocalLightFalloff and by 1 minus the light's fuzziness.
+// lightDirection, distance, roughnessIncrease, radius and innerRadius are
+// Carbon's. Returns false for a light out of range or not affecting surfaces.
+bool GetQuadV5DynamicLight( ShadowData shadowData, uint index, float3 litPosition, EveSpaceSceneDataPS perFramePS, out ComputedDynamicLight computedDynamicLight )
+{
+    return GetQuadV5DynamicLightFromData( shadowData, LightBuffer[index], litPosition, perFramePS, computedDynamicLight );
+}
+
+// Not in Carbon: GetQuadV5DynamicLight for a character, with its interior's
+// lighting settings (CharacterLightingSettings): in the sRGB colour space
+// (lighting.x) the light's colour is decoded with pow( color, lighting.y ) as it
+// comes from LightBuffer, then multiplied by the local lights' tint
+// ( localLights.rgb ) and gain ( localLights.w ), before any term scales it.
+// Departure: the decode, tint and gain, set by the interior.
+bool GetCharacterDynamicLight( ShadowData shadowData, uint index, float3 litPosition, EveSpaceSceneDataPS perFramePS, float4 lighting, float4 localLights, out ComputedDynamicLight computedDynamicLight )
+{
+    PerLightData lightData = LightBuffer[index];
+    if( lighting.x > 0.5 )
+    {
+        lightData.color.xyz = pow( lightData.color.xyz, lighting.y );
+    }
+    lightData.color.xyz *= localLights.rgb * localLights.w;
+    return GetQuadV5DynamicLightFromData( shadowData, lightData, litPosition, perFramePS, computedDynamicLight );
 }
 
 // Not in Carbon: evaluates an object's SH lighting in a direction, as the

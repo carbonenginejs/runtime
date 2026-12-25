@@ -43,7 +43,7 @@ import {
     W, H, SENTINEL, LIGHTS, direction, hash, texture, makeRecords, setup, compileOurs,
     draw, pipeline, uniformBuffer, registers, localConstants, shippedResources, oursResources, recordOursVS,
     makeGrid, GRID_LAYOUT, sceneRegisters, dumpPS, SHIPPED_VARYINGS, OURS_VARYINGS
-} from "./support/skinSpaceDawn.js";
+, characterObjectData } from "./support/skinSpaceDawn.js";
 
 after(releaseDevice);
 
@@ -582,7 +582,7 @@ test("the ambient: the shipped ambient colour against ours as the scene's Ambien
     const ambient = [ 0.5, 0.35, 0.2 ];
     const c = hairCase(808);
     const [ a ] = await draw(pipelines.shippedTap, { ...shippedResources(shipped.get("Main"), c), ...shippedScene(c, { color: [ 0, 0, 0 ], ambient }) }, { records: c.records });
-    const [ b ] = await draw(pipelines.oursTap, { ...oursResources(ours.get("Tap"), c), ...await tileLight(c.light.position, [ 0, 0, 0 ], 1, { 14: [ ...ambient, 0 ] }) }, { records: c.records });
+    const [ b ] = await draw(pipelines.oursTap, { ...oursResources(ours.get("Tap"), c), ...await tileLight(c.light.position, [ 0, 0, 0 ], 1, { 14: [ ...ambient, 0 ] }), "pixel:cb4": characterObjectData({ ambient: [ ...ambient, 0 ] }) }, { records: c.records });
     const r = compareKept({ a, b });
     measured.push([ "ambient", 808, { ...r, lit: lit(b) } ]);
     assertMatches(c, r, "ambient");
@@ -625,6 +625,35 @@ test("our plain hair and our detailed hair, its strand unturned, give one colour
         assert.ok(control.maxRel > 1e-2 && control.overSpecular > 100, `turned: ${control.maxRel}, ${control.overSpecular}`);
     }
     measured.push([ "plain against detailed", 0, result ]);
+});
+
+test("the interior's tints: ours with a sun tint and scale, or a local-light tint and gain, matches ours lit by the sun's or the light's colour times them, and differs from ours untinted", { skip }, async () =>
+{
+    const c = hairCase(1011);
+    const tint = [ 0.8, 0.5, 0.25 ], strength = 1.5;
+    const times = LIGHT_COLOR.map((v, i) => v * tint[i] * strength);
+    const sun = color => ({ 12: [ ...direction(c.light), 0 ], 13: [ ...color, 0 ] });
+    const tap = async (lights, settings) => (await draw(pipelines.oursTap, { ...oursResources(ours.get("Tap"), c), ...lights, "pixel:cb4": characterObjectData(settings) }, { records: c.records }))[0];
+    const result = {};
+    // The sun alone, the tile light black; then the tile light alone, the sun black.
+    const cases = [
+        [ "sun", await tap(await tileLight(c.light.position, [ 0, 0, 0 ], 1, sun(LIGHT_COLOR)), { sun: [ ...tint, strength ] }),
+            await tap(await tileLight(c.light.position, [ 0, 0, 0 ], 1, sun(times)), {}),
+            await tap(await tileLight(c.light.position, [ 0, 0, 0 ], 1, sun(LIGHT_COLOR)), {}) ],
+        [ "local light", await tap(await tileLight(c.light.position, LIGHT_COLOR, 1), { localLights: [ ...tint, strength ] }),
+            await tap(await tileLight(c.light.position, times, 1), {}),
+            await tap(await tileLight(c.light.position, LIGHT_COLOR, 1), {}) ]
+    ];
+    for (const [ name, tinted, multiplied, untinted ] of cases)
+    {
+        const r = compareKept({ a: multiplied, b: tinted });
+        const control = compareKept({ a: untinted, b: tinted });
+        result[name] = { same: r, untinted: control, lit: lit(tinted) };
+        assertMatches(c, r, name);
+        assert.ok(lit(tinted) > r.cases * 0.5, `${name}: ${lit(tinted)} of ${r.cases} pixels lit`);
+        assert.ok(control.overSpecular > 100, `${name} untinted: ${control.overSpecular}`);
+    }
+    measured.push([ "tints", 1011, result ]);
 });
 
 test("the decode matters: the shipped stage fed the stored maps or the stored constants differs from ours", { skip }, async () =>

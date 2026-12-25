@@ -59,7 +59,7 @@ float3 GetSkinDoubleSpaceDiffuse( SkinDoubleSurface surface, float3 worldPositio
     // The sun is one more light, scaled by the interior's sun scale.
     // Departure: the sun added, with its shadow.
     // Not taken: the quad v5 stage's horizon factor on its sun; characters keep their BRDF.
-    float3 sunColor = PerFramePS.SunDiffuseColor.rgb * GetSunShadow( vpos ) * CharacterSpaceSceneData.z;
+    float3 sunColor = GetCharacterSunColor( PerFramePS.SunDiffuseColor.rgb, PerObjectPS.LightingSettings.IncomingLight, PerObjectPS.LightingSettings.Sun ) * GetSunShadow( vpos );
     diffuse += GetSkinDoubleDiffuseLight( surface, PerFramePS.SunDirection.xyz, sunColor );
 
     // Departure: local lights from the opaque tile list only, with their shadows, in place of the interior's ten lights, their falloff and cone, their four spot shadow maps and noise map.
@@ -67,7 +67,7 @@ float3 GetSkinDoubleSpaceDiffuse( SkinDoubleSurface surface, float3 worldPositio
     for( uint node = GetDynamicLightingListHead( uint2( vpos ), uint( PerFramePS.RenderTargetData.x ), LIGHT_LIST_TYPE_OPAQUE ); node != 0; node = LightIndexBuffer[node + 1] )
     {
         ComputedDynamicLight light;
-        if( GetQuadV5DynamicLight( shadowData, LightIndexBuffer[node], worldPosition, PerFramePS, light ) )
+        if( GetCharacterDynamicLight( shadowData, LightIndexBuffer[node], worldPosition, PerFramePS, PerObjectPS.LightingSettings.IncomingLight, PerObjectPS.LightingSettings.LocalLights, light ) )
         {
             diffuse += GetSkinDoubleDiffuseLight( surface, light.lightDirection, light.lightColor );
         }
@@ -89,7 +89,7 @@ float3 GetSkinDoubleSpaceSpecular( SkinDoubleSurface surface, float3 worldPositi
     // The sun is one more light, scaled by the interior's sun scale.
     // Departure: the sun added, with its shadow.
     // Not taken: the quad v5 stage's horizon factor on its sun; characters keep their BRDF.
-    float3 sunColor = PerFramePS.SunDiffuseColor.rgb * GetSunShadow( vpos ) * CharacterSpaceSceneData.z;
+    float3 sunColor = GetCharacterSunColor( PerFramePS.SunDiffuseColor.rgb, PerObjectPS.LightingSettings.IncomingLight, PerObjectPS.LightingSettings.Sun ) * GetSunShadow( vpos );
     float3 specular = GetSkinDoubleSpecularLight( surface, PerFramePS.SunDirection.xyz, sunColor );
 
     // Departure: local lights from the opaque tile list only, with their shadows, in place of the interior's ten lights, their falloff and cone, their four spot shadow maps and noise map.
@@ -97,7 +97,7 @@ float3 GetSkinDoubleSpaceSpecular( SkinDoubleSurface surface, float3 worldPositi
     for( uint node = GetDynamicLightingListHead( uint2( vpos ), uint( PerFramePS.RenderTargetData.x ), LIGHT_LIST_TYPE_OPAQUE ); node != 0; node = LightIndexBuffer[node + 1] )
     {
         ComputedDynamicLight light;
-        if( GetQuadV5DynamicLight( shadowData, LightIndexBuffer[node], worldPosition, PerFramePS, light ) )
+        if( GetCharacterDynamicLight( shadowData, LightIndexBuffer[node], worldPosition, PerFramePS, PerObjectPS.LightingSettings.IncomingLight, PerObjectPS.LightingSettings.LocalLights, light ) )
         {
             specular += GetSkinDoubleSpecularLight( surface, light.lightDirection, light.lightColor );
         }

@@ -36,7 +36,7 @@ import {
     W, H, SENTINEL, DIFFUSE_TOLERANCE, LIGHTS, direction, hash, texture, makeRecords, setup, drawLit, litCase,
     draw, pipeline, uniformBuffer, registers, localConstants, shippedResources, oursResources,
     makeGrid, GRID_LAYOUT, sceneRegisters, dumpPS, SHIPPED_VARYINGS, OURS_VARYINGS
-} from "./support/skinSpaceDawn.js";
+, characterObjectData } from "./support/skinSpaceDawn.js";
 
 after(releaseDevice);
 
@@ -513,10 +513,10 @@ test("the ambient: the shipped scene ambient and our AmbientColor of the same li
     const shippedBound = { ...shippedResources(shipped.get("Main"), c), cb2: uniformBuffer(registers(15, { 4: [ ...scene, 0 ], 9: [ 0, 0, 0, c.cull ], 14: [ 0, 0, 1, 1 ] })) };
     const oursCb2 = ambient => uniformBuffer(registers(118, { 12: [ ...direction(c.light), 0 ], 13: [ ...LIGHT_COLOR, 0 ], 14: [ ...ambient, 0 ], 15: [ 0, 0, 0, 0 ], 17: [ W, H, 1, 0 ], 21: [ 0, 0, 1, 1 ] }));
     const [ a ] = await draw(pipelines.shippedTap, shippedBound, { records: c.records });
-    const [ b ] = await draw(pipelines.oursTap, { ...oursResources(ours.get("Tap"), c), "pixel:cb2": oursCb2(linear) }, { records: c.records });
+    const [ b ] = await draw(pipelines.oursTap, { ...oursResources(ours.get("Tap"), c), "pixel:cb2": oursCb2(linear), "pixel:cb4": characterObjectData({ ambient: [ ...linear, 0 ] }) }, { records: c.records });
     // Negative control: our MaterialDiffuseColor changed, with the ambient on.
     const tinted = { ...c, ours: { MaterialDiffuseColor: [ 0.5, 0.8, 0.9, 1 ] } };
-    const [ d ] = await draw(pipelines.oursTap, { ...oursResources(ours.get("Tap"), tinted), "pixel:cb2": oursCb2(linear) }, { records: c.records });
+    const [ d ] = await draw(pipelines.oursTap, { ...oursResources(ours.get("Tap"), tinted), "pixel:cb2": oursCb2(linear), "pixel:cb4": characterObjectData({ ambient: [ ...linear, 0 ] }) }, { records: c.records });
     // With no ambient, the same change leaves our colour as it was, bit for bit: the lights' albedo has no tint.
     const [ unlit ] = await draw(pipelines.oursTap, oursResources(ours.get("Tap"), c), { records: c.records });
     const [ unlitTinted ] = await draw(pipelines.oursTap, oursResources(ours.get("Tap"), tinted), { records: c.records });
@@ -587,7 +587,8 @@ async function oursSun(c, z, s)
     return {
         ...oursResources(tap, c),
         ...await oursLights(direction(c.light), [ 0, 0, 0 ], []),
-        "pixel:cb0": uniformBuffer(localConstants(tap, tap.pixel, { ...MATERIAL, ...c.material, CharacterSpaceSceneData: [ c.cull, 1, z, 0 ] })),
+        "pixel:cb0": uniformBuffer(localConstants(tap, tap.pixel, { ...MATERIAL, ...c.material, CharacterSpaceSceneData: [ c.cull, 1, 1, 0 ] })),
+        "pixel:cb4": characterObjectData({ sun: [ 1, 1, 1, z ] }),
         EveSpaceSceneShadowMap: solidMap(s)
     };
 }
@@ -710,7 +711,7 @@ test("the ambient reads the shading normal Nc, not the diffuse's: ours with the 
         const [ b ] = await draw(pipelines.oursTap, {
             ...oursResources(ours.get("Tap"), c),
             "pixel:cb2": uniformBuffer(registers(118, { 12: [ ...direction(c.light), 0 ], 13: [ 0, 0, 0, 0 ], 14: AMBIENT, 15: [ 0, 0, 0, 0 ], 17: [ W, H, 1, 0 ], 21: [ 0, 0, 1, 1 ] })),
-            "pixel:cb4": uniformBuffer(registers(7, SH)),
+            "pixel:cb4": uniformBuffer(registers(24, { ...SH, 7: AMBIENT, 8: [ 0, 2.2, 0, 0 ], 9: [ 1, 1, 1, 1 ], 10: [ 1, 1, 1, 1 ], 11: [ 1, 1, 1, 1 ], 12: [ 1, 1, 1, 1 ] })),
             EveSpaceSceneEnvMap: envMap
         }, { records: c.records });
         // Pixels whose Nc lies within 0.1% of a cube edge are left out: which face the sampler takes there is not decided.
