@@ -10,7 +10,7 @@ import { withoutUnboundUavs } from "./wgsl/wgslTypedViews.js";
 import { withDepthTextureReads } from "./wgsl/depthTextureReads.js";
 import { withEmulatedAddressing } from "./wgsl/emulatedAddressing.js";
 import { withSamplerBias } from "./wgsl/samplerBias.js";
-import { buildWgslSet } from "./wgsl/buildWgslSet.js";
+import { buildWgslSet, WGSL_SET_VERSION } from "./wgsl/buildWgslSet.js";
 import { buildResourceTransformPlan } from "./wgsl/buildResourceTransformPlan.js";
 import {
     buildEffectPermutationGraph,
@@ -75,9 +75,10 @@ export function rejectRefusedEffect(source)
  *
  * Options:
  * - `mode`: `"selected"` (default) translates only the resolved body's
- *   requested complete passes; `"all"` first requires that selection to
- *   translate, then attempts every distinct body. `allPermutations: true`
- *   forces `"all"`. Neither mode drops permutation rows.
+ *   requested complete passes; `"all"` also attempts every distinct body,
+ *   and records each one that does not translate, the selected one included.
+ *   `allPermutations: true` forces `"all"`. Neither mode drops permutation
+ *   rows.
  * - `permutation`: `{ name, value }[]` or a `Map`; unknown, duplicate or
  *   unresolved assertions throw.
  * - `selection`: `{ techniqueName, passIndex, stageNames }`; `stageNames`
@@ -95,7 +96,8 @@ export function rejectRefusedEffect(source)
  * - `metadata`: resolved selection and caller provenance;
  * - `permutationGraph`: complete source permutation and body-alias view;
  * - `analysis`: selected-body diagnostic analysis;
- * - `wgsl`: emitted shaders, layouts and resource transforms;
+ * - `wgsl`: the selected body's emitted shaders, layouts and resource
+ *   transforms, empty in mode all when that body does not translate;
  * - `backendBodySet`: all-body translation result, or `null` in selected mode;
  * - `inspection`: summary from rereading the emitted bytes;
  * - `qualification`: structural outcome and translation counts.
@@ -148,86 +150,98 @@ export function buildEffectPackage(input, options = {})
         decodeBytecode: false,
         decodeInstructions: false
     });
-    const bytecodeByKey = resolved.stageBytecodeByKey;
-    const selectedStages = selectEffectStages(analysis.stages, selection);
-    const programsByKey = new Map();
-    const programForKey = (key) =>
+    // Mode all fails closed per body, as buildEffectBackendBodySet does: an
+    // unsupported selected body is recorded there with its error, and leaves
+    // this set empty instead of failing the package.
+    let selectedStages = [];
+    let wgsl = { format: "CJS_WGSL_SET", formatVersion: WGSL_SET_VERSION, shaders: [], layouts: [] };
+    try
     {
-        if (programsByKey.has(key)) return programsByKey.get(key);
-        const bytecode = bytecodeByKey.get(key);
-
-        if (!bytecode)
+        const bytecodeByKey = resolved.stageBytecodeByKey;
+        selectedStages = selectEffectStages(analysis.stages, selection);
+        const programsByKey = new Map();
+        const programForKey = (key) =>
         {
-            throw new Error(`${key} has no shader bytecode`);
-        }
-        const program = lowerDxbcToIr(
-            bytecode.bytes,
-            { source: `${source}#${key}` }
-        );
-        programsByKey.set(key, program);
-        return program;
-    };
-    const irEntries = selectedStages.map((stage) => ({
-        key: stage.key,
-        passKey: `${stage.techniqueName}.pass${stage.passIndex}`,
-        ir: programForKey(stage.key),
-        semanticBindings: stage.bindings
-    }));
-    for (const entry of irEntries)
-    {
-        entry.ir = withSamplerBias(withDepthTextureReads(
-            withEmulatedAddressing(withoutUnboundUavs(entry.ir, entry.semanticBindings), entry.semanticBindings),
-            entry.semanticBindings), entry.semanticBindings);
-    }
-    const programsByPass = new Map();
+            if (programsByKey.has(key)) return programsByKey.get(key);
+            const bytecode = bytecodeByKey.get(key);
 
-    for (const entry of irEntries)
-    {
-        if (!programsByPass.has(entry.passKey))
+            if (!bytecode)
+            {
+                throw new Error(`${key} has no shader bytecode`);
+            }
+            const program = lowerDxbcToIr(
+                bytecode.bytes,
+                { source: `${source}#${key}` }
+            );
+            programsByKey.set(key, program);
+            return program;
+        };
+        const irEntries = selectedStages.map((stage) => ({
+            key: stage.key,
+            passKey: `${stage.techniqueName}.pass${stage.passIndex}`,
+            ir: programForKey(stage.key),
+            semanticBindings: stage.bindings
+        }));
+        for (const entry of irEntries)
         {
-            programsByPass.set(entry.passKey, []);
+            entry.ir = withSamplerBias(withDepthTextureReads(
+                withEmulatedAddressing(withoutUnboundUavs(entry.ir, entry.semanticBindings), entry.semanticBindings),
+                entry.semanticBindings), entry.semanticBindings);
+        }
+        const programsByPass = new Map();
+
+        for (const entry of irEntries)
+        {
+            if (!programsByPass.has(entry.passKey))
+            {
+                programsByPass.set(entry.passKey, []);
+            }
+
+            programsByPass.get(entry.passKey).push(entry);
         }
 
-        programsByPass.get(entry.passKey).push(entry);
-    }
-
-    const resourceTransformPlans = new Map(Array.from(programsByPass, ([ key, entries ]) => [
-        key,
-        buildResourceTransformPlan(
-            entries.map((entry) => ({
-                ir: entry.ir,
-                semanticBindings: entry.semanticBindings
-            })),
-            { layoutKey: key }
-        )
-    ]));
-    const plans = new Map(Array.from(programsByPass, ([ key, entries ]) =>
-    {
-        const resourceTransformPlan = resourceTransformPlans.get(key);
-        const typedViews = Object.assign({}, ...entries.map((entry) => typedViewsFor(entry.semanticBindings)));
-        return [
+        const resourceTransformPlans = new Map(Array.from(programsByPass, ([ key, entries ]) => [
             key,
-            buildWgslBindingPlan(
-                entries.map((entry) => entry.ir),
-                {
-                    ...(options.bindingPolicy ?? {}),
-                    ...(resourceTransformPlan ? { resourceTransformPlan } : {}),
-                    ...(Object.keys(typedViews).length ? { typedViews } : {}),
-                    semanticBindings: Object.fromEntries(entries.map((entry) => [ entry.ir.stage, entry.semanticBindings ]))
-                }
+            buildResourceTransformPlan(
+                entries.map((entry) => ({
+                    ir: entry.ir,
+                    semanticBindings: entry.semanticBindings
+                })),
+                { layoutKey: key }
             )
-        ];
-    }));
-    const shaderEntries = irEntries.map((entry) => ({
-        key: entry.key,
-        shader: buildWgsl(entry.ir, {
-            bindingPlan: plans.get(entry.passKey),
-            ...(resourceTransformPlans.get(entry.passKey)
-                ? { resourceTransformPlan: resourceTransformPlans.get(entry.passKey) }
-                : {})
-        })
-    }));
-    const wgsl = buildWgslSet(shaderEntries);
+        ]));
+        const plans = new Map(Array.from(programsByPass, ([ key, entries ]) =>
+        {
+            const resourceTransformPlan = resourceTransformPlans.get(key);
+            const typedViews = Object.assign({}, ...entries.map((entry) => typedViewsFor(entry.semanticBindings)));
+            return [
+                key,
+                buildWgslBindingPlan(
+                    entries.map((entry) => entry.ir),
+                    {
+                        ...(options.bindingPolicy ?? {}),
+                        ...(resourceTransformPlan ? { resourceTransformPlan } : {}),
+                        ...(Object.keys(typedViews).length ? { typedViews } : {}),
+                        semanticBindings: Object.fromEntries(entries.map((entry) => [ entry.ir.stage, entry.semanticBindings ]))
+                    }
+                )
+            ];
+        }));
+        const shaderEntries = irEntries.map((entry) => ({
+            key: entry.key,
+            shader: buildWgsl(entry.ir, {
+                bindingPlan: plans.get(entry.passKey),
+                ...(resourceTransformPlans.get(entry.passKey)
+                    ? { resourceTransformPlan: resourceTransformPlans.get(entry.passKey) }
+                    : {})
+            })
+        }));
+        wgsl = buildWgslSet(shaderEntries);
+    }
+    catch (error)
+    {
+        if (mode !== "all") throw error;
+    }
     const wgslSelection = buildWgslSelectionMetadata(selection, selectedStages);
     const permutationGraph = buildEffectPermutationGraph(effectHeader(resolved.reader));
     // The source is complete when it is a version-15 container. This used to be

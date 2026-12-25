@@ -161,6 +161,26 @@ test("all-body mode requires complete version-15 source reflection", () =>
     ), /requires a version-15 compiled effect, got version 14/u);
 });
 
+test("all-body mode records an unsupported selected body as it does any other", () =>
+{
+    // The default permutation resolves to the one-pass body, which has no
+    // Main.pass1; only the two-pass body translates the selection.
+    const selection = { techniqueName: "Main", passIndex: 1, stageNames: [] };
+    const result = buildAllBodyPackage({ selection });
+    const selectedBody = result.backendBodySet.bodies
+        .find((body) => body.representativePermutationIndex === result.metadata.bodyIndex);
+
+    assert.equal(result.wgsl.shaders.length, 0);
+    assert.equal(result.wgsl.layouts.length, 0);
+    assert.equal(selectedBody.status, "unsupported");
+    assert.match(selectedBody.error, /Unknown effect pass Main\.pass1/u);
+    assert.equal(result.backendBodySet.translatedBodyCount, 1);
+    assert.throws(() => CjsWebgpuFormat.buildEffect(allBodyEffectBytes(), {
+        source: "synthetic.sm_depth",
+        selection
+    }), /Unknown effect pass Main\.pass1/u);
+});
+
 test("unknown package modes still fail closed", () =>
 {
     assert.throws(() => CjsWebgpuFormat.buildEffect(allBodyEffectBytes(), {
