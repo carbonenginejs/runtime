@@ -9,7 +9,8 @@
 // per-viseme layers are measured against it: `AA` at 1 poses the bones as that layer playing the `AA` clip at weight 1,
 // and every viseme at 0 is its idle pose, both bit for bit once the single layer has 15 weight-0 copies beside it. Carbon's
 // additive blend runs every layer over every bone at any weight, so the 15 extra layers alone move the pose by float
-// rounding; that difference is reported, not gated.
+// rounding; that difference is reported, not gated. A viseme's clip loads only once its weight rises
+// (`CjsAvatar.loadsClipOnWeight`), so the comparison starts once every clip it plays has loaded.
 //
 // Driven as Carbon drives it: the device tick advances the animation clock (`TriDevice::OnTick`) and the interior
 // scene's update runs the avatar's update (`Tr2InteriorScene.cpp:452-472`, `Tr2SkinnedObject.cpp:60-128`), at 30
@@ -19,7 +20,7 @@
 // and skips when it is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory, Tr2InteriorScene } from "../../../npm/dist/character/index.js";
+import { CjsAvatar, CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory, Tr2InteriorScene } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import { Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
@@ -182,6 +183,29 @@ function Drive(device, scene, from, to)
         device.OnTick(frame * FRAME, frame * FRAME);
         scene.Update(frame * FRAME, frame * FRAME);
     }
+}
+
+/**
+ * Runs frame 0 again, letting loads progress between runs, until every avatar has no clip asked for and not yet
+ * played (`CjsAvatar._clipStates`) and each updater given names the clip, so every clip plays from the same time.
+ * @param {TriDevice} device The device.
+ * @param {Tr2InteriorScene} scene The scene.
+ * @param {Array<{ avatar: import("../../../npm/dist/character/index.js").CjsAvatar }>} loaded The avatars.
+ * @param {object[]} updaters Updaters that must name the clip.
+ * @param {object} clip The clip (`GetAnimationData`).
+ * @returns {Promise<void>}
+ */
+async function UntilLoaded(device, scene, loaded, updaters, clip)
+{
+    const done = () => loaded.every(({ avatar }) => !avatar._clipStates.includes(CjsAvatar.ClipState.REQUESTED))
+        && updaters.every(updater => updater.GetSecondaryAnimationName(clip.path, clip.index) !== "");
+    for (let i = 0; i < 12000 && !done(); i++)
+    {
+        Drive(device, scene, 0, 0);
+        await new Promise(resolve => setTimeout(resolve, 5));
+    }
+    Drive(device, scene, 0, 0);
+    assert.equal(done(), true, "every clip loaded");
 }
 
 /**
@@ -358,7 +382,6 @@ test("AA at 1 poses the bones as the single mouth layer playing the AA clip at w
         const row = single.mgr.GetAnimationData(sex).layers.find(layer => layer.amount === "AA");
         assert.equal(row.layer, "3mouth");
         assert.deepEqual(row.bones, mouth.bones);
-        for (const { avatar } of [ singleCopies, singleIdleCopies ]) AddWeightZeroCopies(avatar.animationUpdater, row, 15);
 
         for (const { avatar } of [ perViseme, single, singleCopies ]) Visemes(avatar).get("AA").SetValue(1);
         for (const parameter of Visemes(perVisemeIdle.avatar).values()) parameter.SetValue(0);
@@ -366,6 +389,13 @@ test("AA at 1 poses the bones as the single mouth layer playing the AA clip at w
         const scene = new Tr2InteriorScene();
         t.after(() => scene.Destruct());
         for (const { avatar } of loaded) scene.AddDynamic(avatar);
+
+        // AA at 1 asks for AA's clip at the first update; the copies' updaters are given it, as no weight asks for it
+        // where AA stays 0. Frame 0 runs until all have loaded, then the copies are added.
+        const clip = row.clips.find(value => value.name === row.clip), copied = [ singleCopies, singleIdleCopies ].map(value => value.avatar.animationUpdater);
+        for (const updater of copied) updater.AddSecondaryResPath(clip.path);
+        await UntilLoaded(device, scene, loaded, copied, clip);
+        for (const updater of copied) AddWeightZeroCopies(updater, row, 15);
 
         const bones = value => Bones(value.avatar.animationUpdater), mouthBones = value => Bones(value.avatar.animationUpdater, mouth.bones);
         let copies = 0, idleCopies = 0, mouthSingle = 0, allSingle = 0, idleSingle = 0, fromIdle = 0;

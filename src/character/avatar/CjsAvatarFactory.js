@@ -1900,7 +1900,8 @@ export class CjsAvatarFactory
     /**
      * Has the catalogue read the sex's animation layers and movement (`CjsAvatarDataMgr.LoadAnimationData`,
      * `LoadMovementData`), then loads through resMan what `SetupAnimation` plays: the foundation's skeleton, each layer's
-     * default clip and its additive base, and each movement clip, on the route the
+     * default clip and its additive base but those of a row whose clip loads on weight, which the avatar asks for once
+     * its weight rises (`CjsAvatar.loadsClipOnWeight`), and each movement clip, on the route the
      * updater requests its resources on (`animationRoute`), so the build that follows finds them good and names its
      * clips. The records must be loaded (`LoadRecords`). A movement that cannot be read is logged by the catalogue and
      * left out, and the character animates without it.
@@ -1919,6 +1920,7 @@ export class CjsAvatarFactory
         const paths = [ this._GetFoundation(definition).skeleton ];
         for (const layer of data.layers)
         {
+            if (CjsAvatar.loadsClipOnWeight(layer)) continue;
             paths.push(CjsAvatarFactory._getDefaultClip(layer).path);
             if (layer.base !== null && !paths.includes(layer.base.path)) paths.push(layer.base.path);
         }
@@ -1970,7 +1972,8 @@ export class CjsAvatarFactory
     /**
      * Gives an avatar its animation updater, set up from the catalogue (`GetAnimationData`), its resources loaded
      * (`LoadAnimation`): a `Tr2GrannyAnimation` on the foundation's skeleton (`resPath`), the sex's additive mode, and
-     * each layer's default clip and additive base as secondary resources. It makes one `Tr2GStateAnimation` per graph
+     * each layer's default clip and additive base as secondary resources, but a row's whose clip loads on weight
+     * (`CjsAvatar.loadsClipOnWeight`), which the avatar adds once its weight rises. It makes one `Tr2GStateAnimation` per graph
      * the sex's rows name, on that graph's path (`gStateResPath`), its parameter objects made from the graph's
      * parameters nodes (`InstantiateCharacter`), at the graph's defaults, which are the layers' weights. The avatar
      * takes the updater as `animationUpdater`, the graph instances as `gStateAnimations`, and the layer rows
@@ -1998,6 +2001,7 @@ export class CjsAvatarFactory
 
         for (const layer of data.layers)
         {
+            if (CjsAvatar.loadsClipOnWeight(layer)) continue;
             updater.AddSecondaryResPath(CjsAvatarFactory._getDefaultClip(layer).path);
             if (layer.base !== null) updater.AddSecondaryResPath(layer.base.path);
         }

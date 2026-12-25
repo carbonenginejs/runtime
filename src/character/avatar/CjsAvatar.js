@@ -17,6 +17,7 @@ import "./animation/CjsAvatarPoseModifier.js";
  * @typedef {import("./CjsAvatarDoll.js").CjsAvatarDoll} CjsAvatarDoll
  * @typedef {import("./CjsAvatarSculptOverlay.js").CjsAvatarSculptOverlay} CjsAvatarSculptOverlay
  * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarAnimationLayer} CjsAvatarAnimationLayer
+ * @typedef {import("./data/CjsAvatarDataMgr.js").CjsAvatarAnimationClip} CjsAvatarAnimationClip
  * @typedef {import("../../blue/resman/BlueAsyncRes.js").BlueAsyncRes} BlueAsyncRes
  * @typedef {import("../trinity/trinityCore/Tr2GStateParameter.js").Tr2GStateParameter} Tr2GStateParameter
  * @typedef {import("./animation/CjsAvatarPoseModifier.js").CjsAvatarPoseModifier} CjsAvatarPoseModifier
@@ -99,13 +100,35 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     _animationLayers = [];
 
     /**
-     * Each row's clip and base animation names, resolved once when the layers are set (`SetAnimationLayers`), and
-     * played again after each rig build. The updater names a secondary's clips only once the resource has loaded, so it
-     * answers "" while one reloads (`GetSecondaryAnimationName`, which asks the reloading resource as Carbon's does,
-     * `Tr2GrannyAnimation.cpp:1288-1297`).
+     * Each row's clip and base animation names, resolved once when the layers are set (`SetAnimationLayers`), or for a
+     * row whose clip loads on weight once it has loaded (`_UpdateWaitingClips`), and played again after each rig build.
+     * The updater names a secondary's clips only once the resource has loaded, so it answers "" while one loads or
+     * reloads (`GetSecondaryAnimationName`, which asks the resource as Carbon's does, `Tr2GrannyAnimation.cpp:1288-1297`).
      * @type {Array<{ clip: string, base: string }>}
      */
     _animationNames = [];
+
+    /**
+     * Ours: where each layer row's clip stands. `READY`: named and played at each setup. `WAITING`: a row whose clip
+     * loads on weight (`loadsClipOnWeight`), not yet asked for. `REQUESTED`: asked for, and played once it loads.
+     */
+    static ClipState = {
+        READY: 0,
+        WAITING: 1,
+        REQUESTED: 2
+    };
+
+    /**
+     * Each row's clip state (`ClipState`), in row order.
+     * @type {number[]}
+     */
+    _clipStates = [];
+
+    /**
+     * How many rows' clips are not `READY`; while any is, `PrePhysicsUpdate` looks at them each frame.
+     * @type {number}
+     */
+    _waitingClips = 0;
 
     /**
      * The animation's graph instances, one per graph the layer rows name, each holding its graph's parameter objects
@@ -358,7 +381,8 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      * again after each build of the updater's rig, as one of its notify targets (`Tr2GrannyAnimation::AddNotifyTarget`,
      * `Tr2GrannyAnimation.cpp:2389-2395`). `animationUpdater` must be the `Tr2GrannyAnimation` the avatar factory made,
      * each row's clips and base its secondary resources (`CjsAvatarFactory.SetupAnimation`), loaded, so the updater
-     * names each row's clip and base now (`_animationNames`).
+     * names each row's clip and base now (`_animationNames`); a row whose clip loads on weight (`loadsClipOnWeight`)
+     * is named and played once its clip has loaded (`_UpdateWaitingClips`).
      *
      * Each row that names a parameter is paired once with that parameter's object (`_layerParameters`): the graph
      * instance whose `gStateResPath` is the row's graph, then the first of its `parameters` whose node name and name
@@ -372,6 +396,8 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     {
         const updater = this.animationUpdater;
         this._animationLayers = layers;
+        this._clipStates = layers.map(layer => CjsAvatar.loadsClipOnWeight(layer) ? CjsAvatar.ClipState.WAITING : CjsAvatar.ClipState.READY);
+        this._waitingClips = this._clipStates.filter(state => state !== CjsAvatar.ClipState.READY).length;
         this._animationNames = layers.map(layer =>
         {
             const clip = layer.clips.find(value => value.name === layer.clip), base = layer.base;
@@ -434,9 +460,9 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     /**
      * Each row on its layer, through Carbon's doors (`Tr2GrannyAnimation.h:85-95`): the base layer's clip played with
      * `PlayAnimation`; a named layer added at its weight (once: Carbon's door keeps a layer it has), its mask bones
-     * removed and added again, so the layer lists each once (the rig is built, so each takes weight 1, CE-170), its clip
-     * played; then the row's control parameter, and its authored additive base
-     * (`SetLayerBaseAnimation`, ours). Each clip and base is played by the name resolved when the layers were set
+     * removed and added again, so the layer lists each once (the rig is built, so each takes weight 1, CE-170); then,
+     * for a row whose clip is `READY` (`_clipStates`), its clip played, its control parameter and its authored
+     * additive base (`_PlayAnimationLayer`), and for another its control parameter, the rest once its clip plays. Each clip and base is played by the name resolved for it
      * (`_animationNames`), so a setup while a secondary reloads queues its clip by name. A clip that cannot be played
      * is logged, and so is a base whose layer is missing, the one case the base door refuses; the other layers play.
      * @returns {void}
@@ -446,7 +472,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
         const updater = this.animationUpdater;
         for (let i = 0; i < this._animationLayers.length; i++)
         {
-            const layer = this._animationLayers[i], names = this._animationNames[i];
+            const layer = this._animationLayers[i];
 
             if (layer.layer !== "")
             {
@@ -459,15 +485,94 @@ export class CjsAvatar extends Tr2IntSkinnedObject
                     updater.AddAnimationLayerBone(layer.layer, bone);
                 }
             }
-            this._PlayAnimationLayerClip(i);
+            if (this._clipStates[i] === CjsAvatar.ClipState.READY) this._PlayAnimationLayer(i);
+            else if (layer.controlParamEnabled) updater.SetLayerControlParam(layer.layer, layer.controlParam);
+        }
+    }
 
-            if (layer.controlParamEnabled) updater.SetLayerControlParam(layer.layer, layer.controlParam);
+    /**
+     * Plays one row on its layer: its clip (`_PlayAnimationLayerClip`), then its control parameter, and its authored
+     * additive base (`SetLayerBaseAnimation`, ours) by the name resolved for it (`_animationNames`). A base whose layer
+     * is missing, the one case the base door refuses, is logged.
+     * @param {number} index The row's index in `_animationLayers`.
+     * @returns {void}
+     */
+    _PlayAnimationLayer(index)
+    {
+        const updater = this.animationUpdater, layer = this._animationLayers[index], names = this._animationNames[index];
+        this._PlayAnimationLayerClip(index);
 
-            const base = layer.base;
-            if (base !== null && !updater.SetLayerBaseAnimation(layer.layer, names.base, layer.baseControlParam))
+        if (layer.controlParamEnabled) updater.SetLayerControlParam(layer.layer, layer.controlParam);
+
+        const base = layer.base;
+        if (base !== null && !updater.SetLayerBaseAnimation(layer.layer, names.base, layer.baseControlParam))
+        {
+            CcpLog.CCP_LOGERR("Avatar animation: layer '%s' could not take its base %s (%s)", layer.layer, base.name, base.path);
+        }
+    }
+
+    /**
+     * Ours: whether a layer row's clip and base load only once its layer's weight rises above 0: a row whose weight
+     * starts at 0 (the visemes), so a character loads only the clips it shows. The factory loads and adds the other rows'
+     * before the build (`CjsAvatarFactory.LoadAnimation`, `SetupAnimation`); the avatar asks for these
+     * (`_UpdateWaitingClips`).
+     * @param {CjsAvatarAnimationLayer} layer The row.
+     * @returns {boolean}
+     */
+    static loadsClipOnWeight(layer)
+    {
+        return layer.weight === 0;
+    }
+
+    /**
+     * A row's chosen clip among its choices (its `clip` names it), found without allocating.
+     * @param {CjsAvatarAnimationLayer} layer The row.
+     * @returns {CjsAvatarAnimationClip}
+     */
+    static _getLayerClip(layer)
+    {
+        const clips = layer.clips;
+        let i = 0;
+        while (clips[i].name !== layer.clip) i++;
+        return clips[i];
+    }
+
+    /**
+     * Ours: asks for the clip and base of each `WAITING` row whose layer's weight has risen above 0
+     * (`GetLayerWeight`, whoever set it), as secondary resources of the updater (`AddSecondaryResPath`), and plays a
+     * `REQUESTED` row once both have loaded, the updater then naming them (`GetSecondaryAnimationName`), as setup plays
+     * each row (`_PlayAnimationLayer`); setups after that play it too. While a clip loads, every play on the updater
+     * waits on its layer and plays once all its resources are prepared, Carbon's gate (`Tr2GrannyAnimation._playLayer`,
+     * `Tr2GrannyAnimation.cpp:1474-1512`). Carbon's client adds secondaries and plays them from Python.
+     * @returns {void}
+     */
+    _UpdateWaitingClips()
+    {
+        const updater = this.animationUpdater, ClipState = CjsAvatar.ClipState;
+        for (let i = 0; i < this._clipStates.length; i++)
+        {
+            const state = this._clipStates[i];
+            if (state === ClipState.READY) continue;
+
+            const layer = this._animationLayers[i], clip = CjsAvatar._getLayerClip(layer), base = layer.base;
+            if (state === ClipState.WAITING)
             {
-                CcpLog.CCP_LOGERR("Avatar animation: layer '%s' could not take its base %s (%s)", layer.layer, base.name, base.path);
+                if (!(updater.GetLayerWeight(layer.layer) > 0)) continue;
+                updater.AddSecondaryResPath(clip.path);
+                if (base !== null) updater.AddSecondaryResPath(base.path);
+                this._clipStates[i] = ClipState.REQUESTED;
             }
+
+            const name = updater.GetSecondaryAnimationName(clip.path, clip.index);
+            const baseName = base === null ? "" : updater.GetSecondaryAnimationName(base.path, base.index);
+            if (name === "" || (base !== null && baseName === "")) continue;
+
+            const names = this._animationNames[i];
+            names.clip = name;
+            names.base = baseName;
+            this._clipStates[i] = ClipState.READY;
+            this._waitingClips--;
+            this._PlayAnimationLayer(i);
         }
     }
 
@@ -494,7 +599,8 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      * becomes a secondary resource of the updater (`AddSecondaryResPath`, nothing when it is one), the row keeps the
      * choice, so a setup after a rig rebuild plays it again (`RebuildCachedData`), and the clip is played on the layer
      * (`_PlayAnimationLayerClip`). The clip must be loaded (`CjsAvatarFactory.LoadAnimationClip`), so the updater names
-     * it now. A layer's weight, mask and base stay as they are.
+     * it now. A layer's weight, mask and base stay as they are. A row whose clip loads on weight and has not played yet
+     * (`_clipStates`) asks for its base as well and plays once both have loaded (`_UpdateWaitingClips`).
      *
      * Ours (the avatar's animation doors): Carbon's client plays a clip with the updater's doors
      * (`AddSecondaryResPath`, `PlayLayerAnimationByName`, `Tr2GrannyAnimation.h:51-52, 77`); the avatar holds the
@@ -514,6 +620,15 @@ export class CjsAvatar extends Tr2IntSkinnedObject
         const updater = this.animationUpdater;
         updater.AddSecondaryResPath(clip.path);
         layer.clip = clip.name;
+
+        // A row whose clip loads on weight and has not played asks for its base too, and plays once both have loaded.
+        if (this._clipStates[index] !== CjsAvatar.ClipState.READY)
+        {
+            if (layer.base !== null) updater.AddSecondaryResPath(layer.base.path);
+            this._clipStates[index] = CjsAvatar.ClipState.REQUESTED;
+            return;
+        }
+
         this._animationNames[index].clip = updater.GetSecondaryAnimationName(clip.path, clip.index);
         this._PlayAnimationLayerClip(index);
     }
@@ -773,8 +888,9 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      * `Tr2Controller.cpp:244` reads it, and the scene's time), so a parameter value one writes is a layer
      * weight this update, runs each graph instance's `PrePhysicsAnimation` with the avatar's transform, gives each
      * paired layer its parameter's value as its weight (`SetLayerWeight`, unclamped) while that parameter's graph
-     * instance has `animationEnabled`, then runs Carbon's update (`Tr2SkinnedObject.cpp:60-80`), which samples the layers
-     * and runs the pose modifier. A value a curve set writes in `PostPhysicsUpdate` is a weight from the next update.
+     * instance has `animationEnabled`, asks for the clip of a row whose layer's weight has risen above 0 and plays one
+     * that has loaded (`_UpdateWaitingClips`), then runs Carbon's update (`Tr2SkinnedObject.cpp:60-80`), which samples
+     * the layers and runs the pose modifier. A value a curve set writes in `PostPhysicsUpdate` is a weight from the next update.
      *
      * @adapted the doll is asked IsGood once per update, before and whether or not it is shown, not where batches are collected as Carbon's objects ask their resources (Tr2IntSkinnedObject.cpp:242-246): the doll's walk covers every slot and compose input, and collection runs once per batch type per view (3 x 5 a frame with shadows); the doll records its answer, and nothing is taken out of a slot or the model to hide a part: each resource is gated where it is used, so the composed targets keep their pixels while an input loads
      * @adapted the doll's work runs first: an edit's pending slots are kept alive and composed even while the skeleton is not good, where Carbon returns early (cpp:70-73)
@@ -816,6 +932,7 @@ export class CjsAvatar extends Tr2IntSkinnedObject
             const entry = this._layerParameters[i];
             if (entry.animation.animationEnabled) this.animationUpdater.SetLayerWeight(entry.layer, entry.parameter.value);
         }
+        if (this._waitingClips > 0) this._UpdateWaitingClips();
 
         super.PrePhysicsUpdate(time);
     }

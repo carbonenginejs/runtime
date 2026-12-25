@@ -139,6 +139,7 @@ test("controller clip readback follows the live avatar selection and leaves othe
         { layer: "face", clip: "Expression", clips: [] }
     ];
     avatar._animationNames = [{ clip: "Idle1" }, { clip: "Expression" }];
+    avatar._clipStates = [ CjsAvatar.ClipState.READY, CjsAvatar.ClipState.READY ];
     avatar.animationUpdater = { AddSecondaryResPath: () => {}, GetSecondaryAnimationName: path => path };
     t.mock.method(avatar, "_PlayAnimationLayerClip", () => {});
     assert.equal(controller.GetAnimationLayerClip(), "Idle1");

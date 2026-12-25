@@ -2,7 +2,8 @@
 // a sex's default character, and the factory gives its avatar a `Tr2GrannyAnimation` on the foundation's skeleton, set
 // up with Carbon's doors from the catalogue's animation rows (`CjsAvatarDataMgr.GetAnimationData`): the body clip on the
 // base layer, then the face and breath layers and one mouth layer per viseme, in name order, each masked by its graph's
-// weight-1 bones and blended against its graph's authored additive base (`SetLayerBaseAnimation`).
+// weight-1 bones and blended against its graph's authored additive base (`SetLayerBaseAnimation`). A viseme's layer is
+// added with its weight and mask at once, and plays its clip once its weight rises (`CjsAvatar.loadsClipOnWeight`).
 //
 // Driven as Carbon drives it: the device tick advances the animation clock (`TriDevice::OnTick`) and the interior scene's
 // update runs the avatar's update, which runs the updater (`Tr2InteriorScene.cpp:452-472`, `Tr2SkinnedObject.cpp:60-81`).
@@ -12,7 +13,7 @@
 // and skips when it is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory, Tr2InteriorScene } from "../../../npm/dist/character/index.js";
+import { CjsAvatar, CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory, Tr2InteriorScene } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import { Tr2GrannyAnimation } from "../../../npm/dist/trinity/core/animation/Tr2GrannyAnimation.js";
 import { ITr2PoseModifier } from "../../../npm/dist/trinity/core/animation/ITr2PoseModifier.js";
@@ -38,6 +39,9 @@ const FRAME = TICKS / 30;
 
 /** The mouth layers, one per viseme blend of the graph's `Visemes` container, in its `Into` order (S4); `x` has none. */
 const MOUTH = Array.from({ length: 16 }, (_, i) => "3mouth" + String(i).padStart(2, "0"));
+
+/** The female layers that play a clip from setup: the body's, then every named layer but the mouth's. */
+const PLAYING = name => [ null, ...Object.keys(name).filter(layer => !MOUTH.includes(layer)) ];
 
 /** Each sex's named layers, in name order, and the bones each one's mask weighs 1. */
 const MASKS = {
@@ -176,6 +180,27 @@ function Drive(device, scene, from, to, avatars = [])
 }
 
 /**
+ * Has the avatar play a viseme row's clip, which loads once the row's weight rises (`CjsAvatar.loadsClipOnWeight`):
+ * the row's layer takes weight 1 and the avatar looks at its waiting clips (`_UpdateWaitingClips`, as its update does)
+ * until the clip has loaded and plays; then the layer's weight is put back. No clock advances.
+ * @param {CjsAvatar} avatar The avatar.
+ * @param {string} name The row's layer.
+ * @returns {Promise<void>}
+ */
+async function PlayViseme(avatar, name)
+{
+    const updater = avatar.animationUpdater, row = avatar._animationLayers.findIndex(layer => layer.layer === name), weight = updater.GetLayerWeight(name);
+    updater.SetLayerWeight(name, 1);
+    for (let i = 0; i < 12000 && avatar._clipStates[row] !== CjsAvatar.ClipState.READY; i++)
+    {
+        avatar._UpdateWaitingClips();
+        await new Promise(resolve => setTimeout(resolve, 5));
+    }
+    updater.SetLayerWeight(name, weight);
+    assert.equal(avatar._clipStates[row], CjsAvatar.ClipState.READY, name + " plays its clip");
+}
+
+/**
  * The largest difference between two palettes.
  * @param {Float32Array} a A palette.
  * @param {Float32Array} b Another, of the same length.
@@ -224,8 +249,17 @@ test("each sex's avatar plays its catalogue's layers on the foundation's skeleto
         {
             const clip = layer.clips.find(value => value.name === layer.clip);
             const name = updater.GetSecondaryAnimationName(clip.path, clip.index);
-            assert.ok(name !== "", layer.layer + "'s clip " + clip.path + " is a secondary resource");
-            assert.equal(updater.GetAnimationLayer(layer.layer === "" ? null : layer.layer).queue[0].name, name, "'" + layer.layer + "' plays " + clip.name);
+            if (CjsAvatar.loadsClipOnWeight(layer))
+            {
+                // A viseme's clip is not loaded and its layer plays nothing until its weight rises.
+                assert.equal(name, "", layer.layer + "'s clip " + clip.path + " is not loaded");
+                assert.equal(updater.GetAnimationLayer(layer.layer).queue.length, 0, layer.layer + " plays nothing");
+            }
+            else
+            {
+                assert.ok(name !== "", layer.layer + "'s clip " + clip.path + " is a secondary resource");
+                assert.equal(updater.GetAnimationLayer(layer.layer === "" ? null : layer.layer).queue[0].name, name, "'" + layer.layer + "' plays " + clip.name);
+            }
             if (layer.layer === "") continue;
 
             assert.equal(updater.GetLayerWeight(layer.layer), layer.weight, layer.layer + "'s weight");
@@ -320,7 +354,7 @@ test("a skeleton reload keeps each layer's mask, clip and base: the avatar, a no
     scene.AddDynamic(avatar);
     Drive(device, scene, 1, 3);
     const playing = name => updater.GetAnimationLayer(name).queue.map(request => request.name);
-    const layers = [ null, ...Object.keys(MASKS.female) ];
+    const layers = PLAYING(MASKS.female);
     const clips = layers.map(playing), bases = layers.map(name => updater.GetAnimationLayer(name).baseAnimation);
     for (const [ name, count ] of Object.entries(MASKS.female)) assert.equal(MaskCount(updater, name), count, name);
     for (let i = 0; i < layers.length; i++) assert.equal(clips[i].length, 1, layers[i] + " plays one clip");
@@ -363,7 +397,7 @@ test("a secondary reload keeps each layer's clip and base: the avatar plays the 
     t.after(() => scene.Destruct());
     scene.AddDynamic(avatar);
     Drive(device, scene, 1, 3);
-    const layers = [ null, ...Object.keys(MASKS.female) ];
+    const layers = PLAYING(MASKS.female);
     const playing = () => layers.map(name => updater.GetAnimationLayer(name).queue.map(request => request.name));
     const bases = () => layers.map(name =>
     {
@@ -379,6 +413,7 @@ test("a secondary reload keeps each layer's clip and base: the avatar plays the 
     const paths = new Set();
     for (const row of mgr.GetAnimationData("female").layers)
     {
+        if (CjsAvatar.loadsClipOnWeight(row)) continue;
         paths.add(row.clips.find(clip => clip.name === row.clip).path);
         if (row.base !== null) paths.add(row.base.path);
     }
@@ -594,6 +629,7 @@ test("the face, breath and mouth layers pose the bones as Graphene's additive ch
         const breathClip = breath.clips.find(clip => clip.name === breath.clip);
         const duration = updater.FindAnimationDurationByName(updater.GetSecondaryAnimationName(breathClip.path, breathClip.index));
         assert.ok(duration > 0, sex + "'s breath clip has a duration");
+        await PlayViseme(avatar, mouth);
 
         // Each case: the mouth's weight, then the clock advanced to the breath's phase on every clip.
         const measured = [];
