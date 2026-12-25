@@ -5,6 +5,7 @@ import { meta } from "#schema";
 import { Tr2Renderer } from "./Tr2Renderer.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "./context/Tr2RenderContext.js";
 import { Tr2DeviceResourceState } from "./device/deviceResourceState.js";
+import { Tr2DeviceResource } from "./device/Tr2DeviceResource.js";
 
 
 /**
@@ -63,14 +64,14 @@ const s_buffers = {
     return resource;
   },
 
-  /** Carbon Tr2DeviceResource::PrepareResources (Tr2DeviceResource.cpp:21-33). */
+  /**
+   * Carbon's registry inherits Tr2DeviceResource::PrepareResources unchanged (cpp:10-11), so this delegates, and its
+   * state is PREPARED again after a device change remade its allocations.
+   * @delegates Tr2DeviceResource#PrepareResources
+   */
   PrepareResources()
   {
-    if (Tr2Renderer.IsResourceCreationAllowed())
-    {
-      if (!this._OnPrepareResources()) return false;
-    }
-    return true;
+    return Tr2DeviceResource.prototype.PrepareResources.call(this);
   },
 
   /** Carbon's override is empty (cpp:31-33): the allocations outlive a release. */

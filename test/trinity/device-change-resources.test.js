@@ -8,6 +8,8 @@ import { Tr2EffectRes, Tr2RenderContext_GetMainThreadRenderContext, TriDevice, T
 import { RealizeTexture } from "../../npm/dist/trinity/core/Tr2ImageIOHelpers.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { CpuDataMode } from "../../npm/dist/trinity/resources/cpuDataMode.js";
+import { Tr2ProceduralBuffer } from "../../npm/dist/trinity/core/Tr2ProceduralBuffer.js";
+import { Tr2DeviceResourceState } from "../../npm/dist/trinity/core/device/deviceResourceState.js";
 
 const TICKS_PER_SECOND = 10000000;
 
@@ -104,4 +106,19 @@ test("the idle purge of device resources never reaches what resMan stores", t =>
   TriDevice.resources.PurgeInactive();
   assert.equal(effect.IsPrepared() && geometry.IsPrepared() && texture.IsPrepared(), true);
   assert.equal(texture.GetTexture(), realized);
+});
+
+test("the procedural buffer registry reads as prepared again after a device change remade its allocations", t =>
+{
+  const { device } = setup(t);
+  let made = 0;
+  new Tr2ProceduralBuffer("device-change-test", () => { made++; return { IsValid: () => made > 1 }; });
+  // The registry is a file-private plain object that registers itself (Tr2ProceduralResources.cpp:10-28).
+  const registry = TriDevice.GetResourcesRegistered().find(resource => typeof resource.GetResource === "function");
+
+  device.ReleaseDeviceResources();
+  device.PrepareDeviceResources();
+
+  assert.equal(made, 2, "the invalid allocation was made again");
+  assert.equal(registry._state, Tr2DeviceResourceState.PREPARED);
 });
