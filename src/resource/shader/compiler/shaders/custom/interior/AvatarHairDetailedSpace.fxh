@@ -92,6 +92,7 @@ float4 GetAvatarHairDetailedBlendedOutput( float3 color, float alpha, float eyeD
 // 0.98; it writes 0 as the quad v5 caster does.
 // Departure: no caster distance and slope in the colour, which the shipped stage wrote for interior shadow maps.
 // Ours: one 2x2 Bayer rank, 0 to 3, of a pixel's low or high position bits.
+// @see Bayer 1973, An Optimum Method for Two-Level Rendition of Continuous-Tone Pictures (REFERENCES.md)
 float HairBayerRank( float2 bits )
 {
     return 2.0 * abs( bits.x - bits.y ) + bits.y;

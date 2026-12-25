@@ -16,6 +16,9 @@
 // shifted along the strand and raised to its own power, both faded out as the
 // light swings behind the surface as seen from the eye. The lobes are not
 // gated by N.L.
+//
+// @see Kajiya and Kay 1989, Rendering Fur with Three Dimensional Textures (REFERENCES.md)
+// @see Scheuermann 2004, Practical Real-Time Hair Rendering and Shading (REFERENCES.md)
 
 #ifndef AVATAR_HAIR_RESPONSE_FXH
 #define AVATAR_HAIR_RESPONSE_FXH
