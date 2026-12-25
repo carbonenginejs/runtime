@@ -208,13 +208,13 @@ test("the end of PumpOS adds the frame's log counts to Blue's log entries and up
     assert.deepEqual(g_statistics.GetDescriptions()["Blue/logErr"], [ "Count of error logs", "counterLow" ]);
 });
 
-test("PumpOS updates the statistics before it rethrows a tick's failure", t =>
+test("PumpOS reports a tick's failure and still updates the statistics", t =>
 {
     const os = new BlueOS();
     const frame = Entry(t, "Test/failedPump");
-    const failure = new Error("tick failed");
-    os.RegisterForTicks(new class extends IBlueEvents { OnTick() { throw failure; } }(), "Test");
+    os.RegisterForTicks(new class extends IBlueEvents { OnTick() { throw new Error("tick failed"); } }(), "Test");
     frame.Add(1);
-    assert.throws(() => os.PumpOS(), error => error === failure);
+    os.PumpOS();
+    assert.match(os.GetError(0).description, /tick failed/u);
     assert.equal(frame.GetValue(), 1);
 });

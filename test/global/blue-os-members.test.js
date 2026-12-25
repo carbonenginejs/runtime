@@ -123,7 +123,9 @@ test("the plain attributes and the startup arguments (BlueOS_Blue.cpp:222-308, 5
   os.useNominalDeltaT = true;
   os.nominalDeltaT_sec = 0.5;
   os.timeScaler = 2;
-  assert.equal(os.ComputeTimeValues().deltaT_sec, 1);
+  const times = { actualTime: 0, deltaT_sec: 0 };
+  os.ComputeTimeValues(times);
+  assert.equal(times.deltaT_sec, 1);
 
   const args = [ "exefile.exe", "/config=fast", "/nosound", "plain=1=2" ];
   os.SetStartupArgs(args);

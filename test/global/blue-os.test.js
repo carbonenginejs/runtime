@@ -93,16 +93,86 @@ test("the cookie is part of the registration, as it is in Carbon's signature", (
 });
 
 
-test("a registrant that throws does not rob the others of their tick", () =>
+test("a registrant that throws is reported through SetError and the others still tick (BluePython.cpp:1014-1023)", () =>
 {
   const os = new BlueOS();
   let reached = false;
 
-  os.RegisterForTicks(new TestTicker(() => { throw new Error("first"); }), null);
+  os.RegisterForTicks(new TestTicker(() => { throw new Error("first"); }), "Failing");
   os.RegisterForTicks(new TestTicker(() => { reached = true; }), null);
 
-  assert.throws(() => os.PumpOS(), /first/u, "the first failure is rethrown");
-  assert.equal(reached, true, "and the second registrant still ticked");
+  os.PumpOS();
+  assert.equal(reached, true, "the second registrant still ticked");
+  assert.match(os.GetError(0).description, /^Unhandled exception: Failing\n.*first/su);
+  assert.equal(os.pumpTicksTotal, 1, "the pump finished");
+});
+
+
+test("a falsy thrown value is reported too", () =>
+{
+  const os = new BlueOS();
+  os.RegisterForTicks(new TestTicker(() => { throw 0; }), "Zero");
+
+  os.PumpOS();
+  assert.equal(os.GetError(0).description, "Unhandled exception: Zero\n0");
+});
+
+
+test("a pump called from inside a tick returns, and the pump counts after its ticks (BlueOS.cpp:674-679, :734)", () =>
+{
+  const os = new BlueOS();
+  const counts = [];
+  let ticks = 0;
+  os.RegisterForTicks(new TestTicker(() =>
+  {
+    ticks++;
+    counts.push(os.pumpTicksTotal);
+    os.PumpOS();
+  }), null);
+
+  os.PumpOS();
+  os.PumpOS();
+  assert.equal(ticks, 2, "the nested pumps ticked nothing");
+  assert.deepEqual(counts, [ 0, 1 ], "each tick sees the count before its own pump");
+  assert.equal(os.pumpTicksTotal, 2);
+});
+
+
+test("a registrant an earlier tick removed is passed over, and one re-registered is ticked (BlueOS.cpp:2176-2184)", () =>
+{
+  const os = new BlueOS();
+  const seen = [];
+  const second = new TestTicker(() => seen.push("second"));
+  const third = new TestTicker(() => seen.push("third"));
+  os.RegisterForTicks(new TestTicker(() =>
+  {
+    seen.push("first");
+    os.UnregisterForTicks(second, null);
+    // Carbon matches a ticker by its callback and cookie (BlueOS.h:113), so a new registration of the same pair counts.
+    os.UnregisterForTicks(third, "C");
+    os.RegisterForTicks(third, "C");
+  }), null);
+  os.RegisterForTicks(second, null);
+  os.RegisterForTicks(third, "C");
+
+  os.PumpOS();
+  assert.deepEqual(seen, [ "first", "third" ]);
+});
+
+
+test("a frame clock that throws does not stop later pumps", () =>
+{
+  const os = new BlueOS();
+  let ticks = 0;
+  let fail = true;
+  os.RegisterForTicks(new TestTicker(() => ticks++), null);
+  const time = os.GetActualTime();
+  os.frameClock = { Sample() { if (fail) throw new Error("clock"); return [ time ]; } };
+
+  assert.throws(() => os.PumpOS(), /clock/u, "the host clock's exception propagates");
+  fail = false;
+  os.PumpOS();
+  assert.equal(ticks, 1, "the next pump still ran");
 });
 
 

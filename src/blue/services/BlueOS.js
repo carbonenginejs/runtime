@@ -307,6 +307,15 @@ export class BlueOS extends IBlueOS
   /** Registrants of `RegisterForTicks`, each with the cookie it supplied. */
   _tickers = [];
 
+  /** The tickers a pump ticks, copied from `_tickers` into this one array, made once (TickTickers' copy, BlueOS.cpp:2176). */
+  _tickSnapshot = [];
+
+  /** `mInsidePump` (BlueOS.h:84): whether a pump is running, so a pump called from inside it returns. */
+  _insidePump = false;
+
+  /** The frame's times ComputeTimeValues writes, Carbon's out-parameters as one record, made once. */
+  _timeValues = { actualTime: 0, deltaT_sec: 0 };
+
 
   /**
    * `mFrameClock` (BlueOS.h:56), Blue's READWRITE `frameClock` attribute
@@ -402,7 +411,8 @@ export class BlueOS extends IBlueOS
 
 
   /**
-   * Refreshes the frame clock and delivers a tick to a snapshot of registrants.
+   * Refreshes the frame clock and ticks the registrants (`TickTickers`). A pump called from inside one returns
+   * (BlueOS.cpp:674-679), and the pump is counted after the ticks (:734).
    *
    * Real time is the smoothed time (BlueOS.cpp:512, 552) and simulation time
    * follows it, as Carbon's does while the sim clock is locked to the real one
@@ -412,24 +422,28 @@ export class BlueOS extends IBlueOS
    * The optional fourth OnTick argument is our accumulated active-frame time in Blue ticks. Its per-realm origin survives OS replacement; only pumping advances it, with deltas clamped to 0–100 ms. Real/sim clocks and the registration cookie keep their existing meaning.
    *
    * At its end, as Carbon's (BlueOS.cpp:767-772), it adds the frame's log counts to their statistics and updates
-   * Blue's statistics (`g_statistics.Update`), before a callback's failure is rethrown.
+   * Blue's statistics (`g_statistics.Update`).
    *
    * @adapted Carbon also drives scheduler, IO and recycling work, and the desMan's deletes, which our library tick
-   *   runs after this pump, so the statistics update before them, not after (BlueOS.cpp:763-772). The
-   *   Stackless work (the sleep, packet delivery, EvaluateTimeDilation's body, :687-696) is not ported. It increments the pump count before callbacks rather
-   *   than after them, permits nested pumping, and still calls snapshot entries
-   *   removed during another callback. Native pumping guards reentrancy and checks
-   *   current registration before each tick (BlueOS.cpp:674-679,2172-2182).
-   *   Callback exceptions are caught so delivery continues. The retained failure
-   *   is rethrown only if truthy; falsy thrown values may be swallowed. The method
-   *   returns this service instead of Carbon's void return.
-   * @returns {BlueOS} This service when no truthy failure remains.
-   * @throws {*} The retained callback failure, when truthy.
+   *   runs after this pump, so the statistics update before them, not after (BlueOS.cpp:763-772). The Stackless work
+   *   (the sleep, packet delivery, EvaluateTimeDilation's body, :687-696) is not ported.
+   * @adapted `_insidePump` clears in a finally: a host frame clock's exception propagates (see GetSmoothedTime), and
+   *   without it every later pump would return silently
+   * @returns {void}
    */
   PumpOS()
   {
     // BLUE_STATS_ZONE (BlueOS.cpp:649).
     const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlueOS/PumpOS");
+
+    // BlueOS.cpp:674-679: a pump called from inside one returns.
+    if (this._insidePump)
+    {
+      TelemetryZone.end(zone);
+      return;
+    }
+    this._insidePump = true;
+
     try
     {
       const activeSample = BlueOS.monotonic();
@@ -442,42 +456,25 @@ export class BlueOS extends IBlueOS
       }
       this._activeClockSample = activeSample;
 
-      this.pumpTicksTotal++;
-
       // BlueOS.cpp:701-713: the frame's times when the pump advances time, and the time spent outside the pump.
-      let actualTime = 0;
-      let deltaT_sec = 0;
+      const times = this._timeValues;
+      times.actualTime = 0;
+      times.deltaT_sec = 0;
       if (this.advanceTimeInPump)
       {
-        ({ actualTime, deltaT_sec } = this.ComputeTimeValues());
+        this.ComputeTimeValues(times);
       }
+      const actualTime = times.actualTime;
       if (this.exitTime)
       {
         this.externalTime = actualTime - this.exitTime;
       }
 
-      this.DoSlug(deltaT_sec);
+      this.DoSlug(times.deltaT_sec);
 
-      const realTime = this.realTime;
-      const simTime = this.simTime;
-      const activeTime = BlueOS.activeTime;
-      let failure = null;
+      this._TickTickers();
 
-      // Snapshot entries remain eligible even if removed during an earlier callback.
-      const tickers = this._tickers.slice();
-      for (let i = 0; i < tickers.length; i++)
-      {
-        const entry = tickers[i];
-
-        try
-        {
-          entry.cb.OnTick(realTime, simTime, entry.cookie, activeTime);
-        }
-        catch (error)
-        {
-          failure ??= error;
-        }
-      }
+      this.pumpTicksTotal++;
 
       // The timestamp goes into the rotating array, and the frame rate is averaged over fpsRefreshRate's worth of
       // pumps, as many as the array holds (BlueOS.cpp:735-754).
@@ -503,18 +500,68 @@ export class BlueOS extends IBlueOS
       this.CaptureLogCountsToStats();
       g_statistics.Update();
       this.exitTime = this.GetActualTime();
-
-      if (failure)
-      {
-        throw failure;
-      }
-
-      return this;
     }
     finally
     {
+      this._insidePump = false;
       TelemetryZone.end(zone);
     }
+  }
+
+
+  /**
+   * `TickTickers` (BlueOS.cpp:2173-2202): ticks a copy of the registrants, each with the real and simulation time and
+   * its cookie, passing over one an earlier tick removed. A tick's exception is reported as Carbon reports a Python
+   * ticker's (`PyFlushError`, BluePython.cpp:1014-1023): through SetError, and the next registrant ticks.
+   *
+   * @adapted the copy is one array made once, not a new one each pump; OnTick's fourth argument is our active time (see
+   *   PumpOS); JavaScript has no Python exception handler, so the exception goes straight to SetError
+   * @returns {void}
+   */
+  _TickTickers()
+  {
+    // The copy is cut back only when the list has shrunk: setting an array's length every pump costs as much as the
+    // copy.
+    const tickers = this._tickSnapshot;
+    const count = this._tickers.length;
+    if (tickers.length > count) tickers.length = count;
+    for (let i = 0; i < count; i++) tickers[i] = this._tickers[i];
+
+    for (let i = 0; i < count; i++)
+    {
+      const entry = tickers[i];
+      // The ticker was removed during a different tick. An entry still at its index is still registered, so only one
+      // that has moved is searched for.
+      if (this._tickers[i] !== entry && this._FindTicker(entry.cb, entry.cookie) < 0) continue;
+
+      try
+      {
+        entry.cb.OnTick(this.realTime, this.simTime, entry.cookie, BlueOS.activeTime);
+      }
+      catch (error)
+      {
+        this.SetError(BLUEERROR.BEDEF, null, "Unhandled exception: %s\n%s", entry.cookie, error instanceof Error ? error.stack : String(error));
+      }
+    }
+  }
+
+
+  /**
+   * `std::find` over `mTickers` (BlueOS.cpp:327, :341, :2180): the index of the registration with this callback and
+   * cookie, matched as `Ticker::operator==` matches (BlueOS.h:113), or -1.
+   *
+   * @param {object} cb The IBlueEvents object.
+   * @param {*} cookie The cookie supplied at registration.
+   * @returns {number} The registration's index, or -1.
+   */
+  _FindTicker(cb, cookie)
+  {
+    const tickers = this._tickers;
+    for (let i = 0; i < tickers.length; i++)
+    {
+      if (tickers[i].cb === cb && tickers[i].cookie === cookie) return i;
+    }
+    return -1;
   }
 
 
@@ -523,14 +570,16 @@ export class BlueOS extends IBlueOS
    * set in milliseconds on its statistic; the real time is the smoothed time and the simulation time follows it; the
    * delta used, by default the actual one, in seconds, set on its statistic in milliseconds.
    *
-   * @adapted Carbon writes its two results through out-parameters; they are returned. Its previous times are
+   * @adapted Carbon's two out-parameters are one record the caller gives. Its previous times are
    *   function statics, one for the process; here they are the OS's own. The sync nudge (:516-532) is Stackless-only,
    *   and the pending dilation events and the sync master (:563-581, :589-597) are set only by the Stackless
    *   sim-clock packet (:1772-1861), so none of them is ported.
-   * @returns {{actualTime: number, deltaT_sec: number}} The actual time, in Blue ticks, and the delta used, in seconds.
+   * @param {{actualTime: number, deltaT_sec: number}} out Receives the actual time, in Blue ticks, and the delta used, in
+   *   seconds.
+   * @returns {void}
    * @carbon
    */
-  ComputeTimeValues()
+  ComputeTimeValues(out)
   {
     // BLUE_STATS_ZONE (BlueOS.cpp:481).
     const zone = TelemetryZone.begin(BlueStatistics.blueTelemetryZoneCategory(), "BlueOS/ComputeTimeValues");
@@ -584,7 +633,8 @@ export class BlueOS extends IBlueOS
     STAT_usedDeltaT.Set(Math.trunc(deltaT_sec * 1000));
 
     TelemetryZone.end(zone);
-    return { actualTime, deltaT_sec };
+    out.actualTime = actualTime;
+    out.deltaT_sec = deltaT_sec;
   }
 
 
@@ -1427,7 +1477,7 @@ export class BlueOS extends IBlueOS
       throw new TypeError("BlueOS.RegisterForTicks expects an IBlueEvents.");
     }
 
-    if (!this._tickers.some(entry => entry.cb === cb && entry.cookie === cookie))
+    if (this._FindTicker(cb, cookie) < 0)
     {
       this._tickers.push({ cb, cookie });
     }
@@ -1446,7 +1496,7 @@ export class BlueOS extends IBlueOS
    */
   UnregisterForTicks(cb, cookie = null)
   {
-    const index = this._tickers.findIndex(entry => entry.cb === cb && entry.cookie === cookie);
+    const index = this._FindTicker(cb, cookie);
     if (index >= 0)
     {
       this._tickers.splice(index, 1);

@@ -177,17 +177,16 @@ test("the walk's cost does not use up the pending deletes' time", t =>
   assert.equal(second.IsDestructed(), true, "the 1 ms slice starts after the walk");
 });
 
-test("a ticker's throw ends the tick before the desMan; the next tick ends the object", t =>
+test("a ticker's throw is reported and the same tick still ends the object (BlueOS.cpp:731, :763)", t =>
 {
-  const lost = make("lost"), failure = new Error("ticker");
-  let fail = true;
-  addTicker(t, () => { if (fail) throw failure; });
+  const lost = make("lost");
+  const setError = t.mock.method(blue.os, "SetError");
+  addTicker(t, () => { throw new Error("ticker"); });
   addScene(t);
   desMan._QueueDelete(lost, null);
-  assert.throws(() => blue.Tick(), error => error === failure);
-  assert.equal(lost.IsPendingDestruct(), true);
-  fail = false;
   blue.Tick();
+  assert.equal(setError.mock.callCount(), 1);
+  assert.match(setError.mock.calls[0].arguments[4], /ticker/u);
   assert.equal(lost.IsDestructed(), true);
 });
 
