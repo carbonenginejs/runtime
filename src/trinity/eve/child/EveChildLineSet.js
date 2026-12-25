@@ -7,7 +7,7 @@ import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
 import { Tr2DeviceResourceState } from "../../core/device/deviceResourceState.js";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildLineSet.h
 // Hand-maintained from Carbon source, promoted out of generated intake.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { vec3 } from "#math/vec3";
 import { quat } from "#math/quat";
 import { EveChildTransform } from "./EveChildTransform.js";
@@ -109,6 +109,9 @@ export class EveChildLineSet extends EveSpaceObjectChild
 
   /** m_lineSet (EveCurveLineSetPtr) [READWRITE, PERSIST] */
   @type.object.ref("EveCurveLineSet")
+  @meta.ui({
+    hidden: true
+  })
   lineSet = null;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */
@@ -127,30 +130,45 @@ export class EveChildLineSet extends EveSpaceObjectChild
 
 
   @type.float32
+  @meta.ui({
+    group: "LineRender"
+  })
   brightness = 1;
 
   /** m_baseColor (Vector4) [READWRITE, PERSIST, NOTIFY] */
 
 
   @type.vec4
+  @meta.ui({
+    group: "LineRender"
+  })
   baseColor = vec4.fromValues(1, 1, 1, 1);
 
   /** m_animColor (Vector4) [READWRITE, PERSIST, NOTIFY] */
 
 
   @type.vec4
+  @meta.ui({
+    group: "LineRender"
+  })
   animColor = color.createLinear();
 
   /** m_additiveBatch (bool) [READWRITE, PERSIST, NOTIFY] */
 
 
   @type.boolean
+  @meta.ui({
+    group: "LineRender"
+  })
   additiveBatches = false;
 
   /** m_scrollSpeed (float) [READWRITE, PERSIST, NOTIFY] */
 
 
   @type.float32
+  @meta.ui({
+    group: "LineRender"
+  })
   scrollSpeed = 0;
 
   /** m_lines (PIEveLineSetPathVector) [READ, PERSIST] */

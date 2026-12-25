@@ -13,7 +13,7 @@ import { IEveSpaceObjectChild } from "./IEveSpaceObjectChild.js";
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import * as CcpLog from "#logging";
 import { IsMatch, blue, BlueClasses } from "#blue";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
 import { quat } from "#math/quat";
@@ -130,6 +130,9 @@ export class EveChildRef extends EveSpaceObjectChild
 
   /** m_loadChildAutomatically (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    hidden: true
+  })
   loadChildAutomatically = true;
 
   /** m_resPath (std::string) [READWRITE, PERSIST, NOTIFY] */
@@ -140,6 +143,9 @@ export class EveChildRef extends EveSpaceObjectChild
 
   /** m_child (IEveSpaceObjectChildPtr) [READ] */
   @type.object.ref("IEveSpaceObjectChild")
+  @meta.ui({
+    hidden: true
+  })
   child = null;
 
   /** The current load, as BlueAsyncRes's m_loadCbId; a completion holding an older number is stale. */

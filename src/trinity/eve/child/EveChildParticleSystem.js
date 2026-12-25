@@ -9,7 +9,7 @@ import { EveSpaceObjectChild } from "./EveSpaceObjectChild.js";
 import { EveEntity } from "../EveEntity.js";
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import "#consts/graphics/trinityEnums";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { quat } from "#math/quat";
 import { EveChildTransform, applyTransformModifiers } from "./EveChildTransform.js";
 import { mat4 } from "#math/mat4";
@@ -177,6 +177,9 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * @type {number}
    */
   @type.uint32
+  @meta.ui({
+    group: "LOD"
+  })
   lodClampLow = 5;
 
   /**
@@ -186,6 +189,9 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "LOD"
+  })
   lodSphereRadius = 0;
 
   /**
@@ -195,6 +201,9 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * @type {boolean}
    */
   @type.boolean
+  @meta.ui({
+    group: "LOD"
+  })
   useDynamicLod = false;
 
   /**
@@ -204,6 +213,9 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "LOD"
+  })
   lodFactorLow = 0.125;
 
   /**
@@ -213,6 +225,9 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "LOD"
+  })
   lodFactorMedium = 0.25;
 
   /**
@@ -222,6 +237,9 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "LOD"
+  })
   minScreenSize = 0;
 
   /**
@@ -231,6 +249,9 @@ export class EveChildParticleSystem extends EveSpaceObjectChild
    * @type {number}
    */
   @type.float32
+  @meta.ui({
+    group: "LOD"
+  })
   currentScreenSize = -1;
 
   /**

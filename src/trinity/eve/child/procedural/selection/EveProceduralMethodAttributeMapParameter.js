@@ -4,7 +4,7 @@ import { exposure as be } from "#be";
 import { IsMatch, INotify } from "#blue";
 import { IInitialize } from "#exposure/interfaces/IInitialize";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { EveChildRef } from "../../../../eve/child/EveChildRef.js";
 
 /** EveProceduralMethodAttributeMapParameter (eve/child/procedural/selection) - generated from schema shapeHash 5880f54c.... */
@@ -29,6 +29,9 @@ export class EveProceduralMethodAttributeMapParameter extends INotify
 
 
   @type.object.ref("EveChildRef")
+  @meta.ui({
+    icon: "fa-suitcase-rolling"
+  })
   child = null;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */

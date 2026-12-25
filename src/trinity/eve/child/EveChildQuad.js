@@ -4,7 +4,7 @@ import { IInitialize } from "#exposure/interfaces/IInitialize";
 import { IEveSpaceObjectChild } from "./IEveSpaceObjectChild.js";
 import { EveSpaceObjectChild } from "./EveSpaceObjectChild.js";
 // Hand-maintained from Carbon source, promoted out of generated intake.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { vec3 } from "#math/vec3";
 import { quat } from "#math/quat";
 import { EveChildTransform } from "./EveChildTransform.js";
@@ -88,6 +88,9 @@ export class EveChildQuad extends EveSpaceObjectChild
 
   /** m_minScreenSize (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "LOD"
+  })
   minScreenSize = 0;
 
   /** m_brightness (float) [READWRITE, PERSIST] */
@@ -104,6 +107,9 @@ export class EveChildQuad extends EveSpaceObjectChild
 
   /** m_currentScreenSize (mutable float) [READ] */
   @type.float32
+  @meta.ui({
+    group: "LOD"
+  })
   currentScreenSize = -1;
 
   /** m_display (bool) [READWRITE, PERSIST] */

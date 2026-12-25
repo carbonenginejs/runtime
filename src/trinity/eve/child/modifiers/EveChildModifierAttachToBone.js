@@ -3,7 +3,7 @@
 // Source: trinity/trinity/Eve/SpaceObject/Children/TransformModifiers/EveChildModifierAttachToBone_Blue.cpp
 import { exposure as be } from "#be";
 import { mat4 } from "#math/mat4";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { IEveChildTransformModifier } from "./IEveChildTransformModifier.js";
 
 /**
@@ -24,6 +24,9 @@ export class EveChildModifierAttachToBone extends IEveChildTransformModifier
 {
   /** m_boneIndex (int32_t) [READWRITE, PERSIST] */
   @type.int32
+  @meta.ui({
+    widget: "boneindex"
+  })
   boneIndex = -1;
 
   /**

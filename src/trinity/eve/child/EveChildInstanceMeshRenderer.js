@@ -15,7 +15,7 @@ import { quat } from "#math/quat";
 import { sph3 } from "#math/sph3";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { EveChildMesh } from "./EveChildMesh.js";
 import { EntityComponents } from "../EntityComponents.js";
 import { Tr2InstancedMesh } from "../../core/mesh/Tr2InstancedMesh.js";
@@ -96,6 +96,9 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
 
   /** m_distribution (IEveDistributionMethodPtr) [READWRITE, PERSIST] */
   @type.object.ref("IEveDistributionMethod")
+  @meta.ui({
+    icon: "map-location-dot"
+  })
   distribution = null;
 
   /** m_staticOffsetScale (Vector3) [READWRITE, PERSIST] */

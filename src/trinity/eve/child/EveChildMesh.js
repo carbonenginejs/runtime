@@ -452,10 +452,16 @@ export class EveChildMesh extends EveSpaceObjectChild
   /** m_lowestLodVisible (Tr2Lod) [READWRITE, PERSIST] */
   @type.int32
   @type.enum("trinity.Tr2Lod")
+  @meta.ui({
+    group: "LOD"
+  })
   lowestLodVisible = 0;
 
   /** m_minScreenSize (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "LOD"
+  })
   minScreenSize = 0;
 
   /** m_sortValueOffset (float) [READWRITE, PERSIST] */
@@ -468,10 +474,16 @@ export class EveChildMesh extends EveSpaceObjectChild
 
   /** m_currentScreenSize (float) [READ] */
   @type.float32
+  @meta.ui({
+    group: "LOD"
+  })
   currentScreenSize = -1;
 
   /** m_currentInstanceScreenSize (float) [READ] */
   @type.float32
+  @meta.ui({
+    group: "LOD"
+  })
   currentInstanceScreenSize = -1;
 
   /** m_updateAnimation (bool) [READWRITE, PERSIST] */

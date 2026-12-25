@@ -6,7 +6,7 @@ import { random as carbonRandom } from "#math/random";
 //   trinity/trinity/Eve/SpaceObject/Children/Behaviors/SpawnDrones.cpp
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { IBehavior } from "./IBehavior.js";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { ProcessLifetime } from "./lifecycle/ProcessLifetime.js";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
@@ -41,16 +41,25 @@ export class SpawnDrones extends IBehavior
 
   /** m_gridSpacing (Vector3) [READWRITE, PERSIST] */
   @type.vec3
+  @meta.ui({
+    group: "Grid"
+  })
   gridSpacing = vec3.create();
 
   /** m_gridFullnessFactor (float) [READWRITE, PERSIST, NOTIFY] */
 
 
   @type.float32
+  @meta.ui({
+    group: "Grid"
+  })
   gridFullnessFactor = 1;
 
   /** m_regenerateDrones (bool) [READWRITE] */
   @type.boolean
+  @meta.ui({
+    group: "Grid"
+  })
   regenerateDrones = true;
 
   /** m_count (int) [READWRITE, PERSIST] */
@@ -63,6 +72,9 @@ export class SpawnDrones extends IBehavior
 
   /** m_addOnGrid (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "Grid"
+  })
   addOnGrid = false;
 
   /** m_addByCount (bool) [READWRITE, PERSIST] */
@@ -85,6 +97,9 @@ export class SpawnDrones extends IBehavior
 
 
   @type.vec4
+  @meta.ui({
+    group: "Grid"
+  })
   gridInfo = vec4.fromValues(1, 1, 1, 10);
 
   /**

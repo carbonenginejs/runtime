@@ -6,7 +6,7 @@ import { Tr2DebugObjectReference } from "../../../blue/interfaces/Tr2DebugObject
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildFogVolume.h
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildFogVolume.cpp
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildFogVolume_Blue.cpp
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { IInitialize } from "#exposure/interfaces/IInitialize";
 import { IEveSpaceObjectChild } from "./IEveSpaceObjectChild.js";
 import { EveSpaceObjectChild } from "./EveSpaceObjectChild.js";
@@ -179,102 +179,178 @@ export class EveChildFogVolume extends EveSpaceObjectChild
 
   /** m_intensity (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    min: 0,
+    max: 1
+  })
   intensity = 1;
 
   /** m_settings.thickness.value [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   thickness = 1;
 
   /** m_settings.thickness.enabled (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   thicknessEnabled = false;
 
   /** m_settings.lightDirectionality.value [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   lightDirectionality = 0.5;
 
   /** m_settings.lightDirectionality.enabled (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   lightDirectionalityEnabled = false;
 
   /** m_settings.environmentIntensity.value [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   environmentIntensity = 1;
 
   /** m_settings.environmentIntensity.enabled (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   environmentIntensityEnabled = false;
 
   /** m_settings.environmentDirectionality.value [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   environmentDirectionality = 0.75;
 
   /** m_settings.environmentDirectionality.enabled (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   environmentDirectionalityEnabled = false;
 
   /** m_settings.fogColor.value [READWRITE, PERSIST] */
   @type.color
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   fogColor = vec4.fromValues(1, 1, 1, 1);
 
   /** m_settings.fogColor.enabled (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   fogColorEnabled = false;
 
   /** m_settings.backgroundVisibility.value [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   backgroundVisibility = 0;
 
   /** m_settings.backgroundVisibility.enabled (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   backgroundVisibilityEnabled = false;
 
   /** m_settings.godRayNoiseIntensity.value [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   godRayNoiseIntensity = 0;
 
   /** m_settings.godRayNoiseIntensity.enabled (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   godRayNoiseIntensityEnabled = false;
 
   /** m_settings.godRayNoiseFrequency.value [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   godRayNoiseFrequency = 15;
 
   /** m_settings.godRayNoiseFrequency.enabled (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   godRayNoiseFrequencyEnabled = false;
 
   /** m_settings.godRayNoiseAnimationSpeed.value [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   godRayNoiseAnimationSpeed = 0;
 
   /** m_settings.godRayNoiseAnimationSpeed.enabled (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   godRayNoiseAnimationSpeedEnabled = false;
 
   /** m_settings.fogNoiseIntensity.value [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   fogNoiseIntensity = 0;
 
   /** m_settings.fogNoiseIntensity.enabled (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   fogNoiseIntensityEnabled = false;
 
   /** m_settings.fogNoiseFrequency.value [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   fogNoiseFrequency = 15;
 
   /** m_settings.fogNoiseFrequency.enabled (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   fogNoiseFrequencyEnabled = false;
 
   /** A colour multiplier for the fog's reflections; 1 is the realistic default (EveChildFogVolume.cpp:30). */
   @type.float32
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   reflectionIntensity = 1;
 
   /** m_settings.reflectionIntensity.enabled (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "Froxel Fog"
+  })
   reflectionIntensityEnabled = false;
 
   /**

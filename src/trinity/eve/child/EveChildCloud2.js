@@ -5,7 +5,7 @@ import { Tr2DeviceResource } from "../../core/device/Tr2DeviceResource.js";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildCloud2.h
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import "#consts/graphics/trinityEnums";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { BlueList, IListNotify, IInitialize, INotify, IsMatch } from "#blue";
 import { BLUELISTEVENT } from "#consts/blue";
 import { DepthStencilFormat, ExFlag, Tr2GpuUsage, Tr2CpuUsage, TextureType, PixelFormat, ShaderType } from "#consts/render-context";
@@ -202,6 +202,9 @@ export class EveChildCloud2 extends EveSpaceObjectChild
 
   /** m_minScreenSize (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "LOD"
+  })
   minScreenSize = 0;
 
   /** m_rotation (Quaternion) [READWRITE, PERSIST] */
@@ -237,6 +240,15 @@ export class EveChildCloud2 extends EveSpaceObjectChild
    * row, mapOffset0 to mapOffset2 [READ] (EveChildCloud2_Blue.cpp:65-67).
    */
   @type.array({ kind: "vec3" })
+  @meta.ui({
+    group: "Tiling"
+  })
+  @meta.ui({
+    group: "Tiling"
+  })
+  @meta.ui({
+    group: "Tiling"
+  })
   mapOffsets = [ vec3.create(), vec3.create(), vec3.create() ];
 
   /** m_castShadows (bool) [READWRITE, PERSIST] */
@@ -253,14 +265,23 @@ export class EveChildCloud2 extends EveSpaceObjectChild
 
   /** m_mapTiling[1] (Vector3) [READWRITE, PERSIST] */
   @type.vec3
+  @meta.ui({
+    group: "Tiling"
+  })
   detailTiling1 = vec3.fromValues(1, 1, 1);
 
   /** m_mapTiling[2] (Vector3) [READWRITE, PERSIST] */
   @type.vec3
+  @meta.ui({
+    group: "Tiling"
+  })
   detailTiling2 = vec3.fromValues(1, 1, 1);
 
   /** m_mapTiling[0] (Vector3) [READWRITE, PERSIST] */
   @type.vec3
+  @meta.ui({
+    group: "Tiling"
+  })
   textureTiling = vec3.fromValues(1, 1, 1);
 
   /** m_display (bool) [READWRITE, PERSIST, NOTIFY] */

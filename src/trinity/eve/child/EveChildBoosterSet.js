@@ -155,83 +155,128 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
 
   /** m_glowScale (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
+  @meta.ui({
+    group: "Glow"
+  })
   glowScale = 1;
 
 
 
   /** m_glowColor (Color) [READWRITE, PERSIST, NOTIFY] */
   @type.vec4
+  @meta.ui({
+    group: "Glow"
+  })
   glowColor = vec4.create();
 
 
 
   /** m_symHaloScale (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
+  @meta.ui({
+    group: "Glow"
+  })
   symHaloScale = 1;
 
 
 
   /** m_haloScaleX (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
+  @meta.ui({
+    group: "Glow"
+  })
   haloScaleX = 1;
 
 
 
   /** m_haloScaleY (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
+  @meta.ui({
+    group: "Glow"
+  })
   haloScaleY = 1;
 
 
 
   /** m_haloColor (Color) [READWRITE, PERSIST, NOTIFY] */
   @type.vec4
+  @meta.ui({
+    group: "Glow"
+  })
   haloColor = vec4.create();
 
 
 
   /** m_warpGlowColor (Color) [READWRITE, PERSIST, NOTIFY] */
   @type.vec4
+  @meta.ui({
+    group: "Glow"
+  })
   warpGlowColor = vec4.create();
 
 
 
   /** m_warpHaloColor (Color) [READWRITE, PERSIST, NOTIFY] */
   @type.vec4
+  @meta.ui({
+    group: "Glow"
+  })
   warpHaloColor = vec4.create();
 
 
   /** m_lightOffset (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Lights"
+  })
   lightOffset = 0;
 
 
   /** m_lightFlickerAmplitude (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Lights"
+  })
   lightFlickerAmplitude = 0;
 
 
   /** m_lightFlickerFrequency (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Lights"
+  })
   lightFlickerFrequency = 0;
 
 
   /** m_lightRadius (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Lights"
+  })
   lightRadius = 0;
 
 
   /** m_lightColor (Color) [READWRITE, PERSIST] */
   @type.vec4
+  @meta.ui({
+    group: "Lights"
+  })
   lightColor = vec4.create();
 
 
   /** m_lightWarpRadius (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Lights"
+  })
   lightWarpRadius = 0;
 
 
   /** m_lightWarpColor (Color) [READWRITE, PERSIST] */
   @type.vec4
+  @meta.ui({
+    group: "Lights"
+  })
   lightWarpColor = vec4.create();
 
   /** Controller name the booster observes for the thrust value. */
@@ -240,6 +285,9 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
 
   /** When false the flares draw even at booster-LOD distances. */
   @type.boolean
+  @meta.ui({
+    group: "Fakery"
+  })
   flareLodEnabled = true;
 
 

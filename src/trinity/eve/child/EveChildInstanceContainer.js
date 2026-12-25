@@ -8,7 +8,7 @@ import { ITr2CurveSetOwner } from "../../curves/ITr2CurveSetOwner.js";
 import { IEveSpaceObjectChild } from "./IEveSpaceObjectChild.js";
 import { EveSpaceObjectChild } from "./EveSpaceObjectChild.js";
 // Hand-maintained from Carbon source, promoted out of generated intake.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { quat } from "#math/quat";
 import { EveChildTransform } from "./EveChildTransform.js";
 import { Origin } from "#consts/trinity";
@@ -193,6 +193,9 @@ export class EveChildInstanceContainer extends EveSpaceObjectChild
 
   /** m_instances (PEveSpaceObjectChildVector) [READ] */
   @type.list("EveSpaceObjectChild")
+  @meta.ui({
+    skipValidation: true
+  })
   instances = new BlueList();
 
   /** m_locatorSetName (BlueSharedString) [READWRITE, PERSIST, NOTIFY] */

@@ -4,7 +4,7 @@ import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Eve/SpaceObject/Children/ProceduralContainer/SelectionMethods/EveProceduralMethodCycling.h
 import { INotify } from "#exposure/interfaces/INotify";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { EveProceduralMethodCyclingParameter } from "./EveProceduralMethodCyclingParameter.js";
 import { blue, BlueList, CcpTime, IListNotify } from "#blue";
 import { IEveProceduralSelectionMethod } from "./IEveProceduralSelectionMethod.js";
@@ -52,10 +52,16 @@ export class EveProceduralMethodCycling extends IEveProceduralSelectionMethod
 
   /** m_startTimeOffset (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "randomOptions"
+  })
   startTimeOffset = 0;
 
   /** m_randomizeOrder (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "randomOptions"
+  })
   randomizeOrder = false;
 
   /** m_selectedChildIndex (int) [READ] */

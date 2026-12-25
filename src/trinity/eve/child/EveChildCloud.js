@@ -9,7 +9,7 @@ import { mat4 } from "#math/mat4";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { EveSpaceObjectChild } from "./EveSpaceObjectChild.js";
 import { ITr2DebugRenderable } from "../../../blue/interfaces/ITr2DebugRenderable.js";
 import { ITr2DebugRenderer2 } from "../../../blue/interfaces/ITr2DebugRenderer2.js";
@@ -109,6 +109,9 @@ export class EveChildCloud extends ITr2Renderable
 
   /** m_minScreenSize (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "LOD"
+  })
   minScreenSize = 0;
 
 

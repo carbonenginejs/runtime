@@ -10,7 +10,7 @@ import { quat } from "#math/quat";
 import { sph3 } from "#math/sph3";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { ITr2DebugRenderer2 } from "../../../../blue/interfaces/ITr2DebugRenderer2.js";
 import { Tr2DebugColor } from "../../../../blue/interfaces/Tr2DebugColor.js";
 import { Tr2DebugObjectReference } from "../../../../blue/interfaces/Tr2DebugObjectReference.js";
@@ -103,63 +103,102 @@ export class EveBezierCurve extends IEveLineSetPath
 
   /** m_point1 (Vector3) [READWRITE, PERSIST, NOTIFY] */
   @type.vec3
+  @meta.ui({
+    group: "Options"
+  })
   point1 = vec3.create();
 
 
   /** m_point2 (Vector3) [READWRITE, PERSIST, NOTIFY] */
   @type.vec3
+  @meta.ui({
+    group: "Options"
+  })
   point2 = vec3.create();
 
 
   /** m_bezierPoint (Vector3) [READWRITE, PERSIST, NOTIFY] */
   @type.vec3
+  @meta.ui({
+    group: "Options"
+  })
   bezierPoint = vec3.create();
 
 
   /** m_completeness (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
+  @meta.ui({
+    group: "Options"
+  })
   completeness = 1;
 
 
   /** m_segments (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
+  @meta.ui({
+    group: "Options"
+  })
   segments = 24;
 
 
   /** m_segmentOffset (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
+  @meta.ui({
+    group: "Options"
+  })
   segmentOffset = 0;
 
 
   /** m_lineWidth (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
+  @meta.ui({
+    group: "lineRender-Options"
+  })
   lineWidth = 1;
 
 
   /** m_scaleSegmentsByCompleteness (bool) [READWRITE, PERSIST, NOTIFY] */
   @type.boolean
+  @meta.ui({
+    group: "Mesh-Options"
+  })
   scaleSegmentsByCompleteness = true;
 
 
   /** m_scaleEndpoints (bool) [READWRITE, PERSIST, NOTIFY] */
   @type.boolean
+  @meta.ui({
+    group: "Mesh-Options"
+  })
   scaleEndpoints = true;
 
 
   /** m_billboardObjects (bool) [READWRITE, PERSIST, NOTIFY] */
   @type.boolean
+  @meta.ui({
+    group: "Mesh-Options"
+  })
   billboardObjects = true;
 
   /** m_objectScale (Vector3) [READWRITE, PERSIST] */
   @type.vec3
+  @meta.ui({
+    group: "Mesh-Options"
+  })
   objectScale = vec3.fromValues(1, 1, 1);
 
   /** m_movementSpeed (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Mesh-Options"
+  })
   movementSpeed = 0;
 
   /** m_animValue (float) [READ] */
   @type.float32
+  @meta.ui({
+    group: "Mesh-Options"
+  })
   animValue = 0;
 
   /** @carbon */

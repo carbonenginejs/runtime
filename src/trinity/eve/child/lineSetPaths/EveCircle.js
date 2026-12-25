@@ -10,7 +10,7 @@ import { quat } from "#math/quat";
 import { sph3 } from "#math/sph3";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { ITr2DebugRenderer2 } from "../../../../blue/interfaces/ITr2DebugRenderer2.js";
 import { Tr2DebugColor } from "../../../../blue/interfaces/Tr2DebugColor.js";
 import { Tr2DebugObjectReference } from "../../../../blue/interfaces/Tr2DebugObjectReference.js";
@@ -100,57 +100,93 @@ export class EveCircle extends IEveLineSetPath
 
   /** m_circleRadius (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
+  @meta.ui({
+    group: "Options"
+  })
   circleRadius = 100;
 
 
   /** m_circleDistort (Vector4) [READWRITE, PERSIST, NOTIFY] */
   @type.vec4
+  @meta.ui({
+    group: "Options"
+  })
   circleDistort = vec4.fromValues(1, 0, 1, 0);
 
   /** m_segments (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
+  @meta.ui({
+    group: "Options"
+  })
   numSegments = 64;
 
 
   /** m_completeness (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
+  @meta.ui({
+    group: "Options"
+  })
   completeness = 1;
 
 
   /** m_startPoint (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
+  @meta.ui({
+    group: "Options"
+  })
   startPoint = 0;
 
 
   /** m_lineWidth (float) [READWRITE, PERSIST, NOTIFY] */
   @type.float32
+  @meta.ui({
+    group: "lineRender-Options"
+  })
   lineWidth = 1;
 
 
   /** m_scaleSegmentsByCompleteness (bool) [READWRITE, PERSIST, NOTIFY] */
   @type.boolean
+  @meta.ui({
+    group: "Mesh-Options"
+  })
   scaleSegmentsByCompleteness = false;
 
 
   /** m_scaleEndpoints (bool) [READWRITE, PERSIST, NOTIFY] */
   @type.boolean
+  @meta.ui({
+    group: "Mesh-Options"
+  })
   scaleEndpoints = true;
 
 
   /** m_billboardObjects (bool) [READWRITE, PERSIST, NOTIFY] */
   @type.boolean
+  @meta.ui({
+    group: "Mesh-Options"
+  })
   billboardObjects = false;
 
   /** m_objectScale (Vector3) [READWRITE, PERSIST] */
   @type.vec3
+  @meta.ui({
+    group: "Mesh-Options"
+  })
   objectScale = vec3.fromValues(1, 1, 1);
 
   /** m_movementSpeed (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Mesh-Options"
+  })
   movementSpeed = 0;
 
   /** m_animValue (float) [READ] */
   @type.float32
+  @meta.ui({
+    group: "Mesh-Options"
+  })
   animValue = 0;
 
   /** @carbon */

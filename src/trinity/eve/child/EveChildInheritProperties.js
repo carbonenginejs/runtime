@@ -166,6 +166,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   Primary = vec4.create();
 
   /**
@@ -176,6 +179,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   Secondary = vec4.create();
 
   /**
@@ -186,6 +192,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   Tertiary = vec4.create();
 
   /**
@@ -196,6 +205,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   Black = vec4.create();
 
   /**
@@ -206,6 +218,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   White = vec4.create();
 
   /**
@@ -216,6 +231,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   Yellow = vec4.create();
 
   /**
@@ -226,6 +244,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   Orange = vec4.create();
 
   /**
@@ -236,6 +257,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   Red = vec4.create();
 
   /**
@@ -246,6 +270,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   Blue = vec4.create();
 
   /**
@@ -256,6 +283,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   Green = vec4.create();
 
   /**
@@ -266,6 +296,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   Cyan = vec4.create();
 
   /**
@@ -276,6 +309,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   Fire = vec4.create();
 
   /**
@@ -286,6 +322,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   Hull = vec4.create();
 
   /**
@@ -296,6 +335,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   Glass = vec4.create();
 
   /**
@@ -306,6 +348,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   Reactor = vec4.create();
 
   /**
@@ -316,6 +361,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   Darkhull = vec4.create();
 
   /**
@@ -326,6 +374,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   Booster = vec4.create();
 
   /**
@@ -336,6 +387,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   Killmark = vec4.create();
 
   /**
@@ -346,6 +400,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   PrimaryLight = vec4.create();
 
   /**
@@ -356,6 +413,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   SecondaryLight = vec4.create();
 
   /**
@@ -366,6 +426,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   TertiaryLight = vec4.create();
 
   /**
@@ -376,6 +439,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   WhiteLight = vec4.create();
 
   /**
@@ -386,6 +452,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   PrimarySpotlight = vec4.create();
 
   /**
@@ -396,6 +465,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   SecondarySpotlight = vec4.create();
 
   /**
@@ -406,6 +478,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   TertiarySpotlight = vec4.create();
 
   /**
@@ -416,6 +491,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   PrimaryHologram = vec4.create();
 
   /**
@@ -426,6 +504,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   SecondaryHologram = vec4.create();
 
   /**
@@ -436,6 +517,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   TertiaryHologram = vec4.create();
 
   /**
@@ -446,6 +530,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   State0 = vec4.create();
 
   /**
@@ -456,6 +543,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   State1 = vec4.create();
 
   /**
@@ -466,6 +556,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   State2 = vec4.create();
 
   /**
@@ -476,6 +569,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   State3 = vec4.create();
 
   /**
@@ -486,6 +582,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   StateVulnerable = vec4.create();
 
   /**
@@ -496,6 +595,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   StateInvulnerable = vec4.create();
 
   /**
@@ -506,6 +608,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   PrimaryForcefield = vec4.create();
 
   /**
@@ -516,6 +621,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   SecondaryForcefield = vec4.create();
 
   /**
@@ -526,6 +634,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   PrimaryBanner = vec4.create();
 
   /**
@@ -536,6 +647,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   PrimaryBillboard = vec4.create();
 
   /**
@@ -546,6 +660,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   PrimaryFx = vec4.create();
 
   /**
@@ -556,6 +673,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   SecondaryFx = vec4.create();
 
   /**
@@ -566,6 +686,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   PrimaryWarpFx = vec4.create();
 
   /**
@@ -576,6 +699,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   PrimaryAttackFx = vec4.create();
 
   /**
@@ -586,6 +712,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   PrimarySiegeFx = vec4.create();
 
   /**
@@ -596,6 +725,9 @@ export class EveChildInheritProperties extends IRoot
    * @type {vec4}
    */
   @type.color
+  @meta.ui({
+    group: "SOF Faction Glow Colors"
+  })
   PrimaryDockedFx = vec4.create();
 
   /** The colour members in COLOR_PROPERTIES order, as GetProperties returns them. */

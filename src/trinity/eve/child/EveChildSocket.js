@@ -14,7 +14,7 @@ import { EveSpaceObjectChild } from "./EveSpaceObjectChild.js";
 import { IsMatch, blue, BlueList } from "#blue";
 import * as CcpLog from "#logging";
 import { EveChildPlug } from "./EveChildPlug.js";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
@@ -156,6 +156,9 @@ export class EveChildSocket extends EveSpaceObjectChild
 
   /** m_plug (EveChildPlugPtr) [READ] */
   @type.object.ref("EveChildPlug")
+  @meta.ui({
+    hidden: true
+  })
   plug = null;
 
   /**

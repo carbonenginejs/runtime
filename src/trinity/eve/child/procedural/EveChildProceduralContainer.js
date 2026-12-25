@@ -12,7 +12,7 @@ import { ITr2CurveSetOwner } from "../../../curves/ITr2CurveSetOwner.js";
 import { IEveSpaceObjectChild } from "../IEveSpaceObjectChild.js";
 import { EveSpaceObjectChild } from "../EveSpaceObjectChild.js";
 // Maintained CarbonEngineJS implementation; generated schema is reference-only.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { IsMatch, BlueClasses } from "#blue";
 import { quat } from "#math/quat";
 import { IEveInheritPropertiesOwner } from "../../IEveInheritPropertiesOwner.js";
@@ -114,10 +114,16 @@ export class EveChildProceduralContainer extends EveSpaceObjectChild
 
   /** m_transformModifiers (PIEveChildTransformModifierVector) [READ, PERSIST] */
   @type.list("IEveChildTransformModifier")
+  @meta.ui({
+    hidden: true
+  })
   transformModifiers = new BlueList();
 
   /** m_selectedObject (IEveSpaceObjectChildPtr) [READ] */
   @type.object.ref("IEveSpaceObjectChild")
+  @meta.ui({
+    icon: "fa-cube"
+  })
   selectedObject = null;
 
   /** m_name (BlueSharedString) [READWRITE, PERSIST] */

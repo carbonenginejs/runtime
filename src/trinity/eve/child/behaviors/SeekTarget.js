@@ -5,7 +5,7 @@ import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Eve/SpaceObject/Children/Behaviors/SeekTarget.cpp
 // Hand-maintained from Carbon source, promoted out of generated intake.
 import { IBehavior } from "./IBehavior.js";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { blue } from "#blue";
 import { BlueScriptCallback } from "#exposure/BlueScriptCallback";
 import { mat3 } from "#math/mat3";
@@ -173,10 +173,16 @@ export class SeekTarget extends IBehavior
 
   /** m_exit (bool) [READWRITE] */
   @type.boolean
+  @meta.ui({
+    group: "Debugging"
+  })
   exit = false;
 
   /** m_repair (bool) [READWRITE] */
   @type.boolean
+  @meta.ui({
+    group: "Debugging"
+  })
   repair = false;
 
   /** m_enabled (bool) [READWRITE, PERSIST] */

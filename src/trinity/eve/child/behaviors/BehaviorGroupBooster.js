@@ -5,7 +5,7 @@ import { IsMatch, INotify, blue, CcpTime } from "#blue";
 import { IInitialize } from "#exposure/interfaces/IInitialize";
 //   trinity/trinity/Eve/SpaceObject/Children/Behaviors/BehaviorGroupBooster.cpp
 // Hand-maintained from Carbon source, promoted out of generated intake.
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
 import { quat } from "#math/quat";
@@ -196,92 +196,146 @@ export class BehaviorGroupBooster extends IInitialize
 
 
   @type.float32
+  @meta.ui({
+    group: "Ambient Flare"
+  })
   ambientFlareBrightness = 0;
 
   /** m_haloFlareBrightness (float) [READWRITE, PERSIST, NOTIFY] */
 
 
   @type.float32
+  @meta.ui({
+    group: "Halo Flare"
+  })
   haloFlareBrightness = 0;
 
   /** m_ambientFlareColor (Color) [READWRITE, PERSIST, NOTIFY] */
 
 
   @type.color
+  @meta.ui({
+    group: "Ambient Flare"
+  })
   ambientFlareColor = vec4.fromValues(1, 1, 1, 1);
 
   /** m_haloFlareColor (Color) [READWRITE, PERSIST, NOTIFY] */
 
 
   @type.color
+  @meta.ui({
+    group: "Halo Flare"
+  })
   haloFlareColor = vec4.fromValues(1, 1, 1, 1);
 
   /** m_lightColor (Color) [READWRITE, PERSIST] */
   @type.color
+  @meta.ui({
+    group: "Light"
+  })
   lightColor = vec4.fromValues(1, 1, 1, 1);
 
   /** m_ambientFlareEffect (Tr2EffectPtr) [READWRITE, PERSIST, NOTIFY] */
 
 
   @type.object.ref("Tr2Effect")
+  @meta.ui({
+    group: "Ambient Flare"
+  })
   ambientFlareEffect = null;
 
   /** m_haloFlareEffect (Tr2EffectPtr) [READWRITE, PERSIST, NOTIFY] */
 
 
   @type.object.ref("Tr2Effect")
+  @meta.ui({
+    group: "Halo Flare"
+  })
   haloFlareEffect = null;
 
   /** m_ambientFlareNoiseAmplitude (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Ambient Flare"
+  })
   ambientFlareNoiseAmplitude = 0.2;
 
   /** m_haloFlareNoiseAmplitude (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Halo Flare"
+  })
   haloFlareNoiseAmplitude = 0.2;
 
   /** m_ambientFlareNoiseOctaves (uint32_t) [READWRITE, PERSIST] */
   @type.uint32
+  @meta.ui({
+    group: "Ambient Flare"
+  })
   ambientFlareNoiseOctaves = 1;
 
   /** m_haloFlareNoiseOctaves (uint32_t) [READWRITE, PERSIST] */
   @type.uint32
+  @meta.ui({
+    group: "Halo Flare"
+  })
   haloFlareNoiseOctaves = 1;
 
   /** m_ambientFlareNoiseSpeed (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Ambient Flare"
+  })
   ambientFlareNoiseSpeed = 1;
 
   /** m_haloFlareNoiseSpeed (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Halo Flare"
+  })
   haloFlareNoiseSpeed = 1;
 
   /** m_ambientFlareOffset (Vector3) [READWRITE, PERSIST, NOTIFY] */
 
 
   @type.vec3
+  @meta.ui({
+    group: "Ambient Flare"
+  })
   ambientFlareOffset = vec3.create();
 
   /** m_haloFlareOffset (Vector3) [READWRITE, PERSIST, NOTIFY] */
 
 
   @type.vec3
+  @meta.ui({
+    group: "Halo Flare"
+  })
   haloFlareOffset = vec3.create();
 
   /** m_lightRadius (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Light"
+  })
   lightRadius = 3.5;
 
   /** m_ambientFlareScale (Vector3) [READWRITE, PERSIST, NOTIFY] */
 
 
   @type.vec3
+  @meta.ui({
+    group: "Ambient Flare"
+  })
   ambientFlareScale = vec3.fromValues(1, 1, 1);
 
   /** m_haloFlareScale (Vector3) [READWRITE, PERSIST, NOTIFY] */
 
 
   @type.vec3
+  @meta.ui({
+    group: "Halo Flare"
+  })
   haloFlareScale = vec3.fromValues(1, 1, 1);
 
   /**

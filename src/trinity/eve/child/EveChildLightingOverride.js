@@ -14,7 +14,7 @@ import { quat } from "#math/quat";
 import { Tr2Renderer } from "../../core/Tr2Renderer.js";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { EveChildTransform } from "./EveChildTransform.js";
 import { EveComponentType } from "../EntityComponents.js";
 import { Priority } from "../../generated/postProcess/enums.js";
@@ -112,6 +112,10 @@ export class EveChildLightingOverride extends EveSpaceObjectChild
 
   /** m_intensity (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    min: 0,
+    max: 1
+  })
   intensity = 1;
 
   /** m_overrides.value.reflectionIntensity [READWRITE, PERSIST] */

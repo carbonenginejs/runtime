@@ -4,7 +4,7 @@ import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildEffectPropagator.h
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildEffectPropagator.cpp
 // Source: trinity/trinity/Eve/SpaceObject/Children/EveChildEffectPropagator_Blue.cpp
-import { type } from "#schema";
+import { meta, type } from "#schema";
 import { EveSpaceObject2 } from "../spaceObject/EveSpaceObject2.js";
 import { EveChildContainer } from "./EveChildContainer.js";
 import { EveEntity } from "../EveEntity.js";
@@ -138,22 +138,34 @@ export class EveChildEffectPropagator extends EveChildContainer
 
 
   @type.float32
+  @meta.ui({
+    group: "intervalTriggers"
+  })
   stopAfterNumTriggers = -1;
 
   /** m_randScaleMin (float) [READWRITE, PERSIST, NOTIFY] */
 
 
   @type.float32
+  @meta.ui({
+    group: "SpawnSettings"
+  })
   randScaleMin = 1;
 
   /** m_randScaleMax (float) [READWRITE, PERSIST, NOTIFY] */
 
 
   @type.float32
+  @meta.ui({
+    group: "SpawnSettings"
+  })
   randScaleMax = 1;
 
   /** m_triggerSphereOffset (Vector3) [READWRITE, PERSIST] */
   @type.vec3
+  @meta.ui({
+    group: "SpawnSettings"
+  })
   triggerSphereOffset = vec3.create();
 
   /**
@@ -197,24 +209,36 @@ export class EveChildEffectPropagator extends EveChildContainer
 
   /** m_stopToClearDelay (float) [READWRITE, PERSIST] */
   @type.float32
+  @meta.ui({
+    group: "Looping (TriggerSphereCurve)"
+  })
   stopToClearDelay = 0;
 
   /** m_rndClosenessPreference (float) [READWRITE, PERSIST, NOTIFY] */
 
 
   @type.float32
+  @meta.ui({
+    group: "RandomLocators"
+  })
   ClosenessPreference = 0.25;
 
   /** m_effectScaling (Vector3) [READWRITE, PERSIST, NOTIFY] */
 
 
   @type.vec3
+  @meta.ui({
+    group: "SpawnSettings"
+  })
   effectScaling = vec3.fromValues(1, 1, 1);
 
   /** m_effectDuration (float) [READWRITE, PERSIST, NOTIFY] */
 
 
   @type.float32
+  @meta.ui({
+    group: "intervalTriggers"
+  })
   durationPerEffect = 3;
 
   /** m_isPlaying (bool) [READ] */
@@ -237,16 +261,25 @@ export class EveChildEffectPropagator extends EveChildContainer
 
 
   @type.sharedString
+  @meta.ui({
+    group: "ExternalLocatorSet"
+  })
   locatorSetName = "";
 
   /** m_completeness (float) [READWRITE, PERSIST, NOTIFY] */
 
 
   @type.float32
+  @meta.ui({
+    group: "SpawnSettings"
+  })
   completeness = 1;
 
   /** m_replayAfterDelay (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "Looping (TriggerSphereCurve)"
+  })
   replayAfterDelay = false;
 
   /** m_trigger (bool) [READWRITE] */
@@ -257,6 +290,9 @@ export class EveChildEffectPropagator extends EveChildContainer
 
 
   @type.float32
+  @meta.ui({
+    group: "RandomLocators"
+  })
   minRangeThreshold = 0;
 
   /** m_playTime (float) [READ] */
@@ -267,22 +303,34 @@ export class EveChildEffectPropagator extends EveChildContainer
 
 
   @type.float32
+  @meta.ui({
+    group: "RandomLocators"
+  })
   range = 500;
 
   /** m_numTriggers (int64_t) [READWRITE, PERSIST, NOTIFY] */
 
 
   @type.int64
+  @meta.ui({
+    group: "RandomLocators"
+  })
   numTriggers = 10;
 
   /** m_frequency (float) [READWRITE, PERSIST, NOTIFY] */
 
 
   @type.float32
+  @meta.ui({
+    group: "intervalTriggers"
+  })
   frequency = 1;
 
   /** m_skipCleanup (bool) [READWRITE, PERSIST] */
   @type.boolean
+  @meta.ui({
+    group: "Looping (TriggerSphereCurve)"
+  })
   skipCleanup = false;
 
   /** @carbon */
