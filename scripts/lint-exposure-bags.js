@@ -86,7 +86,7 @@ export const EDIT_FLAGS = {
 };
 
 /** The bag's row kinds and method modes, by the `be` constant a row is written with. */
-const ROW_KINDS = new Set([ "ATTR", "ATTR_CHOOSER", "ATTR_INDEX", "PROP", "PROP_RO", "PROP_PERSISTED", "METHOD", "ICACHEABLE_METHODS" ]);
+const ROW_KINDS = new Set([ "ATTR", "ATTR_CHOOSER", "ATTR_INDEX", "ATTR_BINARY", "PROP", "PROP_RO", "PROP_PERSISTED", "METHOD", "ICACHEABLE_METHODS" ]);
 const METHOD_MODES = { WRAP: "MAP_METHOD_AND_WRAP", WRAP_OPTIONAL_ARGS: "MAP_METHOD_AND_WRAP_OPTIONAL_ARGS", AS_METHOD: "MAP_METHOD_AS_METHOD" };
 const PROPERTY_MACROS = { PROP: "MAP_PROPERTY", PROP_RO: "MAP_PROPERTY_READONLY", PROP_PERSISTED: "MAP_PROPERTY_PERSISTED" };
 
@@ -304,17 +304,23 @@ export function readBag(node, file)
     for (const [ index, rowNode ] of (membersNode === undefined ? [] : membersNode.elements).entries())
     {
         const row = readRow(rowNode);
+        if (row === null) continue;
         if (typeof row === "string") problems.push(`row ${index}: ${row}`);
         else members.push(row);
     }
     return { name, replaces, file, line: node.loc.start.line, interfaces, chainTo: chainToNode ? referenceName(chainToNode) : null, members, problems };
 }
 
-/** One member row as `{ kind, name, flags?, mode?, key }`, or a string saying why it cannot be read. */
+/**
+ * One member row as `{ kind, name, flags?, mode?, key }`; null for one of ours (`meta.ATTR` and the other meta kinds,
+ * src/blue/exposure/meta.js:65-67), which stands for no line in Carbon's block and so is left out of the comparison; or a
+ * string saying why it cannot be read.
+ */
 function readRow(node)
 {
     if (!node || node.type !== "ArrayExpression") return "not an array";
     const [ kindNode, nameNode, ...rest ] = node.elements;
+    if (kindNode && isMember(kindNode, "meta") && ROW_KINDS.has(kindNode.property.name)) return null;
     const kind = kindNode && kindNode.type === "MemberExpression" && isMember(kindNode, "be") ? kindNode.property.name : null;
     if (!ROW_KINDS.has(kind)) return "kind is not a be row constant";
     if (kind === "ICACHEABLE_METHODS") return { kind, name: null, key: null };
@@ -329,6 +335,9 @@ function readRow(node)
             return { kind, name, flags: flagValue(rest[0]), chooser: rest[1] !== undefined && rest[1] !== null && rest[1].type === "NullLiteral" ? null : literal(rest[1]), key: literal(rest[2]) ?? name };
         case "ATTR_INDEX":
             return { kind, name, flags: flagValue(rest[0]), key: literal(rest[2]) ?? null };
+        case "ATTR_BINARY":
+            // MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK takes no flags (src/blue/exposure/meta.js:55).
+            return { kind, name, key: literal(rest[0]) ?? name };
         case "METHOD":
         {
             // No mode, or `undefined` before an explicit method, is plain MAP_METHOD.
@@ -504,7 +513,9 @@ export function carbonRow(row, methods = new Set())
         return { family: "PROP", kind, name: row.name, label: `property ${row.name}`, accessor: true };
     }
     const indexed = /\[/.test(row.member ?? "");
-    const kind = row.macro === "MAP_ATTRIBUTE_WITH_CHOOSER" ? "ATTR_CHOOSER" : row.macro === "MAP_ATTRIBUTE" ? (indexed ? "ATTR_INDEX" : "ATTR") : null;
+    const kind = row.macro === "MAP_ATTRIBUTE_WITH_CHOOSER" ? "ATTR_CHOOSER"
+        : row.macro === "MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK" ? "ATTR_BINARY"
+        : row.macro === "MAP_ATTRIBUTE" ? (indexed ? "ATTR_INDEX" : "ATTR") : null;
     const member = (row.member ?? "").replace(/\[.*$/, "").trim();
     const plain = /^m_(\w+)$/.exec(member);
     // One component of a vector member (`m_translation.x`, Tr2Sprite2dScene_Blue.cpp:90) is a field under its exposed name, or an

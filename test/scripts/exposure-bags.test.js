@@ -70,6 +70,26 @@ test("a bag called on its class is read as a decorator bag is, with the class's 
     assert.equal(readBags("@be.define({ name: \"Fixture\", members: [] }) class A {}").length, 1, "a decorator bag is read once");
 });
 
+test("our meta rows are read as ours and left out of the comparison", () =>
+{
+    const bag = readBags(bagSource({ rows: [ ...members, "[ meta.ATTR, \"Ours\", meta.PERSIST ]", "[ meta.METHOD, \"OurRun\" ]" ] }))[0];
+    assert.deepEqual(bag.problems, []);
+    assert.equal(bag.members.some(row => row.name === "Ours" || row.name === "OurRun"), false);
+    assert.deepEqual(compareBag(bag, fixtureRows()).map(finding => finding.key), []);
+    assert.equal(readBags(bagSource({ rows: [ ...members, "[ other.ATTR, \"Odd\" ]" ] }))[0].problems.length, 1, "any other kind still cannot be read");
+});
+
+test("a custom binary block row matches MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK", () =>
+{
+    order = 0;
+    const rows = [ row("ATTR", { name: "indexBuffer", member: "m_indexBuffer", flags: [], macro: "MAP_ATTRIBUTE_AS_CUSTOM_BINARY_BLOCK" }) ];
+    const source = "@be.define({ name: \"Fixture\", members: [ [ be.ATTR_BINARY, \"indexBuffer\" ] ] }) class Fixture {}";
+    assert.deepEqual(readBags(source)[0].problems, []);
+    assert.deepEqual(compareBag(readBags(source)[0], rows).map(finding => finding.key), []);
+    const plain = "@be.define({ name: \"Fixture\", members: [ [ be.ATTR, \"indexBuffer\", be.PERSISTONLY ] ] }) class Fixture {}";
+    assert.ok(compareBag(readBags(plain)[0], rows).some(finding => finding.key === "attribute indexBuffer kind"), "a plain attribute row is the wrong kind");
+});
+
 test("rows out of Carbon's order are one order finding", () =>
 {
     const swapped = [ members[2], members[0], ...members.slice(1, 2), ...members.slice(3) ];
