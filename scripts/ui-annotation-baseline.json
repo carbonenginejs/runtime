@@ -216,7 +216,7 @@
   "Tr2GrannyEventTrack (class) waiting-class": "{\"icon\":\"tree/trirotationcurve.png\",\"deprecated\":true} (trinity/trinity/Curves/Tr2GrannyEventTrack_Blue.cpp:10)",
   "Tr2GrannyTransformTrack (class) waiting-class": "{\"icon\":\"tree/trisplttransform.png\",\"deprecated\":true} (trinity/trinity/Curves/Tr2GrannyTransformTrack_Blue.cpp:10)",
   "Tr2GrannyVectorTrack (class) waiting-class": "{\"icon\":\"tree/triscalarcurve.png\",\"deprecated\":true} (trinity/trinity/Curves/Tr2GrannyVectorTrack_Blue.cpp:10)",
-  "Tr2MainWindow.IsActive() waiting-method": "{\"deprecated\":\"use HasFocus\"} (trinity/trinity/UI/Tr2MainWindow_Blue.cpp:117)",
+  "Tr2MainWindow.IsActive() waiting-row": "{\"deprecated\":\"use HasFocus\"} (trinity/trinity/UI/Tr2MainWindow_Blue.cpp:117)",
   "Tr2QuaternionLerpCurve (class) waiting-class": "{\"deprecated\":true} (trinity/trinity/Curves/Tr2QuaternionLerpCurve_Blue.cpp:10)",
   "Tr2RenderTarget.Create() waiting-method": "{\"deprecated\":true} (trinity/trinity/Tr2RenderTarget_Blue.cpp:34)",
   "Tr2RenderTarget.CreateArray() waiting-method": "{\"deprecated\":true} (trinity/trinity/Tr2RenderTarget_Blue.cpp:49)",

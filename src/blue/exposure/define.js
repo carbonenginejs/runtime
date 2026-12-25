@@ -126,7 +126,7 @@ function defineClass(Constructor, definition, relations, members, context)
  * The keys of a define besides its lines and relations (inherit, interfaces, chainTo, members): `blue` and
  * `interface` are set by be.define and the interface defines.
  */
-const DEFINITION_KEYS = [ "name", "abstract", "skipRegistration", "unused", "carbon", "iid", "blue", "interface", "notOwned", "boundaries", "replaces" ];
+const DEFINITION_KEYS = [ "name", "abstract", "skipRegistration", "unused", "carbon", "iid", "blue", "interface", "notOwned", "boundaries", "replaces", "ui" ];
 
 /**
  * Checks a define's keys and normalizes them: its name trimmed, its Carbon identities named, its unused list checked.

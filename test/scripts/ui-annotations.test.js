@@ -131,6 +131,37 @@ test("no row, no class, and a description the converter refuses are each reporte
     assert.equal(all["Fixture.plain"], undefined, "a description without annotations is not read");
 });
 
+test("a row bag in the define's ui places a row with no member of its own", () =>
+{
+    const written = source.replace("    [ be.METHOD, \"Play\", be.WRAP ]\n  ]", `    [ be.METHOD, "Play", be.WRAP ]
+  ],
+  ui: {
+    inherited: {
+      widget: "boneindex"
+    },
+    color0: {
+      group: "Glow Colors"
+    },
+    color1: {
+      group: "Other"
+    }
+  }`);
+    const classes = new Map(readUiClasses(written, "src/Fixture.js").map(entry => [ entry.name, entry ]));
+    const all = Object.fromEntries(annotationStatuses(readCarbonAnnotations([ fixtureReport() ]), classes).map(status => [ status.id, status ]));
+    assert.equal(all["Fixture.inherited"].status, "placed");
+    assert.equal(all["Fixture.color0"].status, "placed");
+    assert.equal(all["Fixture.color1"].status, "differs");
+    assert.equal(all["Fixture.speed"].status, "waiting-row", "rows without a row bag still wait");
+});
+
+test("method rows on one method with different facts wait for row bags", () =>
+{
+    const written = source.replace("    [ be.METHOD, \"Play\", be.WRAP ]", "    [ be.METHOD, \"Play\", be.WRAP ],\n    [ be.METHOD, \"Start\", be.WRAP, \"Play\" ]");
+    const classes = new Map(readUiClasses(written, "src/Fixture.js").map(entry => [ entry.name, entry ]));
+    const all = Object.fromEntries(annotationStatuses(readCarbonAnnotations([ fixtureReport() ]), classes).map(status => [ status.id, status ]));
+    assert.equal(all["Fixture.Play()"].status, "waiting-row", "Start lands on Play and carries no facts");
+});
+
 test("a resource, which takes no decorators, carries its bags through meta.decorateField", () =>
 {
     const resource = `

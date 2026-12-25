@@ -60,21 +60,28 @@ export class ClassInfoUI
    * A class's editor facts: its own, and each row of its member table with its name.
    *
    * @param {Function|string} type The class, or its registered name.
-   * @returns {{ui: ClassInfoUI|null, members: Array<{name: string, ui: VarEntryUI|null}>}} The facts.
+   * @returns {{ui: ClassInfoUI|null, members: Array<{name: string, ui: VarEntryUI|null}>, methods: Array<{name: string, ui: VarEntryUI|null}>}}
+   *   The facts.
    * @throws {TypeError} For a class with no ClassInfo.
    */
   static getData(type)
   {
     const info = requireClassInfo(type);
-    return { ui: info.ui, members: info.memberTable.map(row => ({ name: row.name, ui: row.ui })) };
+    return {
+      ui: info.ui,
+      members: info.memberTable.map(row => ({ name: row.name, ui: row.ui })),
+      methods: info.pyMethodTable.map(method => ({ name: method.name, ui: method.ui }))
+    };
   }
 
   /**
    * Writes a class's editor facts. `ui` is the class's bag and `members` a bag per exposed name; each bag patches the
    * record it names: a value sets a field, null resets it, and an omitted key stays. Every bag is checked before any is
    * written, so a call that throws changes nothing. A member is found by exposed name along the chain, as Carbon's
-   * BlueMemberIterator walks it (BlueMemberIterator.cpp:77-110). The `description` a bag sets is also the record's or
-   * the row's `description` text, Carbon's `mDescription`.
+   * BlueMemberIterator walks it (BlueMemberIterator.cpp:77-110), and a name no row has names a method, whose entry
+   * holds its facts as Carbon's method entry holds its `ml_doc` (BlueScriptValue.h:38); Python's attribute namespace
+   * keeps the two apart. The `description` a bag sets is also the record's or the row's `description` text,
+   * Carbon's `mDescription`.
    *
    * @param {Function|string} type The class, or its registered name.
    * @param {{ui?: Partial<ClassInfoUI>, members?: Object<string, Partial<VarEntryUI>>}} data The facts.
@@ -88,12 +95,19 @@ export class ClassInfoUI
 
     // Every bag is checked first, so a throw leaves the class and its rows as they were.
     const own = data.ui === undefined ? null : checkBag(ClassInfoUI, data.ui, info.classId);
-    const rows = [];
+    const rows = [], methods = [];
     for (const name of Object.keys(data.members ?? {}))
     {
+      const where = `${info.classId}.${name}`;
       const row = findEntry(info, name);
-      if (row === null) throw new TypeError(`${info.classId} has no member "${name}" for its UI.`);
-      rows.push([ row, checkBag(VarEntryUI, data.members[name], `${info.classId}.${name}`) ]);
+      if (row !== null)
+      {
+        rows.push([ row, checkBag(VarEntryUI, data.members[name], where) ]);
+        continue;
+      }
+      const method = findMethod(info, name);
+      if (method === null) throw new TypeError(`${info.classId} has no member "${name}" for its UI.`);
+      methods.push([ method, checkBag(VarEntryUI, data.members[name], where) ]);
     }
 
     if (own !== null)
@@ -107,6 +121,7 @@ export class ClassInfoUI
       row.ui = assignValues(row.ui ?? new VarEntryUI(), values);
       row.description = row.ui.description ?? "";
     }
+    for (const [ method, values ] of methods) method.ui = assignValues(method.ui ?? new VarEntryUI(), values);
   }
 
   /**
@@ -173,6 +188,22 @@ function findEntry(info, name)
   for (let level = info; level !== null; level = level.parentClassInfo)
   {
     for (const row of level.memberTable) if (row.name === name) return row;
+  }
+  return null;
+}
+
+/**
+ * The method entry of an exposed name along the chain, the class's own first, as `findEntry` walks the rows.
+ *
+ * @param {ClassInfo} info The class's record.
+ * @param {string} name The exposed name.
+ * @returns {{name: string, key: string, ui: VarEntryUI|null}|null} The entry, or null.
+ */
+function findMethod(info, name)
+{
+  for (let level = info; level !== null; level = level.parentClassInfo)
+  {
+    for (const method of level.pyMethodTable) if (method.name === name) return method;
   }
   return null;
 }

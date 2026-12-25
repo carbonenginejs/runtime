@@ -1120,11 +1120,19 @@ export class ClassInfo
     ClassInfo._setStructureDefinition(ci, input);
 
     // The members' editor facts, by the exposed name of each row on the member: a member's ui goes to each of its rows
-    // (two names on one member, an element row).
+    // (two names on one member, an element row), a method's to its entry. The bag's `ui` holds a bag per exposed name
+    // for a row with no member of its own, or one of several rows of a member that carry different facts.
     const ui = {};
     for (const row of ci.memberTable) if (Object.hasOwn(members, row.key) && members[row.key].ui !== undefined) ui[row.name] = members[row.key].ui;
+    for (const method of ci.pyMethodTable)
+      if (Object.hasOwn(members, method.key) && members[method.key].role === "method" && members[method.key].ui !== undefined) ui[method.name] = members[method.key].ui;
     for (const key in members)
-      if (members[key].ui !== undefined && !ci.memberTable.some(row => row.key === key)) throw new TypeError(`${ci.classId}.${key}: meta.ui on a field with no row; expose it, or drop the bag.`);
+    {
+      if (members[key].ui === undefined) continue;
+      const placed = members[key].role === "method" ? ci.pyMethodTable.some(method => method.key === key) : ci.memberTable.some(row => row.key === key);
+      if (!placed) throw new TypeError(`${ci.classId}.${key}: meta.ui on a member with no row; expose it, or drop the bag.`);
+    }
+    if (bag.ui !== undefined) for (const name of Object.keys(bag.ui)) ui[name] = bag.ui[name];
     ClassInfoUI.setData(Constructor, { members: ui });
 
     ci.rtti = null;
@@ -1250,7 +1258,7 @@ export class ClassInfo
       for (const key of [ "IsMemoryUsageKnown", "GetMemoryUsage" ])
         if (!(key in prototype)) throw new TypeError(`${blue ? "be" : "meta"}.ICACHEABLE_METHODS on a class without the ICacheable method "${key}".`);
       for (const key of [ "IsMemoryUsageKnown", "GetMemoryUsage" ])
-        ClassInfo._pushMethod(ci, { name: key, key, origin, macro: blue ? "MAP_METHOD_AND_WRAP" : null, numOptional: 0 });
+        ClassInfo._pushMethod(ci, { name: key, key, origin, macro: blue ? "MAP_METHOD_AND_WRAP" : null, numOptional: 0, ui: null });
       return;
     }
 
@@ -1262,7 +1270,7 @@ export class ClassInfo
     const numOptional = optional ? requireOptionalArgCount(line[3], `Exposure row ${name}`) : 0;
     const key = (optional ? line[4] : line[3]) ?? name;
     if (!(key in prototype)) throw new TypeError(`Exposure row ${name}: the class has no method "${key}".`);
-    ClassInfo._pushMethod(ci, { name, key, origin, macro: blue ? macro : null, numOptional });
+    ClassInfo._pushMethod(ci, { name, key, origin, macro: blue ? macro : null, numOptional, ui: null });
   }
 
   /**

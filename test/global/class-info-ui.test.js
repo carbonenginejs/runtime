@@ -111,7 +111,7 @@ test("a bag that is not a record's field, or a bag on a field with no row, throw
   class Unexposed { value = 0; }
   assert.throws(() => define(Unexposed, { name: "ClassInfoUIUnexposed" }, {
     value: [ type.float32, meta.ui({ description: "Nowhere" }) ]
-  }), /ClassInfoUIUnexposed\.value: meta\.ui on a field with no row/);
+  }), /ClassInfoUIUnexposed\.value: meta\.ui on a member with no row/);
 
   // An unregistered helper's declarations are never read: the define reads only the class's own,
   // and the build reports the helper's.
@@ -120,6 +120,65 @@ test("a bag that is not a record's field, or a bag on a field with no row, throw
   class Helped extends Helper { value = 0; }
   define(Helped, { name: "ClassInfoUIHelped", members: [ [ meta.ATTR, "value", meta.READWRITE ] ] }, { value: [ type.float32 ] });
   assert.throws(() => ClassInfo.exposeToBlue(Helped), /ClassInfoUIHelped: declarations of helped on a JavaScript base with no define were never read/);
+});
+
+test("meta.ui on a class puts its facts on the class's record once its define has run", () =>
+{
+  class Iconic { value = 0; }
+  const metadata = {}, initializers = [];
+  meta.ui({ icon: "fa-map-pin", iconColor: [ 1, 0.5, 0 ] })(Iconic, { kind: "class", metadata, addInitializer: initializer => initializers.push(initializer) });
+  type.float32(undefined, { kind: "field", name: "value", metadata, addInitializer() {} });
+  meta.define({ name: "ClassInfoUIIconic", members: [ [ meta.ATTR, "value", meta.READWRITE ] ] })(Iconic, { kind: "class", metadata });
+  assert.equal(ClassInfo.getData(Iconic).ui, null, "the facts wait for the class's initializers");
+  for (const initializer of initializers) initializer.call(Iconic);
+  assert.deepEqual(set(ClassInfo.getData(Iconic).ui), { icon: "fa-map-pin", iconColor: [ 1, 0.5, 0 ] });
+
+  class Misnamed {}
+  const misnamed = [];
+  meta.ui({ group: "Lighting" })(Misnamed, { kind: "class", metadata: {}, addInitializer: initializer => misnamed.push(initializer) });
+  meta.define({ name: "ClassInfoUIMisnamed" })(Misnamed, { kind: "class", metadata: {} });
+  assert.throws(() => misnamed[0].call(Misnamed), /"group" is not a ClassInfoUI field/);
+});
+
+test("meta.ui on a method puts its facts on the method's entry, as Carbon's ml_doc holds them", () =>
+{
+  class Player { Play() {} Stop() {} }
+  const metadata = {};
+  meta.ui({ icon: "play.png", placement: "TOOLBAR" })(Player.prototype.Play, { kind: "method", name: "Play", metadata, addInitializer() {} });
+  meta.define({ name: "ClassInfoUIPlayer", members: [ [ meta.METHOD, "Play" ], [ meta.METHOD, "Halt", undefined, "Stop" ] ] })(Player, { kind: "class", metadata });
+  const methods = Object.fromEntries(ClassInfoUI.getData(Player).methods.map(method => [ method.name, method.ui ]));
+  assert.deepEqual(set(methods.Play), { icon: "play.png", placement: "TOOLBAR" });
+  assert.equal(methods.Halt, null);
+
+  class Orphan { Lost() {} }
+  const orphan = {};
+  meta.ui({ hidden: true })(Orphan.prototype.Lost, { kind: "method", name: "Lost", metadata: orphan, addInitializer() {} });
+  assert.throws(() => meta.define({ name: "ClassInfoUIOrphan", members: [] })(Orphan, { kind: "class", metadata: orphan }),
+    /ClassInfoUIOrphan\.Lost: meta\.ui on a member with no row/);
+});
+
+test("the define's ui holds a bag per exposed name, for a row with no member of its own or a method", () =>
+{
+  class Paced { speed = 0; Go() {} }
+  define(Paced, {
+    name: "ClassInfoUIPaced",
+    members: [
+      [ meta.ATTR, "speed", meta.READWRITE ],
+      [ meta.PROP, "pace", "speed" ],
+      [ meta.METHOD, "Go" ]
+    ],
+    ui: {
+      pace: { group: "Motion" },
+      Go: { icon: "go.png" }
+    }
+  }, { speed: [ type.float32 ] });
+  const data = ClassInfoUI.getData(Paced);
+  assert.deepEqual(data.members.map(row => [ row.name, set(row.ui) ]), [ [ "speed", null ], [ "pace", { group: "Motion" } ] ]);
+  assert.deepEqual(set(data.methods[0].ui), { icon: "go.png" });
+
+  class Stray { value = 0; }
+  assert.throws(() => define(Stray, { name: "ClassInfoUIStray", members: [ [ meta.ATTR, "value", meta.READWRITE ] ], ui: { missing: { group: "x" } } },
+    { value: [ type.float32 ] }), /ClassInfoUIStray has no member "missing"/);
 });
 
 test("setData patches: a value sets, null resets, an omitted key stays", () =>

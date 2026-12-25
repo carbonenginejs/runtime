@@ -10,12 +10,13 @@
 // annotation facts are compared: the help text moves to data later.
 //
 // WHERE OUR BAGS ARE. A bag sits on what our source declares: `@meta.ui({ ... })` on the field or accessor a row lands
-// on, on the class, or on the method a method row maps. Each annotation gets a status:
+// on, on the class, or on the method a method row maps; a row with no member of its own takes a row bag, under its
+// exposed name in the define bag's `ui`. Each annotation gets a status:
 // - placed: the bag holds Carbon's facts (it may hold more of ours);
 // - missing: the row lands on a member its class declares, and that member has no bag;
 // - differs: the member's bag lacks a Carbon fact or holds another value;
 // - waiting-row: the row has no member of its own in the class (it maps an inherited member, or several rows of
-//   one member carry different facts), so its bag is a row bag;
+//   one member or method carry different facts), and no row bag is written;
 // - waiting-class, waiting-method: the class's or the method's bag is not written yet;
 // - unreadable: the runtime's converter refuses the description;
 // - no-row: our class has no row of that exposed name;
@@ -181,7 +182,13 @@ export function readUiClasses(source, file = "input.js")
             declare(member.key.name, uiBag((member.decorators || []).map(decorator => decorator.expression)), member.loc.start.line, member.kind ?? "field");
         }
         for (const facts of fieldFacts) if (node.id && facts.target === node.id.name) declare(facts.key, facts.ui, facts.line, "decorateField");
-        classes.push({ name: bag.replaces ?? bag.name, file, line: node.loc.start.line, rows: bag.members, ui: uiBag((node.decorators || []).map(decorator => decorator.expression)), members });
+        // The define bag's row bags, by exposed name.
+        const rowBags = new Map();
+        const uiProperty = argument.properties.find(property => property.type === "ObjectProperty" && property.key.type === "Identifier" && property.key.name === "ui");
+        if (uiProperty !== undefined && uiProperty.value.type === "ObjectExpression")
+            for (const entry of uiProperty.value.properties)
+                if (entry.type === "ObjectProperty") rowBags.set(entry.key.type === "Identifier" ? entry.key.name : entry.key.value, literalBag(entry.value));
+        classes.push({ name: bag.replaces ?? bag.name, file, line: node.loc.start.line, rows: bag.members, ui: uiBag((node.decorators || []).map(decorator => decorator.expression)), members, rowBags });
     };
     for (const [ argument, node ] of decorated) add(argument, node);
     for (const [ argument, target ] of called) add(argument, classNodes.get(target));
@@ -233,11 +240,12 @@ export function annotationStatuses(carbon, classes)
             if (facts === null) continue;
             if (!ours) { push(where, item, "unplaced", { facts }); continue; }
             prepared.push([ where, item, facts ]);
-            if (where === "row") factsByName.set(item.name, JSON.stringify(facts));
+            if (where !== "class") factsByName.set(item.name, JSON.stringify(facts));
         }
-        // A member's bag goes to every row that lands on it, so one bag serves a key only when all its rows carry the
-        // same facts, a row with none counting as empty.
-        const oneBag = key => new Set(ours.rows.filter(row => row.key === key && row.kind !== "METHOD").map(row => factsByName.get(row.name) ?? "{}")).size === 1;
+        // A member's or method's bag goes to every row that lands on it, so one bag serves a key only when all its rows
+        // carry the same facts, a row with none counting as empty.
+        const oneBag = (key, methods) => new Set(ours.rows.filter(row => row.key === key && (row.kind === "METHOD") === methods)
+            .map(row => factsByName.get(row.name) ?? "{}")).size === 1;
 
         for (const [ where, item, facts ] of prepared)
         {
@@ -249,16 +257,23 @@ export function annotationStatuses(carbon, classes)
             if (where === "method")
             {
                 const row = ours.rows.find(candidate => candidate.name === item.name && candidate.kind === "METHOD");
-                const member = row === undefined ? undefined : ours.members.get(row.key);
-                if (row === undefined) push(where, item, "no-row", { facts });
-                else push(where, item, member === undefined || member.ui === null ? "waiting-method" : compareFacts(facts, member.ui), { facts, key: row.key });
+                if (row === undefined) { push(where, item, "no-row", { facts }); continue; }
+                const member = ours.members.get(row.key);
+                if (ours.rowBags.has(item.name)) push(where, item, compareFacts(facts, ours.rowBags.get(item.name)), { facts, key: row.key });
+                else if (!oneBag(row.key, true)) push(where, item, "waiting-row", { facts, key: row.key });
+                else push(where, item, member === undefined || member.ui === null ? "waiting-method" : compareFacts(facts, member.ui), { facts, key: row.key, line: member === undefined ? undefined : member.line });
                 continue;
             }
 
             const row = ours.rows.find(candidate => candidate.name === item.name && candidate.kind !== "METHOD");
             if (row === undefined) { push(where, item, "no-row", { facts }); continue; }
+            if (ours.rowBags.has(item.name))
+            {
+                push(where, item, compareFacts(facts, ours.rowBags.get(item.name)), { facts, key: row.key });
+                continue;
+            }
             const member = row.key === null ? undefined : ours.members.get(row.key);
-            if (member === undefined || !oneBag(row.key))
+            if (member === undefined || !oneBag(row.key, false))
             {
                 push(where, item, "waiting-row", { facts, key: row.key });
                 continue;
@@ -306,15 +321,24 @@ function uiBag(calls)
 {
     for (const call of calls)
     {
-        if (call.type !== "CallExpression" || !isMember(call.callee, "meta", "ui")) continue;
-        const bag = {};
-        const object = call.arguments[0];
-        if (object && object.type === "ObjectExpression")
-            for (const property of object.properties)
-                if (property.type === "ObjectProperty" && property.key.type === "Identifier") bag[property.key.name] = literal(property.value);
-        return bag;
+        if (call.type === "CallExpression" && isMember(call.callee, "meta", "ui")) return literalBag(call.arguments[0]);
     }
     return null;
+}
+
+/**
+ * An object literal's keys and literal values; a value that is not a literal reads as undefined.
+ *
+ * @param {object|undefined} object A Babel ObjectExpression.
+ * @returns {object} The bag.
+ */
+function literalBag(object)
+{
+    const bag = {};
+    if (object && object.type === "ObjectExpression")
+        for (const property of object.properties)
+            if (property.type === "ObjectProperty" && property.key.type === "Identifier") bag[property.key.name] = literal(property.value);
+    return bag;
 }
 
 /** A literal's value: strings, numbers, booleans, null, negative numbers and arrays of them; undefined otherwise. */

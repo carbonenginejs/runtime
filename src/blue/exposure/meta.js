@@ -3,6 +3,7 @@ import { blueEnums } from "./enums/CjsBlueEnumRegistry.js";
 import { CjsUnusedMethodError } from "./CjsUnusedMethodError.js";
 import { decorateAbstractMethod, installAbstractMethod } from "./abstract.js";
 import { ClassInfo } from "./ClassInfo.js";
+import { ClassInfoUI } from "./ClassInfoUI.js";
 import { requireRegisteredClassName } from "./className.js";
 import { fieldDecorator } from "./type.js";
 
@@ -490,15 +491,19 @@ export const meta = {
     ...exposureConstants(),
     ...exposureRowConstants(OURS_ROW_PREFIX),
     /**
-     * Our editor facts for a field, in one bag, one key per line: `@meta.ui({ group, description, ... })`. The keys
-     * are VarEntryUI's fields; the class's define hands the bag to `ClassInfoUI.setData`, which puts it on the field's
-     * row (`VarEntry.ui`) and throws for a key that is not a field. They change no persistence, validation or
-     * mutation. Editability is Blue's WRITE flag; Carbon has no read-only annotation.
+     * Editor facts in one bag, one key per line: `@meta.ui({ group, description, ... })`, as Carbon writes its
+     * `:jessica-*:` lines in a description. On a field, accessor or method the keys are VarEntryUI's: the class's
+     * define hands the bag to `ClassInfoUI.setData`, which puts it on each row the member lands on (`VarEntry.ui`) or
+     * on the method's entry (Carbon's `ml_doc`, BlueScriptValue.h:38). On a class the keys are ClassInfoUI's and go
+     * on its record (`ClassInfo.ui`) once its define has run. A key that is not a field of its record throws. They
+     * change no persistence, validation or mutation. Editability is Blue's WRITE flag; Carbon has no read-only
+     * annotation.
      *
-     * @param {Partial<import("./VarEntryUI.js").VarEntryUI>} bag The field's editor facts.
-     * @returns {Function} The field decorator.
+     * @param {Partial<import("./VarEntryUI.js").VarEntryUI>|Partial<import("./ClassInfoUI.js").ClassInfoUI>} bag The
+     *   editor facts.
+     * @returns {Function} The decorator.
      */
-    ui: bag => fieldDecorator("ui", bag),
+    ui: bag => uiDecorator(bag),
     // Implementation status is recorded in JSDoc. meta.noop installs nothing and records nothing.
     noop: () => undefined,
     // Installs a throwing body for an abstract method.
@@ -534,6 +539,32 @@ function decorateField(Constructor, fieldName, ...decorators)
 {
     for (const decorator of decorators) decorator(Constructor.prototype, fieldName);
     return Constructor;
+}
+
+/**
+ * `meta.ui`'s decorator: a class's bag goes on its record after its define, a method's is the method's member fact,
+ * and a field's or accessor's is its member fact, as `fieldDecorator` records it.
+ *
+ * @param {object} bag The editor facts.
+ * @returns {Function} The decorator.
+ */
+function uiDecorator(bag)
+{
+    const onField = fieldDecorator("ui", bag);
+    return function metaUi(target, context)
+    {
+        if (typeof context === "object" && context.kind === "class")
+        {
+            context.addInitializer(function addClassUi() { ClassInfoUI.setData(this, { ui: bag }); });
+            return undefined;
+        }
+        if (typeof context === "object" && context.kind === "method")
+        {
+            ClassInfo.setMetaData(context.metadata, { members: { [context.name]: { role: "method", ui: bag } } });
+            return undefined;
+        }
+        return onField(target, context);
+    };
 }
 
 /**
