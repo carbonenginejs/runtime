@@ -2461,6 +2461,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    * bound (`DescriptorStateCacheDx12.cpp:186-221`). The uploads and dynamic
    * offsets are the draw's own either way.
    *
+   * @adapted uploads only the bytes the slot binds (its minBindingSize), not the whole shadow as Carbon's Metal and DX12 do (`DescriptorStateCacheDx12.cpp:133-155`): each region is staged and copied again by writeBuffer across the process boundary, where Metal copies once into mapped memory; Carbon's DX11 path also copies only the payload (`Tr2RenderUtils.cpp:102-124`)
    * @returns {boolean} Whether every group could be built.
    */
   _EmitBindGroups()
@@ -2503,7 +2504,8 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
 
           if (constantBuffer)
           {
-            const region = this._UploadConstants(constantBuffer._shadowCopy, state.sizes[s], constantBuffer._token);
+            // Only the bytes the slot binds: a shared per-object buffer is grown to its largest payload.
+            const region = this._UploadConstants(constantBuffer.GetShadowPrefix(state.sizes[s]), state.sizes[s], constantBuffer._token);
 
             dynamicOffsets[dynamicCount++] = region.offset;
             input = region.page;

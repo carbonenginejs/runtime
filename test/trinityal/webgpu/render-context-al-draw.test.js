@@ -570,6 +570,39 @@ test("a program that declares bind groups draws with the bound constant buffer a
   assert.equal(other.TrinityALImpl_GetObject()._token.offset, 0, "frame two starts at offset zero");
 });
 
+test("a constant buffer larger than its slot uploads only the bytes the slot binds", () =>
+{
+  const { al, bindGroups } = composed();
+  const program = programFor(al, { block: GROUPED_BLOCK() });
+
+  // A shared per-object buffer grown to a bigger payload than this program's 64-byte b0 reads.
+  const constants = al.CreateConstantBuffer(6912);
+  const sampler = al.CreateSamplerState({ minFilter: 2, magFilter: 2, mipFilter: 2, addressU: 1, addressV: 1, addressW: 1 });
+  const texture = deviceTexture("diffuse", al);
+  const shadow = constants.Lock(al).data;
+  for (let i = 0; i < shadow.length; i++) shadow[i] = i & 0xff;
+  constants.Unlock(al);
+
+  bindGeometry(al, program);
+  al.SetConstants(constants, ShaderType.VERTEX_SHADER, 0);
+  al.SetSampler(ShaderType.PIXEL_SHADER, 3, sampler);
+  al.SetSrv__TextureAL(ShaderType.PIXEL_SHADER, 3, texture);
+  assert.equal(al.DrawIndexedInstanced(36, 1), ALResult.S_OK);
+
+  const arena = al._Arena();
+  const token = constants.TrinityALImpl_GetObject()._token;
+  assert.deepEqual([ token.offset, token.size ], [ 0, 256 ], "one 256-byte region, not the shadow's 6,912 bytes");
+  assert.equal(arena._dirtyEnd[0], 64, "staged the 64 bytes the slot binds");
+  assert.deepEqual([ ...arena._staging[0].subarray(0, 64) ], [ ...shadow.subarray(0, 64) ], "the shadow's leading bytes");
+  assert.deepEqual([ bindGroups[0].descriptor.entries[0].resource.offset, bindGroups[0].descriptor.entries[0].resource.size ], [ 0, 64 ]);
+
+  // Locked again and drawn: the next region follows the first 256-byte one.
+  constants.Lock(al);
+  constants.Unlock(al);
+  al.DrawIndexedInstanced(36, 1);
+  assert.equal(token.offset, 256);
+});
+
 test("slots nothing filled take dummies, as Metal's Create fills them", () =>
 {
   const { al, bindGroups, created } = composed();

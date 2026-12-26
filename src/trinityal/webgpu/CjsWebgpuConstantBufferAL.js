@@ -76,6 +76,9 @@ export class CjsWebgpuConstantBufferAL
   /** A process-unique identity, for caches and diagnostics. Zero until Create. */
   _id = 0;
 
+  /** The shadow's leading bytes for each binding size, indexed by size / 16, made once per size; see GetShadowPrefix. */
+  _prefixes = [];
+
   /**
    * Creates the buffer.
    *
@@ -213,6 +216,26 @@ export class CjsWebgpuConstantBufferAL
   }
 
   /**
+   * The shadow's first `size` bytes (all of it when the shadow is shorter), as a view made once per size: what a
+   * binding of that size reads, which is all the context uploads for a draw. Ours: Carbon's Metal and DX12 upload
+   * the whole shadow on every bind; see CjsWebgpuRenderContextAL._EmitBindGroups.
+   *
+   * @param {number} size The binding's size in bytes, a multiple of 16.
+   * @returns {Uint8Array} The leading bytes, borrowed; valid until the next Create or Destroy.
+   */
+  GetShadowPrefix(size)
+  {
+    const index = size >> 4;
+    let prefix = this._prefixes[index];
+    if (prefix === undefined)
+    {
+      prefix = this._shadowCopy.subarray(0, Math.min(size, this._shadowCopy.length)); // alloc: once per binding size
+      this._prefixes[index] = prefix;
+    }
+    return prefix;
+  }
+
+  /**
    * Releases the shadow copy and its arena token, leaving the buffer invalid.
    *
    * @implemented
@@ -220,6 +243,7 @@ export class CjsWebgpuConstantBufferAL
   Destroy()
   {
     this._shadowCopy = new Uint8Array(0);
+    this._prefixes.length = 0;
     this._size = 0;
     this._token = { scene: -1, page: 0, offset: 0, size: 0 };
     this._id = 0;
