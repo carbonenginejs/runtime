@@ -9,7 +9,7 @@
 // Source: blue/include/ITr2DebugRenderer2.h:19 (TriDebugFont)
 // Source: blue/include/ITr2DebugRenderer2.h:26 (TriDebugFontStyle)
 
-import { blueEnums, EnumRegistrationType } from "#enums/CjsBlueEnumRegistry";
+import { blueEnums } from "#enums/CjsBlueEnumRegistry";
 
 export const CullResult = Object.freeze({
   CULLRES_OK: 1,
@@ -30,24 +30,14 @@ export const ImpactConfiguration = {
   IMPACT_HULL: 3,
 };
 
-export const Interpolation = Object.freeze({
+export const Interpolation = {
   CONSTANT: 0,
   LINEAR: 1,
   HERMITE: 2,
   CATMULLROM: 3,
   SPHERICAL_LINEAR: 4,
   SPHERICAL_QUADRANGLE: 5,
-});
-
-// ScalarInterpolationChooser (trinity/trinity/Curves/Tr2ScalarExprKeyCurve_Blue.cpp:9) lists the first three of Carbon's global Interpolation
-// enum with its own text (HERMITE differs from Tr2CurveInterpolation's); Carbon registers it as no enum, so the chooser names it.
-blueEnums.Create("trinity.ScalarInterpolationChooser", Interpolation, {
-  chooser: [
-    { name: "CONSTANT", value: Interpolation.CONSTANT, description: "Performs a constant interpolation" },
-    { name: "LINEAR", value: Interpolation.LINEAR, description: "Performs a linear interpolation" },
-    { name: "HERMITE", value: Interpolation.HERMITE, description: "Performs a Hermite spline interpolation" }
-  ]
-});
+};
 
 export const PassType = {
   RP_BEGIN_RENDER: 0,
@@ -75,21 +65,11 @@ export const Tr2DeviceCallbackTime = Object.freeze({
   DEVICE_CALLBACK_FRAME_END: 1,
 });
 
-export const TriDebugFont = Object.freeze({
+export const TriDebugFont = {
   TRI_DBG_FONT_SMALL: 0,
   TRI_DBG_FONT_MEDIUM: 1,
   TRI_DBG_FONT_LARGE: 2,
-});
-
-// Registered as Carbon registers it (trinity/trinity/Tr2PrimitiveText_Blue.cpp:15).
-blueEnums.Create("trinity.TriDebugFont", TriDebugFont, {
-  exposedName: "TriDebugFont", exposure: EnumRegistrationType.ENUM_REG_ENUM_OBJECT_ON_MODULE,
-  chooser: [
-    { name: "FontSmall", value: TriDebugFont.TRI_DBG_FONT_SMALL, description: "Small debug font" },
-    { name: "FontMedium", value: TriDebugFont.TRI_DBG_FONT_MEDIUM, description: "Medium debug font" },
-    { name: "FontLarge", value: TriDebugFont.TRI_DBG_FONT_LARGE, description: "Larget debug font" }
-  ]
-});
+};
 
 export const TriDebugFontStyle = Object.freeze({
   TRI_DFS_LEFT: 0,
@@ -101,7 +81,29 @@ export const TriDebugFontStyle = Object.freeze({
 });
 
 // Reviewed Blue registrations; values and chooser references share the declarations above.
+// Source: trinity/trinity/Include/ITriTargetable.h
 blueEnums.Create("trinity.ITriTargetable.ImpactConfiguration", ImpactConfiguration, {});
+// Source: trinity/trinity/Include/Tr2Curve.h
+blueEnums.Create("trinity.ScalarInterpolationChooser", Interpolation, {
+  "chooser": [
+    {
+      "name": "CONSTANT",
+      "value": 0,
+      "description": "Performs a constant interpolation"
+    },
+    {
+      "name": "LINEAR",
+      "value": 1,
+      "description": "Performs a linear interpolation"
+    },
+    {
+      "name": "HERMITE",
+      "value": 2,
+      "description": "Performs a Hermite spline interpolation"
+    }
+  ]
+});
+// Source: trinity/trinity/Include/ITr2MultiPassScene.h
 blueEnums.Create("trinity.ITr2MultiPassScene.PassType", PassType, {
   "exposedName": "MULTI_PASS_SCENE_PASS",
   "exposure": 2,
@@ -165,6 +167,28 @@ blueEnums.Create("trinity.ITr2MultiPassScene.PassType", PassType, {
       "name": "TRIPASS_RENDER_UI",
       "value": 11,
       "description": "Set perframe data to shaders"
+    }
+  ]
+});
+// Source: trinity/trinity/Include/ITr2DebugRenderer2.h
+blueEnums.Create("trinity.TriDebugFont", TriDebugFont, {
+  "exposedName": "TriDebugFont",
+  "exposure": 2,
+  "chooser": [
+    {
+      "name": "FontSmall",
+      "value": 0,
+      "description": "Small debug font"
+    },
+    {
+      "name": "FontMedium",
+      "value": 1,
+      "description": "Medium debug font"
+    },
+    {
+      "name": "FontLarge",
+      "value": 2,
+      "description": "Larget debug font"
     }
   ]
 });
