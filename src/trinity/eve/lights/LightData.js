@@ -1,6 +1,6 @@
 // Source: trinity/trinity/Lights/Tr2Light.h:21-56
 // Source: trinity/trinity/Lights/Tr2Light.cpp:13-83
-import { blue } from "#blue";
+import { blue, EnumRegistrationType } from "#blue";
 import { color } from "#math/color";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
@@ -11,7 +11,6 @@ import { CcpTime } from "../../../blue/CcpTime.js";
 import { Tr2LightManager } from "../../core/lighting/Tr2LightManager.js";
 import { CreateLightRecord } from "./lightConversion.js";
 import { EnumFilter } from "../../core/EnumFilter.js";
-import { PerLightShadowSetting } from "../../generated/eve/lights/enums.js";
 import { ShadowQuality } from "../../generated/trinityCore/enums.js";
 
 // Conversion scratch (lights convert one at a time).
@@ -68,6 +67,16 @@ const TRI_2PI = Math.fround(6.283185307);
 })
 export class LightData
 {
+
+  /**
+   * Carbon's PerLightShadowSetting (trinity/trinity/Lights/Tr2Light.h:20-25 before trinity 7af65da0d), the type of
+   * castsShadows in the files EVE ships. Upstream replaced it with EnumFilter<ShadowQuality> (Tr2Light.h:50).
+   */
+  static PerLightShadowSetting = {
+    DISABLED: 0,
+    ENABLED_ONLY_ON_HIGH_QUALITY: 1,
+    ALWAYS_ENABLED: 2
+  };
 
   /**
    * position (Vector3) = (0, 0, 0) (Tr2Light.cpp:14).
@@ -201,7 +210,7 @@ export class LightData
    */
   @type.int32
   @type.enum("trinity.PerLightShadowSetting")
-  castsShadows = PerLightShadowSetting.DISABLED;
+  castsShadows = LightData.PerLightShadowSetting.DISABLED;
 
   /**
    * isVolumetric (bool) = false (Tr2Light.cpp:30).
@@ -342,9 +351,10 @@ export class LightData
     out.projectionPlaneDistance = Math.fround(1 / Math.tan(Math.fround(Math.fround(TRI_2PI * 45) / 360)));
 
     // cpp:65-69.
-    if (this.castsShadows === PerLightShadowSetting.ALWAYS_ENABLED
-      || (this.castsShadows === PerLightShadowSetting.ENABLED_ONLY_ON_HIGH_QUALITY && shadowQuality === ShadowQuality.SHADOW_HIGH)
-      || (this.castsShadows === PerLightShadowSetting.ENABLED_ONLY_ON_HIGH_QUALITY && shadowQuality === ShadowQuality.SHADOW_RAYTRACED))
+    const setting = LightData.PerLightShadowSetting;
+    if (this.castsShadows === setting.ALWAYS_ENABLED
+      || (this.castsShadows === setting.ENABLED_ONLY_ON_HIGH_QUALITY && shadowQuality === ShadowQuality.SHADOW_HIGH)
+      || (this.castsShadows === setting.ENABLED_ONLY_ON_HIGH_QUALITY && shadowQuality === ShadowQuality.SHADOW_RAYTRACED))
     {
       out.flags |= Tr2LightManager.FLAG_CASTS_SHADOWS;
     }
@@ -378,3 +388,16 @@ export class LightData
   }
 
 }
+
+// BLUE_REGISTER_ENUM_EX( "PerLightShadowSetting", PerLightShadowSetting, PerLightShadowSettingChooser,
+// ENUM_REG_ENUM_OBJECT_ON_MODULE ) (trinity/trinity/Lights/Tr2Light_Blue.cpp:8-14 before trinity 7af65da0d).
+blue.enums.Create("trinity.PerLightShadowSetting", LightData.PerLightShadowSetting, {
+  exposedName: "PerLightShadowSetting",
+  exposure: EnumRegistrationType.ENUM_REG_ENUM_OBJECT_ON_MODULE,
+  chooser: [
+    { name: "Disabled", value: LightData.PerLightShadowSetting.DISABLED, description: "Light does not cast shadow." },
+    { name: "Enabled Only On High/Raytraced Shadow Quality Settings", value: LightData.PerLightShadowSetting.ENABLED_ONLY_ON_HIGH_QUALITY,
+      description: "Light only casts shadow when Shadow Quality is set to High or Raytraced." },
+    { name: "Enabled", value: LightData.PerLightShadowSetting.ALWAYS_ENABLED, description: "Light casts shadow regardless of Shadow Quality Setting" }
+  ]
+});

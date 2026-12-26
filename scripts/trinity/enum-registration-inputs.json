@@ -781,43 +781,6 @@
       ]
     },
     {
-      "file": "src/trinity/generated/eve/lights/enums.js",
-      "selectors": [
-        {
-          "name": "PerLightShadowSetting",
-          "qualifiedName": "PerLightShadowSetting",
-          "source": "trinity/trinity/Lights/Tr2Light.h"
-        }
-      ],
-      "registrations": [
-        {
-          "exportName": "PerLightShadowSetting",
-          "name": "trinity.PerLightShadowSetting",
-          "definition": {
-            "exposedName": "PerLightShadowSetting",
-            "exposure": 2,
-            "chooser": [
-              {
-                "name": "Disabled",
-                "description": "Light does not cast shadow.",
-                "member": "DISABLED"
-              },
-              {
-                "name": "Enabled Only On High/Raytraced Shadow Quality Settings",
-                "description": "Light only casts shadow when Shadow Quality is set to High or Raytraced.",
-                "member": "ENABLED_ONLY_ON_HIGH_QUALITY"
-              },
-              {
-                "name": "Enabled",
-                "description": "Light casts shadow regardless of Shadow Quality Setting",
-                "member": "ALWAYS_ENABLED"
-              }
-            ]
-          }
-        }
-      ]
-    },
-    {
       "file": "src/trinity/generated/eve/renderable/stretch/enums.js",
       "selectors": [
         {

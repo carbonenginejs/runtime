@@ -4,7 +4,6 @@ export * from "./eve/child/index.js";
 export * from "./eve/child/behaviors/index.js";
 export * from "./eve/child/lineSetPaths/index.js";
 export * from "./eve/effect/index.js";
-export * from "./eve/lights/index.js";
 export * from "./eve/renderable/index.js";
 export * from "./eve/renderable/stretch/index.js";
 export * from "./eve/scene/index.js";

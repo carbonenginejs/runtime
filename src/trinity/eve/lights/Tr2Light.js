@@ -8,7 +8,6 @@ import { type, SettingCategory, SettingApplies } from "#schema";
 import { IsMatch, blue, EnumRegistrationType, IInitialize, INotify } from "#blue";
 import { Tr2LightFlags } from "#consts/graphics";
 import { ShadowQuality } from "../../generated/trinityCore/enums.js";
-import { PerLightShadowSetting } from "../../generated/eve/lights/enums.js";
 import { LightingQuality, ReflectionQuality } from "../../core/lighting/enums.js";
 import { EnumFilter } from "../../core/EnumFilter.js";
 import { LightData } from "./LightData.js";
@@ -396,8 +395,8 @@ export class Tr2Light extends IInitialize
   /** @carbon */
   static LIGHT_TYPE = Tr2Light.LightType;
 
-  /** Carbon's `PerLightShadowSettingChooser` (Tr2Light.h:116), registered as `trinity.PerLightShadowSetting`. */
-  static PerLightShadowSetting = PerLightShadowSetting;
+  /** LightData.PerLightShadowSetting, which Carbon declared beside this class (Tr2Light.h:20-25 before trinity 7af65da0d). */
+  static PerLightShadowSetting = LightData.PerLightShadowSetting;
 
   /** Carbon's `Tr2LightFlagChooser`, the BlueEnum `Tr2LightFlags` (Tr2Light_Blue.cpp:34-39). */
   static Tr2LightFlags = Tr2LightFlags;
