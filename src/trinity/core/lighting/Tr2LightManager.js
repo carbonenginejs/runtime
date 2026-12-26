@@ -1247,9 +1247,9 @@ export class Tr2LightManager extends Tr2DeviceResource
       view._cpuListDirty = true;
       return Tr2LightManager._WriteMapped(buffer, null, renderContext);
     }
-    const words = Tr2LightManager.scratch.words4_0;
-    words.fill(0);
-    return Succeeded(renderContext.ClearUav(buffer, words));
+    const words4_0 = Tr2LightManager.scratch.words4_0;
+    words4_0.fill(0);
+    return Succeeded(renderContext.ClearUav(buffer, words4_0));
   }
 
   /**
