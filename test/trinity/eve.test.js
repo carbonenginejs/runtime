@@ -1221,7 +1221,8 @@ test("EveVirtualCameraSystem owns Carbon camera selection and transitions", () =
   assertEquals(system.GetCameraByName("first"), first);
   system.CutToCamera(first);
   assertEquals(system.GetCurrentCamera(), first);
-  system.Update(5);
+  // Blue ticks, as the scene passes them: 5 s.
+  system.Update(50_000_000);
   assertEquals(system.transition, null);
   assert(first.running);
   assert(!system.IsExternallyControlled());
@@ -1232,11 +1233,11 @@ test("EveVirtualCameraSystem owns Carbon camera selection and transitions", () =
   system.LerpToCamera(second, 0.5);
   assertEquals(system.GetMainCamera(), second);
   assertEquals(system.GetCurrentCamera().GetName(), "transitionCamera");
-  system.Update(5.25);
+  system.Update(52_500_000);
   assertVec3(system.GetCurrentCamera().position, [5, 0, 0]);
-  system.Update(5.5);
+  system.Update(55_000_000);
   assert(system.transition);
-  system.Update(5.51);
+  system.Update(55_100_000);
   assertEquals(system.transition, null);
   assertEquals(system.GetCurrentCamera(), second);
   assertEquals(VarEntry.typeNameOf(fieldRow(EveVirtualCameraSystem, "cameras")), "list");

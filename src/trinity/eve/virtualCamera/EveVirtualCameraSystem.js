@@ -4,11 +4,10 @@ import { IInitialize } from "#exposure/interfaces/IInitialize";
 // Source: trinity/trinity/Eve/VirtualCamera/EveVirtualCameraSystem.h
 // Source: trinity/trinity/Eve/VirtualCamera/EveVirtualCameraSystem.cpp
 import { meta, type } from "#schema";
-import { assertFiniteNumber } from "#resource/format/validation";
 import { EveVirtualCamera } from "./EveVirtualCamera.js";
 import { EveVirtualCameraTransitionCut } from "./transition/EveVirtualCameraTransitionCut.js";
 import { EveVirtualCameraTransitionLerp } from "./transition/EveVirtualCameraTransitionLerp.js";
-import { BlueList } from "#blue";
+import { BlueList, CcpTime } from "#blue";
 
 
 /**
@@ -198,22 +197,19 @@ export class EveVirtualCameraSystem extends IInitialize
   /**
    * Advances every registered camera, the external camera and any running transition, clearing the transition once it completes.
    *
-   * @adapted simulation time remains JavaScript seconds. Reject nonfinite or non-number
-   *   timestamps before mutation: native Be::Time cannot carry NaN or infinity.
-   * @param {number} simTime Absolute simulation time; the delta is derived from the previous call, and the first call produces a zero delta
+   * @param {number} simTime Absolute time in Blue ticks (the scene passes its real time); the delta, converted with
+   *   TimeAsFloat, is derived from the previous call, and the first call produces a zero delta
    * Source: trinity/trinity/Eve/VirtualCamera/EveVirtualCameraSystem.cpp:133-160
-   * @throws {TypeError} If simTime is not a finite number.
    * @carbon
    */
   Update(simTime)
   {
-    const time = assertFiniteNumber(simTime, "EveVirtualCameraSystem.Update simTime");
     if (this._lastUpdate === 0)
     {
-      this._lastUpdate = time;
+      this._lastUpdate = simTime;
     }
-    const deltaTime = time - this._lastUpdate;
-    this._lastUpdate = time;
+    const deltaTime = CcpTime.timeAsFloat(simTime - this._lastUpdate);
+    this._lastUpdate = simTime;
     for (let i = 0; i < this.cameras.length; i++)
     {
       const camera = this.cameras[i];
