@@ -563,11 +563,13 @@ export class Tr2LightManager extends Tr2DeviceResource
    * std::vector push copies. The fade scales by the radius only when
    * scaleBrightness is set (cpp:443-446).
    *
-   * @notImplemented The tags argument (Tr2LightManager.h:180) and its reflection-view filter (cpp:427-431) are not ported.
+   * @notImplemented Carbon's per-view loop (cpp:425-461) and its face-view tag filter: the manager keeps the main view only
    * @param {object} record The caller-built light record; it is copied, not kept.
    * @param {boolean} [scaleBrightness=true] Whether the fade also scales by the radius.
+   * @param {number} [tags=0] Carbon's Tr2LightTags (Tr2LightManager.h:51-54), flattened to its reflects filter as
+   *   LightData.reflectionMode: the reflection qualities whose face views take the light. Carbon's default is no bit.
    */
-  AddLight(record, scaleBrightness = true)
+  AddLight(record, scaleBrightness = true, tags = 0)
   {
     if (!Tr2LightManager.areLightFlagsValid(record.flags)) return;
 

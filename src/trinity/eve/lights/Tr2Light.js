@@ -238,7 +238,8 @@ export class Tr2Light extends IInitialize
    *   entity-side flag check in the light family.
    * - lightTransform = boneTransform * transform: Carbon row-vector, bone
    *   first, so the gl-matrix operands swap (cpp:139-140).
-   * - The record goes to the manager with scaleBrightness (cpp:147-156).
+   * - The record goes to the manager with scaleBrightness and the light's
+   *   reflection tags (cpp:147-156).
    *
    * QUIRKS: UNDEFINED_LIGHT submits nothing (a deserialized base light is
    * silently inert); Carbon's profileIndex here is GetTextureIndex() + 1 while
@@ -248,7 +249,6 @@ export class Tr2Light extends IInitialize
    * @adapted The profile-index flag packing and half-float narrowing are renderer-backend
    *   concerns (record carries the profile by reference); the Perlin brightness flicker awaits
    *   the frame-clock seam (see lightConversion.js).
-   * @notImplemented The tags argument (cpp:150,155) needs the per-view reflection of trinity 8122108a.
    * @carbon
    * @param {Tr2LightManager} lightManager Supplies the lighting and shadow quality and receives the record.
    * @param {mat4} transform The parent transform, composed after the bone transform.
@@ -299,7 +299,7 @@ export class Tr2Light extends IInitialize
     record.lightData = this._lightData;
     record.lightProfile = this.lightProfile;
     record.owner = this;
-    lightManager.AddLight(record, this.scaleBrightness);
+    lightManager.AddLight(record, this.scaleBrightness, this._lightData.reflectionMode);
     ReleaseLightRecord(record);
   }
 

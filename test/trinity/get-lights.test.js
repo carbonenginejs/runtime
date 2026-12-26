@@ -82,10 +82,11 @@ function MakeLightManager({ shadowQuality = 0, animationTime = 0 } = {})
     {
       return animationTime;
     }
-    AddLight(record, scaleBrightness = true)
+    AddLight(record, scaleBrightness = true, tags = 0)
     {
       this.added.push({
         scaleBrightness,
+        tags,
         position: Array.from(record.position),
         direction: Array.from(record.direction),
         color: Array.from(record.color),
@@ -257,6 +258,21 @@ test("Tr2Light.AddLight: the lightingQuality filter gates submission and scaleBr
   light.scaleBrightness = false;
   light.AddLight(manager, mat4.create(), 1);
   assert.equal(manager.added[1].scaleBrightness, false);
+});
+
+test("Tr2Light.AddLight hands the manager the light's reflection tags, none by default (Tr2Light.cpp:150, 155)", () =>
+{
+  const light = new Tr2PointLight();
+  light.SetLightData(Object.assign(new LightData(), { radius: 5, brightness: 1, color: [1, 1, 1, 1], flags: 1 }));
+  const manager = MakeLightManager();
+
+  light.AddLight(manager, mat4.create(), 1);
+  assert.equal(manager.added[0].tags, 0, "EnumFilter's default: no reflection quality");
+
+  // ReflectionQuality::HIGH (3) and ULTRA (4).
+  light.reflectionMode = (1 << 3) | (1 << 4);
+  light.AddLight(manager, mat4.create(), 1);
+  assert.equal(manager.added[1].tags, (1 << 3) | (1 << 4));
 });
 
 test("Blink/Fade quirks: zero rate, tiny-rate peak, phase asymmetry (EveSpaceObjectAttachmentUtils.cpp:9-75)", t =>
