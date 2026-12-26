@@ -6,6 +6,7 @@ import { TriFrustum } from "../../npm/dist/trinity/index.js";
 import { makePerObjectStore } from "./helpers/perObjectStore.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/core/index.js";
 import { SharedGeometryBuffer } from "../../npm/dist/trinity/core/mesh/TriGeometryResAllocations.js";
+import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/index.js";
 
 // A decal allocates its indices through the main-thread context
 // (USE_MAIN_THREAD_RENDER_CONTEXT, EveSpaceObjectDecal.cpp:898). In production
@@ -501,11 +502,41 @@ test("GetBatches commits the hull LOD's vertices with the decal's own indices (c
   assert.equal(batch.instanceCount, 1);
   assert.equal(batch.baseVertexLocation, 100, "the hull LOD's vertex offset in the shared buffer");
 
-  // Another batch type, or a hull whose LOD allocations are not valid yet, commits nothing.
+  // Another batch type commits nothing.
   decal.GetBatches({ Commit: batch => committed.push(batch) }, 0, perObjectData);
-  hull.GetMeshLod__LodIndex = () => ({ allocationsValid: false, vertexAllocation });
-  decal.GetBatches({ Commit: batch => committed.push(batch) }, 1, perObjectData);
   assert.equal(committed.length, 1);
+});
+
+test("a decal on a hull LOD no area has drawn makes the LOD's allocations and draws (TriGeometryRes.cpp:2377-2420)", () =>
+{
+  const geometry = new TriGeometryRes();
+  geometry.ReadCMFFile({ meshes: [ {
+    decl: [
+      { usage: "Position", usageIndex: 0, type: "Float32", elementCount: 3, offset: 0 },
+      { usage: "TexCoord", usageIndex: 0, type: "Float32", elementCount: 2, offset: 12 }
+    ],
+    vertex: { position: [ 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0 ], texcoord0: [ 0, 0, 1, 0, 1, 1, 0, 1 ] },
+    indices: [ { faces: [ 0, 1, 2, 0, 2, 3 ] } ],
+    areas: [ { firstElement: 0, elementCount: 2 } ]
+  } ] });
+  geometry._SetGood(true);
+  const lod = geometry.GetMeshLod__LodIndex(0, 0);
+  assert.equal(lod.allocationsValid, false, "no mesh area has drawn this LOD, so ours made nothing yet");
+
+  const decal = visibleDecal();
+  decal.decalEffect = { GetShaderStateInterface: () => ({ id: "decalv5" }), IsGood: () => true };
+  decal.batchType = 1;
+  decal.SetIndices([ [ 0, 1, 2 ] ]);
+  assert.equal(decal.GetRenderables([], null, geometry, 100), true);
+
+  const committed = [];
+  decal.GetBatches({ Commit: batch => committed.push(batch) }, 1, {});
+
+  assert.equal(lod.allocationsValid, true, "the decal made the LOD's allocations, as Carbon's load would have");
+  assert.equal(committed.length, 1);
+  assert.equal(committed[0].vertexStreams[0], lod.vertexAllocation.GetBuffer());
+  assert.equal(committed[0].indexCountPerInstance, 3);
+  SharedGeometryBuffer(Tr2RenderContext_GetMainThreadRenderContext()).ReleaseResources();
 });
 
 test("a decal under a mirrored parent draws its reversed indices, as the mesh under it does (fixes CE-375)", () =>

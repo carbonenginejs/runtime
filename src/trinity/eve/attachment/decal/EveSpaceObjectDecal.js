@@ -19,7 +19,7 @@ import { ITr2Renderable } from "../../../core/ITr2Renderable.js";
 import { MeshDecalData } from "#trinity/resources/geometry";
 import { Tr2RenderBatch } from "../../../core/batch/TriRenderBatch/index.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../../core/context/Tr2RenderContext.js";
-import { SharedGeometryBuffer } from "../../../core/mesh/TriGeometryResAllocations.js";
+import { CreateLodAllocations, SharedGeometryBuffer } from "../../../core/mesh/TriGeometryResAllocations.js";
 import { CarbonVertexElements } from "../../../core/vertex/vertexUsage.js";
 import { Tr2EffectStateManager } from "../../../shader/Tr2EffectStateManager.js";
 import { Tr2PickType } from "#consts/graphics/tr2PickType";
@@ -1076,7 +1076,9 @@ export class EveSpaceObjectDecal extends IInitialize
    * Tr2MeshBase::CreateGeometryBatch does for the mesh (Tr2MeshBase.cpp:363-365; TriGeometryRes.cpp:217-220).
    *
    * @adapted fixes CE-375 (a mirrored parent draws the reversed indices); asks the effect IsGood too; the declaration
-   *   handle is computed from the mesh's elements; the decalDPCount statistic is not counted.
+   *   handle is computed from the mesh's elements; the decalDPCount statistic is not counted; makes the hull LOD's
+   *   allocations when none exist yet, since ours are made at a LOD's first batch where Carbon makes every kept LOD's at
+   *   load (TriGeometryRes.cpp:2377-2420), so a decal on a mesh that draws no area of that LOD still draws.
    * @param {object} batches The accumulator batches are committed to.
    * @param {number} batchType The batch type being collected.
    * @param {object} perObjectData This decal's per-object data.
@@ -1107,7 +1109,7 @@ export class EveSpaceObjectDecal extends IInitialize
 
     // Carbon GetMeshLod( 0, int ) is the index overload.
     const lod = this._baseGeometryResource.GetMeshLod__LodIndex(0, this._geometryLodIndex);
-    if (!lod.allocationsValid) return;
+    if (!lod.allocationsValid && !CreateLodAllocations(this._baseGeometryResource, 0, lod, Tr2RenderContext_GetMainThreadRenderContext())) return;
 
     const batch = new Tr2RenderBatch();
     batch.SetPriority(this._priority);
