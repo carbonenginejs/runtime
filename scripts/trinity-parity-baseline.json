@@ -1,5 +1,5 @@
 {
-  "recorded": "2026-12-25",
+  "recorded": "2026-12-26",
   "findings": [
     "missing-class DecalPSPerObjectData",
     "missing-class DecalVSPerObjectData",
@@ -106,7 +106,6 @@
     "omitted Tr2MeshBase.IsLoading",
     "omitted Tr2MeshBase.SetBakedMorphTarget",
     "omitted Tr2MeshBase.SetMorphTargetWeight",
-    "omitted Tr2PostProcessRenderer.GetJitter",
     "omitted Tr2RenderContext.BeginParallelEncoding",
     "omitted Tr2RenderContext.EndParallelEncoding",
     "omitted Tr2RenderContext.Fork",

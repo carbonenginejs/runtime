@@ -15,6 +15,7 @@ import { ITr2Scene } from "../../core/ITr2Scene.js";
 import { ITr2Updateable } from "../../core/ITr2Updateable.js";
 import { EvePlanet } from "../spaceObject/planet/EvePlanet.js";
 import { mat4 } from "#math/mat4";
+import { Tr2PostProcessRenderer } from "../../postProcess/Tr2PostProcessRenderer.js";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
@@ -149,13 +150,6 @@ const SHADOW_MAP_SETTINGS = Object.freeze([ 1, 1, 0, 0 ]);
 
 const VS_FOG_FACTORS = RawData.FieldOffset("EveSpaceScenePerFrameVSData", "FogFactors");
 
-/** Jitter's TAA sampling pattern, in pixels (EveSpaceScene.cpp:1328-1331 at trinity 2387352d). */
-const JITTER_SAMPLING_PATTERNS = Object.freeze([
-  Object.freeze([ 0.125, -0.375 ]),
-  Object.freeze([ -0.125, 0.375 ]),
-  Object.freeze([ 0.375, 0.125 ]),
-  Object.freeze([ -0.375, -0.125 ])
-]);
 
 // EveSpaceScene.cpp:3168-3171 - the four froxel-fog slice distances, constant
 // every frame.
@@ -3032,11 +3026,11 @@ export class EveSpaceScene extends ITr2Scene
     if (this.postprocess && this.postprocess.GetTaaIfAvailable() !== null)
     {
       const esm = renderContext.GetEffectStateManager();
-      const sample = JITTER_SAMPLING_PATTERNS[renderContext.GetRecordingFrameNumber() % JITTER_SAMPLING_PATTERNS.length];
-
-      this.jitter[0] = Math.fround(2 * sample[0] / esm.renderTargetWidth);
-      this.jitter[1] = Math.fround(2 * sample[1] / esm.renderTargetHeight);
-      mat4.fromTranslation(this.jitterMatrix, [ this.jitter[0], this.jitter[1], 0 ]);
+      // The pattern is the post-process renderer's (Tr2PostProcessRenderer.cpp:646-657).
+      Tr2PostProcessRenderer.getJitter(this.jitterMatrix, renderContext.GetRecordingFrameNumber(), esm.renderTargetWidth,
+        esm.renderTargetHeight);
+      this.jitter[0] = this.jitterMatrix[12];
+      this.jitter[1] = this.jitterMatrix[13];
       mat4.multiply(this.jitteredProjection, this.jitterMatrix, this.projection);
       return;
     }

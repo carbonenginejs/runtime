@@ -544,9 +544,6 @@
     "EncoderEnding",
     "EncoderStarted"
   ],
-  "Tr2PostProcessRenderer": [
-    "GetJitter"
-  ],
   "Tr2PrimitiveText": [
     "Render"
   ],

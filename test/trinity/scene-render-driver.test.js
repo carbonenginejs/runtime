@@ -875,6 +875,19 @@ test("Jitter offsets the projection by Carbon's 4-sample pattern with TAA, and n
   assert.deepEqual(Array.from(scene.projectionLast), Array.from(identity));
 });
 
+test("Tr2PostProcessRenderer.getJitter is Carbon's GetJitter: four samples in turn as a clip-space translation (Tr2PostProcessRenderer.cpp:646-657)", async () =>
+{
+  const { Tr2PostProcessRenderer } = await import("../../npm/dist/trinity/postProcess/Tr2PostProcessRenderer.js");
+  const out = new Float32Array(16);
+  const samples = [ [ 0.125, -0.375 ], [ -0.125, 0.375 ], [ 0.375, 0.125 ], [ -0.375, -0.125 ] ];
+  for (let frame = 0; frame < 8; frame++)
+  {
+    assert.equal(Tr2PostProcessRenderer.getJitter(out, frame, 200, 100), out);
+    const [ x, y ] = samples[frame % 4];
+    assert.deepEqual(Array.from(out), Array.from(Float32Array.of(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 2 * x / 200, 2 * y / 100, 0, 1)));
+  }
+});
+
 test("EndRender fills the per-frame data, draws the lens flares additively with depth read-only and ends its span, then stores the last frame (cpp:2789-2853)", async () =>
 {
   const { EveSpaceScene } = await import("../../npm/dist/trinity/index.js");

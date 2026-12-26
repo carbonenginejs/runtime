@@ -38,6 +38,7 @@ import { Tr2Renderer } from "../core/Tr2Renderer.js";
 import { GPU_REGION, GPU_REGION_END } from "../core/Tr2GpuProfilerZone.js";
 import { Tr2VariableStore } from "../core/variable/Tr2VariableStore.js";
 import { EveSpaceScene } from "../eve/scene/EveSpaceScene.js";
+import { mat4 } from "#math/mat4";
 import { Tr2PPTonemappingEffect } from "./effect/Tr2PPTonemappingEffect.js";
 import { Tr2PPTaaEffect } from "./effect/Tr2PPTaaEffect.js";
 import { BlurContext } from "./BlurContext.js";
@@ -88,6 +89,14 @@ function effectAt(path, options = null)
   return effect;
 }
 
+
+/** GetJitter's TAA sampling pattern, in pixels (PostProcess/Tr2PostProcessRenderer.cpp:648-651). */
+const JITTER_SAMPLING_PATTERNS = [
+  [ 0.125, -0.375 ],
+  [ -0.125, 0.375 ],
+  [ 0.375, 0.125 ],
+  [ -0.375, -0.125 ]
+];
 
 /**
  * Carbon's post-process renderer: the chain from the scene's colour buffer to
@@ -318,6 +327,29 @@ export class Tr2PostProcessRenderer extends IRoot
   SetPostProcessingQuality(quality)
   {
     this.quality = quality;
+  }
+
+  /**
+   * The temporal anti-aliasing sample for a frame, as a clip-space translation: four samples in turn, each scaled to
+   * the render size.
+   *
+   * Carbon: Tr2PostProcessRenderer::GetJitter (PostProcess/Tr2PostProcessRenderer.cpp:646-657)
+   *
+   * @adapted the matrix is written into `out`, so a frame allocates none
+   * @param {mat4} out Receives the translation.
+   * @param {number} frameIndex The frame number.
+   * @param {number} renderWidth Render width in pixels.
+   * @param {number} renderHeight Render height in pixels.
+   * @returns {mat4} `out`.
+   * @carbon
+   */
+  static getJitter(out, frameIndex, renderWidth, renderHeight)
+  {
+    const sample = JITTER_SAMPLING_PATTERNS[frameIndex % JITTER_SAMPLING_PATTERNS.length];
+    mat4.identity(out);
+    out[12] = 2 * sample[0] / renderWidth;
+    out[13] = 2 * sample[1] / renderHeight;
+    return out;
   }
 
   /**
