@@ -457,11 +457,6 @@
           "source": "trinity/trinity/Eve/EveMultiEffectParameter.h"
         },
         {
-          "name": "ReflectionQuality",
-          "qualifiedName": "EveSpaceSceneRenderDriver::ReflectionQuality",
-          "source": "trinity/trinity/Eve/EveSpaceSceneRenderDriver.h"
-        },
-        {
           "name": "ReflectionSetting",
           "qualifiedName": "ReflectionSetting",
           "source": "trinity/trinity/Eve/EveEntity.h"

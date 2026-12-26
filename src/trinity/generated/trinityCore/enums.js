@@ -26,7 +26,6 @@ export const SSAOQuality = {
 export const Tr2RenderReason = Object.freeze({
   TR2RENDERREASON_NORMAL: 0,
   TR2RENDERREASON_REFLECTION: 1,
-  TR2RENDERREASON_VOLUMETRIC: 2,
 });
 
 export const Tr2StandardIlluminant = {

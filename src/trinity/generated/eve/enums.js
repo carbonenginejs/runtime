@@ -44,14 +44,6 @@ export const ParameterType = {
   TYPE_UNDEFINED: 3,
 };
 
-export const ReflectionQuality = Object.freeze({
-  Disabled: 0,
-  Low: 1,
-  Medium: 2,
-  High: 3,
-  Ultra: 4,
-});
-
 export const ReflectionSetting = Object.freeze({
   REFLECTION_SETTING_OFF: 0,
   REFLECTION_SETTING_LOW: 1,
