@@ -32,6 +32,7 @@ import { vec3 } from "../../../npm/dist/global/math/vec3.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
+import { AddAvatar } from "./spaceInteriorFakes.js";
 
 const resources = await clientResources();
 const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510") + "/eve/" + resources.build;
@@ -238,7 +239,7 @@ async function HeldAvatar(t)
     SetEffectPathDefaults({ platformName: "webgpu" });
     t.after(() => SetEffectPathDefaults(null));
     const interior = new CjsSpaceInterior();
-    interior.AddDynamic(avatar);
+    AddAvatar(interior, avatar);
     assert.equal(scene.objects.Append(interior), true);
 
     // The controller builds the routed slots on the V5 entries; the pick waits for them to load.

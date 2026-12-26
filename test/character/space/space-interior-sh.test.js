@@ -13,7 +13,7 @@ import { EveSpaceScene, LightData, Tr2PointLight, Tr2ShLightingManager } from ".
 import { TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
 import { TriRenderBatchAccumulator } from "../../../npm/dist/trinity/core/batch/TriRenderBatch/TriRenderBatchAccumulator.js";
 import { vec3 } from "../../../npm/dist/global/math/vec3.js";
-import { Area, Buffers, Dynamic, Mesh } from "./spaceInteriorFakes.js";
+import { Area, Buffers, Dynamic, Mesh, AddAvatar } from "./spaceInteriorFakes.js";
 
 const { TRIBATCHTYPE_OPAQUE: OPAQUE } = TriBatchType;
 const PS = 1, PS_BIT = 2;
@@ -49,14 +49,13 @@ function End(scene, interiors)
 {
     for (const interior of interiors)
     {
-        for (const renderable of interior.renderables) renderable.InitializeRenderable(null, null);
+        for (const renderable of interior._characters) renderable.InitializeRenderable(null, null);
     }
     scene.Destruct();
 }
 
 /**
- * An interior at a translation holding one stand-in dynamic, sized on screen past the fade. The stand-in is not an
- * ITr2InteriorDynamic, so `dynamics` refuses it, but its renderable is made and bound, which is all these tests read.
+ * An interior at a translation holding one character whose dynamic is a stand-in, sized on screen past the fade.
  * @param {number[]} translation Its translation.
  * @returns {{ interior: CjsSpaceInterior, dynamic: object }}
  */
@@ -66,9 +65,10 @@ function Interior(translation)
     vec3.copy(interior.translation, translation);
     const dynamic = Object.assign(Dynamic([ Mesh({ [OPAQUE]: [ Area("body", { mapping: Uint32Array.of(0) }) ] }) ]), {
         PrePhysicsUpdate() {},
-        PostPhysicsUpdate() {}
+        PostPhysicsUpdate() {},
+        SetLOD() {}
     });
-    interior.AddDynamic(dynamic);
+    AddAvatar(interior, dynamic);
     interior._estimatedPixelDiameterWithChildren = 100;
     interior._boundingSphereRadius = 2;
     return { interior, dynamic };
@@ -81,7 +81,7 @@ function Interior(translation)
  */
 function UploadedSh(interior)
 {
-    const renderable = interior.renderables[0];
+    const renderable = interior._characters[0];
     const accumulator = new TriRenderBatchAccumulator();
     renderable.GetBatches(accumulator, OPAQUE, renderable.GetPerObjectData(accumulator));
     const { buffers, context, floats } = Buffers();
@@ -94,9 +94,10 @@ test("the scene samples SH once per interior at its translation, and each render
     const scene = LitScene([ 0, 0, 8 ]);
     const near = Interior([ 0, 0, 0 ]), far = Interior([ 0, 0, 60 ]);
     t.after(() => End(scene, [ near.interior, far.interior ]));
-    near.interior.AddDynamic(Object.assign(Dynamic([ Mesh({ [OPAQUE]: [ Area("second", { mapping: Uint32Array.of(0) }) ] }) ]), {
+    AddAvatar(near.interior, Object.assign(Dynamic([ Mesh({ [OPAQUE]: [ Area("second", { mapping: Uint32Array.of(0) }) ] }) ]), {
         PrePhysicsUpdate() {},
-        PostPhysicsUpdate() {}
+        PostPhysicsUpdate() {},
+        SetLOD() {}
     }));
     assert.equal(scene.objects.Append(near.interior), true);
     assert.equal(scene.objects.Append(far.interior), true);
@@ -109,13 +110,13 @@ test("the scene samples SH once per interior at its translation, and each render
     scene.shLightingManager.GetLighting(vec3.fromValues(0, 0, 0), 1, 2 * 0.3, expected);
     assert.deepEqual(nearSh, Array.from(expected), "one sample at the translation, at full intensity past the fade");
 
-    for (const renderable of near.interior.renderables)
+    for (const renderable of near.interior._characters)
     {
         assert.deepEqual(Array.from(renderable._perObjectData.shLighting), new Array(28).fill(0), "a renderable has nothing before its holder's update");
     }
     near.interior.UpdateSyncronous(scene.updateContext);
     far.interior.UpdateSyncronous(scene.updateContext);
-    for (const renderable of near.interior.renderables)
+    for (const renderable of near.interior._characters)
     {
         assert.deepEqual(Array.from(renderable._perObjectData.shLighting), nearSh, "every renderable of the interior takes its sample");
     }
@@ -136,7 +137,7 @@ test("its SH gain scales what it hands its characters, per interior and per char
 
     interior.shLightingScale = 0.5;
     interior.UpdateSyncronous(scene.updateContext);
-    assert.deepEqual(Array.from(interior.renderables[0]._perObjectData.shLighting), sampled.map(v => Math.fround(v * 0.5)), "per interior, half");
+    assert.deepEqual(Array.from(interior._characters[0]._perObjectData.shLighting), sampled.map(v => Math.fround(v * 0.5)), "per interior, half");
     assert.deepEqual(Array.from(interior._shLightingCoefficients), sampled, "its own sample, which its statics take, is not scaled");
 
     interior.shLightingSampling = CjsSpaceInterior.ShLightingSampling.SH_LIGHTING_PER_CHARACTER;
@@ -147,7 +148,7 @@ test("its SH gain scales what it hands its characters, per interior and per char
     });
     const expected = new Float32Array(28);
     scene.shLightingManager.GetLighting(vec3.fromValues(0, 0, 0), 0.5, Math.sqrt(3) * 0.3, expected);
-    assert.deepEqual(Array.from(interior.renderables[0]._perObjectData.shLighting), Array.from(expected), "per character, its sample at half");
+    assert.deepEqual(Array.from(interior._characters[0]._perObjectData.shLighting), Array.from(expected), "per character, its sample at half");
 
     interior.shLightingScale = 0;
     interior.UpdateShLighting(scene.shLightingManager, {
@@ -156,7 +157,7 @@ test("its SH gain scales what it hands its characters, per interior and per char
         GetMediumDetailThreshold: () => 50
     });
     scene.shLightingManager.GetLighting(vec3.fromValues(0, 0, 0), 0, Math.sqrt(3) * 0.3, expected);
-    assert.deepEqual(Array.from(interior.renderables[0]._perObjectData.shLighting), Array.from(expected), "at 0, the sample at no intensity");
+    assert.deepEqual(Array.from(interior._characters[0]._perObjectData.shLighting), Array.from(expected), "at 0, the sample at no intensity");
 });
 
 test("below the low-detail threshold the interior takes no SH, and the fade scales it in", t =>
@@ -235,7 +236,7 @@ test("a mirrored placement reverses the renderable's winding; an unmirrored one 
     const { interior } = Interior([ 0, 0, 0 ]);
     const winding = () =>
     {
-        const renderable = interior.renderables[0];
+        const renderable = interior._characters[0];
         const accumulator = new TriRenderBatchAccumulator();
         renderable.GetBatches(accumulator, OPAQUE, renderable.GetPerObjectData(accumulator));
         return accumulator.GetBatches()[0].shader.reverseWinding;
@@ -257,7 +258,7 @@ test("per character, each renderable samples at its character's world sphere; th
 {
     const scene = LitScene([ 0, 0, 8 ]);
     const { interior } = Interior([ 0, 0, 0 ]);
-    interior.AddDynamic(Object.assign(Dynamic([ Mesh({ [OPAQUE]: [ Area("second", { mapping: Uint32Array.of(0) }) ] }) ]), {
+    AddAvatar(interior, Object.assign(Dynamic([ Mesh({ [OPAQUE]: [ Area("second", { mapping: Uint32Array.of(0) }) ] }) ]), {
         PrePhysicsUpdate() {},
         PostPhysicsUpdate() {},
         GetWorldBoundingBox(min, max)
@@ -279,7 +280,7 @@ test("per character, each renderable samples at its character's world sphere; th
     };
     interior.UpdateShLighting(scene.shLightingManager, context);
 
-    const samples = Array.from(interior.renderables, renderable => Array.from(renderable._perObjectData.shLighting));
+    const samples = Array.from(interior._characters, renderable => Array.from(renderable._perObjectData.shLighting));
     const expected = centre =>
     {
         const out = new Float32Array(28);
@@ -292,12 +293,12 @@ test("per character, each renderable samples at its character's world sphere; th
     assert.deepEqual(Array.from(interior._shLightingCoefficients), new Array(28).fill(0), "the interior keeps no sample of its own");
 
     interior.UpdateSyncronous(scene.updateContext);
-    assert.deepEqual(Array.from(interior.renderables, renderable => Array.from(renderable._perObjectData.shLighting)), samples,
+    assert.deepEqual(Array.from(interior._characters, renderable => Array.from(renderable._perObjectData.shLighting)), samples,
         "the interior's update leaves the characters' samples");
     assert.deepEqual(UploadedSh(interior), samples[0], "and the first uploads its own");
 
     interior.ClearShLighting();
-    for (const renderable of interior.renderables)
+    for (const renderable of interior._characters)
     {
         assert.deepEqual(Array.from(renderable._perObjectData.shLighting), new Array(28).fill(0), "ClearShLighting clears each character's");
     }
@@ -315,5 +316,5 @@ test("per character, a character too small on screen takes no SH", t =>
         GetLowDetailThreshold: () => 10,
         GetMediumDetailThreshold: () => 50
     });
-    assert.deepEqual(Array.from(interior.renderables[0]._perObjectData.shLighting), new Array(28).fill(0));
+    assert.deepEqual(Array.from(interior._characters[0]._perObjectData.shLighting), new Array(28).fill(0));
 });

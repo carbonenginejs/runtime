@@ -14,6 +14,7 @@ import { prepareResourceFixture } from "../../support/resourceFixtures.js";
 import { clientResources } from "../../support/clientResources.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
+import { AddAvatar } from "./spaceInteriorFakes.js";
 
 const resources = await clientResources();
 const probes = new Map();
@@ -143,8 +144,8 @@ test("a character takes its SH from the probes of the cell it stands in, crossin
     GetSkinningTransform: () => character.transform,
     GetSkinningMatrices: () => palette
   });
-  interior.AddDynamic(character);
-  const sh = () => Array.from(interior.renderables[0]._perObjectData.shLighting);
+  AddAvatar(interior, character);
+  const sh = () => Array.from(interior._characters[0]._perObjectData.shLighting);
   const expected = base => Array.from(CjsSpaceInterior.shLightingFromProbeMatrices(constant(base), constant(base + 1), constant(base + 2), new Float32Array(28)));
   const update = () =>
   {

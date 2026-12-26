@@ -1,5 +1,6 @@
 // Stand-ins for the space interior tests that run without content: a dynamic with a model of meshes and areas, as
 // much of each as CjsEveChildInteriorAvatar asks for, and constant buffers that keep what is uploaded.
+import { CjsEveChildInteriorAvatar } from "../../../npm/dist/character/space/CjsEveChildInteriorAvatar.js";
 import { Tr2RenderBatch } from "../../../npm/dist/trinity/core/batch/TriRenderBatch/Tr2RenderBatch.js";
 import { mat4 } from "../../../npm/dist/global/math/mat4.js";
 
@@ -139,4 +140,32 @@ export function Buffers()
 export function Palette(joints, base)
 {
     return Float32Array.from({ length: joints * 12 }, (_, i) => base + i);
+}
+
+/**
+ * Adds a character to an interior as a host does: a `CjsEveChildInteriorAvatar` holding the dynamic, added to the
+ * interior's effect children.
+ * @param {CjsSpaceInterior} interior The interior.
+ * @param {object} dynamic The dynamic.
+ * @returns {CjsEveChildInteriorAvatar} The character.
+ */
+export function AddAvatar(interior, dynamic)
+{
+    const character = new CjsEveChildInteriorAvatar();
+    character.dynamic = dynamic;
+    interior.AddToEffectChildrenList(character);
+    return character;
+}
+
+/**
+ * Removes the character holding a dynamic from an interior, as a host does.
+ * @param {CjsSpaceInterior} interior The interior.
+ * @param {object} dynamic The dynamic.
+ * @returns {CjsEveChildInteriorAvatar} The character removed.
+ */
+export function RemoveAvatar(interior, dynamic)
+{
+    const character = interior._characters.find(value => value.dynamic === dynamic);
+    interior.RemoveFromEffectChildrenList(character);
+    return character;
 }

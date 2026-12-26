@@ -11,6 +11,7 @@ import { Tr2VariableStore, TriFrustum, TriViewport } from "../../../npm/dist/tri
 import { mat4 } from "../../../npm/dist/global/math/mat4.js";
 import { quat } from "../../../npm/dist/global/math/quat.js";
 import { vec3 } from "../../../npm/dist/global/math/vec3.js";
+import { AddAvatar } from "./spaceInteriorFakes.js";
 
 /**
  * A dynamic with a box from (-0.5, 0, -0.5) to (0.5, 2, 0.5) in the interior's space, standing 0.25 above its origin.
@@ -59,7 +60,7 @@ function Context(eye, target)
 function Placed()
 {
     const interior = new CjsSpaceInterior(), dynamic = Dynamic();
-    interior.AddDynamic(dynamic);
+    AddAvatar(interior, dynamic);
     vec3.set(interior.translation, 100, 0, -50);
     quat.setAxisAngle(interior.rotation, [ 0, 1, 0 ], Math.PI / 2);
     vec3.set(interior.scaling, 2, 2, 2);
@@ -90,7 +91,7 @@ test("a character draws at the placement times its own skinning transform", () =
     const { interior, dynamic, placement } = Placed();
     interior.UpdateSyncronous(Context([ 0, 0, 10 ], [ 0, 0, 0 ]));
     // The stand-in shows no model, so GetPerObjectData answers null; the data it would hand out is read directly.
-    const world = interior.renderables[0]._perObjectData.worldTransform;
+    const world = interior._characters[0]._perObjectData.worldTransform;
     assert.deepEqual(Array.from(world), Array.from(mat4.multiply(mat4.create(), placement, dynamic.GetSkinningTransform())));
 });
 
@@ -100,7 +101,7 @@ test("culling tests the character's box at the placement", () =>
     const atPlacement = Context([ 100, 2, -40 ], [ 100, 2, -50 ]);
     interior.UpdateSyncronous(atPlacement);
     interior.UpdateVisibility(atPlacement, mat4.create());
-    assert.deepEqual(interior.GetRenderables__Impostors([], null), [ interior.renderables[0] ], "seen where it was placed");
+    assert.deepEqual(interior.GetRenderables__Impostors([], null), [ interior._characters[0] ], "seen where it was placed");
 
     const atOrigin = Context([ 0, 2, 10 ], [ 0, 2, 0 ]);
     interior.UpdateVisibility(atOrigin, mat4.create());
@@ -109,7 +110,7 @@ test("culling tests the character's box at the placement", () =>
     vec3.set(interior.translation, 0, 0, 0);
     interior.UpdateSyncronous(atOrigin);
     interior.UpdateVisibility(atOrigin, mat4.create());
-    assert.deepEqual(interior.GetRenderables__Impostors([], null), [ interior.renderables[0] ], "moved back, seen at the origin");
+    assert.deepEqual(interior.GetRenderables__Impostors([], null), [ interior._characters[0] ], "moved back, seen at the origin");
 });
 
 test("the update registers CharacterSpaceSceneData on the global store, the hair shadow dither in y and its sun scale in z", () =>

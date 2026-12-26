@@ -19,7 +19,7 @@ import { Tr2RenderReason } from "../../../npm/dist/trinity/generated/trinityCore
 import { TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
 import { TriRenderBatchAccumulator } from "../../../npm/dist/trinity/core/batch/TriRenderBatch/TriRenderBatchAccumulator.js";
 import { vec3 } from "../../../npm/dist/global/math/vec3.js";
-import { Area, Dynamic, Mesh } from "./spaceInteriorFakes.js";
+import { Area, Dynamic, Mesh, AddAvatar, RemoveAvatar } from "./spaceInteriorFakes.js";
 
 const { TRIBATCHTYPE_OPAQUE: OPAQUE, TRIBATCHTYPE_DECAL: DECAL, TRIBATCHTYPE_TRANSPARENT: TRANSPARENT } = TriBatchType;
 
@@ -57,7 +57,7 @@ function End(scene, interiors)
 {
     for (const interior of interiors)
     {
-        for (const renderable of interior.renderables) renderable.InitializeRenderable(null, null);
+        for (const renderable of interior._characters) renderable.InitializeRenderable(null, null);
     }
     scene.Destruct();
 }
@@ -86,25 +86,56 @@ test("the scene registers the interior, which registers each renderable as a sha
     const scene = new EveSpaceScene();
     const interior = new CjsSpaceInterior();
     t.after(() => End(scene, [ interior ]));
-    interior.AddDynamic(Updatable());
+    AddAvatar(interior, Updatable());
 
     assert.equal(scene.objects.Append(interior), true);
     assert.equal(interior.IsInRegistry(), true, "the scene registers the interior as an EveEntity");
-    assert.deepEqual(Casters(scene), [ interior.renderables[0] ], "its renderable casts; the interior itself does not");
+    assert.deepEqual(Casters(scene), [ interior._characters[0] ], "its renderable casts; the interior itself does not");
 
     const dynamic = Updatable();
-    interior.AddDynamic(dynamic);
-    assert.equal(interior.dynamics.length, 2, "the interior holds both dynamics");
-    assert.deepEqual(Casters(scene), [ interior.renderables[0], interior.renderables[1] ], "a dynamic added later casts too");
+    AddAvatar(interior, dynamic);
+    assert.equal(interior._characters.length, 2, "the interior holds both characters");
+    assert.deepEqual(Casters(scene), [ interior._characters[0], interior._characters[1] ], "a dynamic added later casts too");
 
-    const second = interior.renderables[1];
-    interior.RemoveDynamic(dynamic);
+    const second = interior._characters[1];
+    RemoveAvatar(interior, dynamic);
     assert.equal(second.IsInRegistry(), false, "a removed dynamic's renderable leaves the registry");
-    assert.deepEqual(Casters(scene), [ interior.renderables[0] ]);
+    assert.deepEqual(Casters(scene), [ interior._characters[0] ]);
 
     scene.objects.Remove(scene.objects.FindKey(interior));
     assert.deepEqual(Casters(scene), [], "the interior leaving takes its casters with it");
-    assert.equal(interior.renderables[0].IsInRegistry(), false);
+    assert.equal(interior._characters[0].IsInRegistry(), false);
+});
+
+test("a character is one entity and at most one caster through adds, castShadow toggles and removals, and leaves none behind", t =>
+{
+    const scene = new EveSpaceScene();
+    const interior = new CjsSpaceInterior();
+    t.after(() => End(scene, [ interior ]));
+    scene.objects.Append(interior);
+    const registry = scene.componentRegistry;
+    const count = (list, item) => list.filter(value => value === item).length;
+    const state = characters => characters.map(character => [ count(registry.registeredEntities, character), count(Casters(scene), character) ]);
+    const toggle = on =>
+    {
+        interior.castShadow = on;
+        interior._OnNotifyMember("castShadow");
+    };
+
+    const a = AddAvatar(interior, Updatable());
+    assert.deepEqual(state([ a ]), [ [ 1, 1 ] ], "added while on: one entity, one caster");
+    toggle(false);
+    assert.deepEqual(state([ a ]), [ [ 1, 0 ] ], "off: still one entity, no caster");
+    const b = AddAvatar(interior, Updatable());
+    assert.deepEqual(state([ a, b ]), [ [ 1, 0 ], [ 1, 0 ] ], "added while off: one entity, no caster");
+    toggle(true);
+    toggle(true);
+    assert.deepEqual(state([ a, b ]), [ [ 1, 1 ], [ 1, 1 ] ], "on, told twice: each one entity, one caster");
+    RemoveAvatar(interior, a.dynamic);
+    assert.deepEqual(state([ a, b ]), [ [ 0, 0 ], [ 1, 1 ] ], "removed: nothing left of it");
+    assert.equal(a.IsInRegistry(), false);
+    RemoveAvatar(interior, b.dynamic);
+    assert.deepEqual(state([ a, b ]), [ [ 0, 0 ], [ 0, 0 ] ]);
 });
 
 test("castShadow off keeps the renderables out of the casters, and on brings them back", t =>
@@ -112,29 +143,29 @@ test("castShadow off keeps the renderables out of the casters, and on brings the
     const scene = new EveSpaceScene();
     const interior = new CjsSpaceInterior();
     t.after(() => End(scene, [ interior ]));
-    interior.AddDynamic(Updatable());
+    AddAvatar(interior, Updatable());
     scene.objects.Append(interior);
     assert.equal(Casters(scene).length, 1);
 
     interior.castShadow = false;
     interior._OnNotifyMember("castShadow");
     assert.deepEqual(Casters(scene), [], "the interior keeps its characters' shadows");
-    interior.AddDynamic(Updatable());
+    AddAvatar(interior, Updatable());
     assert.deepEqual(Casters(scene), [], "a dynamic added while off does not cast");
 
     interior.castShadow = true;
     interior._OnNotifyMember("castShadow");
-    assert.deepEqual(Casters(scene), Array.from(interior.renderables), "both cast again");
+    assert.deepEqual(Casters(scene), Array.from(interior._characters), "both cast again");
 });
 
 test("a renderable casts past its interior's size threshold, at its world sphere, and never in reflections", () =>
 {
     const interior = new CjsSpaceInterior();
-    interior.AddDynamic(Updatable());
+    AddAvatar(interior, Updatable());
     vec3.set(interior.translation, 10, 0, 0);
     vec3.set(interior.scaling, 2, 2, 2);
     interior.UpdateSyncronous({ GetTime: () => 0 });
-    const renderable = interior.renderables[0];
+    const renderable = interior._characters[0];
     const size = [ 0 ];
 
     assert.equal(interior.shadowSizeThreshold, 15, "Carbon's swarmer threshold by default");
@@ -157,7 +188,7 @@ test("a renderable casts past its interior's size threshold, at its world sphere
 test("a renderable casts its opaque and decal areas and its transparent areas that have Depth and Shadow; lashes, wetness and glass cast nothing", () =>
 {
     const interior = new CjsSpaceInterior();
-    interior.AddDynamic(Updatable([ Mesh({
+    AddAvatar(interior, Updatable([ Mesh({
         [OPAQUE]: [ Area("body", { techniques: [ "Main", "Depth", "Picking", "Shadow" ] }) ],
         [DECAL]: [ Area("head", { techniques: [ "Main", "Depth", "Picking", "Shadow" ] }) ],
         [TRANSPARENT]: [
@@ -168,7 +199,7 @@ test("a renderable casts its opaque and decal areas and its transparent areas th
         ]
     }) ]));
     interior.UpdateSyncronous({ GetTime: () => 0 });
-    const renderable = interior.renderables[0];
+    const renderable = interior._characters[0];
 
     const accumulator = new TriRenderBatchAccumulator();
     renderable.GetShadowBatches(accumulator, renderable.GetShadowPerObjectData(accumulator), 100);
@@ -180,9 +211,9 @@ test("a cascade asks a transparent area's effect before filling the area: one th
     const hair = Area("hair", { techniques: [ "Main", "Depth", "Shadow" ], mapping: Uint32Array.of(0) });
     const lashes = Area("lashes", { techniques: [ "Main", "Shadow" ], mapping: Uint32Array.of(0) });
     const interior = new CjsSpaceInterior();
-    interior.AddDynamic(Updatable([ Mesh({ [TRANSPARENT]: [ hair, lashes ] }) ]));
+    AddAvatar(interior, Updatable([ Mesh({ [TRANSPARENT]: [ hair, lashes ] }) ]));
     interior.UpdateSyncronous({ GetTime: () => 0 });
-    const renderable = interior.renderables[0], asked = lashes.GetMaterialInterface().asked;
+    const renderable = interior._characters[0], asked = lashes.GetMaterialInterface().asked;
 
     const accumulator = new TriRenderBatchAccumulator();
     renderable.GetShadowBatches(accumulator, renderable.GetShadowPerObjectData(accumulator), 100);

@@ -28,6 +28,7 @@ import { vec4 } from "../../../npm/dist/global/math/vec4.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
+import { AddAvatar, RemoveAvatar } from "./spaceInteriorFakes.js";
 
 const resources = await clientResources();
 const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510") + "/eve/" + resources.build;
@@ -259,9 +260,7 @@ test("an avatar in the interior draws in the space scene's batch lists while in 
     }
 
     const interior = new CjsSpaceInterior();
-    interior.AddDynamic(avatar);
-    interior.AddDynamic(avatar);
-    assert.deepEqual(Array.from(interior.dynamics), [ avatar ], "a dynamic is held once");
+    AddAvatar(interior, avatar);
     // The interior hands the avatar V5 inputs; this test checks the batch lists, on the shipped effects, as the stub
     // resolves the V5 entries to effect.dx11, where no build of them ships (avatar/scene-inputs.test.js checks the routing).
     avatar.sceneInputs = CjsAvatar.SceneInputs.SCENE_INPUTS_INTERIOR;
@@ -275,8 +274,8 @@ test("an avatar in the interior draws in the space scene's batch lists while in 
 
     await Frame(gpu, scene, facing, ++frame);
     const renderables = scene.GetRenderables([], gpu.context);
-    const renderable = interior.renderables[0];
-    assert.equal(interior.renderables.length, 1, "one renderable per dynamic");
+    const renderable = interior._characters[0];
+    assert.equal(interior._characters.length, 1, "one character per avatar");
     assert.deepEqual(renderables, [ renderable ], "the interior hands the scene the avatar's renderable, not the avatar");
     assert.equal(renderable.dynamic, avatar);
 
@@ -325,9 +324,8 @@ test("an avatar in the interior draws in the space scene's batch lists while in 
     assert.equal(culled.GetAccumulator(OPAQUE).GetBatchCount(), 0);
 
     // Removed, it is gone though the camera faces it again.
-    interior.RemoveDynamic(avatar);
-    assert.equal(interior.dynamics.length, 0);
-    assert.equal(interior.renderables.length, 0, "its renderable is dropped with it");
+    RemoveAvatar(interior, avatar);
+    assert.equal(interior._characters.length, 0, "its character is dropped with it");
     assert.equal(renderable.dynamic, null, "and unbound");
     await Frame(gpu, scene, facing, ++frame);
     assert.deepEqual(scene.GetRenderables([], gpu.context), []);
@@ -393,7 +391,7 @@ test("shipped interior effects built after a space interior's Initialize bind it
         .find(type => mgr.GetPartModelData(root + type.partPath.toLowerCase(), type.variation).toLowerCase().endsWith("/goggles_01/goggles_01.black"));
     await controller.SetOption("glasses", CjsAvatarDataMgr.optionName(goggles._pdpID));
     await controller.SetEnabled("glasses", true);
-    interior.AddDynamic(avatar);
+    AddAvatar(interior, avatar);
     // The stub resolves the V5 entries to effect.dx11, where no build of them ships, so this checks the shipped interior
     // effects; the V5 effects' binding is checked in a browser frame.
     avatar.sceneInputs = CjsAvatar.SceneInputs.SCENE_INPUTS_INTERIOR;

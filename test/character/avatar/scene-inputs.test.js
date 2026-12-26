@@ -21,6 +21,7 @@ import { vec3 } from "../../../npm/dist/global/math/vec3.js";
 import { vec4 } from "../../../npm/dist/global/math/vec4.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
+import { AddAvatar, RemoveAvatar } from "../space/spaceInteriorFakes.js";
 import { clientResources } from "../../support/clientResources.js";
 
 const resources = await clientResources();
@@ -294,7 +295,7 @@ test("in the interior an avatar's areas are built on their V5 entries, transpare
     SetEffectPathDefaults({ platformName: "webgpu" });
     t.after(() => SetEffectPathDefaults(null));
     const interior = new CjsSpaceInterior();
-    interior.AddDynamic(avatar);
+    AddAvatar(interior, avatar);
     assert.equal(avatar.sceneInputs, CjsAvatar.SceneInputs.SCENE_INPUTS_V5, "the interior hands the avatar V5 inputs");
     assert.equal(scene.objects.Append(interior), true);
     await Frame(gpu, scene, facing, ++frame);
@@ -329,7 +330,7 @@ test("in the interior an avatar's areas are built on their V5 entries, transpare
     // (space-interior-depth.test.js), once the entry has loaded.
     const hair = v5.filter(({ path, transparent }) => transparent && /\/cjs\/interior\/skinnedavatarhair[^/]*\.fx$/.test(path));
     assert.ok(hair.length > 0, "the hair's transparent areas take a V5 hair entry");
-    const renderable = interior.renderables[0];
+    const renderable = interior._characters[0];
     const depthHair = () =>
     {
         const list = new TriRenderBatchAccumulator().SetTriPoolAllocator(gpu.context.GetTriPoolAllocator());
@@ -341,7 +342,7 @@ test("in the interior an avatar's areas are built on their V5 entries, transpare
     SetEffectPathDefaults(null);
 
     // Removed, it is handed back the interior scene's inputs, and its controller builds the shipped effects again.
-    interior.RemoveDynamic(avatar);
+    RemoveAvatar(interior, avatar);
     assert.equal(avatar.sceneInputs, CjsAvatar.SceneInputs.SCENE_INPUTS_INTERIOR);
     frame = await DriveAvatar(gpu, avatar, facing, frame);
     assert.deepEqual(Areas(avatar).map(({ path }) => path), shipped.map(({ path }) => path), "back on the shipped effects");
@@ -379,7 +380,7 @@ test("a move between holders builds again only the slots of the steps that read 
     SetEffectPathDefaults({ platformName: "webgpu" });
     t.after(() => SetEffectPathDefaults(null));
     const interior = new CjsSpaceInterior();
-    interior.AddDynamic(avatar);
+    AddAvatar(interior, avatar);
     frame = await DriveAvatar(gpu, avatar, facing, frame);
     const rebuilt = names.filter(name => doll.GetSlot(name) !== before.get(name));
     assert.deepEqual(rebuilt, meshes, "the slots that build meshes are built again, and only those");
@@ -387,7 +388,7 @@ test("a move between holders builds again only the slots of the steps that read 
 
     // Back: the same slots again, the others still the first build's.
     const held = new Map(names.map(name => [ name, doll.GetSlot(name) ]));
-    interior.RemoveDynamic(avatar);
+    RemoveAvatar(interior, avatar);
     frame = await DriveAvatar(gpu, avatar, facing, frame);
     assert.deepEqual(names.filter(name => doll.GetSlot(name) !== held.get(name)), meshes, "a move back builds the same slots again");
     assert.ok(names.filter(name => !meshes.includes(name)).every(name => doll.GetSlot(name) === before.get(name)), "every other slot is the first build's");

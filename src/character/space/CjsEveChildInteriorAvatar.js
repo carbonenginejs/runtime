@@ -39,8 +39,10 @@ const DEPTH_TECHNIQUES = [DEPTH_TECHNIQUE];
 const SHADOW_TECHNIQUES = [DEPTH_TECHNIQUE, SHADOW_TECHNIQUE];
 
 /**
- * An interior's character: an Eve child of `CjsSpaceInterior` that holds one avatar, its dynamic, which the interior
- * updates with its child parameters, has it cull itself (`UpdateVisibility`) and collects it (`GetRenderables`),
+ * An interior's character: an Eve child of `CjsSpaceInterior` that holds one avatar, its `dynamic`. A host adds a character
+ * by making one with its avatar as `dynamic` and adding it to the interior's effect children (`AddToEffectChildrenList`);
+ * the interior then enters the avatar in its scene and hands the child its inputs: its lighting settings, its ambient
+ * and SH, and whether it casts (`castShadow`). The interior updates it with its child parameters, has it cull itself (`UpdateVisibility`) and collects it (`GetRenderables`),
  * as `EveSpaceObject2` does its effect children (EveSpaceObject2.cpp:582-601), and which it hands the space scene as
  * `EveSwarm` hands one `EveSwarmRenderable` per member rather than the members (EveSwarm.cpp:916-926, :1000-1014).
  * The avatar, doll and slot are untouched: the child reads the dynamic's model, pose and skinning transform, and draws
@@ -77,7 +79,10 @@ const SHADOW_TECHNIQUES = [DEPTH_TECHNIQUE, SHADOW_TECHNIQUE];
   inherit: [ EveSpaceObjectChild, ITr2Renderable, ITr2Pickable, IEveShadowCaster, EveEntity ],
   interfaces: [ ITr2Renderable, ITr2Pickable, IEveShadowCaster, EveEntity ],
   chainTo: EveSpaceObjectChild,
-  members: []
+  members: [
+    [ meta.ATTR, "dynamic", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "castShadow", meta.READWRITE | meta.PERSIST ]
+  ]
 })
 export class CjsEveChildInteriorAvatar extends EveSpaceObjectChild
 {
@@ -97,6 +102,13 @@ export class CjsEveChildInteriorAvatar extends EveSpaceObjectChild
   /** The dynamic it draws, as `EveSwarmRenderable::m_mesh` is the mesh it draws (EveSwarm.h:78). */
   @type.object.ref("ITr2InteriorDynamic")
   dynamic = null;
+
+  /**
+   * Whether it casts into the sun cascades and local shadows: its interior's `castShadow`, handed when it is added and
+   * when that changes, as `EveSwarm` registers its renderables while its own is on (EveSwarm.cpp:1000-1014).
+   */
+  @type.boolean
+  castShadow = true;
 
   /** The space per-object data every pass of a frame draws with, as `EveSwarmRenderable` keeps its own (EveSwarm.h:85-86). */
   _perObjectData = new CjsSpaceInteriorPerObjectData();
@@ -597,15 +609,15 @@ export class CjsEveChildInteriorAvatar extends EveSpaceObjectChild
   }
 
   /**
-   * Registers itself as a shadow caster in its registry. Modelled on: EveSwarmRenderable::RegisterComponents
-   * (EveSwarm.cpp:306-313).
+   * Registers itself as a shadow caster in its registry while it casts (`castShadow`). Modelled on:
+   * EveSwarmRenderable::RegisterComponents (EveSwarm.cpp:306-313).
    *
    * @returns {void}
    */
   RegisterComponents()
   {
     const registry = this.GetComponentRegistry();
-    if (registry) registry.RegisterComponent(EveComponentType.ShadowCaster, this);
+    if (registry && this.castShadow) registry.RegisterComponent(EveComponentType.ShadowCaster, this);
   }
 
   /**

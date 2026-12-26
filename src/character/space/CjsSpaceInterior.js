@@ -1,4 +1,4 @@
-import { blue, BlueClasses, BlueList, IsMatch } from "#blue";
+import { blue, BlueList, IsMatch } from "#blue";
 import { BeClasses } from "#exposure/registry";
 import { meta, type, SettingApplies, SettingCategory } from "#schema";
 import { BLUELISTEVENT } from "#consts/blue";
@@ -34,15 +34,12 @@ import { ITr2LightOwner } from "../../trinity/eve/lights/ITr2LightOwner.js";
 import { IShaderConfigurer } from "../../trinity/shader/IShaderConfigurer.js";
 import { ITr2BoundingBox } from "../../trinity/core/ITr2BoundingBox.js";
 import { ITr2SecondaryLightSource } from "../../trinity/core/lighting/ITr2SecondaryLightSource.js";
-import { EveComponentType } from "../../trinity/eve/EntityComponents.js";
 
 /**
  * Characters and Incarna cells in a space scene: an `EveEffectRoot2`, with its controllers, curve sets, external
- * parameters, observers, effect children and its own lights, that sits in `EveSpaceScene.objects`, holds dynamics
- * (avatars) as `Tr2InteriorScene` holds them and its cells among its effect children, and converts the
- * space scene's light for its characters. It updates its dynamics in the interior scene's order, culls them against the
- * space scene's frustum, and hands the scene, for each visible dynamic, the renderable it holds for it, so their batches
- * join the space scene's own lists. It is placed as `EveEffectRoot2` is: its curves' world transform after its scaling,
+ * parameters, observers, effect children and its own lights, that sits in `EveSpaceScene.objects`, holds its cells and
+ * its characters among its effect children, and converts the space scene's light for its characters. It updates their
+ * avatars in the interior scene's order, and its characters' batches join the space scene's own lists. It is placed as `EveEffectRoot2` is: its curves' world transform after its scaling,
  * rotation and translation (EveEffectRoot2.cpp:196-205), and its members are placed in its local space.
  *
  * Its cells (`CjsSpaceInteriorCell`, effect children that are Eve child containers holding the statics as `EveChildMesh`) take
@@ -52,31 +49,28 @@ import { EveComponentType } from "../../trinity/eve/EntityComponents.js";
  * `GetParentData`; EveChildMesh.cpp:998-999); it culls the cells with its world transform and adds their renderables
  * (EveSpaceObject2.cpp:1559-1567), and registers them in its registry (EveSpaceObject2.cpp:318-366).
  *
- * As `EveSwarm` holds one `EveSwarmRenderable` per member and hands the scene those rather than the members
- * (EveSwarm.cpp:916-926, :1000-1014), it holds one `CjsEveChildInteriorAvatar` per dynamic, made in
- * `AddDynamic` and dropped in `RemoveDynamic`. That child draws its character with the space per-object data the
- * V5 entries read, which the holder advances once a frame after updating its dynamics, and commits each character's
- * transparent batches in the Incarna order (Tr2InteriorScene.cpp:609-632).
+ * Each character is a `CjsEveChildInteriorAvatar` effect child holding its avatar, as `EveSwarm` hands the scene one
+ * `EveSwarmRenderable` per member rather than the members (EveSwarm.cpp:916-926, :1000-1014). That child draws its
+ * character with the space per-object data the V5 entries read, advanced once a frame after the avatars' updates, and
+ * commits each character's transparent batches in the Incarna order (Tr2InteriorScene.cpp:609-632).
  *
- * It supplies its characters V5 scene inputs, so each draws on its catalogue's V5 entries: `AddDynamic` hands a
- * dynamic `CjsAvatar.SceneInputs.SCENE_INPUTS_V5`, as a parent hands its child its inputs (`EveChildUpdateParams`,
- * EveSpaceObject2.cpp:580-601), and `RemoveDynamic` hands back the interior scene's default. `Tr2InteriorScene` hands
+ * It supplies its characters V5 scene inputs, so each draws on its catalogue's V5 entries: a character added hands its
+ * avatar `CjsAvatar.SceneInputs.SCENE_INPUTS_V5`, as a parent hands its child its inputs (`EveChildUpdateParams`,
+ * EveSpaceObject2.cpp:580-601), and one removed hands back the interior scene's default. `Tr2InteriorScene` hands
  * nothing, so its characters keep their shipped effects. It also supplies the scene values those entries read outside
  * the space per-frame buffers, `CharacterSpaceSceneData`, among them its `sunScale`.
  *
  * It receives the scene's SH lighting as `EveSpaceObject2` does (`ITr2ShLightingReceiver`). By default
- * (`shLightingSampling`) it takes one sample for the whole interior and hands each renderable the coefficients every
+ * (`shLightingSampling`) it takes one sample for the whole interior and hands each character the coefficients every
  * update, as `EveSwarm` hands each `EveSwarmRenderable` its pixel data (EveSwarm.cpp:463, :483); or it has each
- * renderable take its own at its character's world sphere. They stay zero while the scene has no SH manager.
+ * character take its own at its world sphere. They stay zero while the scene has no SH manager.
  *
- * Its characters cast into the sun cascades as `EveSwarm`'s swarmers do: it is an `EveEntity`, and while
- * `castShadow` is on it registers each renderable as a shadow caster in its registry when it joins one and when it adds a
- * dynamic, and unregisters it when it leaves and when it removes the dynamic (EveSwarm.cpp:912-924, :946-963,
- * :1000-1030). `sunScale` keeps the sun's light from its characters; `castShadow` keeps their shadows.
+ * Its characters cast into the sun cascades as `EveSwarm`'s swarmers do, each registering itself as a shadow caster
+ * while its `castShadow` is on, which the interior hands it from its own (EveSwarm.cpp:912-924, :946-963, :1000-1030). `sunScale` keeps the sun's light from its characters; `castShadow` keeps their shadows.
  *
  * It holds a cloth scene as `Tr2InteriorScene` does, null unless a host sets one, as current Carbon's is: a dynamic is
- * handed it as it enters (`AddToScene`, retried each update while the dynamic is not ready) and at each post-physics
- * update, and a scene set steps after the dynamics' updates.
+ * handed it as its character is added (`AddToScene`, retried each update while the avatar is not ready) and at each
+ * post-physics update, and a scene set steps after the avatars' updates.
  *
  * Its effect children (`effectChildren`: the quads, glows, badges and other effects a room shows) take the same parent
  * part as its cells, as `EveSpaceObject2` gives its effect children: owner and registry with the list
@@ -105,7 +99,6 @@ import { EveComponentType } from "../../trinity/eve/EntityComponents.js";
   interfaces: [ IEveSpaceObject2, IInitialize, INotify, ITr2SecondaryLightSource, ITriTargetable, ITr2CurveSetOwner, IEveEffectChildrenOwner, ITr2ControllerOwner, IShaderConfigurer, ITr2SoundEmitterOwner, ITr2LightOwner, ITr2BoundingBox, IWorldPosition, EveEntity, ITr2ShLightingReceiver, IListNotify ],
   chainTo: EveEffectRoot2,
   members: [
-    [ meta.ATTR, "dynamics", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "sunScale", meta.READWRITE | meta.NOTIFY | meta.PERSIST ],
     [ meta.ATTR, "sunTint", meta.READWRITE | meta.NOTIFY | meta.PERSIST ],
     [ meta.ATTR, "castShadow", meta.READWRITE | meta.NOTIFY | meta.PERSIST ],
@@ -124,8 +117,6 @@ import { EveComponentType } from "../../trinity/eve/EntityComponents.js";
     [ meta.ATTR, "characterLighting", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "reflectionMapPath", meta.READWRITE | meta.NOTIFY | meta.PERSIST ],
     [ meta.ATTR, "reflectionVariableNames", meta.READWRITE | meta.NOTIFY ],
-    [ meta.METHOD, "AddDynamic", meta.WRAP ],
-    [ meta.METHOD, "RemoveDynamic", meta.WRAP ],
     [ meta.METHOD, "SetCharacterLighting", meta.WRAP ],
 
   ]
@@ -133,15 +124,18 @@ import { EveComponentType } from "../../trinity/eve/EntityComponents.js";
 export class CjsSpaceInterior extends EveEffectRoot2
 {
 
-  /** The dynamic objects (avatars) it holds, as `Tr2InteriorScene.dynamics` (Tr2InteriorScene_Blue.cpp:337). */
-  @type.list("ITr2InteriorDynamic")
-  dynamics = new BlueList();
 
   /**
    * The effect children that are cells (`CjsSpaceInteriorCell`), in their order, found when its effect children change
-   * (`_CollectCells`), for the work only cells take: the reflection map, the SH probes and the cells a character is in.
+   * (`_CollectChildren`), for the work only cells take: the reflection map, the SH probes and the cells a character is in.
    */
   _cells = [];
+
+  /**
+   * The effect children that are characters (`CjsEveChildInteriorAvatar`), in their order, found when its effect children
+   * change (`_CollectChildren`), for the work only characters take: their avatars' updates, their inputs and their SH.
+   */
+  _characters = [];
 
 
 
@@ -165,7 +159,7 @@ export class CjsSpaceInterior extends EveEffectRoot2
 
   /**
    * Whether its characters cast into the sun cascades, as `EveSpaceObject2.castShadow` (EveSpaceObject2_Blue.cpp:233-234);
-   * on by default. A change registers its renderables again.
+   * on by default. Each character takes it as its own `castShadow`, handed when it is added and when this changes.
    */
   @type.boolean
   castShadow = true;
@@ -332,7 +326,7 @@ export class CjsSpaceInterior extends EveEffectRoot2
    */
   _sceneEnvMap = null;
 
-  /** The renderables whose characters took their SH from their cells' probes in the last update. */
+  /** The characters that took their SH from their cells' probes in the last update. */
   _probeLit = new Set();
 
 
@@ -378,14 +372,9 @@ export class CjsSpaceInterior extends EveEffectRoot2
   /** The local-to-world transform of the update before the last, its pixel and vertex records' `worldTransformLast`. */
   _previousUpdateMatrix = mat4.create();
 
-
-
   /** Never written: the fresh params each pass's own are reset to, as `EveSpaceObject2._freshParams`. */
   static _freshParams = new EveChildUpdateParams();
 
-  /** One renderable per dynamic, in the order of `dynamics`, as `EveSwarm::m_renderables` (EveSwarm.h:275). */
-  @type.list("CjsEveChildInteriorAvatar")
-  renderables = new BlueList();
 
   /**
    * The cloth simulation of its dynamics' garments, as `Tr2InteriorScene::m_apexScene` (Tr2InteriorScene.h:211): null
@@ -394,14 +383,16 @@ export class CjsSpaceInterior extends EveEffectRoot2
    */
   clothScene = null;
 
-  /** The dynamics whose `AddToScene` has not yet succeeded, as `Tr2InteriorScene::m_dynamicsPendingLoad`. */
+  /** The avatars whose `AddToScene` has not yet succeeded, as `Tr2InteriorScene::m_dynamicsPendingLoad`. */
   _dynamicsPendingLoad = [];
 
 
   /**
-   * Its controllers' and lights' events are `EveEffectRoot2`'s; an effect child's are its own
-   * (`_OnEffectChildrenModified`). A load sends nothing: children take their owner at `Initialize` and join when the
-   * interior registers its components.
+   * Its list events are `EveEffectRoot2`'s: an effect child added takes it as its owner, starts its controllers and joins
+   * its registry (EveEffectRoot2.cpp:1188-1290). On top, a character added enters its scene and takes its inputs before
+   * that (`_AddCharacter`), one removed leaves after it (`_RemoveCharacter`), and its cells and characters are found again
+   * (`_CollectChildren`). A load sends nothing: children take their owner at `Initialize` and join when the interior
+   * registers its components.
    *
    * @param {number} event The list event and its flags.
    * @param {number} [_key] The first index.
@@ -412,115 +403,98 @@ export class CjsSpaceInterior extends EveEffectRoot2
    */
   OnListModified(event, _key = 0, _key2 = 0, value = null, list = null)
   {
-    if (list === this.controllers || list === this.lights)
+    if (list !== this.effectChildren || (event & BLUELISTEVENT.BELIST_LOADING) !== 0)
     {
       super.OnListModified(event, _key, _key2, value, list);
       return;
     }
-    if ((event & BLUELISTEVENT.BELIST_LOADING) !== 0) return;
-    if (list === this.effectChildren)
+    const masked = event & BLUELISTEVENT.BELIST_EVENTMASK;
+    if (masked === BLUELISTEVENT.BELIST_INSERTED) this._AddCharacter(value);
+    super.OnListModified(event, _key, _key2, value, list);
+    if (masked === BLUELISTEVENT.BELIST_REMOVED) this._RemoveCharacter(value);
+    if (masked !== BLUELISTEVENT.BELIST_UNLOADSTART)
     {
-      this._OnEffectChildrenModified(event & BLUELISTEVENT.BELIST_EVENTMASK, value);
+      this._CollectChildren();
       return;
     }
+    for (let i = 0; i < this._characters.length; i++) this._RemoveCharacter(this._characters[i]);
+    this._cells.length = 0;
+    this._characters.length = 0;
   }
 
   /**
-   * One effect children list event, as `EveSpaceObject2::OnListModified` handles it (EveSpaceObject2.cpp:318-366): an
-   * inserted child takes this interior as its owner and joins its registry while it is in one; a removed child leaves
-   * the registry and its owner; an unload lets every child go. Each joins as Carbon casts it, a silent `EveEntity`
-   * query (cpp:333, 340, 354).
+   * A character added, as `Tr2InteriorScene::AddDynamic` adds a dynamic (Tr2InteriorScene.cpp:995-1015): its avatar enters
+   * the cloth scene (`AddToScene`), or waits in the pending-load list until its update finds it ready, and takes the V5
+   * scene inputs; the character is bound to it, takes whether it casts, and is handed its lighting settings. A character
+   * `AddToEffectChildrenList` registered before its insert (EveEffectRoot2.cpp:947-957) registers again, so it casts as
+   * it was told. Any other child is left as it is.
    *
-   * The cells among its children are found again after each event (`_CollectCells`).
-   *
-   * @adapted keeps the interior's own child handling, which current hosts rely on: EveEffectRoot2's also starts an added child's controllers and casts it with DynamicCast
-   * @param {number} masked The list event, masked.
-   * @param {object|null} value The child.
+   * @adapted the avatar is handed V5 scene inputs; Tr2InteriorScene hands none, as its characters read the interior's.
+   * @param {object} child The child added.
    * @returns {void}
    */
-  _OnEffectChildrenModified(masked, value)
+  _AddCharacter(child)
   {
-    this._CollectCells();
-    const registry = this.IsInRegistry() ? this.GetComponentRegistry() : null;
-    if (masked === BLUELISTEVENT.BELIST_INSERTED)
-    {
-      value.SetOwner(this);
-      const entity = registry ? CjsSpaceInterior._asEntity(value) : null;
-      if (entity) entity.Register(registry);
-    }
-    else if (masked === BLUELISTEVENT.BELIST_REMOVED)
-    {
-      const entity = registry ? CjsSpaceInterior._asEntity(value) : null;
-      if (entity) entity.UnRegister(registry);
-      value.SetOwner(null);
-    }
-    else if (masked === BLUELISTEVENT.BELIST_UNLOADSTART)
-    {
-      for (let i = 0; i < this.effectChildren.length; i++)
-      {
-        const child = this.effectChildren[i], entity = registry ? CjsSpaceInterior._asEntity(child) : null;
-        if (entity) entity.UnRegister(registry);
-        child.SetOwner(null);
-      }
-    }
+    const character = BeClasses.DynamicCast(child, CjsEveChildInteriorAvatar);
+    if (character === null) return;
+
+    const dynamic = character.dynamic;
+    if (!dynamic.AddToScene(this.clothScene) && !this._dynamicsPendingLoad.includes(dynamic)) this._dynamicsPendingLoad.push(dynamic);
+    dynamic.sceneInputs = CjsAvatar.SceneInputs.SCENE_INPUTS_V5;
+    character.InitializeRenderable(this, dynamic);
+    character.castShadow = this.castShadow;
+    if (character.IsInRegistry()) character.ReRegister();
+    this._FillCharacterLightingBlock();
+    character.SetCharacterLighting(this._characterLightingBlock);
   }
 
   /**
-   * A child as an `EveEntity`, or null: Carbon's `BlueCastPtr<EveEntity>`, a silent query (`BlueSmartPtr.h:247-301`).
-   * @param {object} child The child.
-   * @returns {EveEntity|null}
+   * A character removed, as `Tr2InteriorScene::RemoveDynamic` removes a dynamic (Tr2InteriorScene.cpp:1026-1046): its
+   * avatar leaves the cloth scene (`RemoveFromScene`) and the pending-load list and takes back the interior scene's
+   * inputs, and the character is unbound. Any other child is left as it is.
+   *
+   * @adapted the avatar is handed back the interior's scene inputs, the default Tr2InteriorScene leaves.
+   * @param {object} child The child removed.
+   * @returns {void}
    */
-  static _asEntity(child)
+  _RemoveCharacter(child)
   {
-    return BeClasses.QueryThisInterface(child, EveEntity, child.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+    const character = BeClasses.DynamicCast(child, CjsEveChildInteriorAvatar);
+    if (character === null) return;
+
+    const dynamic = character.dynamic;
+    dynamic.RemoveFromScene();
+    const pending = this._dynamicsPendingLoad.indexOf(dynamic);
+    if (pending !== -1) this._dynamicsPendingLoad.splice(pending, 1);
+    dynamic.sceneInputs = CjsAvatar.SceneInputs.SCENE_INPUTS_INTERIOR;
+    character.InitializeRenderable(null, null);
   }
 
+
+
   /**
-   * Finds the cells among its effect children, in their order (`_cells`). Ours: the interior's conversion reads cells,
-   * the children that hold a room's statics, probes and reflection map.
+   * Finds the cells and the characters among its effect children, in their order (`_cells`, `_characters`). Ours: the
+   * interior's conversion reads cells, the children that hold a room's statics, probes and reflection map, and
+   * characters, the children that hold its avatars.
    *
    * @returns {void}
    */
-  _CollectCells()
+  _CollectChildren()
   {
-    const cells = this._cells, children = this.effectChildren;
+    const cells = this._cells, characters = this._characters, children = this.effectChildren;
     cells.length = 0;
+    characters.length = 0;
     for (let i = 0; i < children.length; i++)
     {
       const cell = BeClasses.DynamicCast(children[i], CjsSpaceInteriorCell);
       if (cell !== null) cells.push(cell);
+      const character = BeClasses.DynamicCast(children[i], CjsEveChildInteriorAvatar);
+      if (character !== null) characters.push(character);
     }
   }
 
 
-  /**
-   * Appends an effect child, which the list's insert makes its own (`OnListModified`). Modelled on:
-   * EveSpaceObject2::AddToEffectChildrenList (EveSpaceObject2.cpp:3403-3414), which first hands it the object's
-   * inherited properties; the interior has none.
-   *
-   * @adapted keeps the interior's own child handling, which current hosts rely on: EveEffectRoot2's also starts an added child's controllers and casts it with DynamicCast
-   * @param {object} child The child.
-   * @returns {void}
-   */
-  AddToEffectChildrenList(child)
-  {
-    this.effectChildren.Append(child);
-  }
 
-  /**
-   * Removes an effect child it holds, which the list's removal lets go of (`OnListModified`). Modelled on:
-   * EveSpaceObject2::RemoveFromEffectChildrenList (EveSpaceObject2.cpp:3417-3431), which also unregisters it before the
-   * removal; here the removal does.
-   *
-   * @adapted keeps the interior's own child handling, which current hosts rely on: EveEffectRoot2's also starts an added child's controllers and casts it with DynamicCast
-   * @param {object} child The child.
-   * @returns {void}
-   */
-  RemoveFromEffectChildrenList(child)
-  {
-    const index = this.effectChildren.FindKey(child);
-    if (index >= 0) this.effectChildren.Remove(index);
-  }
 
   /**
    * Each cell it holds takes it as its owner, as `EveSpaceObject2::Initialize` sets its effect children's
@@ -534,7 +508,7 @@ export class CjsSpaceInterior extends EveEffectRoot2
   Initialize()
   {
     super.Initialize();
-    this._CollectCells();
+    this._CollectChildren();
     this._SetReflectionMapPath();
     this._RegisterReflectionVariables();
     this._HandCharacterLighting();
@@ -549,7 +523,7 @@ export class CjsSpaceInterior extends EveEffectRoot2
   _HandCharacterLighting()
   {
     this._FillCharacterLightingBlock();
-    for (let i = 0; i < this.renderables.length; i++) this.renderables[i].SetCharacterLighting(this._characterLightingBlock);
+    for (let i = 0; i < this._characters.length; i++) this._characters[i].SetCharacterLighting(this._characterLightingBlock);
   }
 
   /**
@@ -623,88 +597,26 @@ export class CjsSpaceInterior extends EveEffectRoot2
     });
   }
 
-  /**
-   * Adds a dynamic once. Modelled on: Tr2InteriorScene::AddDynamic (Tr2InteriorScene.cpp:995-1015): the dynamic enters
-   * the interior's cloth scene (`AddToScene`), or waits in the pending-load list until its update finds it ready. Its
-   * renderable is made, bound and registered as a caster as `EveSwarm::AddSwarmer` makes one per vehicle
-   * (EveSwarm.cpp:912-924), and it is handed the V5 scene inputs the interior supplies (`CjsAvatar.sceneInputs`).
-   *
-   * @adapted the dynamic is handed V5 scene inputs; Tr2InteriorScene hands none, as its characters read the interior's.
-   * @param {ITr2InteriorDynamic|null} dynamic The dynamic to add.
-   * @returns {void}
-   */
-  AddDynamic(dynamic)
-  {
-    if (!dynamic)
-    {
-      CcpLog.CCP_LOGERR("Attempt to add NULL dynamic to space interior!");
-      return;
-    }
 
-    if (this.dynamics.FindKey(dynamic) !== -1) return;
-
-    if (!dynamic.AddToScene(this.clothScene) && !this._dynamicsPendingLoad.includes(dynamic)) this._dynamicsPendingLoad.push(dynamic);
-    this.dynamics.Insert(-1, dynamic);
-    dynamic.sceneInputs = CjsAvatar.SceneInputs.SCENE_INPUTS_V5;
-    const renderable = new CjsEveChildInteriorAvatar();
-    renderable.InitializeRenderable(this, dynamic);
-    this._FillCharacterLightingBlock();
-    renderable.SetCharacterLighting(this._characterLightingBlock);
-    const registry = this.GetComponentRegistry();
-    if (registry && this.castShadow) renderable.Register(registry);
-    this.renderables.Append(renderable);
-  }
 
   /**
-   * Removes a dynamic it holds. Modelled on: Tr2InteriorScene::RemoveDynamic (Tr2InteriorScene.cpp:1026-1046): the
-   * dynamic leaves the cloth scene (`RemoveFromScene`) and the pending-load list. Its renderable is unbound,
-   * unregistered and dropped as `EveSwarm::RemoveSwarmer` drops a vehicle's (EveSwarm.cpp:946-963), and it is handed back
-   * the interior scene's inputs, which `Tr2InteriorScene` leaves.
-   *
-   * @adapted the dynamic is handed back the interior's scene inputs, the default Tr2InteriorScene leaves.
-   * @param {ITr2InteriorDynamic|null} dynamic The dynamic to remove.
-   * @returns {void}
-   */
-  RemoveDynamic(dynamic)
-  {
-    const index = this.dynamics.FindKey(dynamic);
-    if (index === -1)
-    {
-      CcpLog.CCP_LOG("CjsSpaceInterior::RemoveDynamic() - interiorDynamic not found in the space interior!");
-      return;
-    }
-
-    dynamic.RemoveFromScene();
-    this.dynamics.Remove(index);
-    const pending = this._dynamicsPendingLoad.indexOf(dynamic);
-    if (pending !== -1) this._dynamicsPendingLoad.splice(pending, 1);
-    dynamic.sceneInputs = CjsAvatar.SceneInputs.SCENE_INPUTS_INTERIOR;
-    const renderable = this.renderables[index];
-    renderable.InitializeRenderable(null, null);
-    const registry = this.GetComponentRegistry();
-    if (registry) renderable.UnRegister(registry);
-    this.renderables.DestructItem(renderable);
-  }
-
-  /**
-   * Updates the dynamics in the Incarna `Tr2InteriorScene::Update`'s order (Interior/Tr2InteriorScene.cpp: 309-442 at
-   * trinity 24d033fa~1): the dynamics still waiting retry `AddToScene` (Tr2InteriorScene.cpp:430-447), then every
-   * dynamic's pre-physics update (:402-410 at 24d033fa~1), then every dynamic's post-physics update (:418-427), handed
+   * Updates its characters' avatars in the Incarna `Tr2InteriorScene::Update`'s order (Interior/Tr2InteriorScene.cpp:
+   * 309-442 at trinity 24d033fa~1): the avatars still waiting retry `AddToScene` (Tr2InteriorScene.cpp:430-447), then
+   * every avatar's pre-physics update (:402-410 at 24d033fa~1), then every avatar's post-physics update (:418-427), handed
    * then the cloth scene, which then steps their garments when a host has set one, as at trinity dbc510a98~1 (Interior/Tr2InteriorScene.cpp:395-398);
-   * then its cells' and its effect children's synchronous pass, as `EveSpaceObject2::UpdateSyncronous` runs its effect
+   * then its effect children's synchronous pass, its cells and characters among them, as `EveSpaceObject2::UpdateSyncronous` runs its effect
    * children's with params naming itself the space object parent (EveSpaceObject2.cpp:582-601). The time is the update context's, as
    * `EveTransform::UpdateAsyncronous` takes it (EveTransform.cpp:118).
    *
    * @adapted writes none of the interior scene's globals (sun, ambient, eye position), as the space scene owns the
    *   frame; there are no curve sets or pending loads, and no once-per-time guard
-   *   (Tr2InteriorScene.cpp:405-409), as the space scene updates each object once a frame. Before the dynamics' updates
-   *   it hands each cell its reflection map, and each dynamic tests every cell, so its post-physics update writes the
+   *   (Tr2InteriorScene.cpp:405-409), as the space scene updates each object once a frame. Before the avatars' updates
+   *   it hands each cell its reflection map, and each avatar tests every cell, so its post-physics update writes the
    *   maps of the cells it is in. Its local-to-world
-   *   transform is made first, as `EveEffectRoot2::UpdateSyncronous` makes it (EveEffectRoot2.cpp:201-204), with no
-   *   ball or curves to move it. It registers `CharacterSpaceSceneData`, its sun scale included, on the global store.
-   *   Each renderable then takes its posed dynamic, so the frame's passes share one pair of poses, the SH it received
-   *   and its decoded ambient, as `EveSwarm` hands its renderables its pixel data after updating its vehicles
-   *   (EveSwarm.cpp:463, :483).
+   *   transform is made first, as `EveEffectRoot2::UpdateSyncronous` makes it (EveEffectRoot2.cpp:201-204). It registers
+   *   `CharacterSpaceSceneData`, its sun scale included, on the global store. Each character then takes the SH it
+   *   received and its ambient, as `EveSwarm` hands its renderables its pixel data after updating its vehicles
+   *   (EveSwarm.cpp:463, :483), and its own pass poses its avatar, so the frame's passes share one pair of poses.
    *   Its cells' params carry no speed, bones or ball, which it has none of.
    * @param {object} updateContext The frame's EveUpdateContext.
    * @returns {void}
@@ -712,7 +624,7 @@ export class CjsSpaceInterior extends EveEffectRoot2
   UpdateSyncronous(updateContext)
   {
     const simTime = updateContext.GetTime();
-    const cells = this._cells, dynamics = this.dynamics;
+    const cells = this._cells, characters = this._characters;
 
     // EveEffectRoot2's transform: its curves' world transform (UpdateWorldTransform) after its own placement, and its
     // observers placed by it (EveEffectRoot2.cpp:196-214).
@@ -754,9 +666,9 @@ export class CjsSpaceInterior extends EveEffectRoot2
     // Ours: each character joins every cell it is in and takes that cell's reflection map, as Incarna's
     // Tr2InteriorScene::UpdateDynamics has each moved dynamic test every cell (Interior/Tr2InteriorScene.cpp:1943-1978
     // at trinity 24d033fa~1); every update, for every character.
-    for (let i = 0; i < dynamics.length; i++)
+    for (let i = 0; i < characters.length; i++)
     {
-      for (let j = 0; j < cells.length; j++) dynamics[i].TestCellIntersectionAndAdd(cells[j]);
+      for (let j = 0; j < cells.length; j++) characters[i].dynamic.TestCellIntersectionAndAdd(cells[j]);
     }
 
     // Tr2InteriorScene.cpp:430-447: a dynamic that was not ready to enter the scene tries again.
@@ -767,8 +679,8 @@ export class CjsSpaceInterior extends EveEffectRoot2
       else i++;
     }
 
-    for (let i = 0; i < dynamics.length; i++) dynamics[i].PrePhysicsUpdate(simTime);
-    for (let i = 0; i < dynamics.length; i++) dynamics[i].PostPhysicsUpdate(simTime, this.clothScene);
+    for (let i = 0; i < characters.length; i++) characters[i].dynamic.PrePhysicsUpdate(simTime);
+    for (let i = 0; i < characters.length; i++) characters[i].dynamic.PostPhysicsUpdate(simTime, this.clothScene);
 
     if (this.clothScene !== null) this.clothScene.PostUpdate(simTime);
 
@@ -776,17 +688,15 @@ export class CjsSpaceInterior extends EveEffectRoot2
     params.spaceObjectParent = this;
     mat4.copy(params.localToWorldTransform, this._lastUpdateMatrix);
 
-    // Each avatar child takes its posed dynamic under this object's world transform, once a frame for all passes, as
-    // its children take their parameters (EveSpaceObject2.cpp:582-601), and the SH this object hands it.
-    const renderables = this.renderables;
+    // Each character takes the SH and the ambient this object hands it; its effect child's pass below poses its avatar
+    // under this object's world transform, once a frame for all passes (EveSpaceObject2.cpp:582-601).
     const perInterior = this.shLightingSampling === CjsSpaceInterior.ShLightingSampling.SH_LIGHTING_PER_INTERIOR;
     const handed = this._shLightingCharacters, coefficients = this._shLightingCoefficients, scale = this.shLightingScale;
     for (let i = 0; i < handed.length; i++) handed[i] = coefficients[i] * scale;
-    for (let i = 0; i < renderables.length; i++)
+    for (let i = 0; i < characters.length; i++)
     {
-      renderables[i].UpdateSyncronous(updateContext, params);
-      if (perInterior) renderables[i].SetShaderData(handed);
-      renderables[i].SetAmbientColor(this.ambientColor);
+      if (perInterior) characters[i].SetShaderData(handed);
+      characters[i].SetAmbientColor(this.ambientColor);
     }
     this.UpdateSecondaryLighting();
 
@@ -897,10 +807,10 @@ export class CjsSpaceInterior extends EveEffectRoot2
   UpdateVisibility(updateContext, _parentTransform)
   {
     const frustum = updateContext.GetFrustum();
-    const dynamics = this.dynamics, renderables = this.renderables;
+    const characters = this._characters;
     const { sph3_0 } = CjsSpaceInterior.scratch;
 
-    for (let i = 0; i < dynamics.length; i++) dynamics[i].SetLOD(frustum);
+    for (let i = 0; i < characters.length; i++) characters[i].dynamic.SetLOD(frustum);
 
     if (this.GetBoundingSphere(sph3_0))
     {
@@ -909,7 +819,6 @@ export class CjsSpaceInterior extends EveEffectRoot2
       this._estimatedPixelDiameterWithChildren = frustum.GetPixelSizeAccrossEst(sph3_0);
     }
 
-    for (let i = 0; i < renderables.length; i++) renderables[i].UpdateVisibility(updateContext, this._lastUpdateMatrix);
     const effectChildren = this.effectChildren;
     for (let i = 0; i < effectChildren.length; i++) effectChildren[i].UpdateVisibility(updateContext, this._lastUpdateMatrix, Tr2Lod.TR2_LOD_HIGH);
   }
@@ -934,10 +843,10 @@ export class CjsSpaceInterior extends EveEffectRoot2
 
     if (this.shLightingSampling === CjsSpaceInterior.ShLightingSampling.SH_LIGHTING_PER_CHARACTER)
     {
-      const renderables = this.renderables;
-      for (let i = 0; i < renderables.length; i++)
+      const characters = this._characters;
+      for (let i = 0; i < characters.length; i++)
       {
-        if (!this._probeLit.has(renderables[i])) renderables[i].SampleShLighting(manager, updateContext, this.shLightingScale);
+        if (!this._probeLit.has(characters[i])) characters[i].SampleShLighting(manager, updateContext, this.shLightingScale);
       }
       return;
     }
@@ -965,11 +874,11 @@ export class CjsSpaceInterior extends EveEffectRoot2
   UpdateSecondaryLighting()
   {
     const { sh_0, mat4_2, mat4_3, mat4_4, vec3_3 } = CjsSpaceInterior.scratch;
-    const renderables = this.renderables, cells = this._cells;
+    const characters = this._characters, cells = this._cells;
     this._probeLit.clear();
-    for (let i = 0; i < renderables.length; i++)
+    for (let i = 0; i < characters.length; i++)
     {
-      const dynamic = renderables[i].dynamic;
+      const dynamic = characters[i].dynamic;
       if (!dynamic.GetShProbePosition(vec3_3)) continue;
       const red = dynamic.GetRedLightProbeMatrix(), green = dynamic.GetGreenLightProbeMatrix(), blue = dynamic.GetBlueLightProbeMatrix();
       red.fill(0);
@@ -1003,8 +912,8 @@ export class CjsSpaceInterior extends EveEffectRoot2
           blue[k] *= totalDistance;
         }
         CjsSpaceInterior.shLightingFromProbeMatrices(red, green, blue, sh_0);
-        renderables[i].SetShaderData(sh_0);
-        this._probeLit.add(renderables[i]);
+        characters[i].SetShaderData(sh_0);
+        this._probeLit.add(characters[i]);
       }
     }
   }
@@ -1075,61 +984,14 @@ export class CjsSpaceInterior extends EveEffectRoot2
    */
   ClearShLighting()
   {
-    const coefficients = this._shLightingCoefficients, renderables = this.renderables;
+    const coefficients = this._shLightingCoefficients, characters = this._characters;
     coefficients.fill(0);
-    for (let i = 0; i < renderables.length; i++) renderables[i].SetShaderData(coefficients);
+    for (let i = 0; i < characters.length; i++) characters[i].SetShaderData(coefficients);
   }
 
   /**
-   * Registers each renderable as a shadow caster in its registry while `castShadow` is on, and nothing of its own: it
-   * is a container. Modelled on: EveSwarm::RegisterComponents (EveSwarm.cpp:1000-1017). Its cells join the registry
-   * as `EveSpaceObject2::RegisterComponents` registers its effect children (EveSpaceObject2.cpp:4104-4111), and their
-   * meshes cast by their own `castShadow`; so do its effect children, each an `EveEntity` (`_asEntity`).
-   *
-   * @returns {void}
-   */
-  RegisterComponents()
-  {
-    const registry = this.GetComponentRegistry();
-    if (!registry) return;
-
-    if (this.lights.length) registry.RegisterComponent(EveComponentType.LightOwner, this);
-    const effectChildren = this.effectChildren;
-    for (let i = 0; i < effectChildren.length; i++)
-    {
-      const entity = CjsSpaceInterior._asEntity(effectChildren[i]);
-      if (entity) entity.Register(registry);
-    }
-    if (!this.castShadow) return;
-
-    const renderables = this.renderables;
-    for (let i = 0; i < renderables.length; i++) renderables[i].Register(registry);
-  }
-
-  /**
-   * Unregisters each renderable, cell and effect child from its registry. Modelled on:
-   * EveSwarm::UnRegisterComponents (EveSwarm.cpp:1019-1030), and `EveSpaceObject2::UnRegisterComponents` for its
-   * effect children (EveSpaceObject2.cpp:4133-4140).
-   *
-   * @returns {void}
-   */
-  UnRegisterComponents()
-  {
-    const registry = this.GetComponentRegistry();
-    if (!registry) return;
-
-    const effectChildren = this.effectChildren;
-    for (let i = 0; i < effectChildren.length; i++)
-    {
-      const entity = CjsSpaceInterior._asEntity(effectChildren[i]);
-      if (entity) entity.UnRegister(registry);
-    }
-    const renderables = this.renderables;
-    for (let i = 0; i < renderables.length; i++) renderables[i].UnRegister(registry);
-  }
-
-  /**
-   * A change of `castShadow` registers it again, so its renderables join or leave the casters. Modelled on:
+   * A change of `castShadow` is handed to each character, and registers it again, so its characters join or leave the
+   * casters. Modelled on:
    * EveSpaceObject2::OnModified (EveSpaceObject2.cpp:2470-2473). A change of `reflectionMapPath` loads its map
    * through resMan, as Incarna's cell loads its own (Interior/Tr2InteriorCell.cpp:85-107 at trinity 24d033fa~1). A
    * change of `reflectionVariableNames` registers its reflection variables again.
@@ -1140,7 +1002,11 @@ export class CjsSpaceInterior extends EveEffectRoot2
   _OnNotifyMember(propertyName)
   {
     super._OnNotifyMember(propertyName);
-    if (IsMatch(propertyName, "castShadow")) this.ReRegister();
+    if (IsMatch(propertyName, "castShadow"))
+    {
+      for (let i = 0; i < this._characters.length; i++) this._characters[i].castShadow = this.castShadow;
+      this.ReRegister();
+    }
     if (IsMatch(propertyName, "reflectionMapPath")) this._SetReflectionMapPath();
     if (IsMatch(propertyName, "reflectionVariableNames")) this._RegisterReflectionVariables();
     if (IsMatch(propertyName, "sunScale") || IsMatch(propertyName, "sunTint") || IsMatch(propertyName, "localLightTint")
@@ -1171,7 +1037,7 @@ export class CjsSpaceInterior extends EveEffectRoot2
 
 
   /**
-   * Appends its avatar children's renderables, then its cells', then its effect children's, as `EveSpaceObject2` adds its effect children's
+   * Appends its effect children's renderables, its cells and characters among them, as `EveSpaceObject2` adds its effect children's
    * (EveSpaceObject2.cpp:1559-1567); a child adds itself while `UpdateVisibility` kept it.
    *
    * @param {Array} out Collected renderables.
@@ -1180,8 +1046,6 @@ export class CjsSpaceInterior extends EveEffectRoot2
    */
   GetRenderables__Impostors(out, _impostors)
   {
-    const renderables = this.renderables;
-    for (let i = 0; i < renderables.length; i++) renderables[i].GetRenderables(out);
     const effectChildren = this.effectChildren;
     for (let i = 0; i < effectChildren.length; i++) effectChildren[i].GetRenderables(out);
     return out;
@@ -1229,7 +1093,7 @@ export class CjsSpaceInterior extends EveEffectRoot2
     const scratch = CjsSpaceInterior.scratch;
     const vec3_0 = scratch.vec3_0, vec3_1 = scratch.vec3_1, vec3_2 = scratch.vec3_2, vec3_3 = scratch.vec3_3;
     const { mat4_1, sph3_1 } = scratch;
-    const effectChildren = this.effectChildren, dynamics = this.dynamics;
+    const effectChildren = this.effectChildren, characters = this._characters;
     let valid = false;
 
     vec3.set(vec3_2, Infinity, Infinity, Infinity);
@@ -1246,9 +1110,9 @@ export class CjsSpaceInterior extends EveEffectRoot2
       vec3.max(vec3_3, vec3_3, vec3_1);
       valid = true;
     }
-    for (let i = 0; i < dynamics.length; i++)
+    for (let i = 0; i < characters.length; i++)
     {
-      if (!dynamics[i].GetWorldBoundingBox(vec3_0, vec3_1)) continue;
+      if (!characters[i].dynamic.GetWorldBoundingBox(vec3_0, vec3_1)) continue;
       vec3.min(vec3_2, vec3_2, vec3_0);
       vec3.max(vec3_3, vec3_3, vec3_1);
       valid = true;

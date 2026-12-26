@@ -41,7 +41,7 @@ test("a pick resolved after its dynamic was removed finds no owner", () =>
     renderable.InitializeRenderable(null, dynamic);
     assert.equal(renderable.GetID(0), dynamic);
 
-    // CjsSpaceInterior.RemoveDynamic unbinds the renderable so.
+    // CjsSpaceInterior unbinds a character so when it is removed.
     renderable.InitializeRenderable(null, null);
     assert.equal(renderable.GetID(0), null);
 });

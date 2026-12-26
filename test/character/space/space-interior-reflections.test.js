@@ -10,6 +10,7 @@ import { EveSpaceScene } from "../../../npm/dist/trinity/index.js";
 import { blue } from "../../../npm/dist/blue/index.js";
 import { vec3 } from "../../../npm/dist/global/math/vec3.js";
 import { composeStubResMan } from "../../support/stubResMan.js";
+import { AddAvatar } from "./spaceInteriorFakes.js";
 
 composeStubResMan();
 
@@ -162,7 +163,7 @@ test("a character crossing from one cell to another joins the second, leaves the
 {
   const { interior, a, b, update } = Interior(t);
   const at = { x: 0 }, character = Character(at);
-  interior.AddDynamic(character);
+  AddAvatar(interior, character);
   const own = blue.resMan.GetResource("res:/a_cube.dds"), interiorMap = blue.resMan.GetResource("res:/interior_cube.dds");
 
   update();

@@ -6,7 +6,7 @@ import { CjsSpaceInterior } from "../../../npm/dist/character/index.js";
 import { ITr2InteriorDynamic } from "../../../npm/dist/character/trinity/interior/ITr2InteriorDynamic.js";
 import { meta } from "../../../npm/dist/blue/exposure/index.js";
 import { TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
-import { Area, Dynamic, Mesh } from "./spaceInteriorFakes.js";
+import { Area, Dynamic, Mesh, AddAvatar } from "./spaceInteriorFakes.js";
 
 
 /** A stand-in dynamic class, so the interior's `dynamics` list admits its instances. */
@@ -18,14 +18,14 @@ test("its ambient reaches each character's pixel block after the SH as it is, ea
     const interior = new CjsSpaceInterior();
     const meshes = [ Mesh({ [TriBatchType.TRIBATCHTYPE_OPAQUE]: [ Area("body", { mapping: Uint32Array.of(0) }) ] }) ];
     const dynamic = Object.assign(new StandInDynamic(), Dynamic(meshes), { PrePhysicsUpdate() {}, PostPhysicsUpdate() {} });
-    interior.AddDynamic(dynamic);
+    AddAvatar(interior, dynamic);
     interior.ambientColor.set([ 0.5, 0.25, 1, 1 ]);
     interior.UpdateSyncronous({ GetTime: () => 0 });
 
-    const block = interior.renderables[0].GetPerObjectData(null).pixelData;
+    const block = interior._characters[0].GetPerObjectData(null).pixelData;
     assert.equal(block.length, 96, "seven SH registers, the ambient and the sixteen of the character lighting settings");
     assert.deepEqual(Array.from(block.subarray(28, 32)), [ 0.5, 0.25, 1, 1 ], "as authored, with no notification");
-    for (const renderable of interior.renderables) renderable.InitializeRenderable(null, null);
+    for (const renderable of interior._characters) renderable.InitializeRenderable(null, null);
 });
 
 test("its character lighting settings reach each character's pixel block when it is added and when they change, not per frame", () =>
@@ -36,8 +36,8 @@ test("its character lighting settings reach each character's pixel block when it
 
     const meshes = [ Mesh({ [TriBatchType.TRIBATCHTYPE_OPAQUE]: [ Area("body", { mapping: Uint32Array.of(0) }) ] }) ];
     const dynamic = Object.assign(new StandInDynamic(), Dynamic(meshes), { PrePhysicsUpdate() {}, PostPhysicsUpdate() {} });
-    interior.AddDynamic(dynamic);
-    const block = interior.renderables[0].GetPerObjectData(null).pixelData;
+    AddAvatar(interior, dynamic);
+    const block = interior._characters[0].GetPerObjectData(null).pixelData;
     const white = [ 1, 1, 1, 1 ];
     assert.deepEqual(Array.from(block.subarray(32, 96)), [ ...interior.characterLighting, ...white, ...white, ...white, ...white, 1, 0, 0, 0, 1, 1, 0, 0, ...new Array(36).fill(0) ],
         "handed whole when added: the settings, then the sun, local lights, skin and garment reflection, each white at 1, the settings on, the glass clamp on at gain 1");
@@ -69,5 +69,5 @@ test("its character lighting settings reach each character's pixel block when it
     interior.characterLighting[0] = INCOMING_COLOR_SPACE_LINEAR;
     interior.UpdateSyncronous({ GetTime: () => 0 });
     assert.equal(block[32], INCOMING_COLOR_SPACE_SRGB);
-    for (const renderable of interior.renderables) renderable.InitializeRenderable(null, null);
+    for (const renderable of interior._characters) renderable.InitializeRenderable(null, null);
 });
