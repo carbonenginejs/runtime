@@ -24,7 +24,7 @@ import assert from "node:assert/strict";
 import { getDevice, releaseDevice } from "./support/dawn.js";
 import {
     W, H, SENTINEL, DIFFUSE_TOLERANCE, LIGHTS, direction, hash, texture, makeRecords, setup, drawLit, litCase,
-    draw, uniformBuffer, registers, localConstants, shippedResources, oursResources
+    draw, uniformBuffer, registers, localConstants, shippedResources, oursResources, characterObjectData
 } from "./support/skinSpaceDawn.js";
 
 after(releaseDevice);
@@ -413,6 +413,50 @@ test("pass 1, what it writes: the colour saturated, as the shipped stage saturat
     measured.push([ "what pass 1 writes", 1313, { past, maxAbs } ]);
     assert.ok(past > 100, `${past} channels past 1`);
     assert.ok(maxAbs <= 1e-5, `largest difference ${maxAbs}`);
+});
+
+test("pass 1, the interior's glass controls: clamp off writes the raw sum, the highlight gain scales the lobe alone, and with the settings off the glass clamps at gain 1, as shipped", { skip }, async () =>
+{
+    const c = glassCase(1414, { light: LIGHTS[0], cull: 1 });
+    const lights = await tileLight(c.light.position, LIGHT_COLOR.map(v => v * 4), 1);
+    const encode = v => (v < 0.0031308 ? v * 12.92 : Math.pow(v, 1 / 2.4) * 1.055 - 0.055);
+    const with_ = (technique, settings, material = c.material) => draw(pipelines[technique], { ...oursResources(ours.get(technique === "oursTap" ? "Tap" : "Main/1"), { ...c, material }), ...lights, "pixel:cb4": characterObjectData(settings) }, { records: c.records });
+    const [ sum ] = await with_("oursTap", {});
+
+    // Clamp off: the encode of the sum as it is; the settings off with the clamp off: the encode of the saturated sum.
+    const raw = async (settings, clamped) =>
+    {
+        const [ out ] = await with_("oursMain/1", settings);
+        let past = 0, maxAbs = 0;
+        for (let p = 0; p < W * H; p++) for (let k = 0; k < 3; k++)
+        {
+            const s = sum[p * 4 + k];
+            if (s > 1) past++;
+            maxAbs = Math.max(maxAbs, Math.abs(out[p * 4 + k] - encode(clamped ? Math.min(Math.max(s, 1e-35), 1) : Math.max(s, 1e-35))));
+        }
+        return { past, maxAbs };
+    };
+    const clampOff = await raw({ glass: [ 0, 1, 0, 0 ] }, false), settingsOff = await raw({ glass: [ 0, 1, 0, 0 ], debug: [ 0, 0, 0, 0 ] }, true);
+
+    // The lobe alone, at gain 2 and 1; and at gain 2 with the settings off, as at 1.
+    const specular = TERMS.specular;
+    const [ one ] = await with_("oursTap", {}, specular);
+    const [ two ] = await with_("oursTap", { glass: [ 1, 2, 0, 0 ] }, specular);
+    const [ ignored ] = await with_("oursTap", { glass: [ 1, 2, 0, 0 ], debug: [ 0, 0, 0, 0 ] }, specular);
+    let doubled = 0, lit = 0, ignoredAbs = 0;
+    for (let p = 0; p < W * H; p++) for (let k = 0; k < 3; k++)
+    {
+        const a = one[p * 4 + k], b = two[p * 4 + k];
+        if (a > 1e-4) { lit++; doubled = Math.max(doubled, Math.abs(b - 2 * a) / (2 * a)); }
+        ignoredAbs = Math.max(ignoredAbs, Math.abs(ignored[p * 4 + k] - a));
+    }
+    measured.push([ "glass controls", 1414, { clampOff, settingsOff, lit, doubled, ignoredAbs } ]);
+    assert.ok(clampOff.past > 100, `${clampOff.past} channels past 1`);
+    assert.ok(clampOff.maxAbs <= 1e-4 * 4, `clamp off: largest difference ${clampOff.maxAbs}`);
+    assert.ok(settingsOff.maxAbs <= 1e-5, `settings off, clamp off: still clamped; largest difference ${settingsOff.maxAbs}`);
+    assert.ok(lit > 100, `${lit} channels lit by the lobe`);
+    assert.ok(doubled <= 1e-5, `gain 2: largest relative difference from twice the lobe ${doubled}`);
+    assert.equal(ignoredAbs, 0, "settings off: the gain is not read");
 });
 
 test("pass 1, the alpha: max( 1 - max( tint ), 0.4 ) * DiffuseMap.a on both sides to 1e-6, the floor reached at some pixels and not at others", { skip }, async () =>

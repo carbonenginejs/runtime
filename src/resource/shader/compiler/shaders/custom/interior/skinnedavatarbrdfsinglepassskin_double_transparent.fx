@@ -59,7 +59,7 @@ float3 GetSkinDoubleTransparentSpaceColor( SkinDoubleSurface surface, float3 wor
     // The sun is one more light, scaled by the interior's sun scale.
     // Departure: the sun added, with its shadow.
     // Not taken: the quad v5 stage's horizon factor on its sun; characters keep their BRDF.
-    float3 sunColor = GetCharacterSunColor( PerFramePS.SunDiffuseColor.rgb, PerObjectPS.LightingSettings.IncomingLight, PerObjectPS.LightingSettings.Sun ) * GetSunShadow( vpos );
+    float3 sunColor = GetCharacterSunColor( PerFramePS.SunDiffuseColor.rgb, PerObjectPS.LightingSettings.IncomingLight, PerObjectPS.LightingSettings.Sun, PerObjectPS.LightingSettings.Debug, CharacterSpaceSceneData.z ) * GetSunShadow( vpos );
     color += GetSkinDoubleDiffuseLight( surface, PerFramePS.SunDirection.xyz, sunColor ) + GetSkinDoubleSpecularLight( surface, PerFramePS.SunDirection.xyz, sunColor );
 
     // A transparent-list area is not in the depth the opaque lists are built
@@ -71,7 +71,7 @@ float3 GetSkinDoubleTransparentSpaceColor( SkinDoubleSurface surface, float3 wor
     for( uint node = GetDynamicLightingListHead( uint2( vpos ), uint( PerFramePS.RenderTargetData.x ), LIGHT_LIST_TYPE_TRANSPARENT ); node != 0; node = LightIndexBuffer[node + 1] )
     {
         ComputedDynamicLight light;
-        if( GetCharacterDynamicLight( shadowData, LightIndexBuffer[node], worldPosition, PerFramePS, PerObjectPS.LightingSettings.IncomingLight, PerObjectPS.LightingSettings.LocalLights, light ) )
+        if( GetCharacterDynamicLight( shadowData, LightIndexBuffer[node], worldPosition, PerFramePS, PerObjectPS.LightingSettings.IncomingLight, PerObjectPS.LightingSettings.LocalLights, PerObjectPS.LightingSettings.Debug, light ) )
         {
             color += GetSkinDoubleDiffuseLight( surface, light.lightDirection, light.lightColor ) + GetSkinDoubleSpecularLight( surface, light.lightDirection, light.lightColor );
         }

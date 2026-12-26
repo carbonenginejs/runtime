@@ -120,6 +120,9 @@ import { Tr2InteriorPerObjectLightData } from "../generated/interior/Tr2Interior
     [ meta.ATTR, "garmentReflectionTint", meta.READWRITE | meta.NOTIFY | meta.PERSIST ],
     [ meta.ATTR, "localLightTint", meta.READWRITE | meta.NOTIFY | meta.PERSIST ],
     [ meta.ATTR, "localLightScale", meta.READWRITE | meta.NOTIFY | meta.PERSIST ],
+    [ meta.ATTR, "characterLightingOn", meta.READWRITE | meta.NOTIFY | meta.PERSIST ],
+    [ meta.ATTR, "glassClamp", meta.READWRITE | meta.NOTIFY | meta.PERSIST ],
+    [ meta.ATTR, "glassHighlightGain", meta.READWRITE | meta.NOTIFY | meta.PERSIST ],
     [ meta.ATTR, "shLightingSampling", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "shLightingScale", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "characterLighting", meta.READWRITE | meta.PERSIST ],
@@ -266,6 +269,30 @@ export class CjsSpaceInterior extends IEveSpaceObject2
    */
   @type.float32
   localLightScale = 1;
+
+  /**
+   * Whether its characters' lighting settings apply: on by default. Off, every character entry renders as before the
+   * settings, with no decode, tint or gain but the reflection gains, the space scene's sun scale
+   * (`CharacterSpaceSceneData.z`), and glass clamped at highlight gain 1, as shipped. Its characters take it in their
+   * lighting settings (`Debug.x`), handed when it changes (`OnModified`). Ours.
+   */
+  @type.boolean
+  characterLightingOn = true;
+
+  /**
+   * Whether its characters' glass clamps its lit pass's colour before output, as the shipped glass saturates it: on by
+   * default; off shows the raw highlight. Its characters take it in their lighting settings (`Glass.x`), handed when it
+   * changes (`OnModified`). Ours.
+   */
+  @type.boolean
+  glassClamp = true;
+
+  /**
+   * The gain on its characters' glass highlight, the white lobe: 1 as shipped. Its characters take it in their lighting
+   * settings (`Glass.y`), handed when it changes (`OnModified`). Ours.
+   */
+  @type.float32
+  glassHighlightGain = 1;
 
   /**
    * Where the scene's SH lighting is sampled for its characters (`shLightingSampling`). `SH_LIGHTING_PER_INTERIOR`:
@@ -601,8 +628,8 @@ export class CjsSpaceInterior extends IEveSpaceObject2
 
   /**
    * Its sixteen lighting settings registers, every one written: `characterLighting`; each source's tint in rgb and
-   * strength in w, the sun, the local lights, the skin reflection and the garment reflection; then the reserved
-   * registers, zero.
+   * strength in w, the sun, the local lights, the skin reflection and the garment reflection; whether the settings apply
+   * (`characterLightingOn`); the glass clamp and highlight gain; then the reserved registers, zero.
    *
    * @returns {void}
    */
@@ -614,7 +641,13 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     FillTintRegister(block, 8, this.localLightTint, this.localLightScale);
     FillTintRegister(block, 12, this.skinReflectionTint, this.reflectionScale[0]);
     FillTintRegister(block, 16, this.garmentReflectionTint, this.reflectionScale[1]);
-    block.fill(0, 20);
+    block[20] = this.characterLightingOn ? 1 : 0;
+    block[21] = 0;
+    block[22] = 0;
+    block[23] = 0;
+    block[24] = this.glassClamp ? 1 : 0;
+    block[25] = this.glassHighlightGain;
+    block.fill(0, 26);
   }
 
   /**
@@ -1184,7 +1217,9 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     if (IsMatch(propertyName, "ambientColor")) this._DecodeAmbient();
     if (IsMatch(propertyName, "sunScale") || IsMatch(propertyName, "sunTint") || IsMatch(propertyName, "localLightTint")
       || IsMatch(propertyName, "localLightScale") || IsMatch(propertyName, "reflectionScale")
-      || IsMatch(propertyName, "skinReflectionTint") || IsMatch(propertyName, "garmentReflectionTint")) this._HandCharacterLighting();
+      || IsMatch(propertyName, "skinReflectionTint") || IsMatch(propertyName, "garmentReflectionTint")
+      || IsMatch(propertyName, "characterLightingOn") || IsMatch(propertyName, "glassClamp")
+      || IsMatch(propertyName, "glassHighlightGain")) this._HandCharacterLighting();
     return true;
   }
 

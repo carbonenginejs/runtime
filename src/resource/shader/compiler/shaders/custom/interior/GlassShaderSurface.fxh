@@ -145,13 +145,14 @@ GlassShaderSurface GetGlassShaderSurface( float4 texCoord, float2 normalMap, flo
 
 // The light a surface returns toward the eye from one light, given the unit
 // vector toward that light and the radiance arriving from it: the diffuse
-// where the light is in front, and the white lobe, scaled by GlassOptions.z,
-// in front of the surface or behind it.
-float3 GetGlassShaderLight( GlassShaderSurface surface, float3 lightDirection, float3 lightColor )
+// where the light is in front, and the white lobe, scaled by GlassOptions.z
+// and the highlight gain, in front of the surface or behind it.
+// Departure: the highlight gain, which the interior sets (1 as shipped).
+float3 GetGlassShaderLight( GlassShaderSurface surface, float3 lightDirection, float3 lightColor, float highlightGain )
 {
     float NdotL = saturate( dot( surface.normal, lightDirection ) );
     float NdotH = max( saturate( dot( surface.normal, normalize( surface.unitView + lightDirection ) ) ), 0.00001 );
-    return ( NdotL * surface.diffuseColor + GlassOptions.z * pow( NdotH, surface.specularPower ) ) * lightColor;
+    return ( NdotL * surface.diffuseColor + GlassOptions.z * highlightGain * pow( NdotH, surface.specularPower ) ) * lightColor;
 }
 
 // The reflection an entry read at the surface's direction and mip, raised to

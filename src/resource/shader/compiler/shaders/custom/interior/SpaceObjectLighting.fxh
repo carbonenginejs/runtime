@@ -85,20 +85,40 @@ bool GetQuadV5DynamicLight( ShadowData shadowData, uint index, float3 litPositio
     return GetQuadV5DynamicLightFromData( shadowData, LightBuffer[index], litPosition, perFramePS, computedDynamicLight );
 }
 
-// Not in Carbon: GetQuadV5DynamicLight for a character, with its interior's
-// lighting settings (CharacterLightingSettings): in the sRGB colour space
-// (lighting.x) the light's colour is decoded with pow( color, lighting.y ) as it
-// comes from LightBuffer, then multiplied by the local lights' tint
-// ( localLights.rgb ) and gain ( localLights.w ), before any term scales it.
-// Departure: the decode, tint and gain, set by the interior.
-bool GetCharacterDynamicLight( ShadowData shadowData, uint index, float3 litPosition, EveSpaceSceneDataPS perFramePS, float4 lighting, float4 localLights, out ComputedDynamicLight computedDynamicLight )
+// Not in Carbon: a colour coming in from the space scene as a character's
+// lighting settings take it (CharacterLightingSettings.IncomingLight,
+// CharacterSpaceObjectData.fxh). In the sRGB colour space (lighting.x) it is
+// decoded relative to its largest channel, max * pow( color / max, lighting.y ),
+// which keeps the colour's strength and leaves white as it is; a black colour
+// stays black. In the linear one it is as it comes.
+// Departure: the decode, set by the interior.
+float3 DecodeCharacterIncomingColor( float3 color, float4 lighting )
 {
-    PerLightData lightData = LightBuffer[index];
     if( lighting.x > 0.5 )
     {
-        lightData.color.xyz = pow( lightData.color.xyz, lighting.y );
+        float largest = max( max( color.r, color.g ), color.b );
+        if( largest > 0.0 )
+        {
+            return largest * pow( color / largest, lighting.y );
+        }
     }
-    lightData.color.xyz *= localLights.rgb * localLights.w;
+    return color;
+}
+
+// Not in Carbon: GetQuadV5DynamicLight for a character, with its interior's
+// lighting settings (CharacterLightingSettings): while they apply ( debug.x ),
+// the light's colour as it comes from LightBuffer is decoded
+// (DecodeCharacterIncomingColor) and multiplied by the local lights' tint
+// ( localLights.rgb ) and gain ( localLights.w ), before any term scales it;
+// else it is as GetQuadV5DynamicLight takes it.
+// Departure: the decode, tint and gain, set by the interior.
+bool GetCharacterDynamicLight( ShadowData shadowData, uint index, float3 litPosition, EveSpaceSceneDataPS perFramePS, float4 lighting, float4 localLights, float4 debug, out ComputedDynamicLight computedDynamicLight )
+{
+    PerLightData lightData = LightBuffer[index];
+    if( debug.x > 0.5 )
+    {
+        lightData.color.xyz = DecodeCharacterIncomingColor( lightData.color.xyz, lighting ) * localLights.rgb * localLights.w;
+    }
     return GetQuadV5DynamicLightFromData( shadowData, lightData, litPosition, perFramePS, computedDynamicLight );
 }
 

@@ -59,8 +59,15 @@ struct CharacterLightingSettings
     // The environment reflection (SkinReflection.fxh), skin and garment: times the tint and the gain.
     float4 SkinReflection;
     float4 GarmentReflection;
+    // x whether the settings apply, 1 as the interior hands them; at 0 every helper renders as the entries did before
+    // the settings: no decode, tint or gain but the reflection gains, and the space scene's sun scale
+    // (CharacterSpaceSceneData.z); the glass clamps, as shipped, at highlight gain 1. y kept for debug views, not read.
+    float4 Debug;
+    // The glass entry (GlassShaderSpace.fxh), read while the settings apply: x the clamp, 1 the shipped saturate before
+    // output, 0 the raw sum; y the highlight gain, on the white lobe.
+    float4 Glass;
     // Sixteen registers in all, the rest kept for later settings; the interior writes every one each time.
-    float4 Reserved[11];
+    float4 Reserved[9];
 };
 
 struct CharacterObjectDataPS
@@ -73,22 +80,23 @@ struct CharacterObjectDataPS
     CharacterLightingSettings LightingSettings;
 };
 
-// Ours: a colour coming in from the space scene as the character lighting settings take it: decoded with
-// pow( color, lighting.y ) in the sRGB colour space (lighting.x), as it comes in the linear one.
-float3 DecodeCharacterIncomingColor( float3 color, float4 lighting )
+// Ours: the sun scale the entries take: the settings' ( sun.w ) while they apply ( debug.x ), else the space scene's
+// ( sceneSunScale, CharacterSpaceSceneData.z ), as before the settings.
+float GetCharacterSunScale( float4 sun, float4 debug, float sceneSunScale )
 {
-    if( lighting.x > 0.5 )
-    {
-        return pow( color, lighting.y );
-    }
-    return color;
+    return debug.x > 0.5 ? sun.w : sceneSunScale;
 }
 
-// Ours: the sun's colour as the character lighting settings take it: decoded (DecodeCharacterIncomingColor), then times
-// the sun's tint ( sun.rgb ) and scale ( sun.w ).
-float3 GetCharacterSunColor( float3 color, float4 lighting, float4 sun )
+// Ours: the sun's colour as the character lighting settings take it: while they apply ( debug.x ), decoded
+// (DecodeCharacterIncomingColor, SpaceObjectLighting.fxh) and times the sun's tint ( sun.rgb ) and scale ( sun.w );
+// else times the space scene's sun scale, as before the settings.
+float3 GetCharacterSunColor( float3 color, float4 lighting, float4 sun, float4 debug, float sceneSunScale )
 {
-    return DecodeCharacterIncomingColor( color, lighting ) * sun.rgb * sun.w;
+    if( debug.x > 0.5 )
+    {
+        return DecodeCharacterIncomingColor( color, lighting ) * sun.rgb * sun.w;
+    }
+    return color * sceneSunScale;
 }
 
 #endif // CHARACTERSPACEOBJECTDATA_FXH

@@ -194,8 +194,8 @@ test("its character lighting settings reach each character's pixel block when it
     interior.AddDynamic(dynamic);
     const block = interior.renderables[0].GetPerObjectData(null).pixelData;
     const white = [ 1, 1, 1, 1 ];
-    assert.deepEqual(Array.from(block.subarray(32, 96)), [ ...interior.characterLighting, ...white, ...white, ...white, ...white, ...new Array(44).fill(0) ],
-        "handed whole when added: the settings, then the sun, local lights, skin and garment reflection, each white at 1");
+    assert.deepEqual(Array.from(block.subarray(32, 96)), [ ...interior.characterLighting, ...white, ...white, ...white, ...white, 1, 0, 0, 0, 1, 1, 0, 0, ...new Array(36).fill(0) ],
+        "handed whole when added: the settings, then the sun, local lights, skin and garment reflection, each white at 1, the settings on, the glass clamp on at gain 1");
 
     interior.SetCharacterLighting([ INCOMING_COLOR_SPACE_SRGB, 2.4, 0, 0 ]);
     assert.deepEqual(Array.from(block.subarray(32, 36)), [ INCOMING_COLOR_SPACE_SRGB, Math.fround(2.4), 0, 0 ], "handed when changed");
@@ -213,6 +213,12 @@ test("its character lighting settings reach each character's pixel block when it
     interior.OnModified([ "sunTint", "localLightTint", "localLightScale", "skinReflectionTint", "garmentReflectionTint" ]);
     assert.deepEqual(Array.from(block.subarray(36, 52)), [ 0.5, 0.25, 0.125, 0, 0.25, 0.5, 1, 2, 1, 0.5, 0.5, 1, 0.5, 1, 0.5, 0.5 ],
         "a changed tint or local-light gain is handed, each tint in rgb beside its strength");
+
+    interior.characterLightingOn = false;
+    interior.glassClamp = false;
+    interior.glassHighlightGain = 2;
+    interior.OnModified([ "characterLightingOn", "glassClamp", "glassHighlightGain" ]);
+    assert.deepEqual(Array.from(block.subarray(52, 60)), [ 0, 0, 0, 0, 0, 2, 0, 0 ], "the switch, the clamp and the highlight gain are handed");
 
     // A write the interior is not told of is not handed: its update hands nothing.
     interior.characterLighting[0] = INCOMING_COLOR_SPACE_LINEAR;

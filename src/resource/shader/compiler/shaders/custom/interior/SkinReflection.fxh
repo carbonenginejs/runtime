@@ -10,7 +10,8 @@
 // reflectance at normal incidence. Zero, the default, adds nothing.
 // The interior's tints and gains for skin and garments are its character lighting
 // settings' SkinReflection and GarmentReflection, tint in rgb and gain in w
-// (CharacterSpaceObjectData.fxh); at gain 0 nothing is added.
+// (CharacterSpaceObjectData.fxh); at gain 0 nothing is added. The tint applies
+// only while the settings do (Debug.x).
 //
 // The including effect includes CharacterSpaceSceneData.fxh and
 // AvatarSpaceEntry.fxh before this file.
@@ -35,7 +36,7 @@ float3 GetSkinReflection( float3 normal, float3 view, float3 specular, float glo
     float roughness = lerp( MaterialSpaceReflection.z, MaterialSpaceReflection.y, saturate( gloss ) );
     float grazing = 1.0 - saturate( dot( normal, view ) );
     float fresnel = lerp( MaterialSpaceReflection.w, 1.0, grazing * grazing * grazing * grazing * grazing );
-    float3 tint = lerp( skin.rgb, garment.rgb, MaterialSpaceReflection.x );
+    float3 tint = PerObjectPS.LightingSettings.Debug.x > 0.5 ? lerp( skin.rgb, garment.rgb, MaterialSpaceReflection.x ) : float3( 1.0, 1.0, 1.0 );
     return GetAvatarSpaceReflection( normal, view, roughness ) * saturate( specular ) * ( fresnel * gain ) * tint;
 }
 

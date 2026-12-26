@@ -711,7 +711,7 @@ test("the ambient reads the shading normal Nc, not the diffuse's: ours with the 
         const [ b ] = await draw(pipelines.oursTap, {
             ...oursResources(ours.get("Tap"), c),
             "pixel:cb2": uniformBuffer(registers(118, { 12: [ ...direction(c.light), 0 ], 13: [ 0, 0, 0, 0 ], 14: AMBIENT, 15: [ 0, 0, 0, 0 ], 17: [ W, H, 1, 0 ], 21: [ 0, 0, 1, 1 ] })),
-            "pixel:cb4": uniformBuffer(registers(24, { ...SH, 7: AMBIENT, 8: [ 0, 2.2, 0, 0 ], 9: [ 1, 1, 1, 1 ], 10: [ 1, 1, 1, 1 ], 11: [ 1, 1, 1, 1 ], 12: [ 1, 1, 1, 1 ] })),
+            "pixel:cb4": uniformBuffer(registers(24, { ...SH, 7: AMBIENT, 8: [ 0, 2.2, 0, 0 ], 9: [ 1, 1, 1, 1 ], 10: [ 1, 1, 1, 1 ], 11: [ 1, 1, 1, 1 ], 12: [ 1, 1, 1, 1 ], 13: [ 1, 0, 0, 0 ], 14: [ 1, 1, 0, 0 ] })),
             EveSpaceSceneEnvMap: envMap
         }, { records: c.records });
         // Pixels whose Nc lies within 0.1% of a cube edge are left out: which face the sampler takes there is not decided.

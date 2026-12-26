@@ -63,7 +63,7 @@ float3 GetAvatarHairPlainSpaceColor( AvatarHairSurface surface, float3 worldPosi
     // becomes the space scene's sun, scaled by the interior's sun scale.
     // Departure: the space sun, with its shadow and the sun scale, in place of the interior sun.
     // Not taken: the quad v5 stage's horizon factor on its sun; characters keep their BRDF.
-    float3 sunColor = GetCharacterSunColor( PerFramePS.SunDiffuseColor.rgb, PerObjectPS.LightingSettings.IncomingLight, PerObjectPS.LightingSettings.Sun ) * GetSunShadow( vpos );
+    float3 sunColor = GetCharacterSunColor( PerFramePS.SunDiffuseColor.rgb, PerObjectPS.LightingSettings.IncomingLight, PerObjectPS.LightingSettings.Sun, PerObjectPS.LightingSettings.Debug, CharacterSpaceSceneData.z ) * GetSunShadow( vpos );
     color += GetAvatarHairLight( surface, PerFramePS.SunDirection.xyz, sunColor );
 
     // The transparent list, as in every hair pass: the effect cannot know
@@ -76,7 +76,7 @@ float3 GetAvatarHairPlainSpaceColor( AvatarHairSurface surface, float3 worldPosi
     for( uint node = GetDynamicLightingListHead( uint2( vpos ), uint( PerFramePS.RenderTargetData.x ), LIGHT_LIST_TYPE_TRANSPARENT ); node != 0; node = LightIndexBuffer[node + 1] )
     {
         ComputedDynamicLight light;
-        if( GetCharacterDynamicLight( shadowData, LightIndexBuffer[node], worldPosition, PerFramePS, PerObjectPS.LightingSettings.IncomingLight, PerObjectPS.LightingSettings.LocalLights, light ) )
+        if( GetCharacterDynamicLight( shadowData, LightIndexBuffer[node], worldPosition, PerFramePS, PerObjectPS.LightingSettings.IncomingLight, PerObjectPS.LightingSettings.LocalLights, PerObjectPS.LightingSettings.Debug, light ) )
         {
             color += GetAvatarHairLight( surface, light.lightDirection, light.lightColor );
         }

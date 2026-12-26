@@ -656,6 +656,45 @@ test("the interior's tints: ours with a sun tint and scale, or a local-light tin
     measured.push([ "tints", 1011, result ]);
 });
 
+test("the incoming sRGB decode keeps each light's strength: ours in sRGB matches ours in linear lit by max * pow( colour / max, 2.2 ), for the sun and a local light; white is unchanged", { skip }, async () =>
+{
+    const c = hairCase(1012);
+    const decode = color => { const m = Math.max(...color); return color.map(v => m * Math.pow(v / m, 2.2)); };
+    const sun = color => ({ 12: [ ...direction(c.light), 0 ], 13: [ ...color, 0 ] });
+    const tap = async (lights, settings) => (await draw(pipelines.oursTap, { ...oursResources(ours.get("Tap"), c), ...lights, "pixel:cb4": characterObjectData(settings) }, { records: c.records }))[0];
+    const srgb = { incoming: [ 1, 2.2, 0, 0 ] };
+    const result = {};
+    for (const [ name, color ] of [ [ "coloured", LIGHT_COLOR ], [ "white", [ 1.5, 1.5, 1.5 ] ] ])
+    {
+        const r = {
+            sun: compareKept({ a: await tap(await tileLight(c.light.position, [ 0, 0, 0 ], 1, sun(decode(color))), {}), b: await tap(await tileLight(c.light.position, [ 0, 0, 0 ], 1, sun(color)), srgb) }),
+            local: compareKept({ a: await tap(await tileLight(c.light.position, decode(color), 1), {}), b: await tap(await tileLight(c.light.position, color, 1), srgb) })
+        };
+        result[name] = r;
+        assertMatches(c, r.sun, name + " sun");
+        assertMatches(c, r.local, name + " local light");
+    }
+    // White decodes to itself: sRGB and linear give the same pixels, to the GPU's pow( 1, y ), within a float step.
+    const white = [ 1.5, 1.5, 1.5 ];
+    const same = compareKept({ a: await tap(await tileLight(c.light.position, white, 1), {}), b: await tap(await tileLight(c.light.position, white, 1), srgb) });
+    assert.ok(same.maxAbs <= 1e-6, `white unchanged: largest difference ${same.maxAbs}`);
+    measured.push([ "sRGB decode", 1012, result ]);
+});
+
+test("the settings switched off render as before them: no decode, tint or gain, the sun scaled by CharacterSpaceSceneData.z", { skip }, async () =>
+{
+    const c = hairCase(1013);
+    const sun = { 12: [ ...direction(c.light), 0 ], 13: [ ...LIGHT_COLOR, 0 ] };
+    const tap = async settings => (await draw(pipelines.oursTap, { ...oursResources(ours.get("Tap"), c), ...await tileLight(c.light.position, LIGHT_COLOR, 1, sun), "pixel:cb4": characterObjectData(settings) }, { records: c.records }))[0];
+    const plain = await tap({});
+    const changed = { incoming: [ 1, 2.2, 0, 0 ], sun: [ 0.5, 0.25, 1, 0 ], localLights: [ 0.25, 1, 0.5, 3 ] };
+    const off = compareKept({ a: plain, b: await tap({ ...changed, debug: [ 0, 0, 0, 0 ] }) });
+    const on = compareKept({ a: plain, b: await tap(changed) });
+    measured.push([ "settings off", 1013, { off, on } ]);
+    assert.equal(off.maxAbs, 0, "off: as the defaults, whatever the settings hold; the sun at CharacterSpaceSceneData.z 1");
+    assert.ok(on.overSpecular > 100, "on: the settings change the pixels");
+});
+
 test("the decode matters: the shipped stage fed the stored maps or the stored constants differs from ours", { skip }, async () =>
 {
     const c = hairCase(101);

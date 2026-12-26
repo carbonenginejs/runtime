@@ -699,15 +699,17 @@ export function shippedResources(shipped, c)
 
 /**
  * Our side's CharacterObjectDataPS (cb4): no SH, the interior's ambient (linear) and the lighting settings a new interior
- * hands, linear and 2.2, each source's tint white and its strength 1, but where given.
+ * hands, linear and 2.2, each source's tint white and its strength 1, the settings on, the glass clamp on at gain 1, but
+ * where given.
  *
- * @param {{ ambient?: number[], sun?: number[], localLights?: number[] }} [values] The ambient, the sun's tint and scale,
- *   and the local lights' tint and gain, four values each.
+ * @param {{ ambient?: number[], incoming?: number[], sun?: number[], localLights?: number[], debug?: number[],
+ *   glass?: number[] }} [values] The ambient, the incoming light, the sun's tint and scale, the local lights' tint and
+ *   gain, the switch and the glass clamp and gain, four values each.
  * @returns {GPUBuffer} cb4.
  */
-export function characterObjectData({ ambient = [ 0, 0, 0, 0 ], sun = [ 1, 1, 1, 1 ], localLights = [ 1, 1, 1, 1 ] } = {})
+export function characterObjectData({ ambient = [ 0, 0, 0, 0 ], incoming = [ 0, 2.2, 0, 0 ], sun = [ 1, 1, 1, 1 ], localLights = [ 1, 1, 1, 1 ], debug = [ 1, 0, 0, 0 ], glass = [ 1, 1, 0, 0 ] } = {})
 {
-    return uniformBuffer(registers(24, { 7: ambient, 8: [ 0, 2.2, 0, 0 ], 9: sun, 10: localLights, 11: [ 1, 1, 1, 1 ], 12: [ 1, 1, 1, 1 ] }));
+    return uniformBuffer(registers(24, { 7: ambient, 8: incoming, 9: sun, 10: localLights, 11: [ 1, 1, 1, 1 ], 12: [ 1, 1, 1, 1 ], 13: debug, 14: glass }));
 }
 
 /**
