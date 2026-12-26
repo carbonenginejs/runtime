@@ -1,5 +1,9 @@
 // Source: blueexposure/include/BlueUtil.h:54-77
 // Source: blueexposure/BlueUtil.cpp:86-137
+import { CCP_LOG_CH, CCP_LOG_DEFINE_CHANNEL } from "#logging";
+
+/** `s_chOS = CCP_LOG_DEFINE_CHANNEL( "OS" )` (BlueUtil.cpp:11): the channel LogTime prints on. */
+const s_chOS = CCP_LOG_DEFINE_CHANNEL("OS");
 
 /**
  * A performance timer: the time since it was made or last reset.
@@ -8,7 +12,7 @@
  *
  * @adapted Timed by `performance.now()`, in milliseconds, where Carbon reads `CcpGetTimestamp` over its frequency.
  *   It reads the host clock itself, not `BlueOS.monotonic()`: blue/exposure sits below the Blue services, as Carbon's
- *   core counter sits below BlueOS. LogTime and GetTime have no caller here.
+ *   core counter sits below BlueOS.
  */
 export class BeTimer
 {
@@ -35,6 +39,38 @@ export class BeTimer
   Reset()
   {
     this.mStart = performance.now();
+  }
+
+  /**
+   * Logs the time since the last reset, in seconds above one and milliseconds below (cpp:102-110).
+   *
+   * @implemented
+   * @param {string|null} [msg=null] The label; "ticks" when there is none.
+   * @returns {void}
+   */
+  LogTime(msg = null)
+  {
+    const s = this.GetSeconds();
+
+    if (s > 1.0)
+    {
+      CCP_LOG_CH(s_chOS, "%s: %.3f sec.\n", msg ? msg : "ticks", s);
+    }
+    else
+    {
+      CCP_LOG_CH(s_chOS, "%s: %.3f ms.\n", msg ? msg : "ticks", s * 1000.0);
+    }
+  }
+
+  /**
+   * The time since the last reset, in Blue ticks of 100 ns (cpp:113-120).
+   *
+   * @adapted Carbon divides the counts by (frequency / 100000), a division by zero at this counter's frequency of 1000
+   * @returns {number} Blue ticks.
+   */
+  GetTime()
+  {
+    return Math.trunc(this.GetSeconds() * 1e7);
   }
 
   /**

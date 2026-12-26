@@ -19,4 +19,16 @@ export class IRootReaderException extends Error
   {
     super(message);
   }
+
+  /**
+   * `what()` (IRootReader.h:38-41): the message.
+   *
+   * @implemented
+   * @returns {string} The message.
+   * @carbon
+   */
+  what()
+  {
+    return this.message;
+  }
 }

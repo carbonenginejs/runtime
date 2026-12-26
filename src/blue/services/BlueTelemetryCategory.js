@@ -82,6 +82,18 @@ export class BlueTelemetryCategory extends IRoot
   }
 
   /**
+   * `RegisterComparison` (BlueStatistics.h:120; BlueStatistics_Blue.cpp:447-466): gives the Python type an equality
+   * and a hash by name, before the type is finalized.
+   *
+   * @notSupported JavaScript has no Python type object; two wrappers compare through their categories (see the class)
+   * @returns {never}
+   */
+  static registerComparison()
+  {
+    throw new TypeError("BlueTelemetryCategory.registerComparison: JavaScript has no Python type object.");
+  }
+
+  /**
    * name (MAP_PROPERTY_READONLY, _Blue.cpp:376-381): over GetName.
    *
    * @implemented

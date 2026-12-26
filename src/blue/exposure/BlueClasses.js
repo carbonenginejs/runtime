@@ -102,7 +102,7 @@ export class BlueClasses extends IBlueClasses
   {
     for (const registration of table)
     {
-      unregisterClass(registration.name);
+      this._UnregisterSingleClass(registration);
     }
   }
 
@@ -131,7 +131,7 @@ export class BlueClasses extends IBlueClasses
    */
   GetClassRegistration(clsid)
   {
-    return getClassRegistration(clsid);
+    return this._GetClassRegImpl(clsid);
   }
 
   /**
@@ -663,6 +663,32 @@ export class BlueClasses extends IBlueClasses
   _RegisterSingleClass(registration)
   {
     ClassInfo.registerClassInfo(registration);
+  }
+
+  /**
+   * `UnregisterSingleClass( cr )` (private, BlueClasses.cpp:282-294): removes one entry from both tables.
+   *
+   * @adapted the table is the registry leaf's, keyed by name (see _RegisterSingleClass); Carbon's check that the name is
+   *   registered is a CCP_ASSERT_M, compiled out of the release build
+   * @param {{name: string}} registration The entry.
+   * @returns {void}
+   */
+  _UnregisterSingleClass(registration)
+  {
+    unregisterClass(registration.name);
+  }
+
+  /**
+   * `GetClassRegImpl( clsid )` (private, BlueClasses.cpp:366-374): the registration under a class id, or null.
+   *
+   * @adapted a class id is the class name, and the registration is a copy from the registry leaf (see
+   *   GetClassRegistration)
+   * @param {string} clsid Class id, which is the class name.
+   * @returns {{name: string, type: Function, createFn: Function, flags: number}|null} Registration.
+   */
+  _GetClassRegImpl(clsid)
+  {
+    return getClassRegistration(clsid);
   }
 
   /**

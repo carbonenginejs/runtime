@@ -75,10 +75,6 @@
   "AudUIPlayer": [
     "PropagatePythonCallback"
   ],
-  "BeTimer": [
-    "GetTime",
-    "LogTime"
-  ],
   "BehaviorGroup": [
     "RebuildCachedData",
     "ReleaseCachedData",
@@ -91,10 +87,6 @@
     "StaticThreadProc",
     "ThreadProc"
   ],
-  "BlueClasses": [
-    "GetClassRegImpl",
-    "UnregisterSingleClass"
-  ],
   "BlueObjectMetadata": [
     "WeakRefNotify"
   ],
@@ -102,23 +94,15 @@
     "Initialize",
     "InitializeHelper"
   ],
-  "BlueResFileSystemLocal": [
-    "ExpandSearchPaths"
-  ],
   "BlueScriptCallback": [
     "RefIRoot"
   ],
   "BlueStatistics": [
-    "GetTelemetryMaxThreadCount",
-    "OnTaskletSwitch",
-    "SetTelemetryMaxThreadCount"
+    "OnTaskletSwitch"
   ],
   "BlueStructureList": [
     "begin",
     "end"
-  ],
-  "BlueTelemetryCategory": [
-    "RegisterComparison"
   ],
   "BlueWrapper": [
     "_"
@@ -313,9 +297,6 @@
   ],
   "Float4x3": [
     "Matrix"
-  ],
-  "IRootReaderException": [
-    "what"
   ],
   "ITr2BoundingBox": [
     "GetOrientedBoundingBox"

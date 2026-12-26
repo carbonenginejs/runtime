@@ -524,6 +524,31 @@ export class BlueStatistics extends IRoot
   }
 
   /**
+   * `GetTelemetryMaxThreadCount` (BlueStatistics.cpp:483-486): the threads a capture is sized for.
+   *
+   * @implemented
+   * @returns {number} The thread count.
+   * @carbon
+   */
+  GetTelemetryMaxThreadCount()
+  {
+    return this.telemetryMaxThreadCount;
+  }
+
+  /**
+   * `SetTelemetryMaxThreadCount` (BlueStatistics.cpp:488-491).
+   *
+   * @implemented
+   * @param {number} maxThreadCount The thread count.
+   * @returns {void}
+   * @carbon
+   */
+  SetTelemetryMaxThreadCount(maxThreadCount)
+  {
+    this.telemetryMaxThreadCount = maxThreadCount;
+  }
+
+  /**
    * Enters a zone named by a script (_Blue.cpp:658-688).
    * @adapted Carbon keys a script's zones by its Python frame and records the frame's file and line; JavaScript
    *   has no frames, so one stack holds them, keyed by this door, with no file or line.

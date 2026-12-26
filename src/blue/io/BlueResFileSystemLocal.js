@@ -112,6 +112,15 @@ export class BlueResFileSystemLocal extends IBlueResFileSystem
   InitializeStdAppPaths() { return BlueResFileSystemLocal._noDisk("InitializeStdAppPaths"); }
 
   /**
+   * `ExpandSearchPaths` (private, BlueResFileSystemLocal.cpp:470-497): expands every protocol's search path into
+   * absolute folders, which SetSearchPathW (:196) and its sibling (:614) refresh.
+   *
+   * @notImplemented a page has no disk: a Node or Electron host's subclass implements it
+   * @carbon
+   */
+  _ExpandSearchPaths() { return BlueResFileSystemLocal._noDisk("ExpandSearchPaths"); }
+
+  /**
    * `SetSearchPathW` - sets a protocol's search path: a semicolon-separated
    * list of folders or prefixes. An empty value removes the protocol's path.
    *
