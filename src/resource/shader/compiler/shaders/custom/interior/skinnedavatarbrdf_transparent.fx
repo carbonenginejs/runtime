@@ -82,7 +82,7 @@ float3 GetAvatarBrdfTransparentSpaceColor( AvatarBrdfSurface surface, float3 wor
     }
 
     // The material's own reflection, as shipped: not the scene's environment map.
-    if( MaterialCubeReflection.x > 0.0 )
+    if( surface.cubeReflection.x > 0.0 )
     {
         color += GetAvatarBrdfReflection( surface );
     }

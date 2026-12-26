@@ -36,6 +36,13 @@
 // Departure: DiffuseMap and SpecularMap (AvatarMaterial.fxh) decoded as sRGB, which the shipped container does not flag.
 // Departure: MaterialSpecularColor (AvatarCutoutGlow.fxh) decoded as sRGB, which the shipped container does not flag.
 
+// With AVATAR_BRDF_DOUBLE defined it is the two-material variant shipped as
+// res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdfdouble, for
+// skinnedavatarbrdfdouble.fx: NormalMap.a blends the Material and Material2
+// inputs, the normal takes the ( 0.0175, 0.01 ) bias, and MaterialDiffuseColor's
+// alpha scales the clip's alpha. Of Material2's colours it decodes as sRGB the one
+// the linear variant's container flags, Material2CubeReflectionColor.
+
 #ifndef AVATARBRDFSURFACE_FXH
 #define AVATARBRDFSURFACE_FXH
 
@@ -58,6 +65,22 @@ float4 MaterialCubeReflectionColor < string Group = "Material"; string SasUiDesc
 TextureCube ClothingReflectionCube <bool Tr2sRGB = true;>;
 Texture2D FresnelLookupMap <bool SasUiVisible = true;>;
 Texture2D ColorNdotLLookupMap <bool SasUiVisible = true;>;
+
+#ifdef AVATAR_BRDF_DOUBLE
+// The second material.
+// Quirk (res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdfdoublelinear.sm_depth; Carbon known defect CE-500):
+// Material2DiffuseColor and Material2SpecularColor stay undecoded where the first material's are decoded, so the blend
+// mixes a decoded colour with an undecoded one; shipped values are tuned to it.
+// Departure: Material2CubeReflectionColor decoded as sRGB (Tr2sRGB), which the shipped container does not flag.
+float4 Material2CubeReflection < string Component1 = "Cube Reflection Intensity"; string Component2 = "Cube Reflection Fresnel Power"; string Component3 = "Gamma"; string Group = "Material"; string SasUiDescription = "( -, Use specmap, Mipmap bias, - )"; bool SasUiVisible = true; string UIWidget = "VectorMixed"; > = float4( 0.0, 0.0, 1.0, 0.0 );
+float4 Material2CubeReflectionControl < string Component1 = "Use specmap"; string Component2 = "Mipmap bias"; string Component3 = "Specalpha mipmap bias scale"; string Group = "Material"; string SasUiDescription = ""; bool SasUiVisible = true; string UIWidget = "VectorMixed"; > = float4( 0.0, 0.0, 0.0, 0.0 );
+float4 Material2CubeReflectionColor < string Group = "Material"; string SasUiDescription = "The cube reflection color"; bool SasUiVisible = true; bool Tr2sRGB = true; string UIWidget = "Color"; > = float4( 1.0, 1.0, 1.0, 1.0 );
+float4 Material2DiffuseColor < string group = "Material2"; string sasuidescription = "The diffuse color"; bool sasuivisible = true; string uiwidget = "Color"; > = float4( 1.0, 1.0, 1.0, 1.0 );
+float4 Material2SpecularFactors < string Component1 = "Additive Factor"; string Component2 = "Mult Factor"; string Group = "Material2"; string SasUiDescription = "( Add factor, Mult factor, unused, unused )"; bool SasUiVisible = true; string UIWidget = "VectorMixed"; > = float4( 0.5, 1.0, 0.0, 0.0 );
+float4 Material2SpecularCurve < string Component1 = "Specular1 Power"; string Component2 = "Specular2 Power"; string Component3 = "Specular1/Specular2 Ratio"; string Group = "Material2"; string SasUiDescription = "( Specular1 Power, Specular2 Power, Specular1/Specular2 ratio, unused )"; bool SasUiVisible = true; string UIWidget = "VectorMixed"; > = float4( 5.0, 20.0, 1.0, 0.0 );
+float4 Material2SpecularColor < string Group = "Material2"; string SasUiDescription = "The specular color"; bool SasUiVisible = true; string UIWidget = "Color"; > = float4( 1.0, 1.0, 1.0, 1.0 );
+float4 Material2LibraryID < string Component1 = "ID"; string Group = "Material2"; string SasUiDescription = "( ID from Material Library, unused, unused, unused )"; bool SasUiVisible = true; string UIWidget = "VectorMixed"; > = float4( 0.0, 0.0, 0.0, 0.0 );
+#endif
 
 // The shipped container's sampler for both lookup maps: static, clamped, no mips.
 // Its states equal LightProfileSampler's, so the compiler merges the two and the container's record carries that name.
@@ -83,6 +106,68 @@ SamplerState ShadowCubeMap0Sampler
     AddressV = Clamp;
     AddressW = Clamp;
 };
+
+// The material inputs at a pixel: Material's, or with AVATAR_BRDF_DOUBLE the two
+// materials blended by NormalMap.a, the library and the reflection switching to
+// Material2's from 0.85 up.
+struct AvatarBrdfMaterial
+{
+    float4 diffuseColor;
+    float3 specularFactors;
+    float4 specularCurve;
+    float3 specularColor;
+    float libraryID;
+    float3 cubeReflection;
+    float3 cubeReflectionControl;
+    float3 cubeReflectionColor;
+};
+
+AvatarBrdfMaterial GetAvatarBrdfMaterial( float weight )
+{
+    AvatarBrdfMaterial material;
+#ifdef AVATAR_BRDF_DOUBLE
+    material.diffuseColor = lerp( MaterialDiffuseColor, Material2DiffuseColor, weight );
+    material.specularFactors = lerp( MaterialSpecularFactors.xyz, Material2SpecularFactors.xyz, weight );
+    material.specularCurve = lerp( MaterialSpecularCurve, Material2SpecularCurve, weight );
+    material.specularColor = lerp( MaterialSpecularColor.rgb, Material2SpecularColor.rgb, weight );
+    bool second = weight >= 0.85;
+    material.libraryID = second ? Material2LibraryID.x : MaterialLibraryID.x;
+    material.cubeReflection = second ? Material2CubeReflection.xyz : MaterialCubeReflection.xyz;
+    material.cubeReflectionControl = second ? Material2CubeReflectionControl.xyz : MaterialCubeReflectionControl.xyz;
+    material.cubeReflectionColor = second ? Material2CubeReflectionColor.rgb : MaterialCubeReflectionColor.rgb;
+#else
+    material.diffuseColor = MaterialDiffuseColor;
+    material.specularFactors = MaterialSpecularFactors.xyz;
+    material.specularCurve = MaterialSpecularCurve;
+    material.specularColor = MaterialSpecularColor.rgb;
+    material.libraryID = MaterialLibraryID.x;
+    material.cubeReflection = MaterialCubeReflection.xyz;
+    material.cubeReflectionControl = MaterialCubeReflectionControl.xyz;
+    material.cubeReflectionColor = MaterialCubeReflectionColor.rgb;
+#endif
+    return material;
+}
+
+// The tangent-space normal from a NormalMap sample, with the variant's bias.
+float3 DecodeAvatarBrdfNormal( float4 normalMap )
+{
+#ifdef AVATAR_BRDF_DOUBLE
+    return DecodeAvatarNormal( normalMap.xy, float2( 0.0175, 0.01 ) );
+#else
+    return DecodeAvatarNormal( normalMap.xy, float2( -0.002, -0.002 ) );
+#endif
+}
+
+// The alpha the cut mask combines with: DiffuseMap.a, times the blended diffuse
+// colour's alpha for the two-material variant.
+float GetAvatarBrdfBaseAlpha( float diffuseAlpha, float4 diffuseColor )
+{
+#ifdef AVATAR_BRDF_DOUBLE
+    return diffuseAlpha * diffuseColor.a;
+#else
+    return diffuseAlpha;
+#endif
+}
 
 // --------------------------------------------------------------------------------------------------
 // surface
@@ -117,8 +202,14 @@ struct AvatarBrdfSurface
     float secondaryPower;
     // The skin glow, from SpecularMap.a against SkinGlowThreshold.
     float glow;
-    // DiffuseMap.a, which the clip reads.
+    // The alpha the clip reads (GetAvatarBrdfBaseAlpha).
     float baseAlpha;
+    // The secondary lobe's intensity, the material's specular curve z.
+    float secondaryIntensity;
+    // The material's cube reflection: intensity, Fresnel power and gamma; its control; its colour.
+    float3 cubeReflection;
+    float3 cubeReflectionControl;
+    float3 cubeReflectionColor;
 };
 
 // The surface at a pixel: everything the shipped stage computes before its
@@ -130,34 +221,40 @@ AvatarBrdfSurface GetAvatarBrdfSurface( float4 texCoord, float3 normal, float3 t
 
     // View and normal.
     surface.view = eyeOffset.xyz / eyeOffset.w;
-    float3 texNormal = DecodeAvatarNormal( NormalMap.Sample( GlowMapSampler, texCoord.xy ).xy, float2( -0.002, -0.002 ) );
-    surface.normal = normalize( GetBumpedNormal( texNormal, normal, tangent, binormal, cullDirection ) );
+    float4 normalMap = NormalMap.Sample( GlowMapSampler, texCoord.xy );
+    AvatarBrdfMaterial material = GetAvatarBrdfMaterial( normalMap.a );
+    surface.normal = normalize( GetBumpedNormal( DecodeAvatarBrdfNormal( normalMap ), normal, tangent, binormal, cullDirection ) );
     surface.NdotV = dot( surface.view, surface.normal );
 
     // The material library row, (ID + 0.5) / 32, and its Fresnel weights at |N.V|.
-    surface.lookupRow = MaterialLibraryID.x * 0.03125 + 0.015625;
+    surface.lookupRow = material.libraryID * 0.03125 + 0.015625;
     float3 fresnel = FresnelLookupMap.Sample( FresnelLookupMapSampler, float2( abs( surface.NdotV ), surface.lookupRow ) ).rgb;
 
     // Diffuse, cutout and albedo.
     float4 diffuseMap = DiffuseMap.Sample( DiffuseMapSampler, texCoord.xy );
-    surface.baseAlpha = diffuseMap.a;
+    surface.baseAlpha = GetAvatarBrdfBaseAlpha( diffuseMap.a, material.diffuseColor );
     float cutout = GetMaterialCutout( diffuseMap.a );
     float3 painted = lerp( diffuseMap.rgb, MaterialCutoutColor.rgb, cutout );
-    surface.albedo = painted * MaterialDiffuseColor.rgb;
+    surface.albedo = painted * material.diffuseColor.rgb;
     surface.diffuseWeight = surface.albedo * fresnel.b;
 
     // Specular colour, gloss and the two lobes' exponents, which run from
     // MaterialSpecularCurve.w + 1 at no gloss to the curve's own at full gloss.
     float4 specularMap = SpecularMap.Sample( GlowMapSampler, texCoord.xy );
     surface.specularMask = ( 1.0 - cutout ) * specularMap.rgb;
-    surface.specularColor = surface.specularMask * MaterialSpecularColor.rgb;
-    surface.gloss = pow( GetMaterialGloss( specularMap.a ), MaterialSpecularFactors.z + 1.0 );
-    float flatPower = MaterialSpecularCurve.w + 1.0;
-    surface.primaryPower = lerp( flatPower, MaterialSpecularCurve.y, surface.gloss );
-    surface.secondaryPower = lerp( flatPower, MaterialSpecularCurve.x, surface.gloss );
-    surface.lobeWeight = fresnel.r * MaterialSpecularFactors.x + painted * fresnel.g * MaterialSpecularFactors.y;
+    surface.specularColor = surface.specularMask * material.specularColor;
+    surface.gloss = pow( GetMaterialGloss( specularMap.a ), material.specularFactors.z + 1.0 );
+    float flatPower = material.specularCurve.w + 1.0;
+    surface.primaryPower = lerp( flatPower, material.specularCurve.y, surface.gloss );
+    surface.secondaryPower = lerp( flatPower, material.specularCurve.x, surface.gloss );
+    surface.secondaryIntensity = material.specularCurve.z;
+    surface.lobeWeight = fresnel.r * material.specularFactors.x + painted * fresnel.g * material.specularFactors.y;
 
     surface.glow = GetMaterialGlow( specularMap.a );
+
+    surface.cubeReflection = material.cubeReflection;
+    surface.cubeReflectionControl = material.cubeReflectionControl;
+    surface.cubeReflectionColor = material.cubeReflectionColor;
     return surface;
 }
 
@@ -175,7 +272,7 @@ float3 GetAvatarBrdfLight( AvatarBrdfSurface surface, float3 lightDirection, flo
 
     float3 halfway = normalize( surface.view + lightDirection );
     float NdotH = max( saturate( dot( surface.normal, halfway ) ), 0.00001 );
-    float lobes = ( MaterialSpecularCurve.z * pow( NdotH, surface.secondaryPower ) + pow( NdotH, surface.primaryPower ) ) * saturate( NdotL );
+    float lobes = ( surface.secondaryIntensity * pow( NdotH, surface.secondaryPower ) + pow( NdotH, surface.primaryPower ) ) * saturate( NdotL );
     float3 specular = surface.lobeWeight * lobes * surface.specularColor;
 
     return diffuse * lightColor + specular * lightColor;
@@ -183,18 +280,18 @@ float3 GetAvatarBrdfLight( AvatarBrdfSurface surface, float3 lightDirection, flo
 
 // The cube reflection, as the shipped stage adds it after its lights: ClothingReflectionCube
 // along the view mirrored about the normal, at a mip that rises as the gloss
-// falls, raised to MaterialCubeReflection.z, weighted by its own Fresnel and
-// colour, and masked by the specular map as far as
-// MaterialCubeReflectionControl.x asks. It reads no light. The caller adds it
-// only where MaterialCubeReflection.x is above 0.
+// falls, raised to the material's cube reflection z, weighted by its own Fresnel
+// and colour, and masked by the specular map as far as its control x asks. It
+// reads no light. The caller adds it only where the surface's cubeReflection.x
+// is above 0.
 float3 GetAvatarBrdfReflection( AvatarBrdfSurface surface )
 {
     float3 direction = reflect( -normalize( surface.view ), surface.normal );
-    float mip = trunc( MaterialCubeReflectionControl.z * ( 1.0 - surface.gloss ) + MaterialCubeReflectionControl.y );
-    float3 reflection = pow( ClothingReflectionCube.SampleLevel( ShadowCubeMap0Sampler, direction, mip ).rgb, MaterialCubeReflection.z );
-    float fresnel = pow( 1.0 - saturate( surface.NdotV ), MaterialCubeReflection.y ) * MaterialCubeReflection.x;
-    float3 mask = lerp( float3( 1.0, 1.0, 1.0 ), surface.specularMask, MaterialCubeReflectionControl.x );
-    return mask * reflection * ( fresnel * MaterialCubeReflectionColor.rgb );
+    float mip = trunc( surface.cubeReflectionControl.z * ( 1.0 - surface.gloss ) + surface.cubeReflectionControl.y );
+    float3 reflection = pow( ClothingReflectionCube.SampleLevel( ShadowCubeMap0Sampler, direction, mip ).rgb, surface.cubeReflection.z );
+    float fresnel = pow( 1.0 - saturate( surface.NdotV ), surface.cubeReflection.y ) * surface.cubeReflection.x;
+    float3 mask = lerp( float3( 1.0, 1.0, 1.0 ), surface.specularMask, surface.cubeReflectionControl.x );
+    return mask * reflection * ( fresnel * surface.cubeReflectionColor );
 }
 
 #endif // AVATARBRDFSURFACE_FXH
