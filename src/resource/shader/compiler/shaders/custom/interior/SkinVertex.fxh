@@ -17,6 +17,12 @@
 //   registers hold the world transform's rows (translation in the fourth);
 // - float4 TransformUV0, the material's texture-coordinate transform.
 //
+// The entries of the interior pipeline (class D) declare, in place of the space data, the
+// interior per-frame data (../cbuffers/Tr2PerFrame.fxh) and PerObjectVS as Carbon's
+// InteriorSkinnedObjectDataVS (include/Carbon/InteriorScene/PerObjectData.fxh), and define
+// SKIN_VERTEX_INTERIOR: that data holds no last frame, so the main stage writes 0 for
+// lastClipPosition, which nothing in those entries reads.
+//
 // The entries a garment's cloth area draws with also declare, as their first pragma,
 // #pragma permutation(CLOTH_JOINTS, values=(CLOTH_JOINTS_CONSTANTS, CLOTH_JOINTS_RING)).
 // With CLOTH_JOINTS_RING the joints are read from the space scene's bone ring, BoneTransforms, at
@@ -151,11 +157,13 @@ float4x3 SkinBlendJoints( uint4 indices, float4 weights )
     return SkinBlend( PerObjectVS.JointMat[indices.x], PerObjectVS.JointMat[indices.y], PerObjectVS.JointMat[indices.z], PerObjectVS.JointMat[indices.w], weights );
 }
 
+#ifndef SKIN_VERTEX_INTERIOR
 // The same of last frame's joints, for the velocity map.
 float4x3 SkinBlendJointsLast( uint4 indices, float4 weights )
 {
     return SkinBlend( PerObjectVS.JointMatLast[indices.x], PerObjectVS.JointMatLast[indices.y], PerObjectVS.JointMatLast[indices.z], PerObjectVS.JointMatLast[indices.w], weights );
 }
+#endif
 
 #endif
 
@@ -201,11 +209,15 @@ SkinVSOutput GetSkinVSOutput( float3 position, float4 blendWeights, uint4 blendI
     output.eyeOffset = float4( eyeOffset, length( eyeOffset ) );
     output.worldPosition = worldPosition;
 
+#ifdef SKIN_VERTEX_INTERIOR
+    output.lastClipPosition = float4( 0.0, 0.0, 0.0, 0.0 );
+#else
     // Not in the shipped stage: the position skinned by last frame's joints and world transform,
     // for the velocity map.
     float4x3 jointsLast = SkinBlendJointsLast( blendIndices, blendWeights );
     float3 worldPositionLast = SkinWorldPosition( position, jointsLast, PerObjectVS.WorldMatLast );
     output.lastClipPosition = mul( float4( worldPositionLast, 1.0 ), PerFrameVS.ViewProjectionLast );
+#endif
 
     return output;
 }
