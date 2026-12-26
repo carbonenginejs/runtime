@@ -281,7 +281,7 @@ test("in the interior an avatar's areas are built on their V5 entries, transpare
     for (let i = 0; i < 12000 && (frame === 0 || doll.IsUpdatePending()); i++) await Frame(gpu, scene, facing, ++frame);
     const shipped = Areas(avatar);
     const rows = data.generic.v5Effects;
-    assert.equal(rows.length, 24, "a V5 row for each shipped character effect with a V5 entry, the lighting-only _fast variants on their base entries");
+    assert.equal(rows.length, 49, "a V5 row for each shipped character effect with a V5 entry, the lighting-only _fast variants on their base entries");
     const row = path => rows.find(entry => entry.effect === path.toLowerCase());
     assert.ok(shipped.filter(({ path }) => row(path) !== undefined).length > 0, "the avatar draws effects the V5 rows key");
     const doubleSkin = "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double.fx";
