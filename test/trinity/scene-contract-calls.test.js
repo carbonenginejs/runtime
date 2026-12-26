@@ -24,17 +24,32 @@ test("scene picking without a supplied viewport reads the device viewport (TriDe
 function lightManager()
 {
   return Object.assign(new Tr2LightManager(), {
-    SetShadowQuality() {}, Clear() {}, SetFrustum() {}, AdjustLightCutoff() {}, ResolveLightData() {}
+    SetShadowQuality() {}, Clear() {}, AdjustLightCutoff() {}, ResolveLightData() {}
   });
 }
 
-for (const method of ["UpdatePostProcessAttributes", "BlendLightingOverrides", "GatherLights"])
+/** Runs `run` with `manager` as the process-wide light manager, then restores the previous one. */
+function withLightManager(manager, run)
+{
+  const previous = Tr2LightManager._instance;
+  Tr2LightManager._instance = manager;
+  try
+  {
+    run();
+  }
+  finally
+  {
+    Tr2LightManager._instance = previous;
+  }
+}
+
+for (const method of ["UpdatePostProcessAttributes", "BlendLightingOverrides", "GatherDynamicLights"])
 {
   test(`${method} requires the scene's component registry`, () =>
   {
     const scene = new EveSpaceScene();
     scene.componentRegistry = null;
-    assert.throws(() => scene[method](lightManager(), new Tr2RenderContext()), TypeError);
+    withLightManager(lightManager(), () => assert.throws(() => scene[method](new Tr2RenderContext()), TypeError));
   });
 
   test(`${method} does not replace a missing component collection with an empty one`, () =>
@@ -42,7 +57,7 @@ for (const method of ["UpdatePostProcessAttributes", "BlendLightingOverrides", "
     const scene = new EveSpaceScene();
     scene.componentRegistry = new EveComponentRegistry();
     scene.componentRegistry.GetComponents = () => null;
-    assert.throws(() => scene[method](lightManager(), new Tr2RenderContext()), TypeError);
+    withLightManager(lightManager(), () => assert.throws(() => scene[method](new Tr2RenderContext()), TypeError));
   });
 }
 
@@ -68,5 +83,5 @@ test("hidden scene branches skip registry work", () =>
   scene.componentRegistry = null;
   assert.doesNotThrow(() => scene.UpdatePostProcessAttributes());
   assert.doesNotThrow(() => scene.BlendLightingOverrides());
-  assert.doesNotThrow(() => scene.GatherLights(lightManager()));
+  withLightManager(lightManager(), () => assert.doesNotThrow(() => scene.GatherDynamicLights(new Tr2RenderContext())));
 });

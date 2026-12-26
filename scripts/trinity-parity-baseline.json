@@ -53,7 +53,6 @@
     "omitted EveSpaceScene.EndView",
     "omitted EveSpaceScene.EnsureVisualizerEffect",
     "omitted EveSpaceScene.GatherBatches",
-    "omitted EveSpaceScene.GatherDynamicLights",
     "omitted EveSpaceScene.GatherReflectionRenderables",
     "omitted EveSpaceScene.GatherSceneObjectRenderables",
     "omitted EveSpaceScene.GetDefaultPostProcess",

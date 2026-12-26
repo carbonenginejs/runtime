@@ -500,9 +500,9 @@ test("BlendLightingOverrides picks the dynamic-lights sun color only when both f
   EveSpaceScene.eveSpaceSceneDynamicLighting = false;
 });
 
-// --- Fixture 6: GatherLights contract ---------------------------------------
+// --- Fixture 6: GatherDynamicLights contract -------------------------------
 
-test("GatherLights drives the manager duck in Carbon's exact order", () =>
+test("GatherDynamicLights drives the process-wide light manager in Carbon's exact order (cpp:1489-1514)", () =>
 {
   const scene = new EveSpaceScene();
   const { frustum } = MakeCamera();
@@ -521,10 +521,6 @@ test("GatherLights drives the manager duck in Carbon's exact order", () =>
     Clear()
     {
       calls.push(["Clear"]);
-    }
-    SetFrustum(frustumArg)
-    {
-      calls.push(["SetFrustum", frustumArg]);
     }
     AdjustLightCutoff(lodFactor)
     {
@@ -548,33 +544,41 @@ test("GatherLights drives the manager duck in Carbon's exact order", () =>
   bystander.GetOverrides = () => ({});
   scene.componentRegistry.RegisterComponent(EveComponentType.EveLightingOverride, bystander);
 
-  scene.GatherLights(manager, renderContext);
+  const previous = Tr2LightManager._instance;
+  Tr2LightManager._instance = manager;
+  try
+  {
+    scene.GatherDynamicLights(renderContext);
 
-  assert.deepEqual(calls, [
-    ["SetShadowQuality", 3, 7],
-    ["Clear"],
-    ["SetFrustum", frustum],
-    ["AdjustLightCutoff", 2],
-    ["owner0", manager],
-    ["owner1", manager],
-    ["ResolveLightData"]
-  ], "the cpp:1400-1415 sequence");
+    assert.deepEqual(calls, [
+      ["SetShadowQuality", 3, 7],
+      ["Clear"],
+      ["AdjustLightCutoff", 2],
+      ["owner0", manager],
+      ["owner1", manager],
+      ["ResolveLightData"]
+    ], "the cpp:1499-1513 sequence; the views were set before it");
 
-  // Zero owners: Clear/Resolve still run (stale lights must drop).
-  const emptyScene = new EveSpaceScene();
-  calls.length = 0;
-  emptyScene.GatherLights(manager, renderContext);
-  assert.deepEqual(calls.map(call => call[0]), [
-    "SetShadowQuality", "Clear", "SetFrustum", "AdjustLightCutoff", "ResolveLightData"
-  ]);
+    // Zero owners: Clear/Resolve still run (stale lights must drop).
+    const emptyScene = new EveSpaceScene();
+    calls.length = 0;
+    emptyScene.GatherDynamicLights(renderContext);
+    assert.deepEqual(calls.map(call => call[0]), [
+      "SetShadowQuality", "Clear", "AdjustLightCutoff", "ResolveLightData"
+    ]);
 
-  // Null manager: dynamic lighting off - a silent no-op.
-  assert.doesNotThrow(() => scene.GatherLights(null, renderContext));
-  // RETIRED with the Tr2LightManager port (2026-09-05): the partial-duck
-  // assertion existed to keep the seven optional-call hedges alive. The
-  // manager is a real class now; a non-manager object throwing loudly is
-  // the contract (own code is called directly - a throw is the diagnostic).
-  assert.throws(() => scene.GatherLights({}, renderContext), TypeError);
+    // A non-manager instance throws loudly: own code is called directly, and a throw is the diagnostic.
+    Tr2LightManager._instance = {};
+    assert.throws(() => scene.GatherDynamicLights(renderContext), TypeError);
+
+    // No light manager: dynamic lighting off - a silent no-op.
+    Tr2LightManager._instance = null;
+    assert.doesNotThrow(() => scene.GatherDynamicLights(renderContext));
+  }
+  finally
+  {
+    Tr2LightManager._instance = previous;
+  }
 });
 
 // --- Fixture 7: ClearComponentRegistry + one-shot trigger model -------------
@@ -649,10 +653,19 @@ test("display=false gates every BeginRender-phase method; update=false gates Upd
   scene.display = false;
 
   const managerCalls = [];
-  scene.GatherLights({
+  const previousManager = Tr2LightManager._instance;
+  Tr2LightManager._instance = {
     Clear: () => managerCalls.push("clear"),
     ResolveLightData: () => managerCalls.push("resolve")
-  });
+  };
+  try
+  {
+    scene.GatherDynamicLights({ GetRecordingFrameNumber: () => 0 });
+  }
+  finally
+  {
+    Tr2LightManager._instance = previousManager;
+  }
   assert.equal(managerCalls.length, 0, "light gather gated");
   assert.equal(calls.length, 0, "no graph method was reached");
 

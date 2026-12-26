@@ -598,14 +598,15 @@ test("RenderShadows draws each shadow-casting light into the atlas and returns i
   scene.cascadedShadowMap = null;
   scene.shadowQualitySetting = 2; // SHADOW_HIGH: the atlas branch skips DISABLED and RAYTRACED, the default
   manager._shadowMap.atlasSettings.actualTextureSize = 64;
-  manager._records = [ { innerAngle: 0 }, light ];
-  manager._shadowCastingLights = [ 1 ];
+  const view = manager._views[0];
+  view._lightData.push({ innerAngle: 0 }, light);
+  view._shadowCastingLights.push(1);
   scene.PrepareShadowMapForLights = (renderContext, shadowMap) => calls.push([ "prepare", shadowMap.GetWidth() ]);
   scene.RenderShadowMapForLight = (renderContext, shadowCasters, lightData, shadowMap) => calls.push([ "light", lightData, shadowMap.GetWidth() ]);
   scene.FinishRenderingShadowMapForLights = () => calls.push([ "finish" ]);
   try
   {
-    const result = scene.RenderShadows(null, null, pool, context, null);
+    const result = scene.RenderShadows(null, null, pool, view, context, null);
 
     assert.deepEqual(calls, [ [ "prepare", 64 ], [ "light", light, 64 ], [ "finish" ] ]);
     assert.ok(result.pointLightShadowDepth.IsValid(), "the atlas is the result's pointLightShadowDepth");
@@ -613,12 +614,30 @@ test("RenderShadows draws each shadow-casting light into the atlas and returns i
 
     // No shadow-casting light: no atlas is borrowed.
     calls.length = 0;
-    manager._shadowCastingLights = [];
-    assert.equal(scene.RenderShadows(null, null, pool, context, null).pointLightShadowDepth.IsValid(), false);
+    view._shadowCastingLights.length = 0;
+    assert.equal(scene.RenderShadows(null, null, pool, view, context, null).pointLightShadowDepth.IsValid(), false);
+    view._shadowCastingLights.push(1);
+    assert.equal(scene.RenderShadows(null, null, pool, null, context, null).pointLightShadowDepth.IsValid(), false,
+      "no light view: no atlas");
     assert.deepEqual(calls, []);
   }
   finally
   {
     Tr2LightManager.deleteInstance();
   }
+});
+
+test("a reflection face's fog is lit by the light view the reflection pass hands on", () =>
+{
+  const { context, pool, scene } = shadowScene();
+  const seen = [];
+  scene.volumetricsRenderer = {
+    HasFog: () => true,
+    // Stops the pass at the fog: what follows is not this test's.
+    RenderFogIntoReflectionMap: (...args) => { seen.push(args[9]); throw new Error("fog reached"); }
+  };
+  const lightView = { name: "main view" };
+
+  assert.throws(() => scene._RenderReflectionDynamicObjects(0, null, pool, context, null, lightView), /fog reached/);
+  assert.deepEqual(seen, [ lightView ]);
 });

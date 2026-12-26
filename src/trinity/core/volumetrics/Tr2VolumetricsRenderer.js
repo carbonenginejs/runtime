@@ -788,15 +788,16 @@ export class Tr2VolumetricsRenderer extends IRoot
    * @param {mat4} projection This frame's projection.
    * @param {mat4} viewLast Last frame's view transform.
    * @param {mat4} projectionLast Last frame's projection.
+   * @param {Tr2LightManagerView|null} lightView The view's lights the fog is lit by, or null for none.
    * @returns {object} The froxel texture, or the empty fog texture.
    * @carbon
    */
   RenderFog(renderContext, gpuResourcePool, width, height, cascadedShadowMap, raytracingGeometry, shadowQuality,
-    sunDirection, sunColor, origin, originShift, view, projection, viewLast, projectionLast)
+    sunDirection, sunColor, origin, originShift, view, projection, viewLast, projectionLast, lightView)
   {
     const fog = this._RenderFog_Resources(this._fogResources, renderContext, gpuResourcePool, width, height,
       cascadedShadowMap, raytracingGeometry, shadowQuality, sunDirection, sunColor, origin, originShift, view, projection,
-      viewLast, projectionLast);
+      viewLast, projectionLast, lightView);
     if (!fog) return Tr2VolumetricsRenderer.getEmptyFogTexture(gpuResourcePool);
     return fog;
   }
@@ -816,21 +817,22 @@ export class Tr2VolumetricsRenderer extends IRoot
    * @param {Float64Array} origin The world origin, a double-precision vector.
    * @param {mat4} view The view transform.
    * @param {mat4} projection The projection.
+   * @param {Tr2LightManagerView|null} lightView The view's lights the fog is lit by, or null for none.
    * @returns {object} The froxel texture, or the empty fog texture.
-   * Carbon declaration: Tr2VolumetricsRenderer::RenderFogIntoReflectionMap (trinity/trinity/Tr2VolumetricsRenderer.h:99).
+   * Carbon declaration: Tr2VolumetricsRenderer::RenderFogIntoReflectionMap (trinity/trinity/Tr2VolumetricsRenderer.h:100-110).
    *
    * @adapted a WebGPU device without texture-formats-tier2 has no raymarch shader for this set, whose froxels would
    *   be returned unmarched, so reflections take the empty fog texture instead.
    * @carbon
    */
-  RenderFogIntoReflectionMap(renderContext, gpuResourcePool, width, height, sunDirection, sunColor, origin, view, projection)
+  RenderFogIntoReflectionMap(renderContext, gpuResourcePool, width, height, sunDirection, sunColor, origin, view, projection, lightView)
   {
     const raymarch = this._fogReflectionResources.raymarchFroxels;
     if (!raymarch.IsGood() || !raymarch.GetShaderStateInterface()) return Tr2VolumetricsRenderer.getEmptyFogTexture(gpuResourcePool);
 
     const fog = this._RenderFog_Resources(this._fogReflectionResources, renderContext, gpuResourcePool, width, height,
       null, null, ShadowQuality.SHADOW_DISABLED, sunDirection, sunColor, origin, Tr2VolumetricsRenderer._zeroOrigin, view,
-      projection, view, projection);
+      projection, view, projection, lightView);
     if (!fog) return Tr2VolumetricsRenderer.getEmptyFogTexture(gpuResourcePool);
     return fog;
   }
@@ -890,12 +892,13 @@ export class Tr2VolumetricsRenderer extends IRoot
    * @param {mat4} projection This frame's projection.
    * @param {mat4} viewLast Last frame's view transform.
    * @param {mat4} projectionLast Last frame's projection.
+   * @param {Tr2LightManagerView|null} lightView The view's lights the fog is lit by, or null for none.
    * @returns {GpuResourceHandle|null} The froxel texture; null where Carbon returns an empty texture.
    * @carbon
    */
   _RenderFog_Resources(resources, renderContext, gpuResourcePool, originalWidth, originalHeight, cascadedShadowMap,
     raytracingGeometry, shadowQuality, sunDirection, sunColor, origin, originShift, view, projection, viewLast,
-    projectionLast)
+    projectionLast, lightView)
   {
     let width = 1;
     let height = 1;
@@ -975,7 +978,7 @@ export class Tr2VolumetricsRenderer extends IRoot
       const data = this._fogPerObjectData;
       this._UpdatePerObjectData(data, view, projection, viewLast, projectionLast, origin, originShift, sunDirection, sunColor,
         width, height, depth, resources.froxelJitter,
-        shadowType === Tr2VolumetricsRenderer._shadowType.SHADOWS_CASCADED ? cascadedShadowMap : null);
+        shadowType === Tr2VolumetricsRenderer._shadowType.SHADOWS_CASCADED ? cascadedShadowMap : null, lightView);
       const locked = this._fogConstantBuffer.Lock(renderContext);
       if (Failed(locked.result) || !locked.data) return null;
       const bytes = data.GetData();
@@ -1174,7 +1177,7 @@ export class Tr2VolumetricsRenderer extends IRoot
    * The cascade matrices are kept logical by Tr2ShadowMap, where Carbon stores them transposed and transposes back.
    *
    * @adapted Carbon's GetLightData( index ) returns one light's PerLightData; this copies the light's 12 words from
-   *   the light manager's packed buffer, whose index is the record index.
+   *   the light view's packed buffer, whose index is the record index.
    * @param {RawData} data The FogPerObjectData record.
    * @param {mat4} view This frame's view transform.
    * @param {mat4} projection This frame's projection.
@@ -1189,11 +1192,12 @@ export class Tr2VolumetricsRenderer extends IRoot
    * @param {number} depth The froxel volume depth in layers.
    * @param {vec3} jitter The froxel jitter offset.
    * @param {Tr2ShadowMap|null} cascadedShadowMap The scene's cascades, or null for no shadows.
-   * Carbon declaration: Tr2VolumetricsRenderer::UpdatePerObjectData (trinity/trinity/Tr2VolumetricsRenderer.h:287).
+   * @param {Tr2LightManagerView|null} lightView The view's lights, or null for no dynamic lights (cpp:1029-1049).
+   * Carbon declaration: Tr2VolumetricsRenderer::UpdatePerObjectData (trinity/trinity/Tr2VolumetricsRenderer.h:290-306).
    * @carbon
    */
   _UpdatePerObjectData(data, view, projection, viewLast, projectionLast, origin, originShift, sunDirection, sunColor,
-    width, height, depth, jitter, cascadedShadowMap)
+    width, height, depth, jitter, cascadedShadowMap, lightView)
   {
     const { vec3_0, vec4_0, vec4_1, mat4_0, mat4_1, mat4_2, mat4_3, mat4d_0, mat4d_1, mat4d_2, mat4d_3, vec4d_0, vec4d_1 } =
       Tr2VolumetricsRenderer.scratch;
@@ -1358,9 +1362,9 @@ export class Tr2VolumetricsRenderer extends IRoot
     }
 
     const lightManager = Tr2LightManager.getInstance();
-    if (lightManager)
+    if (lightManager && lightView !== null)
     {
-      const volumetricLights = lightManager.GetVolumetricLights();
+      const volumetricLights = lightView.GetVolumetricLights();
       if (volumetricLights.length > MAX_FOG_DYNAMIC_LIGHTS)
       {
         throw new RangeError("LightManager does not meet expectation of VolumetricsRenderer!");
@@ -1372,7 +1376,7 @@ export class Tr2VolumetricsRenderer extends IRoot
       data.Set("ShadowMapAtlasEntryMinSizeLog2", atlasSettings.entryMinSizeLog2);
 
       // Same-type set copies bytes, so the packed bit fields arrive intact.
-      const packed = lightManager.GetLightBufferData();
+      const packed = lightView.GetLightBufferData();
       for (let index = 0; index < volumetricLights.length; index++)
       {
         const lightIndex = volumetricLights[index];

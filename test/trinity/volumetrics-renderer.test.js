@@ -307,9 +307,9 @@ test("with the fog off both fog entry points return the empty fog texture", () =
   // Each call hands out a new pool handle; both resolve to the one persistent "EmptyFroxelFog" texture (cpp:535-550).
   const empty = core.Tr2VolumetricsRenderer.getEmptyFogTexture(pool).Get().GetDesc();
   const fog = renderer.RenderFog(context, pool, 80, 40, null, null, 0, sun, sunColor, origin, origin, identity, identity,
-    identity, identity);
+    identity, identity, null);
   assert.equal(fog.Get().GetDesc(), empty, "RenderFog");
-  const reflection = renderer.RenderFogIntoReflectionMap(context, pool, 80, 40, sun, sunColor, origin, identity, identity);
+  const reflection = renderer.RenderFogIntoReflectionMap(context, pool, 80, 40, sun, sunColor, origin, identity, identity, null);
   assert.equal(reflection.Get().GetDesc(), empty, "RenderFogIntoReflectionMap");
   assert.equal(empty.GetType(), TextureType.TEX_TYPE_3D);
 });
@@ -323,7 +323,7 @@ test("with the fog on, the scene view renders a quality-sized froxel volume and 
   const resources = renderer._fogResources;
 
   const fog = renderer.RenderFog(context, pool, 80, 40, null, null, 0, sun, sunColor, origin, origin, identity, identity,
-    identity, identity);
+    identity, identity, null);
   // High quality (cpp:590-593): an eighth of the view, at least 4 wide and high, 128 layers deep.
   const froxels = fog.Get().GetDesc();
   assert.equal(froxels.GetType(), TextureType.TEX_TYPE_3D);
@@ -336,18 +336,18 @@ test("with the fog on, the scene view renders a quality-sized froxel volume and 
   const jitter = Array.from(resources.froxelJitter);
   assert.ok(jitter.every((lane) => lane > 0 && lane < 1), "the jitter has advanced");
   pool.Free(renderer.RenderFog(context, pool, 80, 40, null, null, 0, sun, sunColor, origin, origin, identity, identity,
-    identity, identity));
+    identity, identity, null));
   assert.equal(resources.currentTemporalFroxels, false);
 
   // The reflection map's set is not temporal: no swap, no jitter.
   const reflection = renderer._fogReflectionResources;
-  pool.Free(renderer.RenderFogIntoReflectionMap(context, pool, 80, 40, sun, sunColor, origin, identity, identity));
+  pool.Free(renderer.RenderFogIntoReflectionMap(context, pool, 80, 40, sun, sunColor, origin, identity, identity, null));
   assert.equal(reflection.currentTemporalFroxels, false);
   assert.deepEqual(Array.from(reflection.froxelJitter), [ 0, 0, 0 ]);
 
   renderer.quality = core.Tr2VolumetricsRenderer.Tr2VolumerticQuality.Low;
   const low = renderer.RenderFog(context, pool, 80, 40, null, null, 0, sun, sunColor, origin, origin, identity, identity,
-    identity, identity);
+    identity, identity, null);
   const lowFroxels = low.Get().GetDesc();
   assert.deepEqual([ lowFroxels.GetWidth(), lowFroxels.GetHeight(), lowFroxels.GetDepth() ], [ 5, 4, 64 ], "Low: a sixteenth, 64 layers");
   pool.Free(low);

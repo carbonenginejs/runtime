@@ -10,13 +10,14 @@ test("LightManager public destruction resets globals and releases its owned cons
   context.GetRenderContextAL().CreateDevice({ mode: { width: 64, height: 64 } });
   const owner = new Tr2LightManager()._InitializeDevice("");
   const store = Tr2VariableStore.globalStore();
-  assert.equal(store.FindVariable("LightBuffer").GetValue(), owner._lightBuffer);
-  assert.equal(store.FindVariable("LightIndexBuffer").GetValue(), owner._indexBuffer);
+  const mainView = owner._views[0];
+  assert.equal(store.FindVariable("LightBuffer").GetValue(), mainView._lightBuffer);
+  assert.equal(store.FindVariable("LightIndexBuffer").GetValue(), mainView._indexBuffer);
   assert.ok(TriDevice.GetResourcesRegistered().includes(owner));
   assert.equal(owner._perFrameData.IsValid(), true);
   const peer = new Tr2ConstantBufferAL({ copy: owner._perFrameData });
   const shared = peer._buffer;
-  const lightBuffer = owner._lightBuffer;
+  const lightBuffer = mainView._lightBuffer;
   try
   {
     for (let repeat = 0; repeat < 2; repeat++)
@@ -29,7 +30,8 @@ test("LightManager public destruction resets globals and releases its owned cons
       assert.equal(owner._perFrameData.IsValid(), false);
       assert.equal(shared.owners, 1);
       assert.equal(peer.IsValid(), true);
-      assert.equal(owner._lightBuffer, null, "delete releases its members (desMan member release)");
+      assert.equal(owner._views.length, 0, "delete ends its views (desMan member release)");
+      assert.equal(mainView._lightBuffer, null, "an ended view releases its buffers");
       assert.equal(TriDevice.GetResourcesRegistered().includes(owner), false);
     }
   }

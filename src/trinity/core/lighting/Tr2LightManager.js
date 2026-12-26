@@ -9,18 +9,18 @@
 //
 // SHIPPING BEHAVIOUR PIN: Carbon ships with g_useDynamicLightsShadows =
 // false (cpp:21-22, a TRI_REGISTER_SETTING - runtime-mutable, hence the
-// static below rather than a constant). With it false, ResolveLightData
-// returns after the volumetric pass (cpp:568-571) and AddLight always
-// strips FLAG_CASTS_SHADOWS (cpp:451-458). The caster/atlas CPU half IS
-// ported (settings derivation, guillotine packer, five-pass fit, packed
-// 10-bit offsets) and sits behind the same setting; only its GPU
-// realization (the pooled D32 atlas texture, cpp:703-706) stays the
-// abstraction layer's.
+// static below rather than a constant). With it false, ResolveView returns
+// after the volumetric pass (cpp:676-680) and AddLight always strips
+// FLAG_CASTS_SHADOWS (cpp:451-458). The caster/atlas CPU half IS ported
+// (settings derivation, guillotine packer, five-pass fit, packed 10-bit
+// offsets) and sits behind the same setting; only its GPU realization (the
+// pooled D32 atlas texture, cpp:804-807) stays the abstraction layer's.
 //
-// Carbon's thread-local gather vectors (safe under Tr2ParallelFor,
-// EveSpaceScene.cpp:1410) collapse to one array: the JS gather is
-// sequential. The file-static singleton is getOrCreateInstance; a manager
-// can still be constructed directly for CPU-only use and tests.
+// The lights are gathered once a frame for every view (Tr2LightManagerView:
+// the main view, then any reflection probe faces), each with its own
+// records, packed bytes and GPU buffers. The file-static singleton is
+// getOrCreateInstance; a manager can still be constructed directly for
+// CPU-only use and tests.
 //
 // The packing below follows Carbon's PerLightData layout, packed flag word,
 // premultiply and fade band.
@@ -52,21 +52,24 @@ import { Tr2DeviceResource } from "../device/Tr2DeviceResource.js";
 import { FLOAT_MAX } from "../view/TriFrustum.js";
 import { CcpStaticStatisticsEntry } from "../../../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpStatisticsType_t } from "../../../global/consts/ccpStatistics.js";
+import { Tr2LightManagerView, LIGHT_BUFFER_SIZE, FLOATS_PER_LIGHT } from "./Tr2LightManagerView.js";
+import * as CcpLog from "#logging";
+import { EnumFilter } from "../EnumFilter.js";
 
 /** Carbon: lightsGathered (trinity/trinity/Tr2LightManager.cpp:24). */
 const lightsGathered = new CcpStaticStatisticsEntry("Trinity/Tr2LightManager/lightsGathered", true, CcpStatisticsType_t.CST_COUNTER_LOW, "How many lights were pushed to GPU");
 
 // Tr2LightManager.cpp:30-48 - copied verbatim; the buffer sizes are the ABI
 // the AL uploads against.
-const LIGHT_BUFFER_SIZE = 1024;
 const INDEX_BUFFER_SIZE = 8 * 1024 * 1024;
+const INDEX_BUFFER_SIZE_IN_REFLECTIONS = 1024 * 1024;
 const CUTOFF_PIXEL_SIZE = 7;
 const FADE_SIZE = 5;
 const MAX_NUM_VOLUMETRIC_LIGHTS = 16;
 const MAX_NUM_SHADOWCASTING_LIGHTS = 16;
+const MAX_NUM_VOLUMETRIC_LIGHTS_IN_REFLECTIONS = 16;
 const HIGH_QUALITY_ATLAS_SIZE_LOG2 = 14;
 const HIGH_QUALITY_ATLAS_ENTRY_MAX_SIZE = 1 << 13;
-const FLOATS_PER_LIGHT = 12; // 48 bytes / 3 RGBA32 texels
 const BYTES_PER_LIGHT = FLOATS_PER_LIGHT * 4;
 // Tr2LightManager.cpp:39-40 - the light-list tiles, 16x16 pixels.
 const TILE_WIDTH = 16;
@@ -155,20 +158,23 @@ const toHalf = num.toHalfFloat;
 })
 export class Tr2LightManager extends Tr2DeviceResource
 {
-  /** m_lightData after the TLS flatten: the frame's accepted records, copied by value as std::vector::push_back does. @carbon */
-  @type.array({ kind: "rawStruct", className: "Tr2LightManager::PerLightData" })
-  _records = [];
+  /**
+   * m_views (std::vector<View>) (h:256): the views the lights are gathered for, the main view first (MAIN_VIEW), made
+   * with the main view's limits by the constructor (cpp:164-165).
+   *
+   * @carbon
+   */
+  @type.object.embed.array("Tr2LightManager::View")
+  _views = [ Tr2LightManagerView.create__Limits(MAX_NUM_VOLUMETRIC_LIGHTS, MAX_NUM_SHADOWCASTING_LIGHTS, INDEX_BUFFER_SIZE, false) ];
 
-  /** m_volumetricLights: indices into _records. @carbon */
-  @type.uint32.array()
-  _volumetricLights = [];
+  /** The views SetViews returns, in the order of its frustums; one array, refilled each call. */
+  _viewList = [];
 
-  /** m_shadowCastingLights: indices into _records. @carbon */
-  @type.uint32.array()
-  _shadowCastingLights = [];
+  /** The light screen-size tuples a view's resolve sorts (LightScreenSizeTuple, h:241), reused. */
+  _lightTuples = [];
 
-  /** m_frustum, held by reference where SetFrustum copies; the frame frustum does not change during the gather. @carbon */
-  _frustum = null;
+  /** The tuples _lightTuples takes from, reused frame to frame. */
+  _tuplePool = [];
 
   /** m_adjustedCutoff (float) @carbon */
   @type.float32
@@ -201,42 +207,14 @@ export class Tr2LightManager extends Tr2DeviceResource
   /** m_ShadowMap (h:200-205): the atlas settings, the guillotine node tree, and the quality the atlas was last sized for. @carbon */
   _shadowMap = {
     atlasSettings: calculateShadowMapAtlasSettings(ShadowQuality.SHADOW_DISABLED),
-    atlasNodes: [],
+    atlasNodes: [ { children: [ -1, -1 ], lightIndex: -1, x: 0, y: 0, width: 0, height: 0 } ],
     qualityUsedByAtlas: ShadowQuality.SHADOW_DISABLED
   };
-
-  /** The packed PerLightData buffer, 48 bytes (3 RGBA32 texels) a light, built by ResolveLightData and uploaded by the AL. */
-  @type.float32Array
-  _packed = new Float32Array(LIGHT_BUFFER_SIZE * FLOATS_PER_LIGHT);
-
-  /** A Uint32Array view over _packed. */
-  @type.uint32Array
-  _packedBits = new Uint32Array(this._packed.buffer);
-
-  /** The number of lights packed into _packed. */
-  _packedCount = 0;
 
   /** @adapted Temporary non-compute list producer; see _UpdateCpuLightLists. */
   _cpuLightLists = false;
 
-  /** The flags the CPU lists were built with, one per light. */
-  _cpuListFlags = new Uint16Array(0); // alloc: empty until the first build
-  /** The CPU light-list grid width, in tiles. */
-  _cpuListWidth = 0;
-  /** The CPU light-list grid height, in tiles. */
-  _cpuListHeight = 0;
-  /** Whether the CPU lists must be rebuilt. */
-  _cpuListDirty = true;
-
-  /** The view and projection the CPU lists were built with; a change rebuilds them. */
-  _cpuListView = new Float32Array(16); // alloc: the manager's own state
-  /** See _cpuListView. */
-  _cpuListProjection = new Float32Array(16); // alloc: the manager's own state
-
-  /** Each light's position and radius the CPU lists were built with, four floats a light. */
-  _cpuListSpheres = new Float32Array(0); // alloc: empty until the first build
-
-  /** Scratch for the CPU lists: tile side planes, tile and run bitsets, run maps and node chains. */
+  /** Scratch for the CPU lists, shared by the views: tile side planes, tile and run bitsets, run maps and node chains. */
   _cpuListScratch = {
     columnPlanes: new Float64Array(0), rowPlanes: new Float64Array(0), // alloc: empty until the first build
     columnBits: new Uint32Array(0), rowBits: new Uint32Array(0), particleBits: new Uint32Array(0), setBits: new Uint32Array(0), // alloc: empty until the first build
@@ -244,9 +222,6 @@ export class Tr2LightManager extends Tr2DeviceResource
     nodes: new Uint32Array(0), chainBits: new Uint32Array(0), chainHead: new Uint32Array(0), chainNext: new Int32Array(0), // alloc: empty until the first build
     chains: new Map()
   };
-
-  /** Ours: bumped by ResolveLightData and read through GetDataRevision. */
-  _revision = 0;
 
   /** Infrastructure lives until explicit teardown, never idle purge. */
   _neverPurge = true;
@@ -276,6 +251,9 @@ export class Tr2LightManager extends Tr2DeviceResource
 
   /** Carbon `ANY_LIGHT_QUALITY` (Tr2LightManager.h:190): a lighting-quality filter with every bit set. */
   static ANY_LIGHT_QUALITY = 0xff;
+
+  /** Carbon `MAIN_VIEW` (Tr2LightManager.h:255): the main view's index in the views; the reflection probe faces follow it. */
+  static MAIN_VIEW = 0;
 
   /**
    * Carbon Tr2LightManager::PackFlags (Tr2LightManager.cpp:227-230): the low
@@ -461,39 +439,93 @@ export class Tr2LightManager extends Tr2DeviceResource
   }
 
   /**
-   * Carbon Clear (cpp:220-242): re-points the light-buffer globals, clears
-   * the light indices, drops the frame's records and selections, and resets
-   * the atlas to one empty root node.
+   * Carbon Clear (cpp:280-303): for each view, clears its light indices and drops its records and selections; then
+   * resets the atlas, which only the main view has, to one empty root node.
    *
-   * Without a render context (a CPU-only caller) the index clear is skipped;
-   * there is no buffer to clear then.
+   * Without a render context (a CPU-only caller) the index clear is skipped; there is no buffer to clear then.
    *
    * @param {object|null} [renderContext=null] The context the light indices are cleared on, or null.
    * @implemented
    */
   Clear(renderContext = null)
   {
-    this.SetVariableStore();
-    if (renderContext) this.ClearLightIndices(renderContext);
+    for (let i = 0; i < this._views.length; i++)
+    {
+      const view = this._views[i];
+      if (renderContext) this.ClearLightIndices(view, renderContext);
+      view._ClearRecords();
+    }
 
-    this._records.length = 0;
-    this._volumetricLights.length = 0;
-    this._shadowCastingLights.length = 0;
-
-    const size = this._shadowMap.atlasSettings.size;
-    this._shadowMap.atlasNodes.length = 0;
-    this._shadowMap.atlasNodes.push({ children: [ -1, -1 ], lightIndex: -1, x: 0, y: 0, width: size, height: size });
+    const nodes = this._shadowMap.atlasNodes;
+    nodes.length = 1;
+    const root = nodes[0];
+    root.x = 0;
+    root.y = 0;
+    root.width = this._shadowMap.atlasSettings.size;
+    root.height = this._shadowMap.atlasSettings.size;
+    root.children[0] = -1;
+    root.children[1] = -1;
+    root.lightIndex = -1;
   }
 
   /**
-   * Carbon SetFrustum (cpp:244-247).
+   * Carbon SetViews (cpp:242-272): the views the lights are gathered for this frame, set before the gather. The first
+   * frustum is the main view's, the others are reflection probe faces; a face view keeps 16 volumetric lights, no
+   * shadow-casting ones and a 1M-entry index buffer. Views are made when the list grows, their buffers too when
+   * resource creation is allowed (a device reset makes them later, in _OnPrepareResources), and ended when it shrinks,
+   * as Carbon's erase destroys each dropped view and its buffer pointers (cpp:250-253).
    *
-   * @param {TriFrustum|null} frustum The frustum lights are culled against, or null for no culling.
-   * @implemented
+   * @adapted each view holds its frustum by reference where Carbon copies it: a frame's frustums do not change while
+   *   its lights are gathered and resolved, and a view no SetViews has reached holds none, so a gather before it throws
+   * @param {TriFrustum[]} frustums The frustums, the main view's first.
+   * @param {object} renderContext The context new views' buffers are made on.
+   * @returns {Tr2LightManagerView[]} The views in the order of the frustums, valid until the next SetViews.
+   * @carbon
    */
-  SetFrustum(frustum)
+  SetViews(frustums, renderContext)
   {
-    this._frustum = frustum ?? null;
+    if (frustums.length === 0)
+    {
+      CcpLog.CCP_LOGERR("Tr2LightManager: SetViews needs at least the main view");
+      this._viewList.length = 0;
+      return this._viewList;
+    }
+
+    if (this._views.length > frustums.length)
+    {
+      for (let i = frustums.length; i < this._views.length; i++)
+      {
+        blue.desMan.FinalDelete(this._views[i]);
+      }
+      this._views.length = frustums.length;
+    }
+    while (this._views.length < frustums.length)
+    {
+      const view = Tr2LightManagerView.create__Limits(MAX_NUM_VOLUMETRIC_LIGHTS_IN_REFLECTIONS, 0, INDEX_BUFFER_SIZE_IN_REFLECTIONS, true);
+      this._views.push(view);
+      if (Tr2Renderer.IsResourceCreationAllowed()) this.CreateViewBuffers(view, renderContext);
+    }
+
+    this._viewList.length = this._views.length;
+    for (let i = 0; i < this._views.length; i++)
+    {
+      this._views[i]._frustum = frustums[i];
+      this._viewList[i] = this._views[i];
+    }
+    return this._viewList;
+  }
+
+  /**
+   * Carbon BindViewBuffers (cpp:274-278): points the LightBuffer and LightIndexBuffer variables at the view's buffers.
+   *
+   * @param {Tr2LightManagerView} view The view whose lights the next draws read.
+   * @returns {void}
+   * @carbon
+   */
+  BindViewBuffers(view)
+  {
+    this._lightBufferVariable.SetValue(view._lightBuffer);
+    this._indexBufferVariable.SetValue(view._indexBuffer);
   }
 
   /**
@@ -508,12 +540,10 @@ export class Tr2LightManager extends Tr2DeviceResource
   }
 
   /**
-   * Carbon AddPointLight (cpp:368-410): authors a record from scratch, in
-   * Carbon's exact order - flags gate, brightness gate, frustum cull, pixel
-   * cutoff, premultiply+fade, defaults for everything a caller cannot
-   * supply. The direction default is (1,0,0), never zero - a zero direction
-   * is a legal bit pattern the shader normalises into NaN. The fade scales by the radius only when scaleBrightness is set
-   * (Tr2LightManager.cpp:396-399).
+   * Carbon AddPointLight (cpp:368-410): authors a record from scratch for the main view only, in Carbon's exact order -
+   * flags gate, brightness gate, frustum cull, pixel cutoff, premultiply+fade, defaults for everything a caller cannot
+   * supply. The direction default is (1,0,0), never zero - a zero direction is a legal bit pattern the shader normalises
+   * into NaN. The fade scales by the radius only when scaleBrightness is set (Tr2LightManager.cpp:396-399).
    *
    * @param {vec3} position The light's world position.
    * @param {number} radius The light's radius.
@@ -528,180 +558,198 @@ export class Tr2LightManager extends Tr2DeviceResource
     if (!Tr2LightManager.areLightFlagsValid(flags)) return;
 
     const brightness = Math.max(color[0], color[1], color[2]);
-    if (!(brightness > 0)) return;
+    if (brightness <= 0) return;
 
-    const dimming = this._CullAndDim(position, radius);
+    const mainView = this._views[Tr2LightManager.MAIN_VIEW];
+    const dimming = this._CullAndDim(mainView, position, radius);
     if (dimming <= 0) return;
 
     const scale = scaleBrightness ? radius * dimming : dimming;
-    this._records.push({
-      owner: null,
-      lightData: null,
-      lightProfile: null,
-      lightType: 0,
-      position: vec3.fromValues(position[0], position[1], position[2]),
-      direction: vec3.fromValues(1, 0, 0),
-      color: vec3.fromValues(color[0] * scale, color[1] * scale, color[2] * scale),
-      radius,
-      innerRadius,
-      flags,
-      outerAngle: 0,
-      innerAngle: 0,
-      projectionPlaneDistance: 0,
-      shadowMapScale: 0,
-      shadowMapOffsetX: 0,
-      shadowMapOffsetY: 0,
-      raytracingShadowMask: 0
-    });
+    const record = mainView._TakeRecord();
+    record.owner = null;
+    record.lightData = null;
+    record.lightProfile = null;
+    record.lightType = 0;
+    vec3.copy(record.position, position);
+    vec3.set(record.direction, 1, 0, 0);
+    vec3.set(record.color, color[0] * scale, color[1] * scale, color[2] * scale);
+    record.radius = radius;
+    record.innerRadius = innerRadius;
+    record.flags = flags;
+    record.outerAngle = 0;
+    record.innerAngle = 0;
+    record.projectionPlaneDistance = 0;
+    record.shadowMapScale = 0;
+    record.shadowMapOffsetX = 0;
+    record.shadowMapOffsetY = 0;
+    record.raytracingShadowMask = 0;
   }
 
   /**
-   * Carbon AddLight (cpp:412-462): takes a caller-built record, applies the
-   * same gates, premultiplies, and strips the shadow flag from the stored copy
-   * (cpp:451-458). The stored record is a by-value
-   * copy: every producer reuses a static scratch record, exactly as Carbon's
-   * std::vector push copies. The fade scales by the radius only when
-   * scaleBrightness is set (cpp:443-446).
+   * Carbon AddLight (cpp:412-462): takes a caller-built record, applies the flag and brightness gates once, then for
+   * each view: a face view takes only a light tagged for the current reflection quality (cpp:427-431); the light must
+   * be in the view's frustum and above the pixel cutoff; the view stores its own premultiplied copy, the fade scaling by
+   * the radius only when scaleBrightness is set (cpp:443-446); and the shadow flag is stripped from that copy on a face
+   * view, or unless the setting is on and the scene quality has an atlas sized for it (cpp:451-458). Every producer
+   * reuses a static scratch record, so the copy is by value, as Carbon's push is.
    *
-   * @notImplemented Carbon's per-view loop (cpp:425-461) and its face-view tag filter: the manager keeps the main view only
+   * @adapted Carbon's Tr2LightTags {reflects} (Tr2LightManager.h:51-54) arrives as its one member, the reflects filter
+   *   (LightData.reflectionMode)
    * @param {object} record The caller-built light record; it is copied, not kept.
    * @param {boolean} [scaleBrightness=true] Whether the fade also scales by the radius.
-   * @param {number} [tags=0] Carbon's Tr2LightTags (Tr2LightManager.h:51-54), flattened to its reflects filter as
-   *   LightData.reflectionMode: the reflection qualities whose face views take the light. Carbon's default is no bit.
+   * @param {number} [tags=0] The reflection qualities whose face views take the light; Carbon's default is no bit.
    */
   AddLight(record, scaleBrightness = true, tags = 0)
   {
     if (!Tr2LightManager.areLightFlagsValid(record.flags)) return;
 
     const brightness = Math.max(record.color[0], record.color[1], record.color[2]);
-    if (!(brightness > 0) || !(record.radius > 0)) return;
+    if (brightness <= 0 || record.radius <= 0) return;
 
-    const dimming = this._CullAndDim(record.position, record.radius);
-    if (dimming <= 0) return;
-
-    let flags = record.flags;
-
-    // Carbon's conditional strip (cpp:451-458): shadows survive only when
-    // the setting is on, the scene quality is not DISABLED, and a shadow-map
-    // quality has an atlas actually sized for it (qualityUsedByAtlas lags a
-    // frame behind). Carbon's g_useDynamicLightsShadows is false (cpp:21), so
-    // the strip always runs. Like Carbon's per-view copy, it leaves the
-    // caller's record alone.
     const usingShadowMap = this._currentSpaceSceneShadowQuality === ShadowQuality.SHADOW_LOW
       || this._currentSpaceSceneShadowQuality === ShadowQuality.SHADOW_HIGH;
-    if (this._currentSpaceSceneShadowQuality === ShadowQuality.SHADOW_DISABLED
-      || (usingShadowMap && this._shadowMap.qualityUsedByAtlas === ShadowQuality.SHADOW_DISABLED)
-      || !Tr2LightManager.useDynamicLightsShadows)
-    {
-      flags &= ~Tr2LightManager.FLAG_CASTS_SHADOWS;
-    }
 
-    const scale = scaleBrightness ? record.radius * dimming : dimming;
-    this._records.push({
-      owner: record.owner,
-      lightData: record.lightData,
-      lightProfile: record.lightProfile,
-      lightType: record.lightType,
-      position: vec3.fromValues(record.position[0], record.position[1], record.position[2]),
-      direction: vec3.fromValues(record.direction[0], record.direction[1], record.direction[2]),
-      color: vec3.fromValues(record.color[0] * scale, record.color[1] * scale, record.color[2] * scale),
-      radius: record.radius,
-      innerRadius: record.innerRadius,
-      flags,
-      outerAngle: record.outerAngle,
-      innerAngle: record.innerAngle,
-      projectionPlaneDistance: record.projectionPlaneDistance,
-      shadowMapScale: 0,
-      shadowMapOffsetX: 0,
-      shadowMapOffsetY: 0,
-      raytracingShadowMask: 0
-    });
+    for (let i = 0; i < this._views.length; i++)
+    {
+      const view = this._views[i];
+      if (view._reflection && !EnumFilter.hasBit(tags, this._reflectionQuality)) continue;
+
+      const dimming = this._CullAndDim(view, record.position, record.radius);
+      if (dimming <= 0) continue;
+
+      let flags = record.flags;
+      if (view._reflection
+        || this._currentSpaceSceneShadowQuality === ShadowQuality.SHADOW_DISABLED
+        || (usingShadowMap && this._shadowMap.qualityUsedByAtlas === ShadowQuality.SHADOW_DISABLED)
+        || !Tr2LightManager.useDynamicLightsShadows)
+      {
+        flags &= ~Tr2LightManager.FLAG_CASTS_SHADOWS;
+      }
+
+      const scale = scaleBrightness ? record.radius * dimming : dimming;
+      const copy = view._TakeRecord();
+      copy.owner = record.owner;
+      copy.lightData = record.lightData;
+      copy.lightProfile = record.lightProfile;
+      copy.lightType = record.lightType;
+      vec3.copy(copy.position, record.position);
+      vec3.copy(copy.direction, record.direction);
+      vec3.set(copy.color, record.color[0] * scale, record.color[1] * scale, record.color[2] * scale);
+      copy.radius = record.radius;
+      copy.innerRadius = record.innerRadius;
+      copy.flags = flags;
+      copy.outerAngle = record.outerAngle;
+      copy.innerAngle = record.innerAngle;
+      copy.projectionPlaneDistance = record.projectionPlaneDistance;
+      copy.shadowMapScale = 0;
+      copy.shadowMapOffsetX = 0;
+      copy.shadowMapOffsetY = 0;
+      copy.raytracingShadowMask = 0;
+    }
   }
 
   /**
-   * Carbon ResolveLightData and ResolveView (cpp:619-729): the TLS flatten is a no-op here
-   * (one array), the volumetric top-16 selection runs exactly as Carbon's -
-   * including clearing IS_VOLUMETRIC on the losers so shader and CPU agree -
-   * then the shadow-caster half (ported in full, gated by the same
-   * useDynamicLightsShadows setting Carbon ships false), then the packed
-   * buffer: byte layout per the contract, profile slots biased by one into
-   * flag bits 4-15, the shadow union in word 11.
+   * Carbon ResolveLightData (cpp:619-625): resolves each view.
    *
    * @implemented
    */
   ResolveLightData()
   {
-    const volumetric = [];
-    for (let i = 0; i < this._records.length; i++)
+    for (let i = 0; i < this._views.length; i++)
     {
-      if (this._records[i].flags & Tr2LightManager.FLAG_IS_VOLUMETRIC)
-      {
-        let sizeAcross = this._frustum.GetPixelSizeAccrossEst__CenterRadius(this._records[i].position, this._records[i].radius);
-        sizeAcross = sizeAcross === FLOAT_MAX ? 1 << HIGH_QUALITY_ATLAS_SIZE_LOG2 : sizeAcross;
-        volumetric.push([ i, sizeAcross ]);
-      }
+      this.ResolveView(this._views[i]);
     }
-    volumetric.sort((a, b) => b[1] - a[1]);
-
-    this._volumetricLights.length = 0;
-    for (let i = 0; i < volumetric.length; i++)
-    {
-      if (i < MAX_NUM_VOLUMETRIC_LIGHTS) this._volumetricLights.push(volumetric[i][0]);
-      else this._records[volumetric[i][0]].flags &= ~Tr2LightManager.FLAG_IS_VOLUMETRIC;
-    }
-
-    this._ResolveShadowCasters();
-
-    this._Pack();
-    this._revision += 1;
   }
 
   /**
-   * Carbon's shadow-caster half of ResolveView (cpp:676-728): the
-   * useDynamicLightsShadows/DISABLED early-out (Carbon ships with the
-   * setting FALSE - it is a TRI_REGISTER_SETTING, hence a mutable static
-   * here rather than a constant), then filter casters by flag, estimate
-   * screen size (Carbon's FLT_MAX inside-the-sphere sentinel clamps to the
-   * high-quality atlas size), sort descending, keep the largest sixteen,
-   * strip FLAG_CASTS_SHADOWS from the losers, assign raytracing masks by
-   * rank under SHADOW_RAYTRACED, and pack the atlas for LOW/HIGH.
+   * Carbon ResolveView (cpp:627-729): the volumetric selection runs exactly as Carbon's - estimate each volumetric
+   * light's screen size (the FLT_MAX inside-the-sphere sentinel clamps to the high-quality atlas size), sort descending,
+   * keep the view's largest, and clear IS_VOLUMETRIC on the rest so shader and CPU agree - then, on the main view only,
+   * the shadow-caster half (cpp:676-728) behind the useDynamicLightsShadows setting Carbon ships false; then the packed
+   * buffer: byte layout per the contract, profile slots biased by one into flag bits 4-15, the shadow union in word 11.
+   *
+   * @adapted the thread-local gather vectors (cpp:629-638) are already the view's records, as the gather is sequential;
+   *   the records are packed here, where Carbon's are already the packed form
+   * @param {Tr2LightManagerView} view The view to resolve.
+   * @carbon
    */
-  _ResolveShadowCasters()
+  ResolveView(view)
   {
-    this._shadowCastingLights.length = 0;
+    const lightData = view._lightData;
+    view._shadowCastingLights.length = 0;
+    view._volumetricLights.length = 0;
+
+    const lightTuples = this._lightTuples;
+    lightTuples.length = 0;
+    for (let i = 0; i < lightData.length; i++)
+    {
+      if ((lightData[i].flags & Tr2LightManager.FLAG_IS_VOLUMETRIC) !== 0)
+      {
+        this._PushLightTuple(view, i);
+      }
+    }
+    lightTuples.sort(Tr2LightManager._BySizeAcrossDescending);
+
+    const numVolumetricLights = Math.min(view._maxVolumetricLights, lightTuples.length);
+    let i = 0;
+    for (; i < numVolumetricLights; i++)
+    {
+      view._volumetricLights.push(lightTuples[i].lightIndex);
+    }
+    for (; i < lightTuples.length; i++)
+    {
+      lightData[lightTuples[i].lightIndex].flags &= ~Tr2LightManager.FLAG_IS_VOLUMETRIC;
+    }
+
+    if (!view._reflection) this._ResolveShadowCasters(view);
+
+    this._Pack(view);
+    view._revision += 1;
+  }
+
+  /**
+   * Carbon's shadow-caster half of ResolveView (cpp:676-728): the useDynamicLightsShadows/DISABLED early-out (Carbon
+   * ships with the setting FALSE - it is a TRI_REGISTER_SETTING, hence a mutable static here rather than a constant),
+   * then filter casters by flag, estimate screen size, sort descending, keep the view's largest, strip
+   * FLAG_CASTS_SHADOWS from the rest, assign raytracing masks by rank under SHADOW_RAYTRACED, and pack the atlas for
+   * LOW/HIGH.
+   *
+   * @param {Tr2LightManagerView} view The main view.
+   */
+  _ResolveShadowCasters(view)
+  {
     if (!Tr2LightManager.useDynamicLightsShadows
       || this._currentSpaceSceneShadowQuality === ShadowQuality.SHADOW_DISABLED)
     {
       return;
     }
 
-    const lightTuples = [];
-    for (let i = 0; i < this._records.length; i++)
+    const lightData = view._lightData;
+    const lightTuples = this._lightTuples;
+    lightTuples.length = 0;
+    for (let i = 0; i < lightData.length; i++)
     {
-      if ((this._records[i].flags & Tr2LightManager.FLAG_CASTS_SHADOWS) !== 0)
+      if ((lightData[i].flags & Tr2LightManager.FLAG_CASTS_SHADOWS) !== 0)
       {
-        let sizeAcross = this._frustum.GetPixelSizeAccrossEst__CenterRadius(this._records[i].position, this._records[i].radius);
-        sizeAcross = sizeAcross === FLOAT_MAX ? 1 << HIGH_QUALITY_ATLAS_SIZE_LOG2 : sizeAcross;
-        lightTuples.push({ lightIndex: i, sizeAcross });
+        this._PushLightTuple(view, i);
       }
     }
-
-    lightTuples.sort((a, b) => b.sizeAcross - a.sizeAcross);
+    lightTuples.sort(Tr2LightManager._BySizeAcrossDescending);
 
     const raytraced = this._currentSpaceSceneShadowQuality === ShadowQuality.SHADOW_RAYTRACED;
-    const numShadowCastingLights = Math.min(MAX_NUM_SHADOWCASTING_LIGHTS, lightTuples.length);
+    const numShadowCastingLights = Math.min(view._maxShadowCastingLights, lightTuples.length);
     let i = 0;
     for (; i < numShadowCastingLights; i++)
     {
-      this._shadowCastingLights.push(lightTuples[i].lightIndex);
+      view._shadowCastingLights.push(lightTuples[i].lightIndex);
       if (raytraced)
       {
-        this._records[lightTuples[i].lightIndex].raytracingShadowMask = 1 << i;
+        lightData[lightTuples[i].lightIndex].raytracingShadowMask = 1 << i;
       }
     }
     for (; i < lightTuples.length; i++)
     {
-      const record = this._records[lightTuples[i].lightIndex];
+      const record = lightData[lightTuples[i].lightIndex];
       record.flags &= ~Tr2LightManager.FLAG_CASTS_SHADOWS;
       if (raytraced)
       {
@@ -712,8 +760,39 @@ export class Tr2LightManager extends Tr2DeviceResource
     if (this._currentSpaceSceneShadowQuality === ShadowQuality.SHADOW_LOW
       || this._currentSpaceSceneShadowQuality === ShadowQuality.SHADOW_HIGH)
     {
-      this._CreateShadowMapAtlas(numShadowCastingLights, lightTuples);
+      this._CreateShadowMapAtlas(view, numShadowCastingLights, lightTuples);
     }
+  }
+
+  /**
+   * Appends a light screen-size tuple for one of the view's records, taken from the pool: its estimated size across
+   * the view's frustum, the FLT_MAX inside-the-sphere sentinel clamped to the high-quality atlas size (cpp:650-651).
+   *
+   * @param {Tr2LightManagerView} view The view.
+   * @param {number} lightIndex The record's index in the view.
+   */
+  _PushLightTuple(view, lightIndex)
+  {
+    const index = this._lightTuples.length;
+    if (index === this._tuplePool.length) this._tuplePool.push({ lightIndex: 0, sizeAcross: 0 });
+    const tuple = this._tuplePool[index];
+    const record = view._lightData[lightIndex];
+    const sizeAcross = view._frustum.GetPixelSizeAccrossEst__CenterRadius(record.position, record.radius);
+    tuple.lightIndex = lightIndex;
+    tuple.sizeAcross = sizeAcross === FLOAT_MAX ? 1 << HIGH_QUALITY_ATLAS_SIZE_LOG2 : sizeAcross;
+    this._lightTuples.push(tuple);
+  }
+
+  /**
+   * The order ResolveView sorts the tuples in: largest on screen first (cpp:657-659).
+   *
+   * @param {{sizeAcross: number}} a A tuple.
+   * @param {{sizeAcross: number}} b A tuple.
+   * @returns {number} Negative when `a` is larger.
+   */
+  static _BySizeAcrossDescending(a, b)
+  {
+    return b.sizeAcross - a.sizeAcross;
   }
 
   /**
@@ -725,11 +804,12 @@ export class Tr2LightManager extends Tr2DeviceResource
    * scale in entry-min-size units into the record's 10-bit fields; failures
    * zero them.
    *
+   * @param {Tr2LightManagerView} view The main view, whose records receive the entries (Carbon's lightDataList).
    * @param {number} numShadowCastingLights How many entries of `lightTuples` to place.
    * @param {Array<{lightIndex: number, sizeAcross: number}>} lightTuples The shadow-casting lights and their sizes.
    * @adapted
    */
-  _CreateShadowMapAtlas(numShadowCastingLights, lightTuples)
+  _CreateShadowMapAtlas(view, numShadowCastingLights, lightTuples)
   {
     const settings = this._shadowMap.atlasSettings;
     const entry = { x: 0, y: 0 };
@@ -753,7 +833,7 @@ export class Tr2LightManager extends Tr2DeviceResource
       for (let i = 0; i < numShadowCastingLights; i++)
       {
         const lightIndex = lightTuples[i].lightIndex;
-        const record = this._records[lightIndex];
+        const record = view._lightData[lightIndex];
 
         let size = (lightTuples[i].sizeAcross >>> 0) >>> entryInverseScaleFactorLog2;
         size = Math.min(Math.max(size, settings.entryMinSize), entryMaxSize);
@@ -907,36 +987,50 @@ export class Tr2LightManager extends Tr2DeviceResource
   }
 
   /**
-   * Carbon GetLightData (cpp:695-698): the frame's resolved records, borrowed.
+   * The main view's resolved records, borrowed. Carbon's manager-level GetLightData moved onto its views in trinity
+   * 8122108a (View::GetLightData, cpp:799-802).
    *
-   * @returns {Array<object>} The light records.
-   * @implemented
+   * @adapted hosts read the main view's lights; Carbon removed these in 8122108a and exposes no view
+   * @returns {Array<object>} The main view's light records.
    */
   GetLightData()
   {
-    return this._records;
+    return this._views[Tr2LightManager.MAIN_VIEW]._lightData;
   }
 
   /**
-   * Carbon GetVolumetricLights (cpp:707-710): indices into GetLightData, borrowed.
+   * The main view's volumetric light indices, borrowed. Carbon's manager-level GetVolumetricLights moved onto its views
+   * in trinity 8122108a (View::GetVolumetricLights, cpp:794-797).
    *
-   * @returns {Array<number>} The volumetric light indices.
-   * @implemented
+   * @adapted hosts read the main view's lights; Carbon removed these in 8122108a and exposes no view
+   * @returns {Array<number>} The main view's volumetric light indices.
    */
   GetVolumetricLights()
   {
-    return this._volumetricLights;
+    return this._views[Tr2LightManager.MAIN_VIEW].GetVolumetricLights();
   }
 
   /**
-   * Carbon GetShadowCastingLights (cpp:688-691): empty under the shipping pin, kept for signature parity.
+   * The main view's shadow-casting light indices, borrowed; empty under the shipping pin. Carbon's manager-level
+   * GetShadowCastingLights moved onto its views in trinity 8122108a (View::GetShadowCastingLights, cpp:789-792).
    *
-   * @returns {Array} The shadow-casting lights.
-   * @implemented
+   * @adapted hosts read the main view's lights; Carbon removed these in 8122108a and exposes no view
+   * @returns {Array<number>} The main view's shadow-casting light indices.
    */
   GetShadowCastingLights()
   {
-    return this._shadowCastingLights;
+    return this._views[Tr2LightManager.MAIN_VIEW].GetShadowCastingLights();
+  }
+
+  /**
+   * The number of lights the main view packed. Ours, read by hosts' light counts.
+   *
+   * @adapted hosts read the main view's lights; Carbon removed these in 8122108a and exposes no view
+   * @returns {number} The main view's packed light count.
+   */
+  GetLightCount()
+  {
+    return this._views[Tr2LightManager.MAIN_VIEW].GetLightCount();
   }
 
   // The frame clock used to be threaded through here, as a non-Carbon seam:
@@ -951,24 +1045,6 @@ export class Tr2LightManager extends Tr2DeviceResource
    */
   @type.object.ref("Tr2Effect")
   _effect = new Tr2Effect();
-
-  /** m_lightBuffer (Tr2GpuStructuredBufferPtr): one PerLightData per light. */
-  /** Carbon: m_lightBuffer (trinity/trinity/Tr2LightManager.h:184).
-   */
-  @type.object.ref("Tr2GpuStructuredBuffer")
-  _lightBuffer = new Tr2GpuStructuredBuffer();
-
-  /** m_indexBuffer (Tr2GpuStructuredBufferPtr): tile headers, then list nodes. */
-  /** Carbon: m_indexBuffer (trinity/trinity/Tr2LightManager.h:185).
-   */
-  @type.object.ref("Tr2GpuStructuredBuffer")
-  _indexBuffer = new Tr2GpuStructuredBuffer();
-
-  /** m_indexBufferCounter (Tr2GpuBufferPtr): LightIndexCount, the kernel's node allocator. */
-  /** Carbon: m_indexBufferCounter (trinity/trinity/Tr2LightManager.h:187).
-   */
-  @type.object.ref("Tr2GpuBuffer")
-  _indexBufferCounter = new Tr2GpuBuffer();
 
   /** m_perFrameData (Tr2ConstantBufferAL, Tr2LightManager.h:188): PerFrameData for the dispatch, by value. */
   _perFrameData = new Tr2ConstantBufferAL();
@@ -1002,9 +1078,10 @@ export class Tr2LightManager extends Tr2DeviceResource
    * Carbon's constructor half that makes this a device resource and
    * publishes the globals (cpp:161-185): the effect takes the light-list
    * path, LightBuffer and LightIndexBuffer are registered once and pointed at
-   * the buffers, LightProfileArray names the shared profile array (cpp:171,
-   * the ITr2TextureProvider overload, Tr2VariableStore.cpp:209-212), and the
-   * buffers are made when a device allows it.
+   * the main view's buffers (cpp:169-170), LightProfileArray names the shared
+   * profile array (cpp:171, the ITr2TextureProvider overload,
+   * Tr2VariableStore.cpp:209-212), and the buffers are made when a device
+   * allows it.
    *
    * @adapted Skips the compute effect on a backend without compute; the EveSpaceSceneDynamicShadowMap registration (cpp:179) and the raytracing effect (cpp:181-182) are not made here.
    * @param {string} effectPath The light-list compute effect.
@@ -1016,8 +1093,9 @@ export class Tr2LightManager extends Tr2DeviceResource
     if (Tr2RenderContext_GetMainThreadRenderContext().GetCaps().SUPPORTS_COMPUTE !== false)
       this._effect.SetEffectPathName(effectPath);
     const store = Tr2VariableStore.globalStore();
-    this._lightBufferVariable = store.RegisterVariableInternal(Tr2LightManager.LIGHT_BUFFER_NAME, TriVariableContentType.TRIVARIABLE_GPUBUFFER, this._lightBuffer);
-    this._indexBufferVariable = store.RegisterVariableInternal(Tr2LightManager.LIGHT_INDEX_BUFFER_NAME, TriVariableContentType.TRIVARIABLE_GPUBUFFER, this._indexBuffer);
+    const mainView = this._views[Tr2LightManager.MAIN_VIEW];
+    this._lightBufferVariable = store.RegisterVariableInternal(Tr2LightManager.LIGHT_BUFFER_NAME, TriVariableContentType.TRIVARIABLE_GPUBUFFER, mainView._lightBuffer);
+    this._indexBufferVariable = store.RegisterVariableInternal(Tr2LightManager.LIGHT_INDEX_BUFFER_NAME, TriVariableContentType.TRIVARIABLE_GPUBUFFER, mainView._indexBuffer);
     store.RegisterVariableInternal("LightProfileArray", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, Tr2LightManager.getLightProfileArray());
     TriDevice.RegisterResource(this);
     this.PrepareResources();
@@ -1094,21 +1172,32 @@ export class Tr2LightManager extends Tr2DeviceResource
   static scratch = { words4_0: new Uint32Array(4), vec4_0: vec4.create(), vec4_1: vec4.create(), vec4_2: vec4.create(), vec4_3: vec4.create() };
 
   /**
-   * Carbon SetVariableStore (cpp:214-218): the globals name this manager's buffers.
+   * Carbon CreateViewBuffers (cpp:232-240): the view's light buffer, its GPU-writable index buffer of the view's size,
+   * the R32_SINT node counter, and the cleared indices.
    *
-   * @implemented
+   * @adapted Backends without compute use the explicitly selected CPU light-list path: a one-entry CPU-writable index
+   *   buffer the CPU producer grows, and no node counter
+   * @param {Tr2LightManagerView} view The view.
+   * @param {object} renderContext The context the buffers are made on.
+   * @carbon
    */
-  SetVariableStore()
+  CreateViewBuffers(view, renderContext)
   {
-    if (this._lightBufferVariable) this._lightBufferVariable.SetValue(this._lightBuffer);
-    if (this._indexBufferVariable) this._indexBufferVariable.SetValue(this._indexBuffer);
+    const structured = Tr2GpuStructuredBuffer.CreationFlag;
+    view._lightBuffer.Create(LIGHT_BUFFER_SIZE, BYTES_PER_LIGHT, structured.CPU_WRITABLE, renderContext);
+    view._lightBuffer.SetName("Light buffer");
+    view._indexBuffer.Create(this._cpuLightLists ? 1 : view._indexBufferSize, 4,
+      this._cpuLightLists ? structured.CPU_WRITABLE : structured.GPU_WRITABLE, renderContext);
+    view._indexBuffer.SetName("Light indices");
+    if (!this._cpuLightLists)
+      view._indexBufferCounter.Create(1, PixelFormat.PIXEL_FORMAT_R32_SINT, Tr2GpuBuffer.CreationFlags.GPU_WRITABLE, renderContext);
+    view._cpuListDirty = true;
+    this.ClearLightIndices(view, renderContext);
   }
 
   /**
-   * Carbon OnPrepareResources (cpp:657-675): the light buffer, the 8M-entry
-   * GPU-writable index buffer, the R32_SINT node counter, and the per-frame
-   * constants; the effect is pointed at all three buffers, its depth map
-   * left empty until a dispatch sets it.
+   * Carbon OnPrepareResources (cpp:763-776): each view's buffers, the per-frame constants, and the effect's depth map
+   * left empty until a dispatch sets it. DoUpdateLists points the effect at a view's buffers.
    *
    * @adapted Backends without compute use the explicitly selected CPU light-list path.
    * @returns {boolean} True.
@@ -1117,28 +1206,18 @@ export class Tr2LightManager extends Tr2DeviceResource
   {
     const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
     this._cpuLightLists = renderContext.GetCaps().SUPPORTS_COMPUTE === false;
-    this._cpuListDirty = true;
-    const structured = Tr2GpuStructuredBuffer.CreationFlag;
-    this._lightBuffer.Create(LIGHT_BUFFER_SIZE, BYTES_PER_LIGHT, structured.CPU_WRITABLE, renderContext);
-    this._lightBuffer.SetName("Light buffer");
-    // Not Carbon: the CPU producer grows to headers + shared chains, rather than mapping 32 MiB per frame.
-    this._indexBuffer.Create(this._cpuLightLists ? 1 : INDEX_BUFFER_SIZE, 4,
-      this._cpuLightLists ? structured.CPU_WRITABLE : structured.GPU_WRITABLE, renderContext);
-    this._indexBuffer.SetName("Light indices");
-    if (!this._cpuLightLists)
-      this._indexBufferCounter.Create(1, PixelFormat.PIXEL_FORMAT_R32_SINT, Tr2GpuBuffer.CreationFlags.GPU_WRITABLE, renderContext);
-    this.ClearLightIndices(renderContext);
+    for (let i = 0; i < this._views.length; i++)
+    {
+      this.CreateViewBuffers(this._views[i], renderContext);
+    }
     this._perFrameData.Create(this._perFrameRecord.byteLength, Tr2ConstantUsageAL.ONE_SHOT, null, renderContext);
 
-    this._effect.SetParameter__GpuBuffer("LightBuffer", this._lightBuffer);
-    this._effect.SetParameter__GpuBuffer("LightIndices", this._indexBuffer);
-    this._effect.SetParameter__GpuBuffer("LightIndexCount", this._indexBufferCounter);
     this._effect.SetParameter__TextureAL("DepthMap", null);
     return true;
   }
 
   /**
-   * Carbon ReleaseResources (cpp:641-655): only the per-frame constants are
+   * Carbon ReleaseResources (cpp:747-761): only the per-frame constants are
    * released, when their memory class is; the buffers and the effect stay.
    *
    * @implemented
@@ -1146,108 +1225,113 @@ export class Tr2LightManager extends Tr2DeviceResource
    */
   ReleaseResources(storage)
   {
-    // m_perFrameData = Tr2ConstantBufferAL() (cpp:645).
+    // m_perFrameData = Tr2ConstantBufferAL() (cpp:749-752).
     if (storage & this._perFrameData.GetMemoryClass()) this._perFrameData.Destroy();
   }
 
   /**
-   * Carbon ClearLightIndices (cpp:370-378): the index buffer cleared to zero
-   * as a UAV, so every tile head reads "no lights".
+   * Carbon ClearLightIndices (cpp:464-472): the view's index buffer cleared to zero as a UAV, so every tile head reads
+   * "no lights".
    *
    * @adapted Backends without compute use the explicitly selected CPU light-list path.
+   * @param {Tr2LightManagerView} view The view.
    * @param {Tr2RenderContext} renderContext The context to clear through.
    * @returns {boolean} Whether the clear succeeded, or there was no buffer.
    */
-  ClearLightIndices(renderContext)
+  ClearLightIndices(view, renderContext)
   {
-    const buffer = this._indexBuffer.GetGpuBuffer(0);
+    const buffer = view._indexBuffer.GetGpuBuffer(0);
     if (!buffer) return true;
     if (this._cpuLightLists)
     {
-      this._cpuListDirty = true;
+      view._cpuListDirty = true;
       return Tr2LightManager._WriteMapped(buffer, null, renderContext);
     }
-    const { words4_0 } = Tr2LightManager.scratch;
-    words4_0.fill(0);
-    return Succeeded(renderContext.ClearUav(buffer, words4_0));
+    const words = Tr2LightManager.scratch.words4_0;
+    words.fill(0);
+    return Succeeded(renderContext.ClearUav(buffer, words));
   }
 
   /**
-   * Carbon UpdateLightBuffer (cpp:380-399): grows the light buffer to the
-   * frame's light count, then uploads the packed records and counts them (cpp:490).
+   * Carbon UpdateLightBuffer (cpp:474-493): grows the view's light buffer to its light count, then uploads the packed
+   * records and counts them.
    *
    * @implemented
+   * @param {Tr2LightManagerView} view The view.
    * @param {Tr2RenderContext} renderContext The context to write through.
    * @returns {boolean} Whether the upload succeeded.
    */
-  UpdateLightBuffer(renderContext)
+  UpdateLightBuffer(view, renderContext)
   {
-    const count = this._packedCount;
-    if (this._lightBuffer.GetCount() < count)
+    const count = view._packedCount;
+    if (view._lightBuffer.GetCount() < count)
     {
-      const grown = Math.max(this._lightBuffer.GetCount() + 1024, count);
-      this._lightBuffer.Create(grown, BYTES_PER_LIGHT, Tr2GpuStructuredBuffer.CreationFlag.CPU_WRITABLE, renderContext);
-      this._lightBuffer.SetName("Light buffer");
+      const grown = Math.max(view._lightBuffer.GetCount() + 1024, count);
+      view._lightBuffer.Create(grown, BYTES_PER_LIGHT, Tr2GpuStructuredBuffer.CreationFlag.CPU_WRITABLE, renderContext);
+      view._lightBuffer.SetName("Light buffer");
     }
-    const buffer = this._lightBuffer.GetGpuBuffer(0);
+    const buffer = view._lightBuffer.GetGpuBuffer(0);
     if (!buffer) return false;
-    // cpp:393-396: a WRITE_OFTEN buffer is written through a map.
-    if (!Tr2LightManager._WriteMapped(buffer, this.GetLightBufferData(), renderContext)) return false;
+    // cpp:487-491: a WRITE_OFTEN buffer is written through a map.
+    if (!Tr2LightManager._WriteMapped(buffer, view.GetLightBufferData(), renderContext)) return false;
     lightsGathered.Add(count);
     return true;
   }
 
   /**
-   * Carbon UpdateLists (cpp:622-639): the globals name the buffers, then the
-   * lists are built - or cleared when there are no lights or the build fails.
+   * Carbon UpdateLists (cpp:731-745): the view's lists are built, or cleared when it has no lights or the build fails.
    *
    * @implemented
+   * @param {Tr2LightManagerView} view The view.
    * @param {object} depthMap The scene depth, the render target's size.
    * @param {Tr2RenderContext} renderContext The frame's context.
    * @returns {boolean} Whether the lists were built.
    */
-  UpdateLists(depthMap, renderContext)
+  UpdateLists(view, depthMap, renderContext)
   {
-    this.SetVariableStore();
-    if (this._packedCount === 0)
+    if (view._packedCount === 0)
     {
-      this.ClearLightIndices(renderContext);
+      this.ClearLightIndices(view, renderContext);
       return true;
     }
-    const built = this.DoUpdateLists(depthMap, renderContext);
-    if (!built) this.ClearLightIndices(renderContext);
+    const built = this.DoUpdateLists(view, depthMap, renderContext);
+    if (!built) this.ClearLightIndices(view, renderContext);
     return built;
   }
 
   /**
-   * Carbon DoUpdateLists (cpp:401-440): uploads the light buffer, fills
-   * PerFrameData, binds it at the per-frame pixel register for the compute
-   * stage, and runs computelightlists - Clear (1x1x1) zeroes the node
-   * counter, then Main runs one 16x16 group per tile over the depth map,
-   * linking each tile's lights into the index buffer.
+   * Carbon DoUpdateLists (cpp:495-539): uploads the view's light buffer, points the shared effect at the view's buffers,
+   * fills PerFrameData, binds it at the per-frame pixel register for the compute stage, and runs computelightlists -
+   * Clear (1x1x1) zeroes the node counter, then Main runs one 16x16 group per tile over the depth map, linking each
+   * tile's lights into the view's index buffer.
    *
-   * The tile count follows the render target's size, as Carbon's does. The
-   * depth map is bound for the dispatch only.
+   * The tile count follows the render target's size, as Carbon's does. The depth map is bound for the dispatch only.
    *
    * @adapted Backends without compute use the explicitly selected CPU light-list path.
+   * @param {Tr2LightManagerView} view The view.
    * @param {Tr2TextureAL} depthMap The scene depth.
    * @param {Tr2RenderContext} renderContext The frame's context.
    * @returns {boolean} Whether both dispatches ran.
    */
-  DoUpdateLists(depthMap, renderContext)
+  DoUpdateLists(view, depthMap, renderContext)
   {
     if (this._cpuLightLists)
-      return this._lightBuffer.IsValid() && this._indexBuffer.IsValid()
-        && this.UpdateLightBuffer(renderContext) && this._UpdateCpuLightLists(renderContext);
-    if (!this._lightBuffer.IsValid() || !this._indexBuffer.IsValid() || !this._indexBufferCounter.IsValid()) return false;
+      return view._lightBuffer.IsValid() && view._indexBuffer.IsValid()
+        && this.UpdateLightBuffer(view, renderContext) && this._UpdateCpuLightLists(view, renderContext);
+    if (!view._lightBuffer.IsValid() || !view._indexBuffer.IsValid() || !view._indexBufferCounter.IsValid()) return false;
 
-    if (!this.UpdateLightBuffer(renderContext)) return false;
+    if (!this.UpdateLightBuffer(view, renderContext)) return false;
+
+    // The effect is shared by all the views (cpp:504-507).
+    this._effect.SetParameter__GpuBuffer("LightBuffer", view._lightBuffer);
+    this._effect.SetParameter__GpuBuffer("LightIndices", view._indexBuffer);
+    this._effect.SetParameter__GpuBuffer("LightIndexCount", view._indexBufferCounter);
 
     const floats = this._perFrameFloats;
     const words = this._perFrameWords;
     const esm = renderContext.GetEffectStateManager();
 
-    // Tr2LightManager.cpp:410-412.
+    // Tr2LightManager.cpp:509-518.
     mat4.transpose(this._perFrameProjInverse, Tr2Renderer.GetInverseProjectionTransform());
     mat4.transpose(this._perFrameViewInverse, Tr2Renderer.GetInverseViewTransform());
     floats.set(Tr2Renderer.GetViewPosition(), PER_FRAME_CAMERA_POS);
@@ -1255,14 +1339,14 @@ export class Tr2LightManager extends Tr2DeviceResource
     words[PER_FRAME_HEIGHT] = esm.renderTargetHeight >>> 0;
     words[PER_FRAME_TILES_X] = Math.floor((words[PER_FRAME_WIDTH] + (TILE_WIDTH - 1)) / TILE_WIDTH);
     words[PER_FRAME_TILES_Y] = Math.floor((words[PER_FRAME_HEIGHT] + (TILE_HEIGHT - 1)) / TILE_HEIGHT);
-    words[PER_FRAME_LIGHT_COUNT] = Math.min(this._lightBuffer.GetCount(), this._packedCount);
-    words[PER_FRAME_INDEX_BUFFER_SIZE] = INDEX_BUFFER_SIZE;
+    words[PER_FRAME_LIGHT_COUNT] = Math.min(view._lightBuffer.GetCount(), view._packedCount);
+    words[PER_FRAME_INDEX_BUFFER_SIZE] = view._indexBufferSize;
 
     this._effect.SetParameter__TextureAL("DepthMap", depthMap);
     try
     {
       // The per-frame constants are released with their memory class
-      // (ReleaseResources); the fill recreates them (cpp:425).
+      // (ReleaseResources); the fill recreates them (cpp:524).
       if (!Tr2RenderUtils.fillAndSetConstants(this._perFrameData, words, this._perFrameRecord.byteLength, 1 << ShaderType.COMPUTE_SHADER, PER_FRAME_PS, renderContext))
       {
         return false;
@@ -1272,7 +1356,7 @@ export class Tr2LightManager extends Tr2DeviceResource
     }
     finally
     {
-      // ON_BLOCK_EXIT (cpp:422): the depth map is unbound however the dispatch ends.
+      // ON_BLOCK_EXIT (cpp:522): the depth map is unbound however the dispatch ends.
       this._effect.SetParameter__TextureAL("DepthMap", null);
     }
   }
@@ -1298,25 +1382,26 @@ export class Tr2LightManager extends Tr2DeviceResource
    *   computelightlists' per-tile depth range from DepthMap (cpp:422): the
    *   opaque and depth-expanded heads are the same conservative list. The pixel
    *   shaders still make their own light volume and flag tests.
+   * @param {Tr2LightManagerView} lightView The view whose lists are built.
    * @param {Tr2RenderContext} renderContext Destination buffer's context.
    * @returns {boolean} Whether a complete, bounded list is available.
    */
-  _UpdateCpuLightLists(renderContext)
+  _UpdateCpuLightLists(lightView, renderContext)
   {
     const esm = renderContext.GetEffectStateManager();
     const width = esm.renderTargetWidth, height = esm.renderTargetHeight;
     if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1) return false;
     const tilesX = Math.ceil(width / TILE_WIDTH), tilesY = Math.ceil(height / TILE_HEIGHT), tiles = tilesX * tilesY;
     if (tiles * 3 > INDEX_BUFFER_SIZE || tilesX > 0xFFFF || tilesY > 0xFFFF) return false;
-    const count = this._packedCount;
+    const count = lightView._packedCount;
     const view = Tr2Renderer.GetViewTransform(), projection = Tr2Renderer.GetProjectionTransform();
-    if (!this._CpuLightListInputsChanged(width, height, count, view, projection)) return true;
+    if (!this._CpuLightListInputsChanged(lightView, width, height, count, view, projection)) return true;
 
     const scratch = this._CpuLightListScratch(tilesX, tilesY, count);
     const lightWords = (count + 31) >>> 5;
     Tr2LightManager._TileSidePlanes(scratch.columnPlanes, tilesX, width, TILE_WIDTH, true);
     Tr2LightManager._TileSidePlanes(scratch.rowPlanes, tilesY, height, TILE_HEIGHT, false);
-    this._MarkLightTiles(scratch, tilesX, tilesY, count, lightWords, view, projection);
+    this._MarkLightTiles(lightView, scratch, tilesX, tilesY, count, lightWords, view, projection);
 
     // Runs of columns (and rows) with the same light set.
     const columnRuns = Tr2LightManager._BitsetRuns(scratch.columnBits, scratch.columnRun, tilesX, lightWords);
@@ -1384,12 +1469,12 @@ export class Tr2LightManager extends Tr2DeviceResource
     }
 
     const required = Math.max(1, headerWords + nodeWords);
-    if (this._indexBuffer.GetCount() < required)
+    if (lightView._indexBuffer.GetCount() < required)
     {
-      if (!Succeeded(this._indexBuffer.Create(required, 4, Tr2GpuStructuredBuffer.CreationFlag.CPU_WRITABLE, renderContext))) return false;
-      this._indexBuffer.SetName("Light indices");
+      if (!Succeeded(lightView._indexBuffer.Create(required, 4, Tr2GpuStructuredBuffer.CreationFlag.CPU_WRITABLE, renderContext))) return false;
+      lightView._indexBuffer.SetName("Light indices");
     }
-    const buffer = this._indexBuffer.GetGpuBuffer(0);
+    const buffer = lightView._indexBuffer.GetGpuBuffer(0);
     const { result, data } = buffer.MapForWriting(renderContext);
     if (!Succeeded(result)) return false;
     const words = new Uint32Array(data.buffer, data.byteOffset, data.byteLength / 4); // alloc: word view of the mapping.
@@ -1406,7 +1491,7 @@ export class Tr2LightManager extends Tr2DeviceResource
     words.set(scratch.nodes.subarray(0, nodeWords), headerWords);
     words.fill(0, headerWords + nodeWords);
     buffer.UnmapForWriting(renderContext);
-    this._cpuListDirty = false;
+    lightView._cpuListDirty = false;
     return true;
   }
 
@@ -1414,6 +1499,7 @@ export class Tr2LightManager extends Tr2DeviceResource
    * Whether the CPU light lists must be rebuilt, recording the inputs they are
    * about to be built with.
    *
+   * @param {Tr2LightManagerView} lightView The view whose lists these are.
    * @param {number} width Target width.
    * @param {number} height Target height.
    * @param {number} count Packed light count.
@@ -1421,18 +1507,18 @@ export class Tr2LightManager extends Tr2DeviceResource
    * @param {mat4} projection This frame's projection transform.
    * @returns {boolean} Whether anything the lists depend on changed.
    */
-  _CpuLightListInputsChanged(width, height, count, view, projection)
+  _CpuLightListInputsChanged(lightView, width, height, count, view, projection)
   {
-    let changed = this._cpuListDirty || width !== this._cpuListWidth || height !== this._cpuListHeight
-      || this._cpuListFlags.length !== count;
+    let changed = lightView._cpuListDirty || width !== lightView._cpuListWidth || height !== lightView._cpuListHeight
+      || lightView._cpuListFlags.length !== count;
     for (let i = 0; i < 16; i++)
     {
-      if (this._cpuListView[i] !== Math.fround(view[i]) || this._cpuListProjection[i] !== Math.fround(projection[i])) changed = true;
+      if (lightView._cpuListView[i] !== Math.fround(view[i]) || lightView._cpuListProjection[i] !== Math.fround(projection[i])) changed = true;
     }
-    if (this._cpuListSpheres.length !== count * 4)
+    if (lightView._cpuListSpheres.length !== count * 4)
     {
-      this._cpuListSpheres = new Float32Array(count * 4); // alloc: one sphere per light, replaced only when the count changes.
-      this._cpuListFlags = new Uint16Array(count); // alloc: one flag word per light, replaced only when the count changes.
+      lightView._cpuListSpheres = new Float32Array(count * 4); // alloc: one sphere per light, replaced only when the count changes.
+      lightView._cpuListFlags = new Uint16Array(count); // alloc: one flag word per light, replaced only when the count changes.
       changed = true;
     }
     for (let i = 0; i < count; i++)
@@ -1440,15 +1526,15 @@ export class Tr2LightManager extends Tr2DeviceResource
       const f = i * FLOATS_PER_LIGHT;
       for (let k = 0; k < 4; k++)
       {
-        if (this._cpuListSpheres[i * 4 + k] !== this._packed[f + k]) { this._cpuListSpheres[i * 4 + k] = this._packed[f + k]; changed = true; }
+        if (lightView._cpuListSpheres[i * 4 + k] !== lightView._packed[f + k]) { lightView._cpuListSpheres[i * 4 + k] = lightView._packed[f + k]; changed = true; }
       }
-      const flags = this._LightFlags(i);
-      if (this._cpuListFlags[i] !== flags) { this._cpuListFlags[i] = flags; changed = true; }
+      const flags = this._LightFlags(lightView, i);
+      if (lightView._cpuListFlags[i] !== flags) { lightView._cpuListFlags[i] = flags; changed = true; }
     }
-    this._cpuListView.set(view);
-    this._cpuListProjection.set(projection);
-    this._cpuListWidth = width;
-    this._cpuListHeight = height;
+    lightView._cpuListView.set(view);
+    lightView._cpuListProjection.set(projection);
+    lightView._cpuListWidth = width;
+    lightView._cpuListHeight = height;
     return changed;
   }
 
@@ -1481,6 +1567,7 @@ export class Tr2LightManager extends Tr2DeviceResource
    * Sets each light's bit in the columns and rows its sphere meets, and in
    * the particle mask. A sphere wholly behind the camera meets no tile.
    *
+   * @param {Tr2LightManagerView} lightView The view whose lights are marked.
    * @param {object} scratch The CPU lists' scratch.
    * @param {number} tilesX Tile columns.
    * @param {number} tilesY Tile rows.
@@ -1489,14 +1576,14 @@ export class Tr2LightManager extends Tr2DeviceResource
    * @param {mat4} view This frame's view transform.
    * @param {mat4} projection This frame's projection transform.
    */
-  _MarkLightTiles(scratch, tilesX, tilesY, count, lightWords, view, projection)
+  _MarkLightTiles(lightView, scratch, tilesX, tilesY, count, lightWords, view, projection)
   {
     // The clip w gradient, in view space: a sphere whose largest w is not positive is behind the camera.
     const wx = projection[3], wy = projection[7], wz = projection[11], ww = projection[15];
     const wGradient = Math.sqrt(wx * wx + wy * wy + wz * wz);
     for (let i = 0; i < count; i++)
     {
-      const f = i * FLOATS_PER_LIGHT, px = this._packed[f], py = this._packed[f + 1], pz = this._packed[f + 2], radius = this._packed[f + 3];
+      const f = i * FLOATS_PER_LIGHT, px = lightView._packed[f], py = lightView._packed[f + 1], pz = lightView._packed[f + 2], radius = lightView._packed[f + 3];
       const x = view[0] * px + view[4] * py + view[8] * pz + view[12];
       const y = view[1] * px + view[5] * py + view[9] * pz + view[13];
       const z = view[2] * px + view[6] * py + view[10] * pz + view[14];
@@ -1508,7 +1595,7 @@ export class Tr2LightManager extends Tr2DeviceResource
       if (rows < 0) continue;
       for (let c = columns >>> 16; c <= (columns & 0xFFFF); c++) scratch.columnBits[c * lightWords + word] |= bit;
       for (let r = rows >>> 16; r <= (rows & 0xFFFF); r++) scratch.rowBits[r * lightWords + word] |= bit;
-      if (this._LightFlags(i) & Tr2LightManager.FLAG_AFFECTS_PARTICLES) scratch.particleBits[word] |= bit;
+      if (this._LightFlags(lightView, i) & Tr2LightManager.FLAG_AFFECTS_PARTICLES) scratch.particleBits[word] |= bit;
     }
   }
 
@@ -1659,68 +1746,29 @@ export class Tr2LightManager extends Tr2DeviceResource
   /**
    * The packed flags of light `index`: the high 16 bits of row 1's w (contract).
    *
+   * @param {Tr2LightManagerView} lightView The view the light is packed in.
    * @param {number} index The packed light index.
    * @returns {number} The light's 16-bit flags word.
    */
-  _LightFlags(index)
+  _LightFlags(lightView, index)
   {
-    return this._packedBits[index * FLOATS_PER_LIGHT + 7] >>> 16;
+    return lightView._packedBits[index * FLOATS_PER_LIGHT + 7] >>> 16;
   }
 
   /**
-   * The packed PerLightData bytes for the AL to upload, borrowed (contract layout, 3 RGBA32 texels per light).
+   * Carbon AddLight's and AddPointLight's per-view test (cpp:433-442, 385-394): the light must be in the view's frustum
+   * and above the pixel-size cutoff; it fades in over FADE_SIZE pixels above the cutoff.
    *
-   * Adapted: AL seam: Trinity owns the packed description bytes; the AL realizes LightBuffer
-   * from this view. Carbon has no such seam; Tr2DataTextureManager now writes its own
-   * texture, so this has no precedent.
-   *
-   * @returns {Float32Array} A view of the packed floats for the packed lights.
-   */
-  GetLightBufferData()
-  {
-    return this._packed.subarray(0, this._packedCount * FLOATS_PER_LIGHT);
-  }
-
-  /**
-   * The number of packed lights in GetLightBufferData.
-   *
-   * Adapted: AL seam companion to GetLightBufferData.
-   *
-   * @returns {number} The packed light count.
-   */
-  GetLightCount()
-  {
-    return this._packedCount;
-  }
-
-  /**
-   * Monotonic revision of the packed data, bumped by ResolveLightData, so the AL can skip unchanged re-uploads.
-   *
-   * Adapted: Non-Carbon extension: cheaper than the AL diffing a typed array; Carbon
-   * re-uploads unconditionally.
-   *
-   * @returns {number} The revision counter.
-   */
-  GetDataRevision()
-  {
-    return this._revision;
-  }
-
-  /**
-   * Frustum cull + pixel-size cutoff, returning the fade-band dimming factor (0 = rejected). Cull applies only when a frustum was set.
-   *
+   * @param {Tr2LightManagerView} view The view.
    * @param {vec3} position The light's world position.
    * @param {number} radius The light's radius.
-   * @returns {number} The dimming factor from 0 to 1; 1 without a frustum.
+   * @returns {number} The dimming factor from 0 to 1, where 0 rejects the light.
    */
-  _CullAndDim(position, radius)
+  _CullAndDim(view, position, radius)
   {
-    if (!this._frustum) return 1;
-    if (!this._frustum.IsSphereVisible__CenterRadius(position, radius)) return 0;
-    const size = this._frustum.GetPixelSizeAccross__CenterRadius(position, radius);
+    if (!view._frustum.IsSphereVisible__CenterRadius(position, radius)) return 0;
+    const size = view._frustum.GetPixelSizeAccross__CenterRadius(position, radius);
     if (!(size > this._adjustedCutoff)) return 0;
-    // The fade band sits ABOVE the
-    // cutoff - absent at the cutoff, full brightness FADE_SIZE above it.
     return Math.min((size - this._adjustedCutoff) / FADE_SIZE, 1);
   }
 
@@ -1781,51 +1829,53 @@ export class Tr2LightManager extends Tr2DeviceResource
   static _lightProfileArray = null;
 
   /**
-   * Packs _records into the 48-byte-per-light buffer per the contract layout.
+   * Packs the view's records into its 48-byte-per-light buffer per the contract layout.
    *
    * Writes at most `LIGHT_BUFFER_SIZE` records, three texels each: position and radius; colour, inner radius and flags; direction, angles and the shadow word. Sets the packed count.
+   *
+   * @param {Tr2LightManagerView} view The view.
    */
-  _Pack()
+  _Pack(view)
   {
-    const count = Math.min(this._records.length, LIGHT_BUFFER_SIZE);
+    const count = Math.min(view._lightData.length, LIGHT_BUFFER_SIZE);
     for (let i = 0; i < count; i++)
     {
-      const record = this._records[i];
+      const record = view._lightData[i];
       const f = i * FLOATS_PER_LIGHT;
 
       // Texel 0: position + radius, four f32.
-      this._packed[f] = record.position[0];
-      this._packed[f + 1] = record.position[1];
-      this._packed[f + 2] = record.position[2];
-      this._packed[f + 3] = record.radius;
+      view._packed[f] = record.position[0];
+      view._packed[f + 1] = record.position[1];
+      view._packed[f + 2] = record.position[2];
+      view._packed[f + 3] = record.radius;
 
       // Texel 1: colour (premultiplied at Add time) + the packed word -
       // innerRadius f16 low, flags u16 high with the biased profile slot in
       // bits 4-15.
-      this._packed[f + 4] = record.color[0];
-      this._packed[f + 5] = record.color[1];
-      this._packed[f + 6] = record.color[2];
+      view._packed[f + 4] = record.color[0];
+      view._packed[f + 5] = record.color[1];
+      view._packed[f + 6] = record.color[2];
       const flagsWord = Tr2LightManager.packFlags(record.flags, this._ProfileSlot(record.lightProfile));
-      this._packedBits[f + 7] = toHalf(record.innerRadius) | ((flagsWord & 0xFFFF) << 16);
+      view._packedBits[f + 7] = toHalf(record.innerRadius) | ((flagsWord & 0xFFFF) << 16);
 
       // Texel 2: direction as three f16, projectionPlaneDistance, the two
       // angles, then the shadow union (h:70-84, MSVC low-bit-first layout:
       // bits 0-1 padding, 2-11 scale, 12-21 offsetX, 22-31 offsetY; the
       // raytraced mask shares the word - the paths are exclusive by
       // quality). All zeros under the shipping pin, exactly as before.
-      this._packedBits[f + 8] = toHalf(record.direction[0]) | (toHalf(record.direction[1]) << 16);
-      this._packedBits[f + 9] = toHalf(record.direction[2]) | (toHalf(record.projectionPlaneDistance) << 16);
-      this._packedBits[f + 10] = toHalf(record.outerAngle) | (toHalf(record.innerAngle) << 16);
-      this._packedBits[f + 11] = this._currentSpaceSceneShadowQuality === ShadowQuality.SHADOW_RAYTRACED
+      view._packedBits[f + 8] = toHalf(record.direction[0]) | (toHalf(record.direction[1]) << 16);
+      view._packedBits[f + 9] = toHalf(record.direction[2]) | (toHalf(record.projectionPlaneDistance) << 16);
+      view._packedBits[f + 10] = toHalf(record.outerAngle) | (toHalf(record.innerAngle) << 16);
+      view._packedBits[f + 11] = this._currentSpaceSceneShadowQuality === ShadowQuality.SHADOW_RAYTRACED
         ? record.raytracingShadowMask & 0xFFFF
         : ((record.shadowMapScale & 0x3FF) << 2)
           | ((record.shadowMapOffsetX & 0x3FF) << 12)
           | ((record.shadowMapOffsetY & 0x3FF) << 22);
     }
-    this._packedCount = count;
+    view._packedCount = count;
   }
 }
 
-// States: _InsertAtlasNode is Tr2LightManager.cpp:719-788 branch for branch and getLightProfileArray is cpp:682-686. _CreateShadowMapAtlas (cpp:442-504) and
-// _GetShadowMapAtlasEntry (cpp:790-808) are adapted: the position comes back through an out object, the records are the flat _records, and the
+// States: _InsertAtlasNode is Tr2LightManager.cpp:820-889 branch for branch and getLightProfileArray is cpp:783-787. _CreateShadowMapAtlas (cpp:541-607) and
+// _GetShadowMapAtlasEntry (cpp:891-909) are adapted: the position comes back through an out object, the records are the main view's, and the
 // "everything fit" assert is dropped.

@@ -270,8 +270,8 @@ function EmptyShadowResources()
 //     `batchManager.Collect(renderables, reason, renderContext)`, then the quad
 //     renderer's opaque and additive batches and the instanced mesh manager's
 //     (cpp:1563-1586); `Finalize` = Carbon FinalizeBatches cpp:1586.
-// 10. `scene.GatherLights(lightManager, renderContext)` - AFTER step 9 (Carbon cpp:1446-1466 at trinity 2387352d
-//     runs after GatherBatches cpp:1437 at trinity 2387352d).
+// 10. `driver.SetLightViews(renderContext)` then `scene.GatherDynamicLights(renderContext)` - AFTER step 9; Carbon
+//     gathers once a frame for every view, after the views are set (EveSpaceSceneRenderDriver.cpp:571-573).
 // 10b. `scene.UpdateShLighting(objects)` - the LAST thing Carbon's gather does
 //     (cpp:1588), so every receiver's secondary-lighting coefficients are
 //     current for the frame being submitted. Skipped entirely when the scene
@@ -279,7 +279,7 @@ function EmptyShadowResources()
 // 10c. `scene.PopulatePerFramePSData__ShadowMap(data, shadowMap, renderContext)` then
 //     `scene.PopulatePerFrameVSData(data, renderContext)` - Carbon's order at
 //     cpp:1430-1431, PS first, because the pixel fill is what resolves
-//     m_upscalingAmount that the vertex fill then reads. Runs after GatherLights
+//     m_upscalingAmount that the vertex fill then reads. Runs after GatherDynamicLights
 //     so the blended sun colour is current. The engine binds the two records at
 //     Tr2Renderer::GetPerFrame{VS,PS}StartRegister; their layouts are published
 //     on the `/perframe` subpath.
@@ -2381,24 +2381,19 @@ export class EveSpaceScene extends ITr2Scene
   }
 
   /**
-   * Gathers dynamic lights through the supplied manager, clearing previous lights
-   * even when the registry contains no light owners.
-   * Carbon BeginRender (EveSpaceScene.cpp:1489-1514).
+   * Carbon GatherDynamicLights (EveSpaceScene.cpp:1483-1514): gathers the dynamic lights visible in each of the light
+   * manager's views. The caller sets the views (SetViews) and calls it once a frame, after the main view's update and
+   * before the first view is rendered. Nothing is gathered without a light manager or while the scene is hidden.
    *
-   * Adapted: Takes a manager explicitly and visits owners sequentially. A null
-   * manager or hidden scene skips gathering. The update context supplies the
-   * recording frame, render context, frustum and LOD factor.
-   *
-   * @param {Tr2LightManager|null} lightManager Manager receiving the lights.
+   * @adapted the light owners are visited one after another, where Carbon runs them in parallel (cpp:1505-1511)
    * @param {Tr2RenderContext} renderContext Supplies the recording frame number and is passed to the manager's Clear.
    * @returns {void}
+   * @carbon
    */
-  GatherLights(lightManager, renderContext)
+  GatherDynamicLights(renderContext)
   {
-    // Retain the manager for the per-frame pixel shader shadow-atlas settings.
-    this._lightManager = lightManager ?? null;
-
-    if (!lightManager || !this.display)
+    const lightManager = Tr2LightManager.getInstance();
+    if (!this.display || !lightManager)
     {
       return;
     }
@@ -2409,12 +2404,12 @@ export class EveSpaceScene extends ITr2Scene
 
     lightManager.SetShadowQuality(this.shadowQualitySetting, renderContext.GetRecordingFrameNumber());
     lightManager.Clear(renderContext);
-    lightManager.SetFrustum(this.updateContext.GetFrustum());
     lightManager.AdjustLightCutoff(this.updateContext.GetLodFactor());
 
-    for (const owner of this.componentRegistry.GetComponents(EveComponentType.LightOwner))
+    const lightOwners = this.componentRegistry.GetComponents(EveComponentType.LightOwner);
+    for (let i = 0; i < lightOwners.length; i++)
     {
-      owner.GetLights(lightManager);
+      lightOwners[i].GetLights(lightManager);
     }
 
     lightManager.ResolveLightData();
@@ -2949,9 +2944,6 @@ export class EveSpaceScene extends ITr2Scene
     this._envMapHandle.SetValue(this._envMapTextureRes);
   }
 
-  /** The Tr2LightManager GatherLights last ran with; see _EngineFrameState. */
-  _lightManager = null;
-
   /**
    * The engine state Carbon's per-frame fills read from Tr2Renderer statics
    * and the effect state manager (EveSpaceScene.cpp:3003-3174): render-target
@@ -2973,7 +2965,9 @@ export class EveSpaceScene extends ITr2Scene
   {
     const esm = renderContext.GetEffectStateManager();
     const projection = Tr2Renderer.GetProjectionTransform();
-    const atlas = this._lightManager ? this._lightManager.GetShadowMapAtlasSettings() : null;
+    // The light manager's atlas settings (PopulatePerFramePSData, cpp:3111-3117).
+    const lightManager = Tr2LightManager.getInstance();
+    const atlas = lightManager ? lightManager.GetShadowMapAtlasSettings() : null;
 
     return {
       renderTargetWidth: esm.renderTargetWidth,
@@ -3605,9 +3599,11 @@ export class EveSpaceScene extends ITr2Scene
    * @param {Tr2RenderContext} renderContext The frame's context.
    * @param {Tr2Renderer} renderer The renderer that draws screen quads.
    * @param {boolean} lensflares Whether the faces draw the scene's lens flares.
+   * @param {Tr2LightManagerView|null} lightView The lights the faces' fog is lit by: the main view's, until the faces
+   *   have views of their own.
    * @returns {void}
    */
-  RenderReflectionPass(gpuResourcePool, renderContext, renderer, lensflares)
+  RenderReflectionPass(gpuResourcePool, renderContext, renderer, lensflares, lightView)
   {
     if (!this.HasReflectionProbe() || !this.display) return;
 
@@ -3678,7 +3674,7 @@ export class EveSpaceScene extends ITr2Scene
 
           if (this.dynamicObjectReflectionEnabled && probe.ReadyForDynamicObjectReflections())
           {
-            this._RenderReflectionDynamicObjects(face, currentFrustum, gpuResourcePool, renderContext, renderer);
+            this._RenderReflectionDynamicObjects(face, currentFrustum, gpuResourcePool, renderContext, renderer, lightView);
           }
         }
 
@@ -3716,8 +3712,9 @@ export class EveSpaceScene extends ITr2Scene
    * @param {Tr2GpuResourcePool} gpuResourcePool The pool the pass's resources come from.
    * @param {Tr2RenderContext} renderContext The render context.
    * @param {Tr2Renderer} renderer The renderer handed to the shadow setup.
+   * @param {Tr2LightManagerView|null} lightView The lights the face's fog is lit by.
    */
-  _RenderReflectionDynamicObjects(face, currentFrustum, gpuResourcePool, renderContext, renderer)
+  _RenderReflectionDynamicObjects(face, currentFrustum, gpuResourcePool, renderContext, renderer, lightView)
   {
     const visibleRenderables = this._reflectionRenderables;
     visibleRenderables.length = 0;
@@ -3782,7 +3779,7 @@ export class EveSpaceScene extends ITr2Scene
       const viewport = esm.GetViewport();
       froxelFog = this.volumetricsRenderer.RenderFogIntoReflectionMap(renderContext, gpuResourcePool, viewport.width, viewport.height,
         this.sunDirection, this.currentSunColor, this.updateContext.GetOrigin(), Tr2Renderer.GetViewTransform(),
-        Tr2Renderer.GetReversedDepthProjectionTransform(reflectionFogProjectionScratch));
+        Tr2Renderer.GetReversedDepthProjectionTransform(reflectionFogProjectionScratch), lightView);
     }
     store.RegisterVariable__TextureAL("EveSceneFroxelFogMap", froxelFog ? froxelFog.Get() : EMPTY_TEXTURE);
 
@@ -4590,14 +4587,13 @@ export class EveSpaceScene extends ITr2Scene
    * map at LOW or HIGH shadow quality, then the point and spot light shadow
    * atlas.
    *
-   * @adapted the renderer is passed in for the resolve's blitter, as
-   *   `Tr2ShadowMap.DrawToShadowMapResult` takes it. The raytraced branch
-   *   waits on Tr2RaytracingManager, which is not ported, marked at its site.
-   *   The atlas pass reads the light manager's shadow-casting lights and light
-   *   data, as Carbon's view.lightView does since trinity 8122108a.
+   * @adapted the view's light view stands in for the view (EveSceneView::ViewInfo, h:135), whose lightView is all
+   *   this reads; the renderer is passed in for the resolve's blitter, as `Tr2ShadowMap.DrawToShadowMapResult` takes
+   *   it. The raytraced branch waits on Tr2RaytracingManager, which is not ported, marked at its site.
    * @param {object} depthMap The scene depth.
    * @param {object|null} normalMap The depth pass's normal map (the raytraced branch reads it).
    * @param {object} gpuResourcePool The driver's pool.
+   * @param {Tr2LightManagerView|null} lightView The view's lights, or null without a light manager.
    * @param {Tr2RenderContext} renderContext The frame's context.
    * @param {object} renderer The renderer owning the blitter.
    * @returns {object} ShadowResources: `shadowMap`, `cascadedShadowDepth`,
@@ -4605,7 +4601,7 @@ export class EveSpaceScene extends ITr2Scene
    *   empty when absent.
    * @carbon
    */
-  RenderShadows(depthMap, normalMap, gpuResourcePool, renderContext, renderer)
+  RenderShadows(depthMap, normalMap, gpuResourcePool, lightView, renderContext, renderer)
   {
     if (!this.display || !this._enableShadows) return EmptyShadowResources();
 
@@ -4625,7 +4621,8 @@ export class EveSpaceScene extends ITr2Scene
     const lightManager = Tr2LightManager.getInstance();
 
     if (lightManager
-      && lightManager.GetShadowCastingLights().length > 0
+      && lightView !== null
+      && lightView.GetShadowCastingLights().length > 0
       && this.shadowQualitySetting !== ShadowQuality.SHADOW_DISABLED
       && this.shadowQualitySetting !== ShadowQuality.SHADOW_RAYTRACED)
     {
@@ -4636,11 +4633,10 @@ export class EveSpaceScene extends ITr2Scene
       {
         this.PrepareShadowMapForLights(renderContext, shadowMap.Get());
         const shadowCasters = this.componentRegistry.GetComponents(EveComponentType.ShadowCaster);
-        const lightData = lightManager.GetLightData();
-        const shadowCastingLights = lightManager.GetShadowCastingLights();
+        const shadowCastingLights = lightView.GetShadowCastingLights();
         for (let i = 0; i < shadowCastingLights.length; i++)
         {
-          this.RenderShadowMapForLight(renderContext, shadowCasters, lightData[shadowCastingLights[i]], shadowMap.Get());
+          this.RenderShadowMapForLight(renderContext, shadowCasters, lightView.GetLightData(shadowCastingLights[i]), shadowMap.Get());
         }
         this.FinishRenderingShadowMapForLights(renderContext);
         result.pointLightShadowDepth = shadowMap;
@@ -5317,11 +5313,12 @@ export class EveSpaceScene extends ITr2Scene
    *   returned pool handles require explicit release by the caller.
    * @carbon
    * @param {*} depthMap The scene depth; an invalid one returns empty textures.
+   * @param {Tr2LightManagerView|null} lightView The view's lights the fog is lit by, or null for none.
    * @param {Tr2GpuResourcePool} gpuResourcePool The pool the textures come from.
    * @param {Tr2RenderContext} renderContext The render context.
    * @returns {Array} The fog and cloud textures, in that order; the empty path returns them reversed, as Carbon does.
    */
-  RenderVolumetrics(depthMap, gpuResourcePool, renderContext)
+  RenderVolumetrics(depthMap, lightView, gpuResourcePool, renderContext)
   {
     if (!this.componentRegistry || !this.volumetricsRenderer || !depthMap.IsValid())
     {
@@ -5334,7 +5331,7 @@ export class EveSpaceScene extends ITr2Scene
       this.shadowQualitySetting, this.sunDirection, this.currentSunColor,
       this.updateContext.GetOrigin(), this.updateContext.GetOriginShift(),
       Tr2Renderer.GetViewTransform(), Tr2Renderer.GetReversedDepthProjectionTransform(volumetricsProjectionScratch),
-      this.viewLast, this.projectionLast);
+      this.viewLast, this.projectionLast, lightView);
     try
     {
       const clouds = this.volumetricsRenderer.RenderVolumetrics(this.componentRegistry,

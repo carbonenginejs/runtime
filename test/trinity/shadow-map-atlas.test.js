@@ -18,6 +18,12 @@ function withDynamicShadows(run)
     finally { Tr2LightManager.useDynamicLightsShadows = false; }
 }
 
+/** Gives the manager one view, the main view, culled against `frustum` (Tr2LightManager::SetViews, cpp:242-272). */
+function setMainView(manager, frustum)
+{
+    manager.SetViews([ frustum ], null);
+}
+
 function frustumWithSizes(sizes)
 {
     return new (class extends TriFrustum
@@ -107,7 +113,7 @@ test("the caster half selects the largest sixteen and strips the losers", () =>
         const manager = new Tr2LightManager();
         manager.SetShadowQuality(ShadowQuality.SHADOW_HIGH, 1);
         manager.SetShadowQuality(ShadowQuality.SHADOW_HIGH, 2);
-        manager.SetFrustum(frustumWithSizes(sizes));
+        setMainView(manager, frustumWithSizes(sizes));
 
         for (let i = 0; i < 18; i++)
         {
@@ -117,7 +123,7 @@ test("the caster half selects the largest sixteen and strips the losers", () =>
         manager.ResolveLightData();
 
         assert.equal(manager.GetShadowCastingLights().length, 16);
-        const data = manager.GetLightBufferData();
+        const data = manager._views[0].GetLightBufferData();
         const bits = new Uint32Array(data.buffer, data.byteOffset, data.length);
         // Light 0 (largest) keeps CASTS_SHADOWS and gets a packed entry.
         assert.ok((bits[7] >>> 16) & Tr2LightManager.FLAG_CASTS_SHADOWS);
@@ -136,7 +142,7 @@ test("point lights pack a 3x2 cross, spots a square, and unpack round-trips", ()
         const manager = new Tr2LightManager();
         manager.SetShadowQuality(ShadowQuality.SHADOW_HIGH, 1);
         manager.SetShadowQuality(ShadowQuality.SHADOW_HIGH, 2);
-        manager.SetFrustum(frustumWithSizes({ 0: 512, 1: 512 }));
+        setMainView(manager, frustumWithSizes({ 0: 512, 1: 512 }));
 
         const point = caster(0, { innerAngle: 0 });
         const spot = caster(1, { innerAngle: 0.5 });
@@ -144,7 +150,7 @@ test("point lights pack a 3x2 cross, spots a square, and unpack round-trips", ()
         manager.AddLight(spot);
         manager.ResolveLightData();
 
-        const data = manager.GetLightBufferData();
+        const data = manager._views[0].GetLightBufferData();
         const bits = new Uint32Array(data.buffer, data.byteOffset, data.length);
 
         // 512px at HIGH: scale 512 texels = 32 min-entries. The point's 3x2
@@ -177,7 +183,7 @@ test("a camera inside the light's sphere sizes its entry as the high-quality atl
         manager.SetShadowQuality(ShadowQuality.SHADOW_HIGH, 1);
         manager.SetShadowQuality(ShadowQuality.SHADOW_HIGH, 2);
         // The real size estimates, so the inside-the-sphere FLT_MAX comes from TriFrustum.
-        manager.SetFrustum(new (class extends TriFrustum
+        setMainView(manager, new (class extends TriFrustum
         {
             IsSphereVisible__CenterRadius()
             {
@@ -189,7 +195,7 @@ test("a camera inside the light's sphere sizes its entry as the high-quality atl
         manager.ResolveLightData();
 
         // 1 << 14 clamps to entryMaxSize 8192 at HIGH: 512 entries of 16 texels, not the minimum entry.
-        const data = manager.GetLightBufferData();
+        const data = manager._views[0].GetLightBufferData();
         const bits = new Uint32Array(data.buffer, data.byteOffset, data.length);
         assert.equal((bits[11] >>> 2) & 0x3FF, 512);
     });
@@ -199,13 +205,13 @@ test("the setting ships false: casters are stripped and no atlas packs", () =>
 {
     const manager = new Tr2LightManager();
     manager.SetShadowQuality(ShadowQuality.SHADOW_HIGH, 1);
-    manager.SetFrustum(frustumWithSizes({ 0: 512 }));
+    setMainView(manager, frustumWithSizes({ 0: 512 }));
     manager.AddLight(caster(0));
     manager.ResolveLightData();
 
     assert.equal(Tr2LightManager.useDynamicLightsShadows, false);
     assert.equal(manager.GetShadowCastingLights().length, 0);
-    const data = manager.GetLightBufferData();
+    const data = manager._views[0].GetLightBufferData();
     const bits = new Uint32Array(data.buffer, data.byteOffset, data.length);
     assert.equal((bits[7] >>> 16) & Tr2LightManager.FLAG_CASTS_SHADOWS, 0, "AddLight strips the flag under the pin");
     assert.equal(bits[11], 0, "shadow union stays zero");

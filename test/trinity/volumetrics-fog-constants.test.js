@@ -47,13 +47,14 @@ function update(renderer, overrides = {})
     viewLast: null, projectionLast: null,
     origin: new Float64Array([ 1e6 + 0.25, -2e6 + 0.5, 3e6 + 0.75 ]), originShift: new Float64Array(3),
     sunDirection: vec3.normalize(vec3.create(), [ 0, 0, 1 ]), sunColor: [ 1, 0.5, 0.25, 1 ],
-    jitter: [ 0.1, 0.2, 0.3 ], shadowMap: null
+    jitter: [ 0.1, 0.2, 0.3 ], shadowMap: null, lightView: null
   }, overrides);
   values.viewLast ??= values.view;
   values.projectionLast ??= values.projection;
   const data = RawData.create("FogPerObjectData");
   renderer._UpdatePerObjectData(data, values.view, values.projection, values.viewLast, values.projectionLast,
-    values.origin, values.originShift, values.sunDirection, values.sunColor, 40, 30, 64, values.jitter, values.shadowMap);
+    values.origin, values.originShift, values.sunDirection, values.sunColor, 40, 30, 64, values.jitter, values.shadowMap,
+    values.lightView);
   return { data, values };
 }
 
@@ -127,21 +128,26 @@ test("the volumetric lights' packed words reach DynamicLights bit for bit, signa
   try
   {
     const lanes = 12;
-    manager._packedCount = 4;
-    for (let word = 0; word < 4 * lanes; word++) manager._packedBits[word] = 0x01000000 + word;
+    const view = manager._views[0];
+    view._packedCount = 4;
+    for (let word = 0; word < 4 * lanes; word++) view._packedBits[word] = 0x01000000 + word;
     // A shadow-atlas word whose offsets set every exponent bit with the quiet bit clear: a signalling NaN as a float.
-    manager._packedBits[3 * lanes + 11] = 0x7F800004;
-    manager._volumetricLights.length = 0;
-    manager._volumetricLights.push(3, 1);
+    view._packedBits[3 * lanes + 11] = 0x7F800004;
+    view._volumetricLights.length = 0;
+    view._volumetricLights.push(3, 1);
 
-    const { data } = update(new Tr2VolumetricsRenderer());
+    const { data } = update(new Tr2VolumetricsRenderer(), { lightView: view });
     const field = data.GetLayout().fields.DynamicLights;
     const floats = data.GetData();
     const words = new Uint32Array(floats.buffer, floats.byteOffset + field.offset * 4, 2 * lanes);
-    assert.deepEqual(Array.from(words.subarray(0, lanes)), Array.from(manager._packedBits.subarray(3 * lanes, 4 * lanes)), "light 3");
+    assert.deepEqual(Array.from(words.subarray(0, lanes)), Array.from(view._packedBits.subarray(3 * lanes, 4 * lanes)), "light 3");
     assert.equal(words[11], 0x7F800004);
-    assert.deepEqual(Array.from(words.subarray(lanes, 2 * lanes)), Array.from(manager._packedBits.subarray(lanes, 2 * lanes)), "light 1");
+    assert.deepEqual(Array.from(words.subarray(lanes, 2 * lanes)), Array.from(view._packedBits.subarray(lanes, 2 * lanes)), "light 1");
     assert.equal(new Uint32Array(floats.buffer, floats.byteOffset + data.GetLayout().fields.NumDynamicLights.offset * 4, 1)[0], 2);
+
+    // A manager but no light view: no dynamic lights (cpp:1030).
+    const none = update(new Tr2VolumetricsRenderer()).data;
+    assert.equal(new Uint32Array(none.GetData().buffer, none.GetData().byteOffset + none.GetLayout().fields.NumDynamicLights.offset * 4, 1)[0], 0);
   }
   finally { Tr2LightManager.deleteInstance(); }
 });

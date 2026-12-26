@@ -1445,7 +1445,7 @@ test("the driver hands its lightingQuality to the light manager before the gathe
   const calls = [];
   const driver = driverOver(calls);
   const gathered = [];
-  driver.scene.GatherLights = manager => gathered.push(manager.GetLightingQuality());
+  driver.scene.GatherDynamicLights = () => gathered.push(Tr2LightManager.getInstance().GetLightingQuality());
   driver.lightingQuality = 0;
 
   // The process-wide manager, created first so the driver's GetOrCreateInstance returns it.
@@ -1466,13 +1466,47 @@ test("the driver hands its lightingQuality to the light manager before the gathe
   }
 });
 
+test("the driver sets the light views before the gather, then binds the main view's buffers (cpp:571-573, 682-689, 861-884)", async () =>
+{
+  const { EveSpaceScene, Tr2LightManager } = await import("../../npm/dist/trinity/index.js");
+  const driver = driverOver([]);
+  const order = [];
+  driver.scene.GatherDynamicLights = () => order.push([ "GatherDynamicLights" ]);
+
+  const manager = Tr2LightManager.getOrCreateInstance("");
+  const setViews = manager.SetViews;
+  manager.SetViews = function (frustums, renderContext)
+  {
+    order.push([ "SetViews", frustums.length, frustums[0] ]);
+    return setViews.call(this, frustums, renderContext);
+  };
+  manager.BindViewBuffers = view => order.push([ "BindViewBuffers", view ]);
+  const dynamic = EveSpaceScene.eveSpaceSceneDynamicLighting;
+  EveSpaceScene.eveSpaceSceneDynamicLighting = true;
+  try
+  {
+    driver.Execute(null, null, 0, 0, rootTimer, StubContext());
+    assert.deepEqual(order.map(call => call[0]), [ "SetViews", "GatherDynamicLights", "BindViewBuffers" ]);
+    assert.equal(order[0][1], 1, "the main view only, until the faces have views");
+    assert.equal(order[0][2], driver.scene.updateContext.GetFrustum(), "the main view's frustum");
+    assert.equal(order[2][1], manager._views[Tr2LightManager.MAIN_VIEW]);
+    assert.equal(driver._mainLightView, manager._views[Tr2LightManager.MAIN_VIEW], "kept for the frame's passes");
+  }
+  finally
+  {
+    EveSpaceScene.eveSpaceSceneDynamicLighting = dynamic;
+    Tr2LightManager.deleteInstance();
+    driver.Destruct();
+  }
+});
+
 test("eveReflectionSetting sets the driver's reflectionQuality, which reaches the light manager (cpp:303-325, :926)", async () =>
 {
   const { EveSpaceScene, Tr2LightManager, ReflectionSetting } = await import("../../npm/dist/trinity/index.js");
   const { blue } = await import("../../npm/dist/blue/index.js");
   const { ReflectionQuality } = await import("../../npm/dist/trinity/core/lighting/enums.js");
   const driver = driverOver([]);
-  driver.scene.GatherLights = () => {};
+  driver.scene.GatherDynamicLights = () => {};
   assert.equal(driver.reflectionQuality, ReflectionQuality.OFF, "Carbon's default (h:54)");
 
   const manager = Tr2LightManager.getOrCreateInstance("");

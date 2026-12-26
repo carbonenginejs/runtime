@@ -545,7 +545,7 @@ test("EveSpaceScene.RenderShadows draws each cascade's casters with the Shadow t
 
   scene.componentRegistry.RegisterComponent("ShadowCaster", caster);
 
-  const result = scene.RenderShadows(depthMap, null, pool, context, renderer);
+  const result = scene.RenderShadows(depthMap, null, pool, null, context, renderer);
 
   // Every cascade asks the caster (cpp:700-707), then its data and batches.
   assert.equal(calls.filter(call => call === "IsCastingShadow").length, 16);
@@ -579,7 +579,7 @@ function sunShadowPass(sun, extra = [])
   }));
   for (const [ type, make ] of extra) scene.componentRegistry.RegisterComponent(type, make());
 
-  const result = scene.RenderShadows(poolSurface(pool, "depth", 128, 64), null, pool, context, renderer);
+  const result = scene.RenderShadows(poolSurface(pool, "depth", 128, 64), null, pool, null, context, renderer);
   return { asked, drawn, result };
 }
 
@@ -635,7 +635,7 @@ test("EveSpaceScene.RenderShadows draws nothing without a cascaded map, at DISAB
       GetShadowBatches: () => {}
     }));
 
-    const result = scene.RenderShadows(poolSurface(pool, "depth", 64, 64), null, pool, context, renderer);
+    const result = scene.RenderShadows(poolSurface(pool, "depth", 64, 64), null, pool, null, context, renderer);
 
     assert.equal(asked, false);
     assert.equal(result.shadowMap.IsValid(), false);
@@ -676,7 +676,7 @@ test("shadow resolve replaces translated hull constants with planet spheres ever
     bound.Unlock(context);
     return resolve(...args);
   };
-  scene.RenderShadows(depthMap, null, pool, context, renderer);
+  scene.RenderShadows(depthMap, null, pool, null, context, renderer);
   assert.deepEqual(captured.at(-1), [0, 0, 0, 0, 0, 0, 0, 0]);
 
   const planet = (size, centre, radius) => ({
@@ -687,7 +687,7 @@ test("shadow resolve replaces translated hull constants with planet spheres ever
   });
   scene.planets.push(planet(80, [10, 20, 30], 40), planet(160, [-50, 60, 70], 80));
   inherited.ApplyBuffer(context);
-  scene.RenderShadows(depthMap, null, pool, context, renderer);
+  scene.RenderShadows(depthMap, null, pool, null, context, renderer);
   assert.deepEqual(captured.at(-1), [-50, 60, 70, 80, 10, 20, 30, 40]);
 
   scene.planets.length = 0;
@@ -695,6 +695,6 @@ test("shadow resolve replaces translated hull constants with planet spheres ever
   matrix[7] = 1700;
   inherited.SetData(matrix);
   inherited.ApplyBuffer(context);
-  scene.RenderShadows(depthMap, null, pool, context, renderer);
+  scene.RenderShadows(depthMap, null, pool, null, context, renderer);
   assert.deepEqual(captured.at(-1), [0, 0, 0, 0, 0, 0, 0, 0], "removing planets clears both old spheres and the intervening mesh transform");
 });

@@ -4,7 +4,7 @@ import { HostBitmap } from "../../npm/dist/resource/imageio/index.js";
 import { PixelFormat } from "../../npm/dist/trinityal/consts/index.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Tr2LightManager, Tr2TextureArray, Tr2TextureArrayElement } from "../../npm/dist/trinity/index.js";
+import { Tr2LightManager, Tr2TextureArray, Tr2TextureArrayElement, TriFrustum } from "../../npm/dist/trinity/index.js";
 import { CreateLightRecord } from "../../npm/dist/trinity/eve/lights/lightConversion.js";
 import { Tr2LightProfileRes } from "../../npm/dist/trinity/resources/index.js";
 import { CjsIESFormat } from "../../npm/dist/resource/formats/ies/index.js";
@@ -52,9 +52,22 @@ function lightWith(profile)
     return record;
 }
 
+/** A manager whose main view sees every light at full brightness: a frustum double extending the real class. */
+function managerWithView()
+{
+    const manager = new Tr2LightManager();
+    manager.SetViews([ new (class extends TriFrustum
+    {
+        IsSphereVisible__CenterRadius() { return true; }
+        GetPixelSizeAccross__CenterRadius() { return 100; }
+        GetPixelSizeAccrossEst__CenterRadius() { return 100; }
+    })() ], null);
+    return manager;
+}
+
 function packedProfileSlot(manager, lightIndex = 0)
 {
-    const data = manager.GetLightBufferData();
+    const data = manager._views[0].GetLightBufferData();
     const bits = new Uint32Array(data.buffer, data.byteOffset, data.length);
     return (bits[lightIndex * 12 + 7] >>> 16) >>> 4;
 }
@@ -118,7 +131,7 @@ test("the texture array gates dimensions, reuses released slots, and rounds capa
 
 test("a prepared profile resource holds its slice and packs its slice index biased", () =>
 {
-    const manager = new Tr2LightManager();
+    const manager = managerWithView();
     const resource = profileResource();
 
     // Carbon's DoPrepare takes the slice (Tr2LightProfileRes.cpp:95-99); the pack only reads it.
@@ -131,7 +144,7 @@ test("a prepared profile resource holds its slice and packs its slice index bias
 
     // A second manager shares the same process-wide array: same resource,
     // same slice, no second registration.
-    const other = new Tr2LightManager();
+    const other = managerWithView();
     other.AddLight(lightWith(resource));
     other.ResolveLightData();
     assert.equal(packedProfileSlot(other), index + 1, "slices are process-wide");
@@ -140,7 +153,7 @@ test("a prepared profile resource holds its slice and packs its slice index bias
 
 test("a profile the array refused packs no profile, where Carbon samples slice 0 (Tr2Light.cpp:145; fixes Carbon known defect CE-408)", () =>
 {
-    const manager = new Tr2LightManager();
+    const manager = managerWithView();
     const resource = resourceIdentityFixture(new Tr2LightProfileRes(), "res:/lights/refused.ies");
     resource._DoPrepare();
     prepareResourceFixture(resource);
@@ -158,7 +171,7 @@ test("unloading a profile releases its slice for reuse", () =>
     const before = array.GetElementCount();
 
     const resource = profileResource();
-    const manager = new Tr2LightManager();
+    const manager = managerWithView();
     manager.AddLight(lightWith(resource));
     manager.ResolveLightData();
     const index = resource.GetTextureIndex();

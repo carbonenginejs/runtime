@@ -212,7 +212,6 @@
     "EndView",
     "EnsureVisualizerEffect",
     "GatherBatches",
-    "GatherDynamicLights",
     "GatherReflectionRenderables",
     "GatherSceneObjectRenderables",
     "GetDefaultPostProcess",
@@ -243,7 +242,6 @@
     "PrepareReflectionFaces",
     "RenderReflectionFaces",
     "RenderView",
-    "SetLightViews",
     "UpdateSceneFrame"
   ],
   "EveStretch": [
@@ -450,13 +448,9 @@
     "RemoveReflectionMap"
   ],
   "Tr2LightManager": [
-    "BindViewBuffers",
-    "CreateViewBuffers",
     "GetRaytracingPipelineManager",
     "GetRaytracingShaderTableDesc",
-    "RenderRaytracedShadows",
-    "ResolveView",
-    "SetViews"
+    "RenderRaytracedShadows"
   ],
   "Tr2MainWindow": [
     "AdjustWindow",

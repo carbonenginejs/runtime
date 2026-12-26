@@ -478,6 +478,15 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   enableRendering = true;
 
   /**
+   * The frustums SetLightViews hands the light manager, the main view's first (cpp:869-874); made once and refilled
+   * each frame.
+   */
+  _lightFrustums = [ null ];
+
+  /** The main view's lights this frame (mainView.scene.lightView, cpp:879), or null without a light manager. */
+  _mainLightView = null;
+
+  /**
    * Carbon GetAllTempTextures (EveSpaceSceneRenderDriver.cpp:725-740, mapped
    * MAP_METHOD_AND_WRAP at _Blue.cpp:258-261): every temp texture the pool
    * holds, each wrapped in a new Tr2TextureReference. For debugging.
@@ -884,6 +893,29 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   GetBatchManager()
   {
     return this._batchManager;
+  }
+
+  /**
+   * Carbon SetLightViews (EveSpaceSceneRenderDriver.cpp:861-884): sets the light manager's views for the frame, the main
+   * view first, and keeps the main view's lights. Nothing is set without a light manager.
+   *
+   * @adapted the main view, whose frustum is the scene's update frustum, is the only view until the driver renders the
+   *   main view and the reflection faces through views of its own (RenderInfo, ReflectionFaces)
+   * @param {Tr2RenderContext} renderContext The context new views' buffers are made on.
+   * @returns {void}
+   * @carbon
+   */
+  SetLightViews(renderContext)
+  {
+    const lightManager = Tr2LightManager.getInstance();
+    if (!lightManager)
+    {
+      return;
+    }
+
+    this._lightFrustums[0] = this.scene.updateContext.GetFrustum();
+    const lightViews = lightManager.SetViews(this._lightFrustums, renderContext);
+    this._mainLightView = lightViews[0];
   }
 
   /**
@@ -1382,6 +1414,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     // (EveSpaceScene.cpp:1349-1352, 1398-1401); the scene-side tail checks it again.
     let map = null;
     let lightManager = null;
+    this._mainLightView = null;
     if (this.scene.display)
     {
       // Carbon refreshes directional and source SH data before publishing textures
@@ -1406,12 +1439,10 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       this.scene.UpdateVariableStore();
       this.scene.volumetricsRenderer.UpdateFogEnvironmentMap(renderContext);
 
-      // The light manager exists only while dynamic lighting is on, and publishes its buffers before the gather
-      // (EveSpaceSceneRenderDriver.cpp:492-503 at trinity 2387352d; current Carbon binds them per view, cpp:682-689).
+      // The light manager exists only while dynamic lighting is on.
       if (EveSpaceScene.eveSpaceSceneDynamicLighting)
       {
         const instance = Tr2LightManager.getOrCreateInstance(COMPUTE_LIGHT_LISTS_EFFECT_PATH);
-        instance.SetVariableStore();
         // Carbon PrepareLightManager (EveSpaceSceneRenderDriver.cpp:919-933).
         instance.SetLightingQuality(this.lightingQuality);
         instance.SetReflectionQuality(this.reflectionQuality);
@@ -1473,11 +1504,13 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       // BeginView, EveSpaceScene.cpp:1426).
       this.scene.UpdateVariableStore();
 
-      // The dynamic lights, after the gather (EveSpaceScene.cpp:1446-1466 at trinity 2387352d; current Carbon
-      // gathers them once per frame before the views, GatherDynamicLights, cpp:1489-1514).
-      lightManager = Tr2LightManager.getInstance();
+      // The lights are gathered once, for all views, after the views are set (cpp:571-573).
+      this.SetLightViews(renderContext);
+      this.scene.GatherDynamicLights(renderContext);
 
-      if (lightManager) this.scene.GatherLights(lightManager, renderContext);
+      // Every view with lights binds its own light buffers (RenderView, cpp:682-689).
+      lightManager = Tr2LightManager.getInstance();
+      if (lightManager) lightManager.BindViewBuffers(this._mainLightView);
     }
 
     if (offscreen) offscreen.velocity = this._GetVelocityMapIfNeeded(offscreen.size);
@@ -1493,7 +1526,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     // quality (cpp:846).
     const lensflares = EveSpaceScene.lensflaresInReflections && this.reflectionQuality === ReflectionQuality.ULTRA;
     const reflectionsSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.reflections, "RenderReflections", rootTimer, renderContext);
-    this.scene.RenderReflectionPass(this._gpuResourcePool, renderContext, this._renderer, lensflares);
+    this.scene.RenderReflectionPass(this._gpuResourcePool, renderContext, this._renderer, lensflares, this._mainLightView);
     EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.reflections, reflectionsSection, renderContext);
 
     // THE BACKGROUND PASS (RenderView, cpp:723-733): the nebula and the rest of the
@@ -1559,7 +1592,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     if (offscreen)
     {
       const shadowsSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.shadows, "Shadows", rootTimer, renderContext);
-      offscreen.shadows = this.scene.RenderShadows(offscreen.depth.Get(), EveSpaceSceneRenderDriver._textureOf(offscreen.normal), this._gpuResourcePool, renderContext, this._renderer);
+      offscreen.shadows = this.scene.RenderShadows(offscreen.depth.Get(), EveSpaceSceneRenderDriver._textureOf(offscreen.normal), this._gpuResourcePool, this._mainLightView, renderContext, this._renderer);
       EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.shadows, shadowsSection, renderContext);
     }
 
@@ -1581,7 +1614,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       const zone = TelemetryZone.begin(TrinityTelemetryCategory(), updateDynamicLightLists.GetName());
       const stopwatchStart = CcpStatisticsStopwatch.begin();
       renderContext.SetReadOnlyDepth(true);
-      lightManager.UpdateLists(offscreen.depth.Get(), renderContext);
+      lightManager.UpdateLists(this._mainLightView, offscreen.depth.Get(), renderContext);
       renderContext.SetReadOnlyDepth(false);
       CcpStatisticsStopwatch.end(updateDynamicLightLists, stopwatchStart);
       TelemetryZone.end(zone);
@@ -1692,7 +1725,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       // both sampled volumes stay alive through distortion and GPU particles.
       Tr2Renderer.SetProjectionTransform(this.scene.jitteredProjection);
       this.scene.PopulateAndApplyPerFrameData(renderContext);
-      const volumes = offscreen ? this.scene.RenderVolumetrics(offscreen.depth.Get(), this._gpuResourcePool, renderContext) : null;
+      const volumes = offscreen ? this.scene.RenderVolumetrics(offscreen.depth.Get(), this._mainLightView, this._gpuResourcePool, renderContext) : null;
       const store = Tr2VariableStore.globalStore();
       if (volumes)
       {

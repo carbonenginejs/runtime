@@ -6,6 +6,8 @@ import { CreateLightRecord } from "../../npm/dist/trinity/eve/lights/lightConver
 import { Tr2LightProfileRes } from "../../npm/dist/trinity/resources/index.js";
 import { CjsIESFormat } from "../../npm/dist/resource/formats/ies/index.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
+import { ReflectionQuality } from "../../npm/dist/trinity/core/lighting/enums.js";
+import { ShadowQuality } from "../../npm/dist/trinity/generated/trinityCore/enums.js";
 
 /** A loaded light profile, as Carbon's m_lightProfile is a Tr2LightProfileRes. */
 function profileResource()
@@ -53,6 +55,7 @@ function makeFrustum({ visible = true, pixelSize = 100 } = {})
 test("AddLight applies Carbon's gates, premultiply, and the shadow strip on its copy", () =>
 {
   const manager = new Tr2LightManager();
+  manager.SetViews([ makeFrustum() ], null);
 
   // Invalid flags (neither surfaces nor particles) are rejected first.
   const invalid = CreateLightRecord();
@@ -73,9 +76,9 @@ test("AddLight applies Carbon's gates, premultiply, and the shadow strip on its 
   manager.AddLight(flat);
   assert.equal(manager.GetLightData().length, 0);
 
-  // With no frustum set, dimming is 1: colour is premultiplied by exactly
-  // the radius (contract: a producer omitting the premultiply is dim by a
-  // factor of its own radius).
+  // A light far above the cutoff has dimming 1: colour is premultiplied by
+  // exactly the radius (contract: a producer omitting the premultiply is dim by
+  // a factor of its own radius).
   const record = CreateLightRecord();
   record.flags = Tr2LightManager.FLAG_DEFAULT | Tr2LightManager.FLAG_CASTS_SHADOWS;
   record.color.set([ 0.5, 0.25, 1 ]);
@@ -100,16 +103,16 @@ test("the frustum cull, cutoff, and fade band follow the contract", () =>
   const manager = new Tr2LightManager();
   manager.AdjustLightCutoff(1); // adjustedCutoff = 7
 
-  manager.SetFrustum(makeFrustum({ visible: false }));
+  manager.SetViews([ makeFrustum({ visible: false }) ], null);
   manager.AddPointLight([ 0, 0, 0 ], 5, [ 1, 1, 1 ]);
   assert.equal(manager.GetLightData().length, 0, "invisible sphere rejected");
 
-  manager.SetFrustum(makeFrustum({ pixelSize: 7 }));
+  manager.SetViews([ makeFrustum({ pixelSize: 7 }) ], null);
   manager.AddPointLight([ 0, 0, 0 ], 5, [ 1, 1, 1 ]);
   assert.equal(manager.GetLightData().length, 0, "absent AT the cutoff (7px)");
 
   // The band sits ABOVE the cutoff: 7 + 2.5 = half brightness.
-  manager.SetFrustum(makeFrustum({ pixelSize: 9.5 }));
+  manager.SetViews([ makeFrustum({ pixelSize: 9.5 }) ], null);
   manager.AddPointLight([ 0, 0, 0 ], 2, [ 1, 0.5, 0 ]);
   const dimmed = manager.GetLightData()[0];
   assert.ok(Math.abs(dimmed.color[0] - 1) < 1e-6, "1 * radius 2 * dimming 0.5");
@@ -120,7 +123,7 @@ test("scaleBrightness=false leaves the radius out of the fade (Tr2LightManager.c
 {
   const manager = new Tr2LightManager();
   manager.AdjustLightCutoff(1); // adjustedCutoff = 7
-  manager.SetFrustum(makeFrustum({ pixelSize: 9.5 })); // dimming 0.5
+  manager.SetViews([ makeFrustum({ pixelSize: 9.5 }) ], null); // dimming 0.5
 
   manager.AddPointLight([ 0, 0, 0 ], 2, [ 1, 0.5, 0 ], 0, Tr2LightManager.FLAG_DEFAULT, false);
   assert.ok(Math.abs(manager.GetLightData()[0].color[0] - 0.5) < 1e-6, "AddPointLight: 1 * dimming 0.5, no radius");
@@ -152,7 +155,7 @@ test("the lighting quality defaults to HIGH, and PackFlags puts the profile inde
 test("ResolveLightData keeps the sixteen largest volumetric lights and clears the losers' flag", () =>
 {
   const manager = new Tr2LightManager();
-  manager.SetFrustum(makeFrustum({ pixelSize: 100 }));
+  manager.SetViews([ makeFrustum({ pixelSize: 100 }) ], null);
   manager.AdjustLightCutoff(0);
 
   const records = [];
@@ -167,9 +170,9 @@ test("ResolveLightData keeps the sixteen largest volumetric lights and clears th
   }
   // Screen size ties (fixed pixelSize), so the sort is stable by insertion:
   // the seventeenth entry loses.
-  const before = manager.GetDataRevision();
+  const before = manager._views[0].GetDataRevision();
   manager.ResolveLightData();
-  assert.equal(manager.GetDataRevision(), before + 1);
+  assert.equal(manager._views[0].GetDataRevision(), before + 1);
   assert.equal(manager.GetVolumetricLights().length, 16);
   const stored = manager.GetLightData();
   assert.equal(stored[16].flags & Tr2LightManager.FLAG_IS_VOLUMETRIC, 0, "loser flag cleared so shader and CPU agree");
@@ -179,7 +182,7 @@ test("ResolveLightData keeps the sixteen largest volumetric lights and clears th
 test("the packed buffer carries the contract layout, including biased profile slots", () =>
 {
   const manager = new Tr2LightManager();
-  manager.SetFrustum(makeFrustum());
+  manager.SetViews([ makeFrustum() ], null);
 
   const profile = profileResource();
   const record = CreateLightRecord();
@@ -204,7 +207,7 @@ test("the packed buffer carries the contract layout, including biased profile sl
 
   manager.ResolveLightData();
   assert.equal(manager.GetLightCount(), 2);
-  const data = manager.GetLightBufferData();
+  const data = manager._views[0].GetLightBufferData();
   assert.equal(data.length, 24, "three RGBA32 texels per light");
 
   // Texel 0: position + radius.
@@ -229,7 +232,7 @@ test("the packed buffer carries the contract layout, including biased profile sl
   assert.equal(bits[11], 0, "shadow union dead under the shipping pin");
 });
 
-test("Clear drops records, not frustum state", () =>
+test("Clear drops the views' records, and the pooled records drop the objects they named", () =>
 {
   // This test also covered a frame-clock seam on the manager -
   // GetAnimationTime/SetAnimationTime, marked non-Carbon at its own site. The
@@ -238,14 +241,106 @@ test("Clear drops records, not frustum state", () =>
   // ever called the setter, so the five readers had been sampling a constant
   // zero; the seam is gone rather than rehomed.
   const manager = new Tr2LightManager();
+  manager.SetViews([ makeFrustum() ], null);
 
+  const light = {}, lightData = {}, profile = {};
   const record = CreateLightRecord();
   record.flags = Tr2LightManager.FLAG_DEFAULT;
   record.color.set([ 1, 1, 1 ]);
   record.radius = 1;
+  record.owner = light;
+  record.lightData = lightData;
+  record.lightProfile = profile;
   manager.AddLight(record);
+  const stored = manager.GetLightData()[0];
+  assert.equal(stored.owner, light);
+
+  // A light destroyed between frames: the pool reuses its record without keeping it.
   manager.Clear();
   assert.equal(manager.GetLightData().length, 0);
+  assert.deepEqual([ stored.owner, stored.lightData, stored.lightProfile ], [ null, null, null ], "the pool holds no light");
+
+  record.owner = null;
+  record.lightData = null;
+  record.lightProfile = null;
+  manager.AddLight(record);
+  assert.equal(manager.GetLightData()[0], stored, "the record is reused, not reallocated");
+  assert.equal(stored.owner, null);
+});
+
+test("a gather before SetViews throws, rather than culling against no frustum", () =>
+{
+  const manager = new Tr2LightManager();
+  const record = CreateLightRecord();
+  record.flags = Tr2LightManager.FLAG_DEFAULT;
+  record.color.set([ 1, 1, 1 ]);
+  record.radius = 1;
+  assert.throws(() => manager.AddLight(record), TypeError);
+  assert.throws(() => manager.AddPointLight([ 0, 0, 0 ], 1, [ 1, 1, 1 ]), TypeError);
+});
+
+test("face views take only lights tagged for the reflection quality, strip shadows and keep their own limits (cpp:242-272, 412-462)", () =>
+{
+  const manager = new Tr2LightManager();
+  manager.SetReflectionQuality(ReflectionQuality.HIGH);
+  const views = manager.SetViews([ makeFrustum(), makeFrustum(), makeFrustum() ], null);
+  assert.equal(views.length, 3);
+  assert.equal(views[0], manager._views[Tr2LightManager.MAIN_VIEW], "the main view first");
+  assert.deepEqual([ views[1]._reflection, views[1]._maxVolumetricLights, views[1]._maxShadowCastingLights, views[1]._indexBufferSize ],
+    [ true, 16, 0, 1024 * 1024 ], "a face view's limits (cpp:34, 52, 258)");
+  assert.equal(manager.SetViews([ makeFrustum(), makeFrustum(), makeFrustum() ], null), views, "one array, refilled");
+
+  Tr2LightManager.useDynamicLightsShadows = true;
+  manager.SetShadowQuality(ShadowQuality.SHADOW_HIGH, 1);
+  manager.SetShadowQuality(ShadowQuality.SHADOW_HIGH, 2);
+  try
+  {
+    const record = CreateLightRecord();
+    record.flags = Tr2LightManager.FLAG_DEFAULT | Tr2LightManager.FLAG_CASTS_SHADOWS;
+    record.color.set([ 1, 1, 1 ]);
+    record.radius = 1;
+
+    manager.AddLight(record);
+    assert.deepEqual(views.map(view => view._lightData.length), [ 1, 0, 0 ], "untagged: the main view only (EnumFilter.h:59)");
+
+    manager.AddLight(record, true, 1 << ReflectionQuality.LOW);
+    assert.deepEqual(views.map(view => view._lightData.length), [ 2, 0, 0 ], "tagged for another quality");
+
+    manager.AddLight(record, true, 1 << ReflectionQuality.HIGH);
+    assert.deepEqual(views.map(view => view._lightData.length), [ 3, 1, 1 ], "tagged for this quality");
+    assert.equal(views[0]._lightData[2].flags & Tr2LightManager.FLAG_CASTS_SHADOWS, Tr2LightManager.FLAG_CASTS_SHADOWS);
+    assert.equal(views[1]._lightData[0].flags & Tr2LightManager.FLAG_CASTS_SHADOWS, 0, "a face view never keeps the shadow flag");
+    assert.notEqual(views[1]._lightData[0], views[0]._lightData[2], "every view has its own copy");
+
+    manager.AddPointLight([ 0, 0, 0 ], 1, [ 1, 1, 1 ]);
+    assert.deepEqual(views.map(view => view._lightData.length), [ 4, 1, 1 ], "AddPointLight: the main view only (cpp:383)");
+
+    manager.ResolveLightData();
+    assert.deepEqual(views.map(view => view.GetLightCount()), [ 4, 1, 1 ], "every view packs its own lights");
+  }
+  finally
+  {
+    Tr2LightManager.useDynamicLightsShadows = false;
+  }
+
+  const face = views[1];
+  manager.SetViews([ makeFrustum() ], null);
+  assert.equal(manager._views.length, 1, "the list shrinks with the frustums");
+  assert.equal(face._lightBuffer, null, "a dropped view is ended and lets go of its buffers (cpp:250-253)");
+  assert.equal(face._indexBuffer, null);
+});
+
+test("BindViewBuffers points LightBuffer and LightIndexBuffer at the view's buffers (cpp:274-278)", () =>
+{
+  const manager = new Tr2LightManager();
+  manager._lightBufferVariable = { value: null, SetValue(v) { this.value = v; } };
+  manager._indexBufferVariable = { value: null, SetValue(v) { this.value = v; } };
+  const views = manager.SetViews([ makeFrustum(), makeFrustum() ], null);
+  manager.BindViewBuffers(views[1]);
+  assert.equal(manager._lightBufferVariable.value, views[1]._lightBuffer);
+  assert.equal(manager._indexBufferVariable.value, views[1]._indexBuffer);
+  manager.BindViewBuffers(views[0]);
+  assert.equal(manager._lightBufferVariable.value, views[0]._lightBuffer);
 });
 
 // The GPU half (Tr2LightManager.cpp:140-212, 370-440, 622-675):
@@ -362,16 +457,17 @@ async function recordCompute(t, log, answer = () => true)
   t.after(() => { Tr2Renderer.runComputeShader = direct; });
 }
 
-/** Two lights packed, the second also lighting particles. */
+/** Two lights packed into the main view, the second also lighting particles. */
 function addTwoLights(manager)
 {
+  manager.SetViews([ makeFrustum() ], null);
   manager.AddPointLight([ 0, 0, 0 ], 10, [ 1, 1, 1 ]);
   manager.AddPointLight([ 5, 0, 0 ], 10, [ 1, 0, 0 ], 0, Tr2LightManager.FLAG_AFFECTS_SURFACES | Tr2LightManager.FLAG_AFFECTS_PARTICLES);
   manager.ResolveLightData();
   assert.equal(manager.GetLightCount(), 2);
 }
 
-test("_OnPrepareResources makes Carbon's light, index and counter buffers and points the effect at them", async () =>
+test("_OnPrepareResources makes the main view's light, index and counter buffers (cpp:232-240, 763-776)", async () =>
 {
   const { PixelFormat, Tr2CpuUsage, Tr2GpuUsage } = await import("../../npm/dist/trinityal/consts/index.js");
   const { Tr2ConstantUsageAL } = await import("../../npm/dist/trinityal/index.js");
@@ -392,9 +488,8 @@ test("_OnPrepareResources makes Carbon's light, index and counter buffers and po
   // PerFrameData (cpp:50-64) is 176 bytes, ONE_SHOT.
   assert.deepEqual([ context.constants.size, context.constants.usage ], [ 176, Tr2ConstantUsageAL.ONE_SHOT ]);
 
-  assert.equal(manager._effect.GetResourceByName("LightBuffer").GetGpuBuffer(), manager._lightBuffer);
-  assert.equal(manager._effect.GetResourceByName("LightIndices").GetGpuBuffer(), manager._indexBuffer);
-  assert.equal(manager._effect.GetResourceByName("LightIndexCount").GetGpuBuffer(), manager._indexBufferCounter);
+  const view = manager._views[0];
+  assert.equal(context.buffers[0], view._lightBuffer.GetGpuBuffer(0), "the buffers are the main view's");
   assert.ok(manager._effect.GetResourceByName("DepthMap"), "the depth map slot exists, empty");
 });
 
@@ -408,7 +503,7 @@ test("UpdateLightBuffer counts the lights it uploads (cpp:490)", async () =>
   addTwoLights(manager);
   CcpStatistics.Update();
 
-  assert.equal(manager.UpdateLightBuffer(context), true);
+  assert.equal(manager.UpdateLightBuffer(manager._views[0], context), true);
   CcpStatistics.Update();
   assert.equal(entry.GetValue(), 2);
 
@@ -430,8 +525,13 @@ test("UpdateLists fills PerFrameData, then runs Clear and one group per 16x16 ti
   Tr2Renderer.SetProjectionTransform(PROJECTION);
   Tr2Renderer.SetViewTransform([ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -10, -20, -30, 1 ]);
   const depthMap = { name: "depth" };
-  assert.equal(manager.UpdateLists(depthMap, context), true);
-  // 33x17 pixels round up to 3x2 tiles (cpp:417-418).
+  const view = manager._views[0];
+  assert.equal(manager.UpdateLists(view, depthMap, context), true);
+  // The shared effect points at the view's buffers (cpp:504-507).
+  assert.equal(manager._effect.GetResourceByName("LightBuffer").GetGpuBuffer(), view._lightBuffer);
+  assert.equal(manager._effect.GetResourceByName("LightIndices").GetGpuBuffer(), view._indexBuffer);
+  assert.equal(manager._effect.GetResourceByName("LightIndexCount").GetGpuBuffer(), view._indexBufferCounter);
+  // 33x17 pixels round up to 3x2 tiles (cpp:513-514).
   assert.deepEqual(context.log, [
     [ "depthMap", depthMap ],
     [ "constants", ShaderType.COMPUTE_SHADER, PER_FRAME_PS ],
@@ -460,7 +560,8 @@ test("a failed dispatch clears the lists and unbinds the depth map; no lights cl
   context.log.length = 0;
 
   const depthMap = { name: "depth" };
-  assert.equal(manager.UpdateLists(depthMap, context), false);
+  const view = manager._views[0];
+  assert.equal(manager.UpdateLists(view, depthMap, context), false);
   assert.deepEqual(context.log.slice(-3), [
     [ "dispatch", "Clear", 1, 1, 1 ],
     [ "depthMap", null ],
@@ -470,7 +571,7 @@ test("a failed dispatch clears the lists and unbinds the depth map; no lights cl
   context.log.length = 0;
   manager.Clear(context);
   manager.ResolveLightData();
-  assert.equal(manager.UpdateLists(depthMap, context), true);
+  assert.equal(manager.UpdateLists(view, depthMap, context), true);
   assert.deepEqual(context.log, [
     [ "clearUav", 8 * 1024 * 1024, [ 0, 0, 0, 0 ] ],
     [ "clearUav", 8 * 1024 * 1024, [ 0, 0, 0, 0 ] ]
@@ -490,8 +591,9 @@ test("the process-wide manager publishes its buffers; on the stub device the GPU
   assert.equal(manager._effect.GetEffectPathName(), "res:/graphics/effect/managed/space/system/computelightlists.fx");
 
   const store = Tr2VariableStore.globalStore();
-  assert.equal(store.FindVariable("LightBuffer").GetValue(), manager._lightBuffer);
-  assert.equal(store.FindVariable("LightIndexBuffer").GetValue(), manager._indexBuffer);
+  const view = manager._views[0];
+  assert.equal(store.FindVariable("LightBuffer").GetValue(), view._lightBuffer, "the main view's buffers (cpp:169-170)");
+  assert.equal(store.FindVariable("LightIndexBuffer").GetValue(), view._indexBuffer);
   // Tr2LightManager.cpp:171: the ITr2TextureProvider overload, so a texture variable naming the shared array.
   const { TriVariableContentType } = await import("../../npm/dist/trinity/generated/trinityCore/enums.js");
   const profiles = store.FindVariable("LightProfileArray");
@@ -499,16 +601,16 @@ test("the process-wide manager publishes its buffers; on the stub device the GPU
   assert.equal(profiles.GetValue(), Tr2LightManager.getLightProfileArray());
 
   // Carbon's stub refuses a buffer nothing can write (Tr2BufferALStub.Create).
-  assert.equal(manager._lightBuffer.IsValid(), true);
-  assert.equal(manager._indexBuffer.IsValid(), false);
-  assert.equal(manager._indexBufferCounter.IsValid(), false);
+  assert.equal(view._lightBuffer.IsValid(), true);
+  assert.equal(view._indexBuffer.IsValid(), false);
+  assert.equal(view._indexBufferCounter.IsValid(), false);
   manager.Clear(renderContext);
   addTwoLights(manager);
-  assert.equal(manager.UpdateLists({}, renderContext), false);
+  assert.equal(manager.UpdateLists(view, {}, renderContext), false);
 
   Tr2LightManager.deleteInstance();
   assert.equal(Tr2LightManager.getInstance(), null);
-  assert.notEqual(store.FindVariable("LightBuffer").GetValue(), manager._lightBuffer, "the globals stop naming the deleted manager's buffers");
+  assert.notEqual(store.FindVariable("LightBuffer").GetValue(), view._lightBuffer, "the globals stop naming the deleted manager's buffers");
   // ResetVariableStore (cpp:199) names the same live array again: it outlives every manager.
   assert.equal(store.FindVariable("LightProfileArray").GetValue(), Tr2LightManager.getLightProfileArray());
 });
@@ -548,7 +650,8 @@ test("non-compute lists preserve native zero IDs, three heads and particle filte
   assert.equal(context.buffers.length, 2, "no UAV counter allocated");
   assert.equal(context.log.some(entry => entry[0] === "clearUav"), false);
   addTwoLights(manager);
-  assert.equal(manager.UpdateLists(null, context), true);
+  const view = manager._views[0];
+  assert.equal(manager.UpdateLists(view, null, context), true);
   let buffer = context.buffers.at(-1);
   let words = new Uint32Array(buffer.GetBytes().buffer);
   assert.equal(words.length, 18 + 4 + 2, "six tiles, two main nodes, one particle node");
@@ -559,21 +662,21 @@ test("non-compute lists preserve native zero IDs, three heads and particle filte
     assert.deepEqual(chain(words, words[tile * 3 + 2]), [1]);
   }
   const bytes = buffer.GetBytes();
-  assert.equal(manager.UpdateLists(null, context), true);
+  assert.equal(manager.UpdateLists(view, null, context), true);
   assert.equal(buffer.GetBytes(), bytes, "same topology reuses storage");
   context.GetEffectStateManager = () => ({ renderTargetWidth: 65, renderTargetHeight: 33 });
-  assert.equal(manager.UpdateLists(null, context), true);
+  assert.equal(manager.UpdateLists(view, null, context), true);
   words = new Uint32Array(context.buffers.at(-1).GetBytes().buffer);
   assert.equal(words[0], 45, "resize moves the chain after all fifteen headers");
   assert.deepEqual(chain(words, words[0]), [0, 1]);
-  manager._packedCount = 0;
-  assert.equal(manager.UpdateLists(null, context), true);
+  view._packedCount = 0;
+  assert.equal(manager.UpdateLists(view, null, context), true);
   assert.ok(new Uint32Array(context.buffers.at(-1).GetBytes().buffer).every(value => value === 0));
-  manager._packedCount = 2;
-  assert.equal(manager.UpdateLists(null, context), true);
+  view._packedCount = 2;
+  assert.equal(manager.UpdateLists(view, null, context), true);
   assert.deepEqual(chain(new Uint32Array(context.buffers.at(-1).GetBytes().buffer), 45), [0, 1]);
   context.GetEffectStateManager = () => ({ renderTargetWidth: 1000000, renderTargetHeight: 1000000 });
-  assert.equal(manager.UpdateLists(null, context), false, "oversized headers fail and clear stale lights");
+  assert.equal(manager.UpdateLists(view, null, context), false, "oversized headers fail and clear stale lights");
   assert.ok(new Uint32Array(context.buffers.at(-1).GetBytes().buffer).every(value => value === 0));
 });
 
@@ -590,14 +693,15 @@ test("non-compute lists cull each tile against its side planes, drop lights behi
   const context = recordingContext({ compute: false, width: 64, height: 32 });
   const manager = await preparedManager(context);
   await recordCompute(t, context.log, () => { throw new Error("CPU list must not dispatch"); });
+  const view = manager.SetViews([ makeFrustum() ], null)[0];
   manager.AddPointLight([ xAt(-0.75), 0, ahead ], 1, [ 1, 1, 1 ]);
   manager.AddPointLight([ xAt(-0.75), 0, -ahead ], 1, [ 1, 1, 1 ]);
   manager.AddPointLight([ 0, 0, 0 ], 5000, [ 1, 1, 1 ], 0, Tr2LightManager.FLAG_AFFECTS_SURFACES | Tr2LightManager.FLAG_AFFECTS_PARTICLES);
   manager.ResolveLightData();
   assert.equal(manager.GetLightCount(), 3);
-  const index = z => [ 0, 1, 2 ].find(i => manager._packed[i * 12 + 2] === Math.fround(z) && manager._packed[i * 12 + 3] === 1);
-  const left = index(ahead), behind = index(-ahead), all = [ 0, 1, 2 ].find(i => manager._packed[i * 12 + 3] === 5000);
-  assert.equal(manager.UpdateLists(null, context), true);
+  const index = z => [ 0, 1, 2 ].find(i => view._packed[i * 12 + 2] === Math.fround(z) && view._packed[i * 12 + 3] === 1);
+  const left = index(ahead), behind = index(-ahead), all = [ 0, 1, 2 ].find(i => view._packed[i * 12 + 3] === 5000);
+  assert.equal(manager.UpdateLists(view, null, context), true);
   const words = new Uint32Array(context.buffers.at(-1).GetBytes().buffer);
   for (let tile = 0; tile < 8; tile++)
   {
@@ -610,10 +714,10 @@ test("non-compute lists cull each tile against its side planes, drop lights behi
   assert.equal(words[3 * 3 + 2], words[3 * 3], "equal sets share one chain");
   assert.equal(words.length, 24 + 2 * 3, "two distinct sets: three nodes after eight tiles' headers");
   const bytes = context.buffers.at(-1).GetBytes().slice();
-  assert.equal(manager.UpdateLists(null, context), true);
+  assert.equal(manager.UpdateLists(view, null, context), true);
   assert.deepEqual(context.buffers.at(-1).GetBytes(), bytes, "unchanged inputs do not rebuild");
-  manager._packed[left * 12] = xAt(0.75);
-  assert.equal(manager.UpdateLists(null, context), true);
+  view._packed[left * 12] = xAt(0.75);
+  assert.equal(manager.UpdateLists(view, null, context), true);
   const moved = new Uint32Array(context.buffers.at(-1).GetBytes().buffer);
   assert.deepEqual(chain(moved, moved[3 * 3]).sort(), [ left, all ].sort(), "a moved light rebuilds into its new column");
   assert.deepEqual(chain(moved, moved[0]), [ all ]);
