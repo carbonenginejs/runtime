@@ -1,7 +1,11 @@
 // Not in Carbon: the V5 space entry of the gamma avatar BRDF, its Main, Depth,
-// Picking, Shadow and DynamicLightShadow, shared by skinnedavatarbrdf.fx and
-// skinnedavatarbrdfdouble.fx, which defines AVATAR_BRDF_DOUBLE
-// (AvatarBrdfSurface.fxh). Each entry's own comment says what it is.
+// Picking, Shadow and DynamicLightShadow, shared by skinnedavatarbrdf.fx,
+// skinnedavatarbrdfdouble.fx, which defines AVATAR_BRDF_DOUBLE, and
+// skinnedavatarbrdf_detailed.fx (AvatarBrdfSurface.fxh). Each entry's own comment says what it is.
+//
+// AVATAR_BRDF_NO_CLIP: Main, Depth and Shadow never discard. AVATAR_BRDF_UV0: Main and
+// Depth take SkinVertex.fxh's SkinUV0VS and SkinUV0DepthVS, for a shipped Main vertex
+// stage that takes no second texture-coordinate set.
 
 #ifndef AVATAR_BRDF_ENTRY_FXH
 #define AVATAR_BRDF_ENTRY_FXH
@@ -74,8 +78,10 @@ AvatarSpaceOutput AvatarBrdfMainPS( SkinVSOutput input )
     AvatarBrdfSurface surface = GetAvatarBrdfSurface( input.texCoord, input.normal, input.tangent, input.binormal, input.eyeOffset, CharacterSpaceSceneData.x );
     float3 color = GetAvatarBrdfSpaceColor( surface, input.worldPosition, input.position.xy );
 
+#ifndef AVATAR_BRDF_NO_CLIP
     float alpha = CombineCutMaskAlpha( surface.baseAlpha, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
     ClipCutMask( alpha, DecalClip > 0.5 );
+#endif
 
     return GetAvatarSpaceOutput( color, input.eyeOffset.w, input.position.xy, input.lastClipPosition );
 }
@@ -93,11 +99,13 @@ AvatarSpaceOutput AvatarBrdfMainPS( SkinVSOutput input )
 float4 AvatarBrdfDepthPS( SkinDepthVSOutput input ) : SV_Target0
 {
     float4 normalMap = NormalMap.Sample( GlowMapSampler, input.texCoord.xy );
-    float3 normal = normalize( GetBumpedNormal( DecodeAvatarBrdfNormal( normalMap ), input.normal, input.tangent, input.binormal, CharacterSpaceSceneData.x ) );
+    float3 normal = normalize( GetBumpedNormal( DecodeAvatarBrdfNormal( normalMap, input.texCoord.xy ), input.normal, input.tangent, input.binormal, CharacterSpaceSceneData.x ) );
 
+#ifndef AVATAR_BRDF_NO_CLIP
     float baseAlpha = GetAvatarBrdfBaseAlpha( DiffuseMap.Sample( DiffuseMapSampler, input.texCoord.xy ).a, GetAvatarBrdfMaterial( normalMap.a ).diffuseColor );
     float alpha = CombineCutMaskAlpha( baseAlpha, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
     ClipCutMask( alpha, DecalClip > 0.5 );
+#endif
     return float4( normal * 0.5 + 0.5, 1.0 );
 }
 
@@ -108,8 +116,12 @@ technique Main
 {
     pass P0
     {
+#ifdef AVATAR_BRDF_UV0
+        VertexShader = compile vs_5_0 SkinUV0VS();
+#else
         // Departure: the interior Main pass's blend states (a separate additive alpha blend, ONE/ONE) dropped.
         VertexShader = compile vs_5_0 SkinVS();
+#endif
         PixelShader = compile ps_5_0 AvatarBrdfMainPS();
     }
 }
@@ -118,7 +130,11 @@ technique Depth
 {
     pass P0
     {
+#ifdef AVATAR_BRDF_UV0
+        VertexShader = compile vs_5_0 SkinUV0DepthVS();
+#else
         VertexShader = compile vs_5_0 SkinDepthVS();
+#endif
         PixelShader = compile ps_5_0 AvatarBrdfDepthPS();
     }
 }

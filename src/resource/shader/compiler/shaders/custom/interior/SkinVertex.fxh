@@ -2,8 +2,10 @@
 // under res:/graphics/effect.dx11/managed/interior/avatar/:
 // skinnedavatarbrdfsinglepassskin_double, ..._single and skinnedavatarbrdflinear,
 // whose Main, Shadow and Picking vertex stages are byte-identical, and the shared
-// Main and Depth bodies and the Picking stage that portraitbasic and eyeshader use
-// (their shipped Main vertex stages differ in taking no second texture-coordinate set).
+// Main and Depth bodies and the Picking stage that portraitbasic, eyeshader,
+// skinnedavatarbrdf_detailed and skinnedavatar use (their shipped Main vertex stages
+// differ in taking no second texture-coordinate set; SkinUV0VS and SkinUV0DepthVS take
+// none).
 // Carbon's source tree has no avatar skin effect; this file reproduces what the shipped
 // vertex stages compute, reading the space scene's per-frame data.
 //
@@ -180,8 +182,8 @@ float4 SkinTransformUV( float2 texCoord0, float2 texCoord1 )
 }
 
 // The Main vertex stage's body for a vertex whose texture coordinates the
-// caller has already transformed: SkinVS here, and the entries whose shipped
-// stage takes no second set (portrait basic).
+// caller has already transformed: SkinVS and SkinUV0VS here, and other entries whose
+// shipped stage takes no second set (eye, eye wetness, glass, hair).
 SkinVSOutput GetSkinVSOutput( float3 position, float4 blendWeights, uint4 blendIndices, float4 texCoord, float3 normal, float3 tangent, float3 binormal )
 {
     SkinVSOutput output;
@@ -233,6 +235,31 @@ SkinVSOutput SkinVS( SkinVSInput input )
 SkinDepthVSOutput SkinDepthVS( SkinVSInput input )
 {
     return GetSkinDepthVSOutput( input.position, input.blendWeights, input.blendIndices, SkinTransformUV( input.texCoord0, input.texCoord1 ), input.normal, input.tangent, input.binormal );
+}
+
+// The skins' vertex input without the second texture-coordinate set, for the entries whose
+// shipped Main vertex stage takes none (portrait basic, the detailed BRDF, skinnedavatar).
+struct SkinUV0VSInput
+{
+    float3 position : POSITION;
+    float4 blendWeights : BLENDWEIGHT;
+    uint4 blendIndices : BLENDINDICES;
+    float2 texCoord0 : TEXCOORD0;
+    float3 normal : NORMAL;
+    float3 tangent : TANGENT;
+    float3 binormal : BINORMAL;
+};
+
+// Their Main vertex stage: the skins' skinning, with the transformed texture coordinate in xy and 0 in zw.
+SkinVSOutput SkinUV0VS( SkinUV0VSInput input )
+{
+    return GetSkinVSOutput( input.position, input.blendWeights, input.blendIndices, float4( SkinTransformUV( input.texCoord0, input.texCoord0 ).xy, 0.0, 0.0 ), input.normal, input.tangent, input.binormal );
+}
+
+// Their Depth vertex stage: what its pixel stage reads of SkinUV0VS's outputs.
+SkinDepthVSOutput SkinUV0DepthVS( SkinUV0VSInput input )
+{
+    return GetSkinDepthVSOutput( input.position, input.blendWeights, input.blendIndices, float4( SkinTransformUV( input.texCoord0, input.texCoord0 ).xy, 0.0, 0.0 ), input.normal, input.tangent, input.binormal );
 }
 
 // Drawn once per sun cascade, with that cascade's view projection in PerFrameVS.ViewProjectionMat.

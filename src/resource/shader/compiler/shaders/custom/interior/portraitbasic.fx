@@ -14,8 +14,8 @@
 // effect has no caster.
 //
 // The shipped Main vertex stage takes no second texture-coordinate set and
-// writes 0 where the skins write it, so this effect has its own Main and Depth
-// vertex entry points, which call SkinVertex.fxh's shared bodies. Picking's
+// writes 0 where the skins write it, so Main and Depth take SkinVertex.fxh's
+// SkinUV0VS and SkinUV0DepthVS. Picking's
 // vertex stage is the skins' (SkinVertex.fxh) and its pixel stage the shipped
 // space V5 Picking's (SkinPicking.fxh).
 
@@ -33,39 +33,10 @@ EveSpaceSceneDataPS PerFramePS;
 CharacterSkinnedObjectDataVS PerObjectVS;
 CharacterObjectDataPS PerObjectPS;
 
-// The vertex stages (SkinVertex.fxh and those below) and AvatarSpaceEntry.fxh read the per-frame and per-object data declared above.
+// The vertex stages (SkinVertex.fxh) and AvatarSpaceEntry.fxh read the per-frame and per-object data declared above.
 #include "SkinVertex.fxh"
 #include "SkinPicking.fxh"
 #include "AvatarSpaceEntry.fxh"
-
-// --------------------------------------------------------------------------------------------------
-// vertex stages
-// --------------------------------------------------------------------------------------------------
-
-// The shipped Main vertex stage's input: the skins' without the second texture-coordinate set.
-struct PortraitBasicVSInput
-{
-    float3 position : POSITION;
-    float4 blendWeights : BLENDWEIGHT;
-    uint4 blendIndices : BLENDINDICES;
-    float2 texCoord0 : TEXCOORD0;
-    float3 normal : NORMAL;
-    float3 tangent : TANGENT;
-    float3 binormal : BINORMAL;
-};
-
-// The shipped Main vertex stage: the skins' skinning, with the transformed
-// texture coordinate in xy and 0 in zw.
-SkinVSOutput PortraitBasicVS( PortraitBasicVSInput input )
-{
-    return GetSkinVSOutput( input.position, input.blendWeights, input.blendIndices, float4( SkinTransformUV( input.texCoord0, input.texCoord0 ).xy, 0.0, 0.0 ), input.normal, input.tangent, input.binormal );
-}
-
-// The Depth technique's vertex stage: what its pixel stage reads of PortraitBasicVS's outputs.
-SkinDepthVSOutput PortraitBasicDepthVS( PortraitBasicVSInput input )
-{
-    return GetSkinDepthVSOutput( input.position, input.blendWeights, input.blendIndices, float4( SkinTransformUV( input.texCoord0, input.texCoord0 ).xy, 0.0, 0.0 ), input.normal, input.tangent, input.binormal );
-}
 
 // --------------------------------------------------------------------------------------------------
 // Main
@@ -132,7 +103,7 @@ technique Main
     pass P0
     {
         CullMode = NONE;
-        VertexShader = compile vs_5_0 PortraitBasicVS();
+        VertexShader = compile vs_5_0 SkinUV0VS();
         PixelShader = compile ps_5_0 PortraitBasicMainPS();
     }
 }
@@ -143,7 +114,7 @@ technique Depth
     pass P0
     {
         CullMode = NONE;
-        VertexShader = compile vs_5_0 PortraitBasicDepthVS();
+        VertexShader = compile vs_5_0 SkinUV0DepthVS();
         PixelShader = compile ps_5_0 PortraitBasicDepthPS();
     }
 }

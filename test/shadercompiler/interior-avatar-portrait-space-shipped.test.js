@@ -48,7 +48,7 @@ technique Tap
 {
     pass P0
     {
-        VertexShader = compile vs_5_0 PortraitBasicVS();
+        VertexShader = compile vs_5_0 SkinUV0VS();
         PixelShader = compile ps_5_0 PortraitBasicTapPS();
     }
 }

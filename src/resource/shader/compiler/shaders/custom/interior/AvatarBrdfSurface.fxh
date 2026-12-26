@@ -42,6 +42,11 @@
 // inputs, the normal takes the ( 0.0175, 0.01 ) bias, and MaterialDiffuseColor's
 // alpha scales the clip's alpha. Of Material2's colours it decodes as sRGB the one
 // the linear variant's container flags, Material2CubeReflectionColor.
+//
+// The detailed variant, res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdf_detailed,
+// for skinnedavatarbrdf_detailed.fx, defines three, as its shipped stage does:
+// AVATAR_BRDF_UNTINTED, white in place of MaterialDiffuseColor and the ( 0.0175, 0.01 ) bias;
+// AVATAR_BRDF_DETAIL, NormalDetailMap added to the normal; AVATAR_BRDF_NO_CLIP (AvatarBrdfEntry.fxh).
 
 #ifndef AVATARBRDFSURFACE_FXH
 #define AVATARBRDFSURFACE_FXH
@@ -80,6 +85,13 @@ float4 Material2SpecularFactors < string Component1 = "Additive Factor"; string 
 float4 Material2SpecularCurve < string Component1 = "Specular1 Power"; string Component2 = "Specular2 Power"; string Component3 = "Specular1/Specular2 Ratio"; string Group = "Material2"; string SasUiDescription = "( Specular1 Power, Specular2 Power, Specular1/Specular2 ratio, unused )"; bool SasUiVisible = true; string UIWidget = "VectorMixed"; > = float4( 5.0, 20.0, 1.0, 0.0 );
 float4 Material2SpecularColor < string Group = "Material2"; string SasUiDescription = "The specular color"; bool SasUiVisible = true; string UIWidget = "Color"; > = float4( 1.0, 1.0, 1.0, 1.0 );
 float4 Material2LibraryID < string Component1 = "ID"; string Group = "Material2"; string SasUiDescription = "( ID from Material Library, unused, unused, unused )"; bool SasUiVisible = true; string UIWidget = "VectorMixed"; > = float4( 0.0, 0.0, 0.0, 0.0 );
+#endif
+
+#ifdef AVATAR_BRDF_DETAIL
+// The detail normal map, tiled over the first texture coordinates and added to NormalMap's.
+float NormalDetailStrength < bool SasUiVisible = true; > = 1.0;
+float NormalDetailTiling < bool SasUiVisible = true; > = 8.0;
+Texture2D NormalDetailMap < bool SasUiVisible = true; >;
 #endif
 
 // The shipped container's sampler for both lookup maps: static, clamped, no mips.
@@ -136,7 +148,11 @@ AvatarBrdfMaterial GetAvatarBrdfMaterial( float weight )
     material.cubeReflectionControl = second ? Material2CubeReflectionControl.xyz : MaterialCubeReflectionControl.xyz;
     material.cubeReflectionColor = second ? Material2CubeReflectionColor.rgb : MaterialCubeReflectionColor.rgb;
 #else
+#ifdef AVATAR_BRDF_UNTINTED
+    material.diffuseColor = float4( 1.0, 1.0, 1.0, 1.0 );
+#else
     material.diffuseColor = MaterialDiffuseColor;
+#endif
     material.specularFactors = MaterialSpecularFactors.xyz;
     material.specularCurve = MaterialSpecularCurve;
     material.specularColor = MaterialSpecularColor.rgb;
@@ -148,11 +164,16 @@ AvatarBrdfMaterial GetAvatarBrdfMaterial( float weight )
     return material;
 }
 
-// The tangent-space normal from a NormalMap sample, with the variant's bias.
-float3 DecodeAvatarBrdfNormal( float4 normalMap )
+// The tangent-space normal from a NormalMap sample at texCoord, with the variant's bias; with
+// AVATAR_BRDF_DETAIL, NormalDetailMap's offset from 0.5 is added before the decode.
+float3 DecodeAvatarBrdfNormal( float4 normalMap, float2 texCoord )
 {
-#ifdef AVATAR_BRDF_DOUBLE
-    return DecodeAvatarNormal( normalMap.xy, float2( 0.0175, 0.01 ) );
+#if defined( AVATAR_BRDF_DOUBLE ) || defined( AVATAR_BRDF_UNTINTED )
+    float2 normalXY = normalMap.xy;
+#ifdef AVATAR_BRDF_DETAIL
+    normalXY += ( NormalDetailMap.Sample( GlowMapSampler, texCoord * NormalDetailTiling ).xy - 0.5 ) * NormalDetailStrength;
+#endif
+    return DecodeAvatarNormal( normalXY, float2( 0.0175, 0.01 ) );
 #else
     return DecodeAvatarNormal( normalMap.xy, float2( -0.002, -0.002 ) );
 #endif
@@ -223,7 +244,7 @@ AvatarBrdfSurface GetAvatarBrdfSurface( float4 texCoord, float3 normal, float3 t
     surface.view = eyeOffset.xyz / eyeOffset.w;
     float4 normalMap = NormalMap.Sample( GlowMapSampler, texCoord.xy );
     AvatarBrdfMaterial material = GetAvatarBrdfMaterial( normalMap.a );
-    surface.normal = normalize( GetBumpedNormal( DecodeAvatarBrdfNormal( normalMap ), normal, tangent, binormal, cullDirection ) );
+    surface.normal = normalize( GetBumpedNormal( DecodeAvatarBrdfNormal( normalMap, texCoord.xy ), normal, tangent, binormal, cullDirection ) );
     surface.NdotV = dot( surface.view, surface.normal );
 
     // The material library row, (ID + 0.5) / 32, and its Fresnel weights at |N.V|.
