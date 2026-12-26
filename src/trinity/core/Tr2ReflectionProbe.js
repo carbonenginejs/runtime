@@ -499,17 +499,18 @@ export class Tr2ReflectionProbe extends INotify
   }
 
   /**
-   * Carbon `Filter` (`cpp:347-381`): pre-filter the source into the 128x128
+   * Carbon `Filter` (`cpp:267-301`): pre-filter the source into the 128x128
    * cube, generate its mips, filter those into the reflection's mips 1..7,
    * and copy the source into mip 0 - the last two with Hollywood backlighting
    * seen from the current view.
    *
+   * @param {vec3} viewDirection The direction the hollywood back light is judged from (Tr2ReflectionProbe.cpp:267).
    * @param {object} renderContext The context the compute passes run on.
    * @returns {boolean} Whether all three passes ran.
    * @adapted returns whether the passes ran, where Carbon returns void: the filter effects load asynchronously
    * @carbon
    */
-  Filter(renderContext)
+  Filter(viewDirection, renderContext)
   {
     if (!this.IsValid()) return false;
 
@@ -517,19 +518,13 @@ export class Tr2ReflectionProbe extends INotify
 
     if (this.hollywoodMode)
     {
-      // Tr2Renderer::GetInverseViewTransform().GetZ(): the third row, which
-      // gl-matrix stores at the same offsets.
-      const inverseView = Tr2Renderer.GetInverseViewTransform();
-      const viewDirection = [ inverseView[8], inverseView[9], inverseView[10] ];
+      this._preFilterEffect.SetParameter__Vector4("BackLightColor", this.backlightColor);
+      this._preFilterEffect.SetParameter("BackLightContrast", this.backlightContrast);
+      this._preFilterEffect.SetParameter__Vector3("ViewDirection", viewDirection);
 
-      const effects = [ this._preFilterEffect, this._copyMipEffect ];
-      for (let i = 0; i < effects.length; i++)
-      {
-        const effect = effects[i];
-        effect.SetParameter__Vector4("BackLightColor", Array.from(this.backlightColor));
-        effect.SetParameter("BackLightContrast", this.backlightContrast);
-        effect.SetParameter__Vector3("ViewDirection", viewDirection);
-      }
+      this._copyMipEffect.SetParameter__Vector4("BackLightColor", this.backlightColor);
+      this._copyMipEffect.SetParameter("BackLightContrast", this.backlightContrast);
+      this._copyMipEffect.SetParameter__Vector3("ViewDirection", viewDirection);
     }
 
     const preFiltered = Tr2Renderer.runComputeShader(this._preFilterEffect, FILTER_SIZE * 2 / 8, FILTER_SIZE * 2 / 8, 6, renderContext);
@@ -549,7 +544,7 @@ export class Tr2ReflectionProbe extends INotify
   }
 
   /**
-   * Carbon `RunFilter` (`cpp:383-389`), exposed to Blue as "Filters the
+   * Carbon `RunFilter` (`cpp:303-309`), exposed to Blue as "Filters the
    * currently set texture": rebuild the targets in RGBA16F and filter
    * `customSourceTexture`.
    *
@@ -560,7 +555,7 @@ export class Tr2ReflectionProbe extends INotify
     const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
     this.DestroyRenderTargets();
     this.DoPrepareResources(PixelFormat.PIXEL_FORMAT_R16G16B16A16_FLOAT, renderContext);
-    this.Filter(renderContext);
+    this.Filter(Tr2ReflectionProbe._viewDirectionOf(this._viewDirection), renderContext);
   }
 
   /**
@@ -616,7 +611,7 @@ export class Tr2ReflectionProbe extends INotify
   }
 
   /**
-   * Carbon `InitRenderPass` (`cpp:99-140`): takes the camera position unless
+   * Carbon `InitRenderPass` (`cpp:99-140` before upstream 8122108a, which moved the face pass to the scene): takes the camera position unless
    * locked, saves the viewport, view, projection, target and depth buffer, sets
    * the intermediate-size viewport and a square projection that keeps the
    * current near/far terms, and inverts culling (the cube target is
@@ -627,7 +622,7 @@ export class Tr2ReflectionProbe extends INotify
    */
   InitRenderPass(renderContext)
   {
-    if (!this.lockPosition) vec3.copy(this.position, Tr2Renderer.GetViewPosition());
+    this.UpdatePosition(Tr2Renderer.GetViewPosition());
 
     const esm = renderContext.GetEffectStateManager();
     esm.PushViewport();
@@ -638,19 +633,12 @@ export class Tr2ReflectionProbe extends INotify
 
     esm.SetViewport({ x: 0, y: 0, width: this.reflectionSize, height: this.reflectionSize, minZ: 0, maxZ: 1 });
 
-    // Carbon m[2][2], m[2][3], m[3][2], m[3][3]: the same offsets in gl-matrix's layout.
-    const current = Tr2Renderer.GetProjectionTransform();
-    const projection = mat4.identity(this._faceProjection);
-    projection[10] = current[10];
-    projection[11] = -1;
-    projection[14] = current[14];
-    projection[15] = 0;
-    Tr2Renderer.SetProjectionTransform(projection);
+    Tr2Renderer.SetProjectionTransform(this.GetFaceProjection(this._faceProjection, Tr2Renderer.GetProjectionTransform()));
 
     this._prevCullInversion = esm.IsCullModeInverted();
     esm.SetInvertedCullMode(true);
 
-    // Carbon compiles this clear out where render-pass hints exist (cpp:128-139).
+    // Carbon compiled this clear out where render-pass hints exist (cpp:128-139 before 8122108a).
     if (!renderContext.GetCaps().SUPPORTS_RENDER_PASS_HINTS)
     {
       for (let face = this.GetStartFace(); face < this.GetEndFace(); face += 1)
@@ -663,7 +651,7 @@ export class Tr2ReflectionProbe extends INotify
   }
 
   /**
-   * Carbon `StartRenderFace` (`cpp:147-175`): binds the face's target and depth
+   * Carbon `StartRenderFace` (`cpp:147-175` before upstream 8122108a): binds the face's target and depth
    * buffer and looks from the probe along the face's axis. The X axis is
    * mirrored for the left-handed cube: Carbon's `LookAtMatrix(...) * xInverter`
    * (row-vector) is `xInverter` applied after the look-at, so in gl order the
@@ -683,15 +671,11 @@ export class Tr2ReflectionProbe extends INotify
     esm.SetRenderTarget(0, this._renderTargets[face].GetRenderTarget());
     esm.SetDepthStencilBuffer(this._stencilMaps[face]);
 
-    const up = Tr2ReflectionProbe._faceDirections[face * 2];
-    const at = vec3.add(this._faceTarget, this.position, Tr2ReflectionProbe._faceDirections[face * 2 + 1]);
-    const view = mat4.lookAtCarbon(this._faceView, this.position, at, up);
-    mat4.multiply(view, Tr2ReflectionProbe._xInverter, view);
-    Tr2Renderer.SetViewTransform(view);
+    Tr2Renderer.SetViewTransform(this.GetFaceViewTransform(this._faceView, face));
   }
 
   /**
-   * Carbon `EndRenderPass` (`cpp:177-204`): copies the rendered faces into the
+   * Carbon `EndRenderPass` (`cpp:177-204` before upstream 8122108a): copies the rendered faces into the
    * cube, restores culling and the saved state, filters, and advances the face
    * when only one side renders per frame.
    *
@@ -701,7 +685,7 @@ export class Tr2ReflectionProbe extends INotify
    */
   EndRenderPass(renderContext)
   {
-    const cube = this.unfilteredTexture.GetRenderTarget();
+    const cube = this.GetCubeTarget();
     for (let face = this.GetStartFace(); face < this.GetEndFace(); face += 1)
     {
       cube.CopySubresourceRegion(Tr2TextureSubresource.create__FaceMipLevel(face, 0), this._renderTargets[face].GetRenderTarget(),
@@ -717,13 +701,115 @@ export class Tr2ReflectionProbe extends INotify
     Tr2Renderer.PopViewTransform();
     esm.PopViewport();
 
-    if (this.Filter(renderContext)) this._hasData = true;
+    this.FinishFaces(Tr2ReflectionProbe._viewDirectionOf(this._viewDirection), renderContext);
+  }
+
+  /**
+   * A cube face's projection: square, keeping the current near and far terms.
+   *
+   * Carbon: Tr2ReflectionProbe::GetFaceProjection (Tr2ReflectionProbe.cpp:85-94)
+   *
+   * @adapted the matrix is written into `out`, so a face allocates none
+   * @param {mat4} out Receives the projection.
+   * @param {mat4} currentProjection The projection whose clip terms are kept.
+   * @returns {mat4} `out`.
+   * @carbon
+   */
+  GetFaceProjection(out, currentProjection)
+  {
+    // Carbon m[2][2], m[2][3], m[3][2], m[3][3]: the same offsets in gl-matrix's layout.
+    mat4.identity(out);
+    out[10] = currentProjection[10];
+    out[11] = -1;
+    out[14] = currentProjection[14];
+    out[15] = 0;
+    return out;
+  }
+
+  /**
+   * A cube face's view from the probe position. The X axis is mirrored for the left-handed cube: Carbon's
+   * `LookAtMatrix(...) * xInverter` (row-vector) is `xInverter` applied after the look-at, so in gl order the inverter
+   * is the left operand.
+   *
+   * Carbon: Tr2ReflectionProbe::GetFaceViewTransform (Tr2ReflectionProbe.cpp:96-120)
+   *
+   * @adapted the matrix is written into `out`, so a face allocates none
+   * @param {mat4} out Receives the view.
+   * @param {number} face The cube face index, 0 to 5.
+   * @returns {mat4} `out`.
+   * @carbon
+   */
+  GetFaceViewTransform(out, face)
+  {
+    const up = Tr2ReflectionProbe._faceDirections[face * 2];
+    const at = vec3.add(this._faceTarget, this.position, Tr2ReflectionProbe._faceDirections[face * 2 + 1]);
+    mat4.lookAtCarbon(out, this.position, at, up);
+    return mat4.multiply(out, Tr2ReflectionProbe._xInverter, out);
+  }
+
+  /**
+   * Takes the view position unless the probe is locked.
+   *
+   * Carbon: Tr2ReflectionProbe::UpdatePosition (Tr2ReflectionProbe.cpp:122-128)
+   *
+   * @implemented
+   * @param {vec3} viewPosition The view position.
+   * @returns {void}
+   * @carbon
+   */
+  UpdatePosition(viewPosition)
+  {
+    if (!this.lockPosition) vec3.copy(this.position, viewPosition);
+  }
+
+  /**
+   * The cube the faces end up in.
+   *
+   * Carbon: Tr2ReflectionProbe::GetCubeTarget (Tr2ReflectionProbe.cpp:130-133)
+   *
+   * @implemented
+   * @returns {object} The unfiltered cube's texture.
+   * @carbon
+   */
+  GetCubeTarget()
+  {
+    return this.unfilteredTexture.GetRenderTarget();
+  }
+
+  /**
+   * After the faces: filters, marks the reflection ready, and advances the face when only one side renders per frame.
+   *
+   * Carbon: Tr2ReflectionProbe::FinishFaces (Tr2ReflectionProbe.cpp:135-145)
+   *
+   * @adapted the reflection has data once a filter has run, where Carbon sets it after any filter: the filter effects
+   *   load asynchronously, and a pass before they arrive writes nothing
+   * @param {vec3} viewDirection The direction the filter judges the back light from.
+   * @param {object} renderContext The context the filter runs on.
+   * @returns {void}
+   * @carbon
+   */
+  FinishFaces(viewDirection, renderContext)
+  {
+    if (this.Filter(viewDirection, renderContext)) this._hasData = true;
     this._onePassDone = true;
 
     if (this.renderFrequency !== Tr2ReflectionProbe.ReflectionProbeRenderFrequency.ALL_SIDES_PER_FRAME)
     {
       this.currentFrame = (this.currentFrame + 1) % 6;
     }
+  }
+
+  /**
+   * The renderer's inverse view Z, the view direction Carbon's callers pass (`GetInverseViewTransform().GetZ()`): the
+   * third row, which gl-matrix stores at the same offsets. Ours.
+   *
+   * @param {vec3} out Receives the direction.
+   * @returns {vec3} `out`.
+   */
+  static _viewDirectionOf(out)
+  {
+    const inverseView = Tr2Renderer.GetInverseViewTransform();
+    return vec3.set(out, inverseView[8], inverseView[9], inverseView[10]);
   }
 
   /**
@@ -755,7 +841,10 @@ export class Tr2ReflectionProbe extends INotify
     return this._stencilMaps[face];
   }
 
-  /** Carbon's faceDirections (cpp:154-167): up then look direction for +X, -X, +Y, -Y, +Z, -Z. */
+  /** The view direction handed to Filter, reused. */
+  _viewDirection = vec3.create();
+
+  /** Carbon's faceDirections (cpp:98-111): up then look direction for +X, -X, +Y, -Y, +Z, -Z. */
   static _faceDirections = [
     vec3.fromValues(0, 1, 0), vec3.fromValues(1, 0, 0),
     vec3.fromValues(0, 1, 0), vec3.fromValues(-1, 0, 0),
@@ -765,7 +854,7 @@ export class Tr2ReflectionProbe extends INotify
     vec3.fromValues(0, 1, 0), vec3.fromValues(0, 0, -1)
   ];
 
-  /** Carbon's xInverter (cpp:169-171): mirrors X for the left-handed cube. */
+  /** Carbon's xInverter (cpp:114-115): mirrors X for the left-handed cube. */
   static _xInverter = mat4.fromValues(-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
 
   /** @carbon */

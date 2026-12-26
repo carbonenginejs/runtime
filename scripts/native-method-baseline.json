@@ -575,13 +575,8 @@
     "GetUniqueName"
   ],
   "Tr2ReflectionProbe": [
-    "FinishFaces",
-    "GetCubeTarget",
-    "GetFaceProjection",
-    "GetFaceViewTransform",
     "SetIntensity",
-    "SetPosition",
-    "UpdatePosition"
+    "SetPosition"
   ],
   "Tr2RenderContext": [
     "BeginParallelEncoding",

@@ -136,3 +136,70 @@ test("a pass has data only once the filter has run, so one drawn before the filt
   pass();
   assert.equal(probe._hasData, true);
 });
+
+test("the face helpers are Carbon's (cpp:85-145): square projection, look-at times xInverter, locked position, the cube", () =>
+{
+  const context = StubContext();
+  const probe = new Tr2ReflectionProbe();
+  const projection = mat4.perspective(mat4.create(), 1, 1.6, 2, 5000);
+  const expectedProjection = [ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, projection[10], -1, 0, 0, projection[14], 0 ];
+  close(probe.GetFaceProjection(mat4.create(), projection), expectedProjection, "face projection");
+
+  probe.position.set([ 3, 4, -5 ]);
+  for (let face = 0; face < 6; face++)
+  {
+    const [ up, direction ] = FACES[face];
+    const at = [ 3 + direction[0], 4 + direction[1], -5 + direction[2] ];
+    close(probe.GetFaceViewTransform(mat4.create(), face), carbonMultiply(carbonLookAtMatrix([ 3, 4, -5 ], at, up), X_INVERTER), `face ${face}`);
+  }
+
+  probe.lockPosition = true;
+  probe.UpdatePosition([ 7, 8, 9 ]);
+  assert.deepEqual(Array.from(probe.position), [ 3, 4, -5 ], "locked: keeps its position");
+  probe.lockPosition = false;
+  probe.UpdatePosition([ 7, 8, 9 ]);
+  assert.deepEqual(Array.from(probe.position), [ 7, 8, 9 ], "unlocked: takes the view position");
+
+  probe.DoPrepareResources(PixelFormat.PIXEL_FORMAT_R16G16B16A16_FLOAT, context);
+  assert.equal(probe.GetCubeTarget(), probe.unfilteredTexture.GetRenderTarget());
+});
+
+test("FinishFaces filters with the view direction it is given and advances the face only when one side renders per frame", t =>
+{
+  const context = StubContext();
+  const probe = new Tr2ReflectionProbe();
+  const seen = [];
+  t.mock.method(probe, "Filter", direction => { seen.push(Array.from(direction)); return true; });
+
+  probe.renderFrequency = Tr2ReflectionProbe.ReflectionProbeRenderFrequency.ONE_SIDE_PER_FRAME;
+  probe.currentFrame = 5;
+  probe.FinishFaces([ 0, 0, 1 ], context);
+  assert.deepEqual(seen[0], [ 0, 0, 1 ]);
+  assert.equal(probe._hasData, true);
+  assert.equal(probe._onePassDone, true);
+  assert.equal(probe.currentFrame, 0, "wraps after the sixth face");
+
+  probe.renderFrequency = Tr2ReflectionProbe.ReflectionProbeRenderFrequency.ALL_SIDES_PER_FRAME;
+  probe.FinishFaces([ 0, 0, 1 ], context);
+  assert.equal(probe.currentFrame, 0, "all sides: no advance");
+});
+
+test("EndRenderPass hands Filter the inverse view's Z, as Carbon's callers pass GetInverseViewTransform().GetZ()", t =>
+{
+  const context = StubContext();
+  const probe = new Tr2ReflectionProbe();
+  probe.DoPrepareResources(PixelFormat.PIXEL_FORMAT_R16G16B16A16_FLOAT, context);
+  Tr2Renderer.SetProjectionTransform(mat4.perspective(mat4.create(), 1, 1.6, 2, 5000));
+  const view = mat4.lookAt(mat4.create(), [ 1, 2, 3 ], [ -4, 0, 9 ], [ 0, 1, 0 ]);
+  Tr2Renderer.SetViewTransform(view);
+  const inverse = mat4.invert(mat4.create(), view);
+  const seen = [];
+  t.mock.method(probe, "Filter", direction => { seen.push(Array.from(direction)); return false; });
+
+  probe.InitRenderPass(context);
+  for (let face = probe.GetStartFace(); face < probe.GetEndFace(); face++) probe.StartRenderFace(face, context);
+  probe.EndRenderPass(context);
+
+  assert.equal(seen.length, 1);
+  for (let i = 0; i < 3; i++) assert.ok(Math.abs(seen[0][i] - inverse[8 + i]) < 1e-6, `[${i}] ${seen[0][i]} vs ${inverse[8 + i]}`);
+});
