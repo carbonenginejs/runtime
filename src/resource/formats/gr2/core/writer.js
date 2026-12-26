@@ -371,6 +371,31 @@ const FileInfo = gr2Type("FileInfo", [
     member(M.VariantReference, "ExtendedData")
 ]);
 
+// EVE's MeshBoundsInfo extended data (GeometryUtils.h:35-66, types at GeometryUtils.cpp:231-256). A LOD mesh carries
+// it to name its source mesh and the largest screen size it is drawn at; a reader then takes each area's bounds from
+// it in place of the vertices' (TriGeometryRes.cpp:985-1030, 1130-1134). Registered only when a file has LODs.
+const BoundingBox = gr2Type("BoundingBox", [
+    member(M.Real32, "min", null, 3),
+    member(M.Real32, "max", null, 3)
+]);
+const AreaBoundsInfo = gr2Type("AreaBoundsInfo", [
+    member(M.Inline, "bounds", BoundingBox),
+    member(M.Int32, "vertexCount")
+]);
+const UvDensityInfo = gr2Type("UvDensityInfo", [ member(M.Real32, "density") ]);
+const MeshBoundsInfo = gr2Type("MeshBoundsInfo", [
+    member(M.String, "typeName"),
+    member(M.Inline, "bounds", BoundingBox),
+    member(M.ReferenceToArray, "areaInfo", AreaBoundsInfo),
+    member(M.Int32, "sourceMeshIndex"),
+    member(M.Int32, "maxScreenSize"),
+    member(M.ReferenceToArray, "uvDensities", UvDensityInfo)
+]);
+const MESH_BOUNDS_TYPES = [ BoundingBox, AreaBoundsInfo, UvDensityInfo, MeshBoundsInfo ];
+
+/** FLT_MAX, the empty box's corners (BoundingBoxInitialize, BoundingBox.cpp:118-127). */
+const FLT_MAX = 3.4028234663852886e38;
+
 const STATIC_TYPES = [
     Int32Element, Int16Element, UInt16Element, UInt8Element, Real32Element, StringElement,
     CurveDataHeader, Curve, TransformTrack, VectorTrack, TransformLodError,
@@ -682,6 +707,52 @@ function lodSources(mesh)
 }
 
 /**
+ * Build a LOD mesh's MeshBoundsInfo: its source mesh, the largest screen size it is drawn at, its bounds, and each
+ * area's bounds and vertex count, counted as DetermineAreaBoundsAndVertCount does (TriGeometryRes.cpp, unique
+ * indices). No UV densities.
+ *
+ * @param {{vertex: object, indices: object[], threshold: number}} lod The LOD source.
+ * @param {number} sourceMeshIndex The file mesh index of the LOD's first mesh.
+ * @param {import("./helpers.js").Gr2WriterType[]} dynamicTypes Receives the MeshBoundsInfo types.
+ * @returns {import("./helpers.js").Gr2WriterVariant} The extended data.
+ */
+function meshBoundsInfo(lod, sourceMeshIndex, dynamicTypes)
+{
+    for (const type of MESH_BOUNDS_TYPES) if (!dynamicTypes.includes(type)) dynamicTypes.push(type);
+    const position = lod.vertex.position;
+    const meshMin = [ FLT_MAX, FLT_MAX, FLT_MAX ], meshMax = [ -FLT_MAX, -FLT_MAX, -FLT_MAX ];
+    const areaInfo = lod.indices.map(group =>
+    {
+        const min = [ FLT_MAX, FLT_MAX, FLT_MAX ], max = [ -FLT_MAX, -FLT_MAX, -FLT_MAX ];
+        const seen = new Set();
+        for (const index of group.faces)
+        {
+            seen.add(index);
+            for (let k = 0; k < 3; k++)
+            {
+                const value = position[index * 3 + k];
+                if (value < min[k]) min[k] = value;
+                if (value > max[k]) max[k] = value;
+            }
+        }
+        for (let k = 0; k < 3; k++)
+        {
+            if (min[k] < meshMin[k]) meshMin[k] = min[k];
+            if (max[k] > meshMax[k]) meshMax[k] = max[k];
+        }
+        return { bounds: { min, max }, vertexCount: seen.size };
+    });
+    return gr2Variant(MeshBoundsInfo, {
+        typeName: "MeshBoundsInfo",
+        bounds: { min: meshMin, max: meshMax },
+        areaInfo,
+        sourceMeshIndex,
+        maxScreenSize: Math.trunc(lod.threshold),
+        uvDensities: []
+    });
+}
+
+/**
  * Build mesh, vertex-data, topology and material records for every mesh LOD.
  *
  * @param {object} shared Shared geometry root.
@@ -701,6 +772,8 @@ function buildMeshes(shared, options, dynamicTypes)
     {
         const source = shared.meshes[meshIndex];
         const lods = lodSources(source);
+        // The file index of this mesh's first LOD, which its later LODs name as their source.
+        const sourceMeshIndex = meshes.length;
         for (let lodIndex = 0; lodIndex < lods.length; lodIndex++)
         {
             const lod = lods[lodIndex];
@@ -748,7 +821,7 @@ function buildMeshes(shared, options, dynamicTypes)
                         TriangleIndices: []
                     };
                 }),
-                ExtendedData: null,
+                ExtendedData: lodIndex === 0 ? null : meshBoundsInfo(lod, sourceMeshIndex, dynamicTypes),
                 skeletonIndex: source.skeleton ?? null
             });
             sourceIndices.push(meshIndex);
@@ -1120,11 +1193,13 @@ function buildFileInfo(cmf, shared, options)
  * Output is a version-7 Granny container holding the standard reflected
  * `granny_file_info` geometry and animation graph in one outer section, with
  * pointer and mixed-marshalling fixups, a 2.12 type tag and the file CRC. CMF
- * LODs become separate `Name LOD <threshold>` meshes; materials, mesh
+ * LODs become separate `Name LOD <threshold>` meshes, each after its first
+ * LOD and carrying EVE `MeshBoundsInfo` extended data (its source mesh, the
+ * threshold as its largest screen size, and its area bounds); materials, mesh
  * bindings, skin and inverse-bind data, morph targets, and skeletal or
  * scalar-morph animation are written. Not written: GSF, cameras, lights,
- * textures, EVE `MeshBoundsInfo` extended data (every `ExtendedData` is null),
- * and size-reducing Oodle1/BitKnit2 section coding.
+ * textures, every other `ExtendedData` (null), UV densities, and
+ * size-reducing Oodle1/BitKnit2 section coding.
  *
  * Packed tangent output uses the legacy angle frame; CMF `PackedTangent`
  * (quaternion) and `PackedTangentLegacy` inputs are both accepted.

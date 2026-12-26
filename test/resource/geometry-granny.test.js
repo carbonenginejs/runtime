@@ -168,3 +168,35 @@ test("_SetupGrannyMorphTables measures the largest move alike for float and half
     assert.deepEqual(lod.morphTargetDeformationAmounts, [ expected(decode) ]);
   }
 });
+
+test("a LOD the gr2 writer emits folds into its source mesh by its MeshBoundsInfo, and is drawn at its screen size", async () =>
+{
+  const lod = (position, groups, threshold) => ({
+    vertex: { position },
+    indices: groups.map((faces, index) => ({ name: "area_" + index, bytesPerIndex: 2, faces })),
+    threshold,
+    morphTargets: []
+  });
+  const bytes = CjsGr2Format.writeShared({
+    meshes: [ { name: "wall", boneBindings: [], morphTargets: [], lods: [
+      lod([ 0, 0, 0, 2, 0, 0, 2, 2, 0, 0, 2, 0 ], [ [ 0, 1, 2 ], [ 0, 2, 3 ] ], 0xffffffff),
+      lod([ 0, 0, 0, 2, 0, 0, 2, 2, 1 ], [ [ 0, 1, 2 ], [ 0, 1, 2 ] ], 120)
+    ] } ],
+    skeletons: [],
+    animations: []
+  });
+  const view = await new CjsGr2Format().ReadDataAsync(bytes, { grannyFileInfo: true });
+  const geometry = new TriGeometryRes();
+  assert.equal(geometry.ReadGrannyFile(view), true);
+  geometry._SetGood(true);
+
+  assert.equal(geometry.GetMeshCount(), 1);
+  const mesh = geometry.GetMeshData(0);
+  assert.deepEqual(mesh.lods.map(item => item.maxScreenSize), [ Infinity, 120 ]);
+  assert.deepEqual(mesh.lods[1].areas.map(area => [ Array.from(area.minBounds), Array.from(area.maxBounds) ]),
+    [ [ [ 0, 0, 0 ], [ 2, 2, 1 ] ], [ [ 0, 0, 0 ], [ 2, 2, 1 ] ] ], "the area bounds come from the MeshBoundsInfo");
+  // GetLodIndexForScreenSize (TriGeometryRes.cpp:340-364): the coarser LOD up to 120 pixels, the first above it.
+  assert.equal(geometry.GetLodIndexForScreenSize(0, 100), 1);
+  assert.equal(geometry.GetLodIndexForScreenSize(0, 500), 0);
+  assert.equal(geometry.GetLodIndexForScreenSize(0, Infinity), 0);
+});

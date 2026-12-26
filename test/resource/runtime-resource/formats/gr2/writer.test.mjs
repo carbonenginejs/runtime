@@ -493,3 +493,50 @@ test("keeps normals that have no tangent frame, such as morph targets' position 
     assert.deepEqual(Array.from(target.vertex.position), [ 0, 0, 1, 1, 0, 1, 0, 1, 1 ]);
     assert.deepEqual(Array.from(target.vertex.normal), [ 0, 1, 0, 0, 1, 0, 0, 1, 0 ]);
 });
+
+test("a LOD mesh carries MeshBoundsInfo naming its source mesh and threshold, with each area's bounds", () =>
+{
+    const lod = (position, groups, threshold) => ({
+        vertex: { position },
+        indices: groups.map((faces, index) => ({ name: "area_" + index, bytesPerIndex: 2, faces })),
+        threshold,
+        morphTargets: []
+    });
+    const square = [ 0, 0, 0, 2, 0, 0, 2, 2, 0, 0, 2, 0 ];
+    const bytes = CjsGr2Format.writeShared({
+        meshes: [
+            { name: "plain", vertex: { position: [ 0, 0, 0, 1, 0, 0, 0, 1, 0 ] },
+                indices: [ { name: "hull", bytesPerIndex: 2, faces: [ 0, 1, 2 ] } ], boneBindings: [], morphTargets: [] },
+            { name: "wall", boneBindings: [], morphTargets: [],
+                lods: [
+                    lod(square, [ [ 0, 1, 2 ], [ 0, 2, 3 ] ], 0xffffffff),
+                    lod([ 0, 0, 0, 2, 0, 0, 2, 2, 1, 0, 2, 0 ], [ [ 0, 1, 2 ], [ 0, 2, 3, 0, 1, 2 ] ], 120)
+                ] }
+        ],
+        skeletons: [],
+        animations: []
+    });
+
+    const meshes = CjsGr2Format.readRaw(bytes).fileInfo.Meshes;
+    assert.deepEqual(meshes.map(mesh => mesh.Name), [ "plain", "wall", "wall LOD 120" ]);
+    assert.equal(meshes[0].ExtendedData, null);
+    assert.equal(meshes[1].ExtendedData, null, "a first LOD is a main mesh, as one without MeshBoundsInfo is");
+
+    // GeometryUtils.cpp:248-256; TriGeometryRes.cpp:1003-1024 folds the mesh into mesh 1 at screen sizes up to 120.
+    const info = meshes[2].ExtendedData;
+    assert.equal(info.typeName, "MeshBoundsInfo");
+    assert.equal(info.sourceMeshIndex, 1);
+    assert.equal(info.maxScreenSize, 120);
+    assert.deepEqual([ Array.from(info.bounds.min), Array.from(info.bounds.max) ], [ [ 0, 0, 0 ], [ 2, 2, 1 ] ]);
+    assert.equal(info.areaInfo.length, 2, "every area, as Carbon asserts (TriGeometryRes.cpp:1132)");
+    assert.deepEqual([ Array.from(info.areaInfo[0].bounds.min), Array.from(info.areaInfo[0].bounds.max), info.areaInfo[0].vertexCount ],
+        [ [ 0, 0, 0 ], [ 2, 2, 1 ], 3 ]);
+    assert.deepEqual([ Array.from(info.areaInfo[1].bounds.min), Array.from(info.areaInfo[1].bounds.max), info.areaInfo[1].vertexCount ],
+        [ [ 0, 0, 0 ], [ 2, 2, 1 ], 4 ], "unique vertices, as DetermineAreaBoundsAndVertCount counts them");
+    assert.equal(info.uvDensities.length, 0);
+
+    // Read back as CMF, the LOD still folds by its name.
+    const read = CjsGr2Format.read(bytes, { emit: "cmf" });
+    assert.equal(read.meshes.length, 2);
+    assert.deepEqual(read.meshes[1].lods.map(item => item.threshold), [ 0xffffffff, 120 ]);
+});
