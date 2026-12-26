@@ -83,27 +83,6 @@
   "BlackReader": [
     "GetCurrentVersion"
   ],
-  "BlueCallbackMan": [
-    "StaticThreadProc",
-    "ThreadProc"
-  ],
-  "BlueObjectMetadata": [
-    "WeakRefNotify"
-  ],
-  "BluePaths": [
-    "Initialize",
-    "InitializeHelper"
-  ],
-  "BlueScriptCallback": [
-    "RefIRoot"
-  ],
-  "BlueStatistics": [
-    "OnTaskletSwitch"
-  ],
-  "BlueStructureList": [
-    "begin",
-    "end"
-  ],
   "BlueWrapper": [
     "_"
   ],
@@ -309,9 +288,6 @@
   ],
   "InvalidAttributeException": [
     "IRootReaderException"
-  ],
-  "MotherLode": [
-    "AssertAll"
   ],
   "Obb": [
     "Contains",

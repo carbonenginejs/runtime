@@ -116,7 +116,20 @@ const ACCEPTED = new Map([
     "packaged lib: zips; the port reads no client install, and that method stays IBlueOS's abstract thrower." ]),
   [ "BlueWrapper.Hash", "Declared (BluePyWrap.h:91) and defined nowhere in Carbon; nothing to port." ],
   ...[ "ReturnWrapper", "FlushWrappers" ].map(name => [ `BlueWrapper.${name}`,
-    "The wrapper cache's return and flush (BluePyWrap.cpp:115-129); the port keeps no cache, a released wrapper could still be held." ])
+    "The wrapper cache's return and flush (BluePyWrap.cpp:115-129); the port keeps no cache, a released wrapper could still be held." ]),
+  ...[ "StaticThreadProc", "ThreadProc" ].map(name => [ `BlueCallbackMan.${name}`,
+    "The entry and loop of a thread of its own (CallbackMan.cpp:212-245), which block on the alarm and pause semaphores; the port " +
+    "runs entries through Update and workers." ]),
+  ...[ "Initialize", "InitializeHelper" ].map(name => [ `BluePaths.${name}`,
+    "Carbon makes the paths singleton and its own disk file system (BluePaths.cpp:38-64); the blue holder makes the paths service " +
+    "and the orchestrator registers a local file system, or none (SetLocalFileSystem)." ]),
+  [ "BlueStatistics.OnTaskletSwitch", `${STACKLESS} Declared only under CCP_STACKLESS (BlueStatistics.h:196-199).` ],
+  ...[ "begin", "end" ].map(name => [ `BlueStructureList.${name}`,
+    "C++ iterators over the records (BlueStructureList.h:200-218); the list extends Array, whose own iterator walks them." ]),
+  [ "BlueObjectMetadata.WeakRefNotify", "IWeakRef's notification (BlueObjectMetadata.cpp:151-154); the tables are keyed by a WeakMap, " +
+    "whose entry goes with its owner." ],
+  [ "BlueScriptCallback.RefIRoot", "Locks a Blue object a callback returned (BlueScriptCallback.h:118-133); JavaScript counts no references." ],
+  [ "MotherLode.AssertAll", "Only CCP_ASSERTs on each value's link state (MotherLode.cpp:405-408, :724-731), compiled out of the release build." ]
 ]);
 
 const classes = await ReadJavaScriptClasses(sourceRoot);
