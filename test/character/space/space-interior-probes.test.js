@@ -125,8 +125,8 @@ function Cell(t, x, path, base)
 test("a character takes its SH from the probes of the cell it stands in, crossing to the next, and the interior's outside them", t =>
 {
   const interior = new CjsSpaceInterior(), scene = new EveSpaceScene();
-  interior.cells.Append(Cell(t, 0, "res:/a.shp", 1));
-  interior.cells.Append(Cell(t, 10, "res:/b.shp", 4));
+  interior.AddToEffectChildrenList(Cell(t, 0, "res:/a.shp", 1));
+  interior.AddToEffectChildrenList(Cell(t, 10, "res:/b.shp", 4));
   interior._shLightingCoefficients.fill(0.5);
 
   const at = { x: 0 }, character = new Tr2IntSkinnedObject(), palette = new Float32Array(12);

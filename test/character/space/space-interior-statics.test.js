@@ -86,7 +86,7 @@ test("a static's meshes in a cell take their interior's SH", () =>
 {
   const interior = new CjsSpaceInterior(), cell = new CjsSpaceInteriorCell(), scene = new EveSpaceScene();
   for (const mesh of CjsSpaceInteriorStatics.buildMeshes(Record(), [ 0, 0, 0 ], [ 0, 0, 0, 1 ], true)) cell.objects.Append(mesh);
-  interior.cells.Append(cell);
+  interior.AddToEffectChildrenList(cell);
   interior._shLightingCoefficients.fill(0.5);
   interior.UpdateSyncronous(scene.updateContext);
   interior.UpdateAsyncronous(scene.updateContext);

@@ -88,8 +88,8 @@ function Interior(t)
   interior.reflectionMapPath = "res:/interior_cube.dds";
   interior._OnNotifyMember("reflectionMapPath");
   const a = Cell(t, 0, "res:/a_cube.dds"), b = Cell(t, 10, "");
-  interior.cells.Append(a);
-  interior.cells.Append(b);
+  interior.AddToEffectChildrenList(a);
+  interior.AddToEffectChildrenList(b);
   const update = () =>
   {
     interior.UpdateSyncronous(scene.updateContext);

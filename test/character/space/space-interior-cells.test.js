@@ -18,7 +18,7 @@ function Interior(sh, translation)
   const interior = new CjsSpaceInterior(), cell = new CjsSpaceInteriorCell(), mesh = new EveChildMesh();
   interior.translation.set(translation);
   cell.objects.Append(mesh);
-  interior.cells.Append(cell);
+  interior.AddToEffectChildrenList(cell);
   interior._shLightingCoefficients.fill(sh);
   return { interior, cell, mesh };
 }
@@ -75,9 +75,9 @@ test("cells join the interior's registry when it joins a scene, and a cell added
   assert.equal(cell.IsInRegistry(), true, "a cell it holds registers with it");
 
   const later = new CjsSpaceInteriorCell();
-  interior.cells.Append(later);
+  interior.AddToEffectChildrenList(later);
   assert.equal(later.IsInRegistry(), true, "a cell appended later registers through the list");
 
-  interior.cells.Remove(interior.cells.FindKey(later));
+  interior.RemoveFromEffectChildrenList(later);
   assert.equal(later.IsInRegistry(), false, "a removed cell leaves the registry");
 });
