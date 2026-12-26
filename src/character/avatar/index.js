@@ -64,6 +64,7 @@ export { CjsAvatarBuildBeard } from "./build/CjsAvatarBuildBeard.js";
 export { CjsAvatarBuildBody } from "./build/CjsAvatarBuildBody.js";
 export { CjsAvatarBuildDrape } from "./build/CjsAvatarBuildDrape.js";
 export { CjsAvatarBuildGarment } from "./build/CjsAvatarBuildGarment.js";
+export { CjsAvatarBuildSole } from "./build/CjsAvatarBuildSole.js";
 export { CjsAvatarBuildHair } from "./build/CjsAvatarBuildHair.js";
 export { CjsAvatarBuildLayer } from "./build/CjsAvatarBuildLayer.js";
 export { CjsAvatarBuildMorph } from "./build/CjsAvatarBuildMorph.js";

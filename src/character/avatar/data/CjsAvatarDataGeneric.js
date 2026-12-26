@@ -14,6 +14,7 @@ import { CjsCharacterDataBodyCarrier } from "./CjsCharacterDataBodyCarrier.js";
 import { CjsCharacterDataString } from "./CjsCharacterDataString.js";
 import { CjsCharacterDataTextureRole } from "./CjsCharacterDataTextureRole.js";
 import { CjsDataString } from "../../../global/data/CjsDataString.js";
+import { CjsDataVector2 } from "../../../global/data/CjsDataVector2.js";
 import { CjsDataVector4 } from "../../../global/data/CjsDataVector4.js";
 import { CjsDataFloat } from "../../../global/data/CjsDataFloat.js";
 import { CjsAvatarDataTarget } from "./CjsAvatarDataTarget.js";
@@ -87,6 +88,8 @@ import { CjsAvatarDataEffectSetup } from "./CjsAvatarDataEffectSetup.js";
         [ meta.ATTR, "exclusiveParts", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "coverExcept", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "meshDependants", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "feetSoles", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "soleBones", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "bodyCarriers", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "bodyCarrierGarmentDependants", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "textureRoles", meta.READWRITE | meta.PERSIST ],
@@ -355,6 +358,28 @@ export class CjsAvatarDataGeneric extends IRoot
      */
     @type.list("CjsCharacterDataMeshDependant")
     meshDependants = new BlueList();
+
+    /**
+     * Each shoe item's sole, by `<part type>/<item folder>` (its variations alike): [lift, pitch], the metres its soles lift the body (the hips'
+     * rise that stands it on them) and the degrees its heel tips the foot toe down (`CjsAvatarBuildSole`). An item with
+     * no row, or no worn shoes, stands flat.
+     *
+     * Ours: Carbon ships no sole data, and shipped feet metadata holds none.
+     * @type {CjsDataVector2[]}
+     */
+    @type.list("CjsDataVector2")
+    feetSoles = new BlueList();
+
+    /**
+     * The bones a sole moves (`CjsAvatar._ApplySole`), each its name and [x, y, z, role]: role 0, the bone the lift
+     * offsets, along the axis in its parent's space; role 1, a bone the pitch turns about the axis in its own space;
+     * role -1, a bone the pitch turns back by as much, so the toes stay flat.
+     *
+     * Ours: the rig's names and axes, data so no code names a bone.
+     * @type {CjsDataVector4[]}
+     */
+    @type.list("CjsDataVector4")
+    soleBones = new BlueList();
 
     /**
      * The nude body carriers, each its folder below the sex's root and the dependant categories its metadata names as

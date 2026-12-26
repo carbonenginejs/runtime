@@ -259,6 +259,22 @@ export class CjsAvatarDoll extends IRoot
      */
     morphCorrection = true;
 
+    /** How far the worn shoes lift the body, in metres (`CjsAvatarBuildSole`); 0 stands it flat. */
+    soleLift = 0;
+
+    /** How far the worn shoes' heel tips the foot toe down, in degrees (`CjsAvatarBuildSole`). */
+    solePitch = 0;
+
+    /** The part type the sole came from, or "" for none (`CjsAvatarBuildSole.commit`). */
+    soleType = "";
+
+    /**
+     * The bones the sole moves, the generic's `soleBones` rows (`CjsAvatarBuildSole`): each its name and
+     * [x, y, z, role]; empty until a build.
+     * @type {Array<{ name: string, value: Float32Array }>}
+     */
+    soleBones = [];
+
     /**
      * @type {Map<string, CjsAvatarDollMaterialExpansion>} Each texture the built areas sample as full colour, by its res
      *   path: once it is good, a single- or two-channel one is composed into a full-colour output of its own, which its

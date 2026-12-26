@@ -1,4 +1,6 @@
 import { meta, type } from "#schema";
+import { quat } from "#math/quat";
+import { vec3 } from "#math/vec3";
 import { blue, BlueList, IBlueAsyncResNotifyTarget } from "#blue";
 import * as CcpLog from "#logging";
 import { BeClasses } from "#exposure/registry";
@@ -205,6 +207,11 @@ export class CjsAvatar extends Tr2IntSkinnedObject
      */
     @type.object.ref("CjsAvatarSculptOverlay")
     _sculptOverlay = null;
+
+    /** The doll whose sole the updater's bone offsets hold (`_ApplySole`), and the lift and pitch they were set for. */
+    _soleDoll = null;
+    _soleLift = 0;
+    _solePitch = 0;
 
     /**
      * What the avatar's debug draw shows (`debugMode`): nothing, so the avatar draws as built, or each slot in one flat
@@ -921,6 +928,10 @@ export class CjsAvatar extends Tr2IntSkinnedObject
 
         for (let i = 0; i < this.gStateAnimations.length; i++) this.gStateAnimations[i].PrePhysicsAnimation(time, this.transform);
 
+        // The shown doll's sole, into the updater's bone offsets when it changes.
+        const front = this._front;
+        if (front !== null && this.animationUpdater !== null && (front !== this._soleDoll || front.soleLift !== this._soleLift || front.solePitch !== this._solePitch)) this._ApplySole(front);
+
         for (let i = 0; i < this._layerParameters.length; i++)
         {
             const entry = this._layerParameters[i];
@@ -930,6 +941,46 @@ export class CjsAvatar extends Tr2IntSkinnedObject
 
         super.PrePhysicsUpdate(time);
     }
+
+    /**
+     * Sets the updater's bone offsets (`Tr2GrannyAnimation.boneOffset`, Carbon's `GrannyBoneOffset`, applied to the
+     * sampled local pose, Tr2GrannyAnimation.cpp:1727-1742) to a doll's sole: each of its sole bones of role 0 offset
+     * along its axis by the lift, role 1 turned about its axis by the pitch, role -1 turned back by it. A flat sole
+     * clears them.
+     *
+     * Ours: Carbon's bone offsets carry no sole; a sole's lift and heel are our catalogue's (`CjsAvatarBuildSole`).
+     * @param {CjsAvatarDoll} doll The shown doll.
+     * @returns {void}
+     */
+    _ApplySole(doll)
+    {
+        const offsets = this.animationUpdater.boneOffset, bones = doll.soleBones, axis = CjsAvatar._soleAxis, turn = CjsAvatar._soleTurn;
+        offsets.ClearTransforms();
+        if (doll.soleLift !== 0 || doll.solePitch !== 0)
+        {
+            for (let i = 0; i < bones.length; i++)
+            {
+                const value = bones[i].value, role = value[3];
+                vec3.set(axis, value[0], value[1], value[2]);
+                if (role === 0)
+                {
+                    offsets.SetOffset(bones[i].name, axis[0] * doll.soleLift, axis[1] * doll.soleLift, axis[2] * doll.soleLift);
+                    continue;
+                }
+                quat.setAxisAngle(turn, vec3.normalize(axis, axis), role * doll.solePitch * Math.PI / 180);
+                offsets.SetRotation(bones[i].name, turn[0], turn[1], turn[2], turn[3]);
+            }
+        }
+        this._soleDoll = doll;
+        this._soleLift = doll.soleLift;
+        this._solePitch = doll.solePitch;
+    }
+
+    /** Scratch for `_ApplySole`'s axis. */
+    static _soleAxis = vec3.create();
+
+    /** Scratch for `_ApplySole`'s turn. */
+    static _soleTurn = quat.create();
 
     /**
      * What graph `Destruct` does for the avatar: unlinks its controllers as an owner going away, so they let go of it
