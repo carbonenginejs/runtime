@@ -16,7 +16,7 @@
 // Departure: a Depth technique, which the shipped effects do not have.
 float4 SkinDepthPS( SkinDepthVSOutput input ) : SV_Target0
 {
-    float2 normalMap = NormalMap.Sample( GlowMapSampler, input.texCoord.xy ).xy;
+    float2 normalMap = GetAvatarNormalMapXY( NormalMap.Sample( GlowMapSampler, input.texCoord.xy ) );
     float baseAlpha = DiffuseMap.Sample( DiffuseMapSampler, input.texCoord.xy ).a;
     float3 texNormal = GetSkinTangentNormal( normalMap, GetSkinWrinkles( input.texCoord.xy ), GetMaterialCutout( baseAlpha ) );
     float3 normal = normalize( GetBumpedNormal( texNormal, input.normal, input.tangent, input.binormal, CharacterSpaceSceneData.x ) );

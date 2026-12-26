@@ -87,7 +87,7 @@ SkinDoubleSurface GetSkinDoubleSurface( float4 texCoord, float3 normal, float3 t
     SkinDoubleSurface surface;
 
     float4 normalMap = NormalMap.Sample( GlowMapSampler, texCoord.xy );
-    float m = normalMap.a;
+    float m = GetAvatarNormalMapWeight( normalMap );
     surface.material2 = m;
     surface.lobeFactors = lerp( MaterialSpecularFactors.xy, Material2SpecularFactors.xy, m );
     surface.lobeCurve = lerp( MaterialSpecularCurve.xyz, Material2SpecularCurve.xyz, m );
@@ -100,7 +100,7 @@ SkinDoubleSurface GetSkinDoubleSurface( float4 texCoord, float3 normal, float3 t
     surface.baseAlpha = diffuse.a;
     float cutout = GetMaterialCutout( diffuse.a );
 
-    float3 texNormal = GetSkinTangentNormal( normalMap.xy, wrinkles, cutout );
+    float3 texNormal = GetSkinTangentNormal( GetAvatarNormalMapXY( normalMap ), wrinkles, cutout );
     float3 perturbed = GetBumpedNormal( texNormal, normal, tangent, binormal, cullDirection );
     surface.normal = normalize( perturbed );
     surface.scatterNormal = normalize( perturbed + texNormal.z * normalize( normal ) );

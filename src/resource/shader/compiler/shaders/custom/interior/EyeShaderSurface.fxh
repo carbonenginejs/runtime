@@ -18,6 +18,10 @@
 // weight comes from the lights, so the entry sums it. There is no cutout, cut
 // mask, glow or lookup map.
 //
+// With AVATAR_EYE_FAST defined, for the shipped eyeshader_fast and _fast_dxt5n, the
+// lights read DiffuseMap at the texture coordinate, not the parallaxed one, and there
+// is no caustic lobe and no reflection, as those stages have none.
+//
 // The inputs it shares with the other avatar effects are in
 // AvatarMaterial.fxh. Its own inputs are declared as the shipped container
 // lists them: names, types, defaults, annotations (its per-parameter table)
@@ -91,7 +95,7 @@ EyeShaderSurface GetEyeShaderSurface( float4 texCoord, float3 normal, float3 tan
     surface.view = eyeOffset.xyz / eyeOffset.w;
     surface.unitView = normalize( surface.view );
 
-    float3 texNormal = DecodeAvatarNormal( NormalMap.Sample( GlowMapSampler, texCoord.xy ).xy, float2( 0.0175, 0.01 ) );
+    float3 texNormal = DecodeAvatarNormal( GetAvatarNormalMapXY( NormalMap.Sample( GlowMapSampler, texCoord.xy ) ), float2( 0.0175, 0.01 ) );
     surface.normal = normalize( GetBumpedNormal( texNormal, normal, tangent, binormal, cullDirection ) );
     surface.specularNormal = normalize( GetBumpedNormal( float3( -texNormal.xy, texNormal.z ), normal, tangent, binormal, cullDirection ) );
     surface.diffuseNormal = normalize( GetBumpedNormal( float3( texNormal.xy * EyeOptions2.z, texNormal.z ), normal, tangent, binormal, cullDirection ) );
@@ -103,8 +107,12 @@ EyeShaderSurface GetEyeShaderSurface( float4 texCoord, float3 normal, float3 tan
     surface.causticColor = pow( specularMap.rgb, 2.2 );
 
     surface.ambientColor = DiffuseMap.Sample( DiffuseMapSampler, texCoord.xy ).rgb * MaterialDiffuseColor.rgb;
+#ifdef AVATAR_EYE_FAST
+    surface.diffuseColor = DiffuseMap.Sample( DiffuseMapSampler, texCoord.xy ).rgb;
+#else
     float2 parallax = ( 1.0 - saturate( dot( surface.normal, surface.view ) ) ) * 0.0075 * float2( dot( surface.view, normalize( tangent ) ), dot( surface.view, normalize( binormal ) ) );
     surface.diffuseColor = DiffuseMap.Sample( DiffuseMapSampler, texCoord.xy + parallax ).rgb;
+#endif
 
     // The lower-eye mask: 1 where the interpolated world normal's y is -0.1 or
     // below, 0 where it is 0.2 or above, smooth between. It reads world y, so
@@ -117,7 +125,11 @@ EyeShaderSurface GetEyeShaderSurface( float4 texCoord, float3 normal, float3 tan
     surface.specularWeight = mask * EyeOptions.z;
     surface.specularPower = specularMap.a * EyeOptions2.x;
 
+#ifdef AVATAR_EYE_FAST
+    surface.reflection = float3( 0.0, 0.0, 0.0 );
+#else
     surface.reflection = EyeReflectionCube.Sample( ClothingReflectionCubeSampler, reflect( -surface.view, surface.specularNormal ) ).rgb;
+#endif
     return surface;
 }
 
@@ -131,7 +143,11 @@ EyeShaderSurface GetEyeShaderSurface( float4 texCoord, float3 normal, float3 tan
 float3 GetEyeShaderLight( EyeShaderSurface surface, float3 lightDirection, float3 lightColor, out float reflectionWeight )
 {
     float NdotL = saturate( dot( surface.diffuseNormal, lightDirection ) );
+#ifdef AVATAR_EYE_FAST
+    float caustic = 0.0;
+#else
     float caustic = min( pow( saturate( dot( surface.normal, lightDirection ) ), EyeOptions2.y ), 1.0 ) * EyeOptions.w;
+#endif
     float NdotH = max( saturate( dot( surface.specularNormal, normalize( surface.unitView + lightDirection ) ) ), 0.00001 );
     float specular = surface.specularWeight * pow( NdotH, surface.specularPower );
 

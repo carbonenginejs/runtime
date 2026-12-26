@@ -18,6 +18,11 @@
 // SkinUV0VS and SkinUV0DepthVS. Picking's
 // vertex stage is the skins' (SkinVertex.fxh) and its pixel stage the shipped
 // space V5 Picking's (SkinPicking.fxh).
+//
+// With PORTRAIT_BASIC_ADDITIVE it is portraitbasicadditive.fx: Main adds its colour
+// to the target with no depth write, as the shipped portraitbasicadditive pass does,
+// lit by the tile's transparent list and written as the additive avatar passes write
+// theirs; no Depth technique, as for any transparent area.
 
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
 #include "../../carbon/include/Carbon/Math.fxh"
@@ -42,6 +47,15 @@ CharacterObjectDataPS PerObjectPS;
 // Main
 // --------------------------------------------------------------------------------------------------
 
+// The local lights' tile list: the opaque one, or for the additive variant, which is
+// not in the depth the opaque lists are built from, the transparent one, which chains
+// into it (ComputeLightLists.fx:324-329).
+#ifdef PORTRAIT_BASIC_ADDITIVE
+#define PORTRAIT_BASIC_LIGHT_LIST LIGHT_LIST_TYPE_TRANSPARENT
+#else
+#define PORTRAIT_BASIC_LIGHT_LIST LIGHT_LIST_TYPE_OPAQUE
+#endif
+
 // The surface's colour before fog and output: the ambient, the sun and the
 // tile's local lights, times the ambient occlusion.
 float3 GetPortraitBasicSpaceColor( PortraitBasicSurface surface, float3 worldPosition, float2 vpos )
@@ -57,7 +71,7 @@ float3 GetPortraitBasicSpaceColor( PortraitBasicSurface surface, float3 worldPos
 
     // Departure: local lights from the opaque tile list only, with their shadows, in place of the interior's ten lights, their falloff and cone, their four spot shadow maps and noise map.
     ShadowData shadowData = GetShadowData( vpos, PerFramePS );
-    for( uint node = GetDynamicLightingListHead( uint2( vpos ), uint( PerFramePS.RenderTargetData.x ), LIGHT_LIST_TYPE_OPAQUE ); node != 0; node = LightIndexBuffer[node + 1] )
+    for( uint node = GetDynamicLightingListHead( uint2( vpos ), uint( PerFramePS.RenderTargetData.x ), PORTRAIT_BASIC_LIGHT_LIST ); node != 0; node = LightIndexBuffer[node + 1] )
     {
         ComputedDynamicLight light;
         if( GetCharacterDynamicLight( shadowData, LightIndexBuffer[node], worldPosition, PerFramePS, PerObjectPS.LightingSettings.IncomingLight, PerObjectPS.LightingSettings.LocalLights, PerObjectPS.LightingSettings.Debug, light ) )
@@ -69,6 +83,20 @@ float3 GetPortraitBasicSpaceColor( PortraitBasicSurface surface, float3 worldPos
     return ApplyAvatarSpaceOcclusion( color, vpos );
 }
 
+#ifdef PORTRAIT_BASIC_ADDITIVE
+// The additive pass writes the colour raised to the scene's gamma brightness and encoded as sRGB,
+// alpha 1, as the additive avatar passes write theirs (EyeWetnessShader.fxh): no fog, as a shipped
+// additive space pass applies none (res:/graphics/effect.dx11/managed/space/spaceobject/v5/fx/fxv5),
+// and colour only, as Carbon binds only the back buffer for the transparent list
+// (EveSpaceSceneRenderDriver.cpp:707).
+// Departure: gamma brightness and the sRGB encode, as a space object writes them, in place of the saturate and power of 1 / 2.2.
+float4 PortraitBasicMainPS( SkinVSOutput input ) : SV_Target0
+{
+    PortraitBasicSurface surface = GetPortraitBasicSurface( input.texCoord, input.normal, input.tangent, input.binormal, input.eyeOffset, CharacterSpaceSceneData.x );
+    float3 color = GetPortraitBasicSpaceColor( surface, input.worldPosition, input.position.xy );
+    return float4( LinearToSRGB( ApplyGammaBrightness( color, PerFramePS ) ), 1.0 );
+}
+#else
 AvatarSpaceOutput PortraitBasicMainPS( SkinVSOutput input )
 {
     PortraitBasicSurface surface = GetPortraitBasicSurface( input.texCoord, input.normal, input.tangent, input.binormal, input.eyeOffset, CharacterSpaceSceneData.x );
@@ -77,7 +105,9 @@ AvatarSpaceOutput PortraitBasicMainPS( SkinVSOutput input )
     // Departure: no saturate and power of 1 / 2.2 on the lit colour.
     return GetAvatarSpaceOutput( color, input.eyeOffset.w, input.position.xy, input.lastClipPosition );
 }
+#endif
 
+#ifndef PORTRAIT_BASIC_ADDITIVE
 // --------------------------------------------------------------------------------------------------
 // Depth
 // --------------------------------------------------------------------------------------------------
@@ -90,10 +120,11 @@ AvatarSpaceOutput PortraitBasicMainPS( SkinVSOutput input )
 // Departure: a Depth technique, which the shipped effect does not have.
 float4 PortraitBasicDepthPS( SkinDepthVSOutput input ) : SV_Target0
 {
-    float3 texNormal = DecodeAvatarNormal( NormalMap.Sample( GlowMapSampler, input.texCoord.xy ).xy, float2( 0.0175, 0.01 ) );
+    float3 texNormal = DecodeAvatarNormal( GetAvatarNormalMapXY( NormalMap.Sample( GlowMapSampler, input.texCoord.xy ) ), float2( 0.0175, 0.01 ) );
     float3 normal = normalize( GetBumpedNormal( texNormal, input.normal, input.tangent, input.binormal, CharacterSpaceSceneData.x ) );
     return float4( normal * 0.5 + 0.5, 1.0 );
 }
+#endif
 
 // --------------------------------------------------------------------------------------------------
 // techniques
@@ -103,11 +134,20 @@ technique Main
     pass P0
     {
         CullMode = NONE;
+#ifdef PORTRAIT_BASIC_ADDITIVE
+        ZWriteEnable = false;
+        AlphaTestEnable = false;
+        AlphaBlendEnable = true;
+        SrcBlend = ONE;
+        DestBlend = ONE;
+        BlendOp = ADD;
+#endif
         VertexShader = compile vs_5_0 SkinUV0VS();
         PixelShader = compile ps_5_0 PortraitBasicMainPS();
     }
 }
 
+#ifndef PORTRAIT_BASIC_ADDITIVE
 // Two-sided, as Main is drawn.
 technique Depth
 {
@@ -118,6 +158,7 @@ technique Depth
         PixelShader = compile ps_5_0 PortraitBasicDepthPS();
     }
 }
+#endif
 
 technique Picking
 {

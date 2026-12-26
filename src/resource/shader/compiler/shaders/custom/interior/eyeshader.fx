@@ -107,8 +107,10 @@ float3 GetEyeShaderSpaceColor( EyeShaderSurface surface, float3 worldPosition, f
         }
     }
 
-    // The material's own reflection, as shipped: not the scene's environment map.
+    // The material's own reflection, as shipped: not the scene's environment map. The fast variant has none.
+#ifndef AVATAR_EYE_FAST
     color += saturate( reflectionWeight ) * EyeOptions.x * surface.reflection;
+#endif
     return ApplyAvatarSpaceOcclusion( color, vpos );
 }
 
@@ -133,7 +135,7 @@ AvatarSpaceOutput EyeShaderMainPS( SkinVSOutput input )
 // Departure: a Depth technique, which the shipped effect does not have.
 float4 EyeShaderDepthPS( SkinDepthVSOutput input ) : SV_Target0
 {
-    float3 texNormal = DecodeAvatarNormal( NormalMap.Sample( GlowMapSampler, input.texCoord.xy ).xy, float2( 0.0175, 0.01 ) );
+    float3 texNormal = DecodeAvatarNormal( GetAvatarNormalMapXY( NormalMap.Sample( GlowMapSampler, input.texCoord.xy ) ), float2( 0.0175, 0.01 ) );
     float3 normal = normalize( GetBumpedNormal( texNormal, input.normal, input.tangent, input.binormal, CharacterSpaceSceneData.x ) );
     return float4( normal * 0.5 + 0.5, 1.0 );
 }

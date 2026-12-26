@@ -59,7 +59,7 @@ PortraitBasicSurface GetPortraitBasicSurface( float4 texCoord, float3 normal, fl
     PortraitBasicSurface surface;
 
     surface.view = normalize( eyeOffset.xyz / eyeOffset.w );
-    float3 texNormal = DecodeAvatarNormal( NormalMap.Sample( GlowMapSampler, texCoord.xy ).xy, float2( 0.0175, 0.01 ) );
+    float3 texNormal = DecodeAvatarNormal( GetAvatarNormalMapXY( NormalMap.Sample( GlowMapSampler, texCoord.xy ) ), float2( 0.0175, 0.01 ) );
     surface.normal = normalize( GetBumpedNormal( texNormal, normal, tangent, binormal, cullDirection ) );
 
     float3 albedo = DiffuseMap.Sample( DiffuseMapSampler, texCoord.xy ).rgb * pow( DiffuseColor.rgb, 2.2 );

@@ -26,6 +26,11 @@
 // NormalizeAvatarHairFrame, GetAvatarHairBumpedNormal and
 // GetAvatarHairDarkening are in AvatarHairSharedSurface.fxh, which the plain
 // hair's surface includes too.
+//
+// With AVATAR_HAIR_FAST defined (AvatarHairResponse.fxh) the surface reads no normal
+// or tangent map: the normal is the interpolated one and the strand the interpolated
+// binormal, both normalized, and the diffuse weight is 0.875, as the shipped fast
+// stages have them.
 
 #ifndef AVATAR_HAIR_DETAILED_SURFACE_FXH
 #define AVATAR_HAIR_DETAILED_SURFACE_FXH
@@ -106,16 +111,25 @@ AvatarHairSurface GetAvatarHairDetailedSurface( float2 texCoord, float2 normalMa
 {
     AvatarHairSurface surface;
 
+#ifdef AVATAR_HAIR_FAST
+    surface.strand = normalize( binormal );
+    surface.normal = normalize( normal );
+#else
     float3 bumpedNormal = GetAvatarHairBumpedNormal( normalMap, normal, tangent, binormal, cullDirection );
     surface.strand = GetAvatarHairDetailedStrand( texCoord, bumpedNormal, binormal );
     surface.normal = normalize( bumpedNormal );
+#endif
     surface.view = normalize( eyeOffset );
 
     float4 diffuse = DiffuseMap.Sample( DiffuseMapSampler, texCoord );
     alpha = diffuse.a;
     float cutout = saturate( diffuse.a * MaterialCutoutColor.a );
     surface.albedo = lerp( diffuse.rgb, MaterialCutoutColor.rgb, cutout ) * MaterialDiffuseColor.rgb;
+#ifdef AVATAR_HAIR_FAST
+    surface.diffuseWeight = 0.875;
+#else
     surface.diffuseWeight = 1.0 - HairDiffuseBias;
+#endif
     surface.translucency = HairParameters.z;
 
     float4 specularMap = SpecularMap.Sample( GlowMapSampler, texCoord );
@@ -140,6 +154,15 @@ AvatarHairSurface GetAvatarHairDetailedSurface( float2 texCoord, float2 normalMa
 void ClipAvatarHairOpaque( float alpha )
 {
     if( alpha < 0.98 )
+    {
+        discard;
+    }
+}
+
+// The fast stages' one pass keeps DiffuseMap.a 0.08 and above.
+void ClipAvatarHairFast( float alpha )
+{
+    if( alpha < 0.08 )
     {
         discard;
     }

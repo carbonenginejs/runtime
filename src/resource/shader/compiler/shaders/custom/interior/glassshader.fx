@@ -57,9 +57,14 @@ CharacterObjectDataPS PerObjectPS;
 // Main pass 1, the lit pass.
 float4 GlassShaderLitPS( SkinVSOutput input ) : SV_Target0
 {
-    float2 normalMap = NormalMap.Sample( GlowMapSampler, input.texCoord.xy ).xy;
+    float2 normalMap = GetAvatarNormalMapXY( NormalMap.Sample( GlowMapSampler, input.texCoord.xy ) );
     GlassShaderSurface surface = GetGlassShaderSurface( input.texCoord, normalMap, input.normal, input.tangent, input.binormal, input.eyeOffset, CharacterSpaceSceneData.x );
+#ifdef AVATAR_GLASS_FAST
+    // The fast stages read the cube at its own mip, with a sampler of the same states named ShadowCubeMap0Sampler.
+    float3 reflection = GlassReflectionCube.Sample( ClothingReflectionCubeSampler, surface.reflectionDirection ).rgb;
+#else
     float3 reflection = GlassReflectionCube.SampleLevel( ClothingReflectionCubeSampler, surface.reflectionDirection, surface.reflectionMip ).rgb;
+#endif
     float3 color = GetGlassShaderSpaceColor( surface, reflection, input.worldPosition, input.position.xy );
     return GetGlassShaderSpaceOutput( color, GetGlassShaderAlpha( surface.diffuseMap ) );
 }

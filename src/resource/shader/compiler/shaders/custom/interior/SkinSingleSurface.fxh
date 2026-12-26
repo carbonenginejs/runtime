@@ -61,7 +61,7 @@ SkinSingleSurface GetSkinSingleSurface( float4 texCoord, float3 normal, float3 t
 {
     SkinSingleSurface surface;
 
-    float2 normalMap = NormalMap.Sample( GlowMapSampler, texCoord.xy ).xy;
+    float2 normalMap = GetAvatarNormalMapXY( NormalMap.Sample( GlowMapSampler, texCoord.xy ) );
     SkinWrinkles wrinkles = GetSkinWrinkles( texCoord.xy );
     float4 diffuse = DiffuseMap.Sample( DiffuseMapSampler, texCoord.xy );
     surface.baseAlpha = diffuse.a;

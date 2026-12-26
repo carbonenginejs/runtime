@@ -93,7 +93,7 @@ float3 GetAvatarHairPlainSpaceColor( AvatarHairSurface surface, float3 worldPosi
 
 AvatarSpaceOutput AvatarHairPlainMainPS( AvatarHairVSOutput input )
 {
-    float2 normalMap = NormalMap.Sample( GlowMapSampler, input.texCoord.xy ).xy;
+    float2 normalMap = GetAvatarNormalMapXY( NormalMap.Sample( GlowMapSampler, input.texCoord.xy ) );
     float alpha;
     AvatarHairSurface surface = GetAvatarHairPlainSurface( input.texCoord.xy, normalMap, input.normal, input.tangent, input.binormal, input.eyeOffset.xyz, CharacterSpaceSceneData.x, alpha );
     float3 color = GetAvatarHairPlainSpaceColor( surface, input.worldPosition, input.objectPosition, input.position.xy );
@@ -115,7 +115,7 @@ AvatarSpaceOutput AvatarHairPlainMainPS( AvatarHairVSOutput input )
 // Departure: a Depth technique, which the shipped effect does not have.
 float4 AvatarHairPlainDepthPS( SkinDepthVSOutput input ) : SV_Target0
 {
-    float2 normalMap = NormalMap.Sample( GlowMapSampler, input.texCoord.xy ).xy;
+    float2 normalMap = GetAvatarNormalMapXY( NormalMap.Sample( GlowMapSampler, input.texCoord.xy ) );
     float3 normal = normalize( GetAvatarHairBumpedNormal( normalMap, input.normal, input.tangent, input.binormal, CharacterSpaceSceneData.x ) );
 
     ClipAvatarHairPlain( DiffuseMap.Sample( DiffuseMapSampler, input.texCoord.xy ).a );

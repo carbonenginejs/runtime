@@ -17,6 +17,10 @@
 // light swings behind the surface as seen from the eye. The lobes are not
 // gated by N.L.
 //
+// With AVATAR_HAIR_FAST defined, for the shipped skinnedavatarhair_detailed_fast and
+// _fast_dxt5n, the diffuse is the wrapped N.L alone, with no strand sine, and the lobes
+// are not faded, as those stages compute them.
+//
 // @see Kajiya and Kay 1989, Rendering Fur with Three Dimensional Textures (REFERENCES.md)
 // @see Scheuermann 2004, Practical Real-Time Hair Rendering and Shading (REFERENCES.md)
 
@@ -67,14 +71,22 @@ float3 GetAvatarHairLight( AvatarHairSurface surface, float3 lightDirection, flo
     float strandSine = sqrt( 1.0 - min( strandDotLight * strandDotLight, 1.0 ) );
     float NdotL = dot( surface.normal, lightDirection );
     float wrapped = saturate( NdotL ) + surface.translucency * saturate( -NdotL );
+#ifdef AVATAR_HAIR_FAST
+    float3 diffuse = surface.albedo * wrapped;
+#else
     float3 diffuse = surface.albedo * ( 0.1 * strandSine + 0.9 * wrapped );
+#endif
 
     // The lobes, faded out as the light goes behind the surface seen from the
     // eye: 1 - ( 1 - ( V.L * 0.5 + 0.5 ) )^4, 0 with the light straight behind.
     float strandDotHalf = dot( surface.strand, normalize( surface.view + lightDirection ) );
     float away = 1.0 - ( dot( surface.view, lightDirection ) * 0.5 + 0.5 );
     away *= away;
+#ifdef AVATAR_HAIR_FAST
+    float backLight = 1.0;
+#else
     float backLight = 1.0 - away * away;
+#endif
     float lobe1 = backLight * GetAvatarHairLobe( strandDotHalf, surface.shift1, surface.power1 );
     float lobe2 = backLight * GetAvatarHairLobe( strandDotHalf, surface.shift2, surface.power2 );
     float3 specular = surface.specularMask * ( surface.tint1 * lobe1 + surface.tint2 * lobe2 );

@@ -59,8 +59,12 @@ float3 GetAvatarHairDetailedSpaceColor( AvatarHairSurface surface, float3 worldP
     // No ambient occlusion, in either pass: most detailed hair areas draw in
     // the transparent batch, whose pixels are not in the opaque depth SSAO
     // comes from, and the effect cannot tell which batch it is in.
-    // The head darkening takes the whole lit colour, after every light, as shipped.
+    // The head darkening takes the whole lit colour, after every light, as shipped; the fast stages have none.
+#ifdef AVATAR_HAIR_FAST
+    return color;
+#else
     return color * GetAvatarHairDarkening( objectPosition );
+#endif
 }
 
 // What Main pass 1 writes: the colour fogged by the distance to the eye,

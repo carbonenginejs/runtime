@@ -15,7 +15,10 @@
 
 // The surface's colour before output: the ambient, the sun, the tile's
 // transparent-list lights, the specular map's Fresnel term and the cube
-// reflection, times the ambient occlusion; then the glow.
+// reflection, times the ambient occlusion; then the glow. With AVATAR_GLASS_FAST, for the
+// shipped glassshader_fast and _fast_dxt5n, there is no Fresnel term, and the reflection,
+// read as it is, is weighted by GlassOptions.x and the lights' N.L summed, as those stages
+// weigh it, the way the eye's is (eyeshader.fx).
 float3 GetGlassShaderSpaceColor( GlassShaderSurface surface, float3 reflection, float3 worldPosition, float2 vpos )
 {
     // The shipped multiplier: DiffuseMap times MaterialDiffuseColor, without GlassOptions.y, which only the lights take.
@@ -28,8 +31,13 @@ float3 GetGlassShaderSpaceColor( GlassShaderSurface surface, float3 reflection, 
     // The sun is one more light, scaled by the interior's sun scale.
     // Departure: the sun added, with its shadow.
     // Not taken: the quad v5 stage's horizon factor on its sun; characters keep their BRDF.
-    float3 sunColor = GetCharacterSunColor( PerFramePS.SunDiffuseColor.rgb, PerObjectPS.LightingSettings.IncomingLight, PerObjectPS.LightingSettings.Sun, PerObjectPS.LightingSettings.Debug, CharacterSpaceSceneData.z ) * GetSunShadow( vpos );
+    float sunShadow = GetSunShadow( vpos );
+    float3 sunColor = GetCharacterSunColor( PerFramePS.SunDiffuseColor.rgb, PerObjectPS.LightingSettings.IncomingLight, PerObjectPS.LightingSettings.Sun, PerObjectPS.LightingSettings.Debug, CharacterSpaceSceneData.z ) * sunShadow;
     color += GetGlassShaderLight( surface, PerFramePS.SunDirection.xyz, sunColor, highlightGain );
+#ifdef AVATAR_GLASS_FAST
+    // The reflection's weight: each light's N.L, the sun's times its shadow and scale, saturated after the sum.
+    float reflectionWeight = sunShadow * GetCharacterSunScale( PerObjectPS.LightingSettings.Sun, PerObjectPS.LightingSettings.Debug, CharacterSpaceSceneData.z ) * saturate( dot( surface.normal, PerFramePS.SunDirection.xyz ) );
+#endif
 
     // Glass has no Depth technique, so it is not in the depth the opaque lists
     // are built from; the transparent list is Carbon's list for that case
@@ -43,13 +51,20 @@ float3 GetGlassShaderSpaceColor( GlassShaderSurface surface, float3 reflection, 
         if( GetCharacterDynamicLight( shadowData, LightIndexBuffer[node], worldPosition, PerFramePS, PerObjectPS.LightingSettings.IncomingLight, PerObjectPS.LightingSettings.LocalLights, PerObjectPS.LightingSettings.Debug, light ) )
         {
             color += GetGlassShaderLight( surface, light.lightDirection, light.lightColor, highlightGain );
+#ifdef AVATAR_GLASS_FAST
+            reflectionWeight += saturate( dot( surface.normal, light.lightDirection ) );
+#endif
         }
     }
 
     // The specular map's Fresnel term and the material's own reflection, always, as shipped: not the scene's
     // environment map.
+#ifdef AVATAR_GLASS_FAST
+    color += saturate( reflectionWeight ) * GlassOptions.x * reflection;
+#else
     color += surface.fresnelColor;
     color += GetGlassShaderReflection( surface, reflection );
+#endif
 
     // No ambient occlusion: SSAO comes from the opaque depth, which a transparent
     // surface is not in, and the shipped space transparent shaders read none

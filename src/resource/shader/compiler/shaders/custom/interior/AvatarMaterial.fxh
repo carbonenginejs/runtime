@@ -65,6 +65,29 @@ float3 DecodeAvatarNormal( float2 normalMap, float2 bias )
     return float3( xy, sqrt( max( 1.0 - dot( xy, xy ), 0.0 ) ) );
 }
 
+// The tangent-space normal's x and y in a NormalMap sample: its red and green, or,
+// with AVATAR_NORMAL_DXT5N defined for a shipped _dxt5n variant, which stores them
+// in alpha and green, its alpha and green.
+float2 GetAvatarNormalMapXY( float4 normalMap )
+{
+#ifdef AVATAR_NORMAL_DXT5N
+    return normalMap.wy;
+#else
+    return normalMap.xy;
+#endif
+}
+
+// The second material's weight in a NormalMap sample, for the two-material skin:
+// its alpha, or with AVATAR_NORMAL_DXT5N its red.
+float GetAvatarNormalMapWeight( float4 normalMap )
+{
+#ifdef AVATAR_NORMAL_DXT5N
+    return normalMap.x;
+#else
+    return normalMap.w;
+#endif
+}
+
 // The world normal before normalizing: the tangent normal over the
 // interpolated frame, x mirrored by cullDirection.
 float3 GetBumpedNormal( float3 texNormal, float3 normal, float3 tangent, float3 binormal, float cullDirection )
