@@ -277,6 +277,39 @@ export class CjsAvatarController
     }
 
     /**
+     * Sets the parts under a section map heading on the loaded avatar, in place (`GetSectionValues`): each given part
+     * under the heading takes its values, palettes included, and each worn part under it that the given parts lack is
+     * taken off, unless the sex's default makes it not overridable (`CjsAvatarPart.overridable`), which stays worn. One
+     * edit (`_ApplyPartChanges`) with no option change, so no palette rule replaces the given palettes. A given part type
+     * outside the heading is ignored. Each given part type's option records load first (`LoadOptionData`).
+     *
+     * Ours: applies a saved slice of values, such as an outfit, to a character that is already drawn, keeping its
+     * avatar and what is bound to it, where `LoadSectionValues` builds a new avatar.
+     * @adapted the records and models load through resMan, which answers a promise in the browser; the edit builds once
+     *   they have loaded, and the shown doll draws meanwhile.
+     * @param {string} heading A heading's name, such as "clothes".
+     * @param {Object<string, object>} parts Part values by part type name, as `GetSectionValues` gives them.
+     * @returns {Promise<void>}
+     * @throws {Error} With no avatar loaded, or for an option the catalogue does not offer the sex.
+     */
+    async SetSectionValues(heading, parts)
+    {
+        const definition = this._GetLoadedDefinition(), types = this._factory.GetSectionPartTypes(heading), changes = new Map();
+        for (let i = 0; i < types.length; i++)
+        {
+            if (Object.hasOwn(parts, types[i]))
+            {
+                await this.LoadOptionData(types[i]);
+                changes.set(types[i], parts[types[i]]);
+                continue;
+            }
+            const part = definition.GetPart(types[i]);
+            if (part !== null && part.enabled && part.overridable) changes.set(types[i], { enabled: false });
+        }
+        await this._ApplyPartChanges(changes, []);
+    }
+
+    /**
      * Takes a definition as the controller's, has the catalogue load every record it names, then every model its build
      * draws, then the animation it plays, through the avatar factory, and builds the first doll synchronously
      * (`_Build`). A record, model or animation resource that did not load is logged by the catalogue or resMan, and the

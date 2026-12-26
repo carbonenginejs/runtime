@@ -1,5 +1,5 @@
-// Outfits (a section map heading's parts, `CjsAvatarController.GetSectionValues` and `LoadSectionValues`): a game
-// recipe's outfit, the parts under the catalogue's "clothes" heading, taken through JSON onto the sex's default
+// Outfits (a section map heading's parts, `CjsAvatarController.GetSectionValues`, `LoadSectionValues` and
+// `SetSectionValues`): a game recipe's outfit, the parts under the catalogue's "clothes" heading, taken through JSON onto the sex's default
 // character replaces that character's clothes and nothing else (its skin, hair, eyes, makeup, scale and modifiers stay),
 // and the character builds with it.
 //
@@ -171,5 +171,42 @@ test("a game recipe's outfit loads onto the default character, replacing its clo
         assert.equal(after.scale, before.scale, sex + ": the scale stays");
         assert.deepEqual(after.modifiers, before.modifiers, sex + ": the modifiers stay");
         t.diagnostic(sex + ": outfit " + Object.keys(outfit).map(name => name + "=" + outfit[name].option).join(", "));
+    }
+});
+
+test("a game recipe's outfit set in place on the default character keeps its avatar, wears the outfit and takes off the rest", { skip, timeout: 3600000 }, async t =>
+{
+    await Content(t);
+    const { device, context, jobs } = Device(t);
+
+    for (const sex of [ "female", "male" ])
+    {
+        const dressed = Controller();
+        const path = Array.from(blue.paths.Filter(CjsAvatarFactory.recipeConfiguration.match)).find(value => value.endsWith("/" + RECIPES[sex]));
+        const source = await dressed.controller.Load(path);
+        t.after(() => source.Destruct());
+        const outfit = JSON.parse(JSON.stringify(dressed.controller.GetSectionValues("clothes")));
+
+        const plain = Controller();
+        const avatar = await plain.controller.LoadDefault(sex);
+        t.after(() => avatar.Destruct());
+        const before = plain.controller.GetDefinition().GetValues();
+        await plain.controller.SetSectionValues("clothes", outfit);
+        assert.equal(plain.controller.GetAvatar(), avatar, sex + ": the avatar stays");
+        await UntilGood(device, avatar.GetFrontDoll());
+        await ComposeUntilDone(avatar.GetFrontDoll(), context, jobs);
+
+        const after = plain.controller.GetDefinition().GetValues(), clothes = plain.factory.GetSectionPartTypes("clothes");
+        for (const name of Object.keys(outfit))
+        {
+            assert.equal(after.parts[name].option, outfit[name].option, sex + ": " + name + " wears the saved option");
+            assert.deepEqual(after.parts[name].palette, outfit[name].palette, sex + ": " + name + " keeps the saved palette");
+        }
+        for (const name of clothes)
+        {
+            const part = plain.controller.GetDefinition().GetPart(name);
+            if (!Object.hasOwn(outfit, name) && part !== null) assert.ok(!part.enabled || !part.overridable, sex + ": " + name + " the outfit lacks is taken off");
+        }
+        for (const name of Object.keys(before.parts)) if (!clothes.includes(name)) assert.deepEqual(after.parts[name], before.parts[name], sex + ": " + name + " stays");
     }
 });
