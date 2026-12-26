@@ -293,7 +293,7 @@ export class CjsSpaceInterior extends EveEffectRoot2
   _characterLightingBlock = new Float32Array(16 * 4);
 
   /** The per-interior SH it hands its characters: the sampled coefficients times `shLightingScale`. */
-  _shLightingCharacters = new Float32Array(28);
+  _shLightingCharacters = new Float32Array(7 * 4);
 
   /**
    * Its cells' reflection map, which a cell's own takes the place of; empty for none. Its static glass reads it as
