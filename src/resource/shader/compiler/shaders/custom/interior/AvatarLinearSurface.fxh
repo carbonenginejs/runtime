@@ -8,6 +8,11 @@
 // (all three tiers alike), for skinnedavatarbrdfdoublelinear.fx: NormalMap.a
 // blends the Material and Material2 inputs, the normal takes the ( 0.0175, 0.01 )
 // bias, and MaterialDiffuseColor's alpha scales the clip's alpha.
+// With AVATAR_LINEAR_DXT5N defined, for the _dxt5n variants, NormalMap holds the
+// normal in its alpha and green and the material weight in its red.
+// The _fast variants differ from their base only in the interior's ambient, spot
+// cone, spot shadows and output curve, which the V5 entry replaces, so they take
+// their base's entry.
 //
 // Written independently, not from CCP's source. Parameter names, types, defaults
 // and annotations follow the shipped effect's interface, as it requires; the
@@ -112,13 +117,29 @@ AvatarLinearMaterial GetAvatarLinearMaterial( float weight )
     return material;
 }
 
-// The tangent-space normal from a NormalMap sample, with the variant's bias.
+// The two-material weight from a NormalMap sample: its alpha, or its red for the
+// _dxt5n variants.
+float GetAvatarLinearMaterialWeight( float4 normalMap )
+{
+#ifdef AVATAR_LINEAR_DXT5N
+    return normalMap.x;
+#else
+    return normalMap.w;
+#endif
+}
+
+// The tangent-space normal from a NormalMap sample, with the variant's channels and bias.
 float3 DecodeAvatarLinearNormal( float4 normalMap )
 {
-#ifdef AVATAR_LINEAR_DOUBLE
-    return DecodeAvatarNormal( normalMap.xy, float2( 0.0175, 0.01 ) );
+#ifdef AVATAR_LINEAR_DXT5N
+    float2 xy = normalMap.wy;
 #else
-    return DecodeAvatarNormal( normalMap.xy, float2( -0.002, -0.002 ) );
+    float2 xy = normalMap.xy;
+#endif
+#ifdef AVATAR_LINEAR_DOUBLE
+    return DecodeAvatarNormal( xy, float2( 0.0175, 0.01 ) );
+#else
+    return DecodeAvatarNormal( xy, float2( -0.002, -0.002 ) );
 #endif
 }
 
@@ -184,7 +205,7 @@ AvatarLinearSurface GetAvatarLinearSurface( float4 texCoord, float3 normal, floa
 
     surface.view = eyeOffset.xyz / eyeOffset.w;
     float4 normalMap = NormalMap.Sample( GlowMapSampler, texCoord.xy );
-    AvatarLinearMaterial material = GetAvatarLinearMaterial( normalMap.a );
+    AvatarLinearMaterial material = GetAvatarLinearMaterial( GetAvatarLinearMaterialWeight( normalMap ) );
     surface.normal = normalize( GetBumpedNormal( DecodeAvatarLinearNormal( normalMap ), normal, tangent, binormal, cullDirection ) );
     surface.NdotV = dot( surface.view, surface.normal );
 
