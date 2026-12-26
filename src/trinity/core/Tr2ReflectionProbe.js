@@ -179,6 +179,8 @@ export class Tr2ReflectionProbe extends INotify
   _faceTarget = vec3.create();
   /** GetFrustum's frustum, Carbon's return value (cpp:73-78). */
   _frustum = new TriFrustum();
+  /** The view direction handed to Filter, reused. */
+  _viewDirection = vec3.create();
 
   /** m_stencilMaps: their depth buffers, Tr2TextureAL each. */
   _stencilMaps = new Array(6).fill(null);
@@ -840,9 +842,6 @@ export class Tr2ReflectionProbe extends INotify
   {
     return this._stencilMaps[face];
   }
-
-  /** The view direction handed to Filter, reused. */
-  _viewDirection = vec3.create();
 
   /** Carbon's faceDirections (cpp:98-111): up then look direction for +X, -X, +Y, -Y, +Z, -Z. */
   static _faceDirections = [
