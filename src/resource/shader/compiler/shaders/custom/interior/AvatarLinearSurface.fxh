@@ -91,11 +91,21 @@ struct AvatarLinearMaterial
     float3 cubeReflectionColor;
 };
 
+// The diffuse colour alone, which Depth reads for its clip without the rest of the material.
+float4 GetAvatarLinearDiffuseColor( float weight )
+{
+#ifdef AVATAR_LINEAR_DOUBLE
+    return lerp( MaterialDiffuseColor, Material2DiffuseColor, weight );
+#else
+    return MaterialDiffuseColor;
+#endif
+}
+
 AvatarLinearMaterial GetAvatarLinearMaterial( float weight )
 {
     AvatarLinearMaterial material;
+    material.diffuseColor = GetAvatarLinearDiffuseColor( weight );
 #ifdef AVATAR_LINEAR_DOUBLE
-    material.diffuseColor = lerp( MaterialDiffuseColor, Material2DiffuseColor, weight );
     material.specularFactors = lerp( MaterialSpecularFactors.xyz, Material2SpecularFactors.xyz, weight );
     material.specularCurve = lerp( MaterialSpecularCurve, Material2SpecularCurve, weight );
     material.specularColor = lerp( MaterialSpecularColor.rgb, Material2SpecularColor.rgb, weight );
@@ -105,7 +115,6 @@ AvatarLinearMaterial GetAvatarLinearMaterial( float weight )
     material.cubeReflectionControl = second ? Material2CubeReflectionControl.xyz : MaterialCubeReflectionControl.xyz;
     material.cubeReflectionColor = second ? Material2CubeReflectionColor.rgb : MaterialCubeReflectionColor.rgb;
 #else
-    material.diffuseColor = MaterialDiffuseColor;
     material.specularFactors = MaterialSpecularFactors.xyz;
     material.specularCurve = MaterialSpecularCurve;
     material.specularColor = MaterialSpecularColor.rgb;

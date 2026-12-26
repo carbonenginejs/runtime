@@ -984,18 +984,17 @@ function compile(effect, platform, create, shaderModel, read = readLibraryFile)
 }
 
 /**
- * A library reader that gives the effect's source without its Main technique, for the techniques WebGL2 can bind
- * today.
+ * A library reader that gives the effect's sources without its Main technique, for the techniques WebGL2 can bind
+ * today. The Main technique is taken out of whichever file holds it: the effect, or the entry header it includes.
  *
- * @param {string} effect The effect's library path.
  * @returns {(path: string) => string} Reads the full path the include handler resolved.
  */
-function readWithoutMain(effect)
+function readWithoutMain()
 {
     return path =>
     {
         const text = readLibraryFile(path);
-        return path === effect ? text.replace(/technique Main\s*\{(?:\s*(?:\/\/[^\n]*\n\s*)*pass \w+\s*\{[^}]*\})+\s*\}/u, "") : text;
+        return text === null ? text : text.replace(/technique Main\s*\{(?:\s*(?:\/\/[^\n]*\n\s*)*pass \w+\s*\{[^}]*\})+\s*\}/u, "");
     };
 }
 
@@ -1114,7 +1113,7 @@ for (const table of [ localCaster(DOUBLE), DOUBLE_TRANSPARENT, localCaster(SINGL
     {
         test(`${name}'s ${listed(others)} ${others.length > 1 ? "compile" : "compiles"} for WebGL2 at ${tier}`, () =>
         {
-            const { bytes, messages } = compile(effect, Platform.PLATFORM_WEBGL2, TARGETS[1][2], shaderModel, readWithoutMain(effect));
+            const { bytes, messages } = compile(effect, Platform.PLATFORM_WEBGL2, TARGETS[1][2], shaderModel, readWithoutMain());
             assert.deepEqual(messages, []);
             assert.deepEqual(readBack(bytes, effect).description.techniques.map(t => t.name), others);
         });

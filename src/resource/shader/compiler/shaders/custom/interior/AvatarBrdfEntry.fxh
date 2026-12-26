@@ -102,7 +102,7 @@ float4 AvatarBrdfDepthPS( SkinDepthVSOutput input ) : SV_Target0
     float3 normal = normalize( GetBumpedNormal( DecodeAvatarBrdfNormal( normalMap, input.texCoord.xy ), input.normal, input.tangent, input.binormal, CharacterSpaceSceneData.x ) );
 
 #ifndef AVATAR_BRDF_NO_CLIP
-    float baseAlpha = GetAvatarBrdfBaseAlpha( DiffuseMap.Sample( DiffuseMapSampler, input.texCoord.xy ).a, GetAvatarBrdfMaterial( normalMap.a ).diffuseColor );
+    float baseAlpha = GetAvatarBrdfBaseAlpha( DiffuseMap.Sample( DiffuseMapSampler, input.texCoord.xy ).a, GetAvatarBrdfDiffuseColor( normalMap.a ) );
     float alpha = CombineCutMaskAlpha( baseAlpha, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
     ClipCutMask( alpha, DecalClip > 0.5 );
 #endif

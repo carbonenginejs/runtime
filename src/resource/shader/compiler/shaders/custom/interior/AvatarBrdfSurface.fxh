@@ -134,11 +134,23 @@ struct AvatarBrdfMaterial
     float3 cubeReflectionColor;
 };
 
+// The diffuse colour alone, which Depth reads for its clip without the rest of the material.
+float4 GetAvatarBrdfDiffuseColor( float weight )
+{
+#ifdef AVATAR_BRDF_DOUBLE
+    return lerp( MaterialDiffuseColor, Material2DiffuseColor, weight );
+#elif defined( AVATAR_BRDF_UNTINTED )
+    return float4( 1.0, 1.0, 1.0, 1.0 );
+#else
+    return MaterialDiffuseColor;
+#endif
+}
+
 AvatarBrdfMaterial GetAvatarBrdfMaterial( float weight )
 {
     AvatarBrdfMaterial material;
+    material.diffuseColor = GetAvatarBrdfDiffuseColor( weight );
 #ifdef AVATAR_BRDF_DOUBLE
-    material.diffuseColor = lerp( MaterialDiffuseColor, Material2DiffuseColor, weight );
     material.specularFactors = lerp( MaterialSpecularFactors.xyz, Material2SpecularFactors.xyz, weight );
     material.specularCurve = lerp( MaterialSpecularCurve, Material2SpecularCurve, weight );
     material.specularColor = lerp( MaterialSpecularColor.rgb, Material2SpecularColor.rgb, weight );
@@ -148,11 +160,6 @@ AvatarBrdfMaterial GetAvatarBrdfMaterial( float weight )
     material.cubeReflectionControl = second ? Material2CubeReflectionControl.xyz : MaterialCubeReflectionControl.xyz;
     material.cubeReflectionColor = second ? Material2CubeReflectionColor.rgb : MaterialCubeReflectionColor.rgb;
 #else
-#ifdef AVATAR_BRDF_UNTINTED
-    material.diffuseColor = float4( 1.0, 1.0, 1.0, 1.0 );
-#else
-    material.diffuseColor = MaterialDiffuseColor;
-#endif
     material.specularFactors = MaterialSpecularFactors.xyz;
     material.specularCurve = MaterialSpecularCurve;
     material.specularColor = MaterialSpecularColor.rgb;

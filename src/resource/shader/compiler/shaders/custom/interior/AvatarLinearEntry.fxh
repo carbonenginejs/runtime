@@ -94,7 +94,7 @@ float4 AvatarLinearDepthPS( SkinDepthVSOutput input ) : SV_Target0
     float4 normalMap = NormalMap.Sample( GlowMapSampler, input.texCoord.xy );
     float3 normal = normalize( GetBumpedNormal( DecodeAvatarLinearNormal( normalMap ), input.normal, input.tangent, input.binormal, CharacterSpaceSceneData.x ) );
 
-    float baseAlpha = GetAvatarLinearBaseAlpha( DiffuseMap.Sample( DiffuseMapSampler, input.texCoord.xy ).a, GetAvatarLinearMaterial( GetAvatarLinearMaterialWeight( normalMap ) ).diffuseColor );
+    float baseAlpha = GetAvatarLinearBaseAlpha( DiffuseMap.Sample( DiffuseMapSampler, input.texCoord.xy ).a, GetAvatarLinearDiffuseColor( GetAvatarLinearMaterialWeight( normalMap ) ) );
     float alpha = CombineCutMaskAlpha( baseAlpha, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
     ClipCutMask( alpha, DecalClip > 0.5 );
     return float4( normal * 0.5 + 0.5, 1.0 );
