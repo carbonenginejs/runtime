@@ -129,7 +129,8 @@ const ACCEPTED = new Map([
   [ "BlueObjectMetadata.WeakRefNotify", "IWeakRef's notification (BlueObjectMetadata.cpp:151-154); the tables are keyed by a WeakMap, " +
     "whose entry goes with its owner." ],
   [ "BlueScriptCallback.RefIRoot", "Locks a Blue object a callback returned (BlueScriptCallback.h:118-133); JavaScript counts no references." ],
-  [ "MotherLode.AssertAll", "Only CCP_ASSERTs on each value's link state (MotherLode.cpp:405-408, :724-731), compiled out of the release build." ]
+  [ "MotherLode.AssertAll", "Only CCP_ASSERTs on each value's link state (MotherLode.cpp:405-408, :724-731), compiled out of the release build." ],
+  [ "Tr2GrannyStateRes.WaitForAndBindAnimResources", "Declared (Tr2GrannyStateRes.h:78) and defined nowhere in Carbon; nothing to port." ]
 ]);
 
 const classes = await ReadJavaScriptClasses(sourceRoot);

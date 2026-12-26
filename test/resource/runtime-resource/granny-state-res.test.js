@@ -160,6 +160,9 @@ test("the native load hook reads the GState through readGsf", async t =>
   const resource = await manager.FetchResource("res:/read.gsf");
   assert.deepEqual(resource.GetAnimationSlots(), [{Name: "base"}]);
   assert.ok(resource.GetCharacterInfo());
+  // GetCharacterFile (Tr2GrannyStateRes.h:48-51): the decoded file, whose character record GetCharacterInfo reads.
+  assert.equal(resource.GetCharacterFile().character, resource.GetCharacterInfo());
+  assert.equal(new Tr2GrannyStateRes().GetCharacterFile(), null);
 });
 
 

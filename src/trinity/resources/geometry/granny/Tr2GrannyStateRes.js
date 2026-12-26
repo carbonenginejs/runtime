@@ -127,6 +127,18 @@ export class Tr2GrannyStateRes extends BlueAsyncRes
   }
 
   /**
+   * Carbon GetCharacterFile (Tr2GrannyStateRes.h:48-51): the loaded file, or null.
+   *
+   * @adapted the Granny SDK is not ported: returns the decoded GSF document, where Carbon returns its granny_file
+   * @returns {object|null} The decoded file, or null before load.
+   * @carbon
+   */
+  GetCharacterFile()
+  {
+    return this._gStateFile;
+  }
+
+  /**
    * Which model in the referenced geometry this graph drives, and its retarget source.
    *
    * Carbon: Tr2GrannyStateRes::GetCharacterInfo (Tr2GrannyStateRes.cpp:175-182).

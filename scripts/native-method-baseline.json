@@ -432,13 +432,11 @@
   ],
   "Tr2GrannyStateRes": [
     "Cleanup",
-    "GetCharacterFile",
     "IsAllAnimGood",
     "LoadAnimResPath",
     "LoadAnimResources",
     "RebuildCachedData",
-    "ReleaseCachedData",
-    "WaitForAndBindAnimResources"
+    "ReleaseCachedData"
   ],
   "Tr2IntSkinnedObject": [
     "GetOrientedBoundingBox"
