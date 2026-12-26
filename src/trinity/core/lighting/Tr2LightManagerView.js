@@ -22,9 +22,9 @@ function CreateStoredRecord()
     lightData: null,
     lightProfile: null,
     lightType: 0,
-    position: vec3.create(),
-    direction: vec3.create(),
-    color: vec3.create(),
+    position: vec3.create(), // alloc: kept by the pooled record, made once per pool slot
+    direction: vec3.create(), // alloc: kept by the pooled record, made once per pool slot
+    color: vec3.create(), // alloc: kept by the pooled record, made once per pool slot
     radius: 0,
     innerRadius: 0,
     flags: 0,
