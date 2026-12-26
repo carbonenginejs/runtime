@@ -986,6 +986,40 @@ export class CjsAvatarFactory
     }
 
     /**
+     * The part types under one of the generic's section map headings (`sectionMap`), in the map's order, nested headings
+     * included: the creator's "clothes" heading holds the outfit. Empty for a heading the map does not have.
+     *
+     * Ours: the creator's headings read as sets of part types, for the section values doors
+     * (`CjsAvatarController.GetSectionValues`, `LoadSectionValues`).
+     * @param {string} heading A heading's name, such as "clothes" or "hairAndHeadwear".
+     * @returns {string[]} A new array.
+     */
+    GetSectionPartTypes(heading)
+    {
+        const types = [];
+        const collect = node =>
+        {
+            if (node.partType !== "") types.push(node.partType);
+            for (let i = 0; i < node.contents.length; i++) collect(node.contents[i]);
+        };
+        const find = nodes =>
+        {
+            for (let i = 0; i < nodes.length; i++)
+            {
+                if (nodes[i].partType === "" && nodes[i].name === heading)
+                {
+                    collect(nodes[i]);
+                    return true;
+                }
+                if (find(nodes[i].contents)) return true;
+            }
+            return false;
+        };
+        find(this._dataMgr.GetGenericData().sectionMap);
+        return types;
+    }
+
+    /**
      * A catalogue row's title for a sex: its `sexTitles` entry for the sex, else its `title`.
      * @param {CjsAvatarDataSection|CjsAvatarDataSectionNode} row The row.
      * @param {string} sex The sex's name.

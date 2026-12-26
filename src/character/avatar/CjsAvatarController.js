@@ -238,6 +238,45 @@ export class CjsAvatarController
     }
 
     /**
+     * The values of the definition's parts under one of the catalogue's section map headings, by part type name
+     * (`CjsAvatarFactory.GetSectionPartTypes`): an outfit is the "clothes" heading's. Each is the part's values
+     * (`CjsAvatarPart.GetValues`); a part type the definition does not hold is left out.
+     *
+     * Ours: a slice of the definition's values (`CjsAvatarDefinition.GetValues`), to load into another definition of the
+     * same sex (`LoadSectionValues`).
+     * @param {string} heading A heading's name, such as "clothes".
+     * @returns {Object<string, object>} A new object.
+     */
+    GetSectionValues(heading)
+    {
+        const values = this._definition.GetValues(), types = this._factory.GetSectionPartTypes(heading), parts = {};
+        for (let i = 0; i < types.length; i++) if (Object.hasOwn(values.parts, types[i])) parts[types[i]] = values.parts[types[i]];
+        return parts;
+    }
+
+    /**
+     * Loads the definition with its parts under a section map heading replaced (`GetSectionValues`): every part under the
+     * heading is taken off, the given parts under it are set, and the rest of the definition (sex, scale, modifiers and
+     * every other part) stays; then as `LoadValues`. A given part type outside the heading is ignored. The parts must
+     * suit the definition's sex: an option the sex's catalogue lacks fails where the load reads it.
+     *
+     * Ours: applies a saved slice of values, such as an outfit, to another character.
+     * @param {string} heading A heading's name, such as "clothes".
+     * @param {Object<string, object>} parts Part values by part type name, as `GetSectionValues` gives them.
+     * @returns {Promise<CjsAvatar>}
+     */
+    async LoadSectionValues(heading, parts)
+    {
+        const values = this._definition.GetValues(), types = this._factory.GetSectionPartTypes(heading);
+        for (let i = 0; i < types.length; i++)
+        {
+            delete values.parts[types[i]];
+            if (Object.hasOwn(parts, types[i])) values.parts[types[i]] = parts[types[i]];
+        }
+        return this.LoadValues(values);
+    }
+
+    /**
      * Takes a definition as the controller's, has the catalogue load every record it names, then every model its build
      * draws, then the animation it plays, through the avatar factory, and builds the first doll synchronously
      * (`_Build`). A record, model or animation resource that did not load is logged by the catalogue or resMan, and the
