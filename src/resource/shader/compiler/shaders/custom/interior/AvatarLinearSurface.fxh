@@ -47,9 +47,10 @@ Texture2D FresnelLookupMap <bool SasUiVisible = true;>;
 Texture2D ColorNdotLLookupMap <bool SasUiVisible = true;>;
 
 #ifdef AVATAR_LINEAR_DOUBLE
-// The second material. The shipped container flags only Material2CubeReflectionColor
-// sRGB, where the first material's diffuse and specular colours are flagged too, so
-// the blend mixes a decoded colour with an undecoded one, as shipped.
+// The second material.
+// Quirk (res:/graphics/effect.dx11/managed/interior/avatar/skinnedavatarbrdfdoublelinear.sm_depth; Carbon known defect CE-500):
+// Material2DiffuseColor and Material2SpecularColor are not flagged sRGB where the first material's are, so the blend
+// mixes a decoded colour with an undecoded one; shipped values are tuned to it.
 float4 Material2CubeReflection < string Component1 = "Cube Reflection Intensity"; string Component2 = "Cube Reflection Fresnel Power"; string Component3 = "Gamma"; string Group = "Material"; string SasUiDescription = "( -, Use specmap, Mipmap bias, - )"; bool SasUiVisible = true; string UIWidget = "VectorMixed"; > = float4( 0.0, 0.0, 1.0, 0.0 );
 float4 Material2CubeReflectionControl < string Component1 = "Use specmap"; string Component2 = "Mipmap bias"; string Component3 = "Specalpha mipmap bias scale"; string Group = "Material"; string SasUiDescription = ""; bool SasUiVisible = true; string UIWidget = "VectorMixed"; > = float4( 0.0, 0.0, 0.0, 0.0 );
 float4 Material2CubeReflectionColor < string Group = "Material"; string SasUiDescription = "The cube reflection color"; bool SasUiVisible = true; bool Tr2sRGB = true; string UIWidget = "Color"; > = float4( 1.0, 1.0, 1.0, 1.0 );
