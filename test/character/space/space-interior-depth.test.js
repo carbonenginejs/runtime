@@ -6,7 +6,7 @@
 // and their shaders GetTechniqueIndex, which is all the renderable asks of them.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsSpaceInteriorDynamicRenderable } from "../../../npm/dist/character/space/CjsSpaceInteriorDynamicRenderable.js";
+import { CjsEveChildInteriorAvatar } from "../../../npm/dist/character/space/CjsEveChildInteriorAvatar.js";
 import { TriRenderBatchAccumulator } from "../../../npm/dist/trinity/core/batch/TriRenderBatch/TriRenderBatchAccumulator.js";
 import { TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
 import { mat4 } from "../../../npm/dist/global/math/mat4.js";
@@ -17,11 +17,11 @@ const { TRIBATCHTYPE_OPAQUE: OPAQUE, TRIBATCHTYPE_TRANSPARENT: TRANSPARENT, TRIB
 /**
  * A renderable drawing a model of one mesh with these areas, posed once.
  * @param {Object<string, object[]>} lists Areas by TriBatchType.
- * @returns {CjsSpaceInteriorDynamicRenderable}
+ * @returns {CjsEveChildInteriorAvatar}
  */
 function Renderable(lists)
 {
-    const renderable = new CjsSpaceInteriorDynamicRenderable();
+    const renderable = new CjsEveChildInteriorAvatar();
     renderable.InitializeRenderable(null, Dynamic([ Mesh(lists) ]));
     renderable.UpdateSyncronous(null, { localToWorldTransform: mat4.create() });
     return renderable;
@@ -29,7 +29,7 @@ function Renderable(lists)
 
 /**
  * The labels of the batches the renderable commits for one type.
- * @param {CjsSpaceInteriorDynamicRenderable} renderable The renderable.
+ * @param {CjsEveChildInteriorAvatar} renderable The renderable.
  * @param {string} batchType A TriBatchType.
  * @returns {string[]}
  */

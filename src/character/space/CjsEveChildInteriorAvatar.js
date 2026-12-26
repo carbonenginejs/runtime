@@ -39,8 +39,8 @@ const DEPTH_TECHNIQUES = [DEPTH_TECHNIQUE];
 const SHADOW_TECHNIQUES = [DEPTH_TECHNIQUE, SHADOW_TECHNIQUE];
 
 /**
- * The avatar child `CjsSpaceInterior` keeps for one dynamic (an avatar) it holds: an Eve child of the interior, which
- * updates it with its child parameters, has it cull itself (`UpdateVisibility`) and collects it (`GetRenderables`),
+ * An interior's character: an Eve child of `CjsSpaceInterior` that holds one avatar, its dynamic, which the interior
+ * updates with its child parameters, has it cull itself (`UpdateVisibility`) and collects it (`GetRenderables`),
  * as `EveSpaceObject2` does its effect children (EveSpaceObject2.cpp:582-601), and which it hands the space scene as
  * `EveSwarm` hands one `EveSwarmRenderable` per member rather than the members (EveSwarm.cpp:916-926, :1000-1014).
  * The avatar, doll and slot are untouched: the child reads the dynamic's model, pose and skinning transform, and draws
@@ -73,13 +73,13 @@ const SHADOW_TECHNIQUES = [DEPTH_TECHNIQUE, SHADOW_TECHNIQUE];
  * Modelled on: Tr2IntSkinnedObject::GetBatches (trinity/trinity/Interior/Tr2IntSkinnedObject.cpp:195-313)
  */
 @meta.define({
-  name: "CjsSpaceInteriorDynamicRenderable",
+  name: "CjsEveChildInteriorAvatar",
   inherit: [ EveSpaceObjectChild, ITr2Renderable, ITr2Pickable, IEveShadowCaster, EveEntity ],
   interfaces: [ ITr2Renderable, ITr2Pickable, IEveShadowCaster, EveEntity ],
   chainTo: EveSpaceObjectChild,
   members: []
 })
-export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
+export class CjsEveChildInteriorAvatar extends EveSpaceObjectChild
 {
 
   /** `EveEntity::m_registry`, runtime-only. */
@@ -142,7 +142,7 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
     this._reverseWinding = mat4.determinant(this._perObjectData.worldTransform) < 0;
 
     // The sphere the shadow test takes: the dynamic's box, in the holder's space, under the holder's transform.
-    const { vec3_0, vec3_1 } = CjsSpaceInteriorDynamicRenderable.scratch, sphere = this._worldBoundingSphere;
+    const { vec3_0, vec3_1 } = CjsEveChildInteriorAvatar.scratch, sphere = this._worldBoundingSphere;
     if (dynamic.GetWorldBoundingBox(vec3_0, vec3_1))
     {
       sph3.fromBounds(sphere, vec3_0, vec3_1);
@@ -163,7 +163,7 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
    */
   UpdateVisibility(updateContext, parentTransform, _parentLod)
   {
-    const { box3_0, vec3_0, vec3_1 } = CjsSpaceInteriorDynamicRenderable.scratch;
+    const { box3_0, vec3_0, vec3_1 } = CjsEveChildInteriorAvatar.scratch;
     this._isVisible = false;
     if (!this.dynamic.GetWorldBoundingBox(vec3_0, vec3_1)) return;
     box3.fromBounds(box3_0, vec3_0, vec3_1);
@@ -257,7 +257,7 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
       return;
     }
 
-    const scratch = CjsSpaceInteriorDynamicRenderable.scratch, accumulator_0 = scratch.accumulator_0;
+    const scratch = CjsEveChildInteriorAvatar.scratch, accumulator_0 = scratch.accumulator_0;
     this._CommitAreas(accumulator_0, batchType, perObjectData);
     const list = accumulator_0.GetBatches();
     for (let i = list.length - 1; i >= 0; i--) batches.Commit(list[i]);
@@ -295,8 +295,8 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
     const skinned = model.GetSkeleton() !== null;
     const meshes = model.GetMeshes();
     // Carbon builds each area's batch by value and Commit copies it (Tr2IntSkinnedObject.cpp:308-310); one is reused.
-    const batch_0 = CjsSpaceInteriorDynamicRenderable.scratch.batch_0;
-    const frame = CjsSpaceInteriorDynamicRenderable._GetFrame();
+    const batch_0 = CjsEveChildInteriorAvatar.scratch.batch_0;
+    const frame = CjsEveChildInteriorAvatar._GetFrame();
     for (let index = 0; index < meshes.length; index++)
     {
       const mesh = meshes[index];
@@ -315,7 +315,7 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
         const area = areas[areaIndex], effect = area.GetMaterialInterface();
         if (!area.GetDisplay() || !effect) continue;
         // Asked before the area is filled, so an area the list leaves out costs no joint copy.
-        if (techniques !== null && !CjsSpaceInteriorDynamicRenderable._HasTechniques(effect, techniques)) continue;
+        if (techniques !== null && !CjsEveChildInteriorAvatar._HasTechniques(effect, techniques)) continue;
         const count = area.GetJointCount();
         if (count > TR2_MAX_BONES_PER_MESHAREA) continue;
 
@@ -457,7 +457,7 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
    */
   GetSortValue()
   {
-    const scratch = CjsSpaceInteriorDynamicRenderable.scratch, vec3_0 = scratch.vec3_0;
+    const scratch = CjsEveChildInteriorAvatar.scratch, vec3_0 = scratch.vec3_0;
     mat4.getTranslation(vec3_0, this._perObjectData.worldTransform);
     return vec3.distance(Tr2Renderer.GetViewPosition(), vec3_0);
   }

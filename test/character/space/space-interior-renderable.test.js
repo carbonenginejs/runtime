@@ -3,7 +3,7 @@
 // pick resolved after its dynamic was removed finds no owner, as EveSwarmRenderable::GetID (EveSwarm.cpp:205-212).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsSpaceInteriorDynamicRenderable } from "../../../npm/dist/character/space/CjsSpaceInteriorDynamicRenderable.js";
+import { CjsEveChildInteriorAvatar } from "../../../npm/dist/character/space/CjsEveChildInteriorAvatar.js";
 import { Tr2IntSkinnedObject } from "../../../npm/dist/character/trinity/interior/Tr2IntSkinnedObject.js";
 import { TriRenderBatchAccumulator } from "../../../npm/dist/trinity/core/batch/TriRenderBatch/TriRenderBatchAccumulator.js";
 import { Tr2Renderer } from "../../../npm/dist/trinity/core/Tr2Renderer.js";
@@ -21,7 +21,7 @@ test("a transparent batch's sort key is Tr2IntSkinnedObject's, its box placed at
 
     const dynamic = Dynamic([ Mesh({ [TRANSPARENT]: [ Area("hair") ] }) ], { transform: mat4.fromTranslation(mat4.create(), [ 3, 4, -40 ]) });
     dynamic.depthOffset = 0.25;
-    const renderable = new CjsSpaceInteriorDynamicRenderable();
+    const renderable = new CjsEveChildInteriorAvatar();
     renderable.InitializeRenderable(null, dynamic);
     renderable.UpdateSyncronous(null, { localToWorldTransform: mat4.fromTranslation(mat4.create(), [ 0, 0, -10 ]) });
 
@@ -37,7 +37,7 @@ test("a transparent batch's sort key is Tr2IntSkinnedObject's, its box placed at
 test("a pick resolved after its dynamic was removed finds no owner", () =>
 {
     const dynamic = Dynamic([ Mesh({ [OPAQUE]: [ Area("body") ] }) ]);
-    const renderable = new CjsSpaceInteriorDynamicRenderable();
+    const renderable = new CjsEveChildInteriorAvatar();
     renderable.InitializeRenderable(null, dynamic);
     assert.equal(renderable.GetID(0), dynamic);
 

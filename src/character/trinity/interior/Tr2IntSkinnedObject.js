@@ -227,7 +227,7 @@ export class Tr2IntSkinnedObject extends Tr2SkinnedObject
    * clamped to 0..1, computed in float as Carbon does.
    *
    * Ours: that step of GetBatches as a static, so a holder that draws the object at its own composed transform
-   * (`CjsSpaceInteriorDynamicRenderable`) gives the same key.
+   * (`CjsEveChildInteriorAvatar`) gives the same key.
    * @param {Tr2IntSkinnedObject} object The object.
    * @param {mat4} transform The transform its box is placed at.
    * @returns {number} The key.

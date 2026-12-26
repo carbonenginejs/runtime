@@ -1,4 +1,4 @@
-// The space per-object data a CjsSpaceInteriorDynamicRenderable draws its character with: the V5 character entries'
+// The space per-object data a CjsEveChildInteriorAvatar draws its character with: the V5 character entries'
 // 427-register vertex block (joints from register 0, world at 207, last frame's joints from 216 and world at 423) and
 // their SH pixel block. The holder advances it once a frame; each area copies its joints of both frames through its
 // own joint mapping.
@@ -7,7 +7,7 @@
 // renderable asks of them; the per-object and per-area data are the real classes.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsSpaceInteriorDynamicRenderable } from "../../../npm/dist/character/space/CjsSpaceInteriorDynamicRenderable.js";
+import { CjsEveChildInteriorAvatar } from "../../../npm/dist/character/space/CjsEveChildInteriorAvatar.js";
 import { CjsSpaceInteriorPerObjectData } from "../../../npm/dist/character/space/CjsSpaceInteriorPerObjectData.js";
 import { Tr2Renderer } from "../../../npm/dist/trinity/core/Tr2Renderer.js";
 import { trinity } from "../../../npm/dist/trinity/CjsTrinity.js";
@@ -26,18 +26,18 @@ const IDENTITY = [ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0 ];
 /**
  * A renderable bound to a dynamic.
  * @param {object} dynamic The dynamic.
- * @returns {CjsSpaceInteriorDynamicRenderable}
+ * @returns {CjsEveChildInteriorAvatar}
  */
 function Renderable(dynamic)
 {
-    const renderable = new CjsSpaceInteriorDynamicRenderable();
+    const renderable = new CjsEveChildInteriorAvatar();
     renderable.InitializeRenderable(null, dynamic);
     return renderable;
 }
 
 /**
  * The batches the renderable commits for one type, with its own per-object data.
- * @param {CjsSpaceInteriorDynamicRenderable} renderable The renderable.
+ * @param {CjsEveChildInteriorAvatar} renderable The renderable.
  * @param {string} batchType A TriBatchType.
  * @returns {object[]}
  */

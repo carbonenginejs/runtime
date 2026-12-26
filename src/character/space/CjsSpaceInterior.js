@@ -24,7 +24,7 @@ import { TriVariableContentType } from "../../trinity/generated/trinityCore/enum
 import { ITr2InteriorDynamic } from "../trinity/interior/ITr2InteriorDynamic.js";
 import { CjsAvatar } from "../avatar/CjsAvatar.js";
 import { CjsSpaceInteriorCell } from "./CjsSpaceInteriorCell.js";
-import { CjsSpaceInteriorDynamicRenderable } from "./CjsSpaceInteriorDynamicRenderable.js";
+import { CjsEveChildInteriorAvatar } from "./CjsEveChildInteriorAvatar.js";
 import { ITr2LightOwner } from "../../trinity/eve/lights/ITr2LightOwner.js";
 import { Tr2Light } from "../../trinity/eve/lights/Tr2Light.js";
 import { CreateLightRecord, ReleaseLightRecord } from "../../trinity/eve/lights/lightConversion.js";
@@ -49,8 +49,8 @@ import { Tr2InteriorPerObjectLightData } from "../generated/interior/Tr2Interior
  * (EveSpaceObject2.cpp:1559-1567), and registers them in its registry (EveSpaceObject2.cpp:318-366).
  *
  * As `EveSwarm` holds one `EveSwarmRenderable` per member and hands the scene those rather than the members
- * (EveSwarm.cpp:916-926, :1000-1014), it holds one `CjsSpaceInteriorDynamicRenderable` per dynamic, made in
- * `AddDynamic` and dropped in `RemoveDynamic`. That renderable draws its character with the space per-object data the
+ * (EveSwarm.cpp:916-926, :1000-1014), it holds one `CjsEveChildInteriorAvatar` per dynamic, made in
+ * `AddDynamic` and dropped in `RemoveDynamic`. That child draws its character with the space per-object data the
  * V5 entries read, which the holder advances once a frame after updating its dynamics, and commits each character's
  * transparent batches in the Incarna order (Tr2InteriorScene.cpp:609-632).
  *
@@ -433,7 +433,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   static _freshParams = new EveChildUpdateParams();
 
   /** One renderable per dynamic, in the order of `dynamics`, as `EveSwarm::m_renderables` (EveSwarm.h:275). */
-  @type.list("CjsSpaceInteriorDynamicRenderable")
+  @type.list("CjsEveChildInteriorAvatar")
   renderables = new BlueList();
 
   /**
@@ -717,7 +717,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     if (!dynamic.AddToScene(this.clothScene) && !this._dynamicsPendingLoad.includes(dynamic)) this._dynamicsPendingLoad.push(dynamic);
     this.dynamics.Insert(-1, dynamic);
     dynamic.sceneInputs = CjsAvatar.SceneInputs.SCENE_INPUTS_V5;
-    const renderable = new CjsSpaceInteriorDynamicRenderable();
+    const renderable = new CjsEveChildInteriorAvatar();
     renderable.InitializeRenderable(this, dynamic);
     this._FillCharacterLightingBlock();
     renderable.SetCharacterLighting(this._characterLightingBlock);

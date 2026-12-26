@@ -1,5 +1,5 @@
 // Stand-ins for the space interior tests that run without content: a dynamic with a model of meshes and areas, as
-// much of each as CjsSpaceInteriorDynamicRenderable asks for, and constant buffers that keep what is uploaded.
+// much of each as CjsEveChildInteriorAvatar asks for, and constant buffers that keep what is uploaded.
 import { Tr2RenderBatch } from "../../../npm/dist/trinity/core/batch/TriRenderBatch/Tr2RenderBatch.js";
 import { mat4 } from "../../../npm/dist/global/math/mat4.js";
 

@@ -25,7 +25,7 @@ export class CjsSpaceInteriorPerAreaData extends Tr2PerObjectData
   /** The number of joints copied. */
   _jointCount = 0;
 
-  /** The device frame whose joints the vertex block holds (`CjsSpaceInteriorDynamicRenderable._CommitAreas`); -1 for none. */
+  /** The device frame whose joints the vertex block holds (`CjsEveChildInteriorAvatar._CommitAreas`); -1 for none. */
   jointFrame = -1;
 
   /**
