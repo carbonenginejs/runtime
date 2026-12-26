@@ -591,6 +591,41 @@ test("glasses worn and taken off in place compose their outputs and then release
     t.diagnostic("composed then released: " + composed.join(", "));
 });
 
+test("CE-501: hair and glasses hold the model's first meshes, ahead of the head's transparent areas, on a build and worn in place, so the interior's reversal draws them last", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+{
+    await Content(t);
+    const gpu = Device(t);
+    const { factory } = Factory();
+    const headTransparent = /^(Eyelashes|EyeBrows|EyeShadow|EyeWet)/u;
+    // Each worn slot's meshes come before the first of the head's transparent meshes.
+    const check = (doll, names, label) =>
+    {
+        const meshes = Array.from(doll.model.GetMeshes());
+        const head = meshes.findIndex(mesh => headTransparent.test(mesh.name) && mesh.transparentAreas.length > 0);
+        assert.ok(head > 0, label + ": the head has transparent meshes");
+        for (const name of names)
+        {
+            const own = doll.GetSlot(name).built.filter(item => meshes.includes(item));
+            assert.ok(own.length > 0, label + ": " + name + " has meshes in the model");
+            for (const mesh of own) assert.ok(meshes.indexOf(mesh) < head, label + ": " + name + " " + mesh.name + " at " + meshes.indexOf(mesh) + ", the head's first transparent mesh at " + head);
+        }
+        return meshes.map(mesh => mesh.name);
+    };
+
+    for (const sex of [ "female", "male" ])
+    {
+        const doll = await Built(t, gpu, factory, await Wearing(factory, sex, GATE[sex]));
+        t.diagnostic(sex + ": " + check(doll, [ "hair", "glasses" ], sex).join(", "));
+    }
+
+    // Worn in place on a doll built without them: the update joins them in the same order.
+    const doll = await Built(t, gpu, factory, await Wearing(factory, "female", {}));
+    factory.UpdateSlots(await Wearing(factory, "female", GATE.female), doll, [ "hair", "glasses", "topMiddle" ]);
+    await Commit(gpu.device, doll);
+    await UntilGood(gpu.device, doll);
+    t.diagnostic("in place: " + check(doll, [ "hair", "glasses" ], "in place").join(", "));
+});
+
 test("a hair option set on the default doll is colourised in today's default palettes, both sexes", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
 {
     const answers = await Content(t);

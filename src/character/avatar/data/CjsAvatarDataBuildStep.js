@@ -28,6 +28,7 @@ import { CjsDataString } from "../../../global/data/CjsDataString.js";
         [ meta.ATTR, "partModels", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "partModelRequired", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "partEffects", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "meshesFirst", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "reads", meta.READWRITE | meta.PERSIST ]
     ]
 })
@@ -57,6 +58,14 @@ export class CjsAvatarDataBuildStep extends ICjsGraphRoot
     /** Whether the step draws a part's effect (`CjsAvatarDataMgr.GetBeardEffectData`), which the factory loads first. */
     @type.boolean
     partEffects = false;
+
+    /**
+     * Whether the step's slots hold the model's first meshes, ahead of the steps before it (`CjsAvatarFactory.meshOrder`):
+     * the interior draws a character's transparent areas in the reverse of mesh order, so these draw after the head's
+     * lashes, brows, eye shadow and eye wetness (Carbon known defect CE-501).
+     */
+    @type.boolean
+    meshesFirst = false;
 
     /**
      * What else the step's slots are built from, besides their own records (a part's item, a body carrier's or a mesh

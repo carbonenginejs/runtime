@@ -1457,6 +1457,9 @@ export class Tr2InteriorScene extends IInitialize
     this._GatherFullForwardBatches(this.visibilityResults);
 
     // Native legacy ordering reverses each consecutive equal-depth run before sorting.
+    // Fix (Tr2InteriorScene.cpp:609-632; Carbon known defect CE-501): kept as Carbon has it; against the client's
+    // arbitrary mesh order it drew lashes and brows over hair and glasses on some characters, so the avatar
+    // puts its hair and accessories meshes first (CjsAvatarDataBuildStep.meshesFirst).
     const batches = this._primaryRenderBatches.GetBatches();
     for (let start = 0; start < batches.length;)
     {

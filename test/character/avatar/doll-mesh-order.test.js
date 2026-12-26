@@ -88,3 +88,18 @@ test("a slot an update adds joins between the slots around it in build order; on
 
     assert.deepEqual(Names(doll), [ "head0", "hair0", "top0", "top1", "cape0" ]);
 });
+
+test("CE-501: a build moves the first slots' meshes to the front, in the names' order, and an update in that order keeps them there", () =>
+{
+    const doll = Built([ [ "head", 2 ], [ "top", 1 ], [ "hair", 2 ], [ "glasses", 1 ] ]);
+    doll.MoveMeshesFirst([ "hair", "glasses", "missing" ]);
+    assert.deepEqual(Names(doll), [ "hair0", "hair1", "glasses0", "head0", "head1", "top0" ], "the rest keep their order after them");
+
+    // The order an update joins by, as CjsAvatarFactory.meshOrder gives it: the first slots, then the rest in build order.
+    doll.StartUpdate();
+    Put(doll, "glasses", 1, "newglasses");
+    Put(doll, "head", 1, "newhead");
+    doll.EndUpdate(null, null, null, [ "hair", "glasses", "head", "top" ]);
+    assert.equal(doll.CommitUpdate(), true);
+    assert.deepEqual(Names(doll), [ "hair0", "hair1", "newglasses0", "newhead0", "top0" ]);
+});

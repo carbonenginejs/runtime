@@ -241,7 +241,7 @@ export class CjsAvatarDoll extends IRoot
      */
     _updateBuild = null;
 
-    /** @type {string[]} The slots' names in build order, by which the update's meshes join the model (`EndUpdate`). */
+    /** @type {string[]} The slots' names in mesh order, by which the update's meshes join the model (`EndUpdate`). */
     _updateOrder = [];
 
     /** @type {CjsAvatarDollMorphBake|null} The morph step, set by the avatar factory. */
@@ -492,7 +492,8 @@ export class CjsAvatarDoll extends IRoot
      * @param {CjsAvatarDollCommit} commit What runs once the slots are in.
      * @param {*} data What it is handed.
      * @param {CjsAvatarDollBuild} build What the update was built from.
-     * @param {string[]} order The slots' names in build order, by which the update's meshes join the model.
+     * @param {string[]} order The slots' names in mesh order (`CjsAvatarFactory.meshOrder`), by which the update's meshes join
+     *   the model.
      * @returns {void}
      */
     EndUpdate(commit, data, build, order)
@@ -588,11 +589,11 @@ export class CjsAvatarDoll extends IRoot
 
     /**
      * Joins a pending slot's meshes to the model where a build joins them: each one inserted, in the slot's own
-     * order, after the meshes of every drawn slot before it in build order (`EndUpdate`'s order); a slot the order
+     * order, after the meshes of every drawn slot before it in mesh order (`EndUpdate`'s order); a slot the order
      * does not name joins at the end. A mesh of a slot the update replaces stays until that slot ends (`_EndSlot`),
      * and no other drawn mesh moves.
      *
-     * Ours: an in-place edit keeps the model, so it must keep build order, as Carbon's model only appends
+     * Ours: an in-place edit keeps the model, so it must keep mesh order, as Carbon's model only appends
      * (`Tr2Model.cpp:200-203`) and draws a character's transparent areas in reverse commit order: the skinned object
      * commits one batch per area in mesh order, all at its own depth (`Tr2IntSkinnedObject.cpp:204-217`, `:230-309`);
      * the interior scene sorts them stably by depth (`Tr2InteriorRenderBatch.h:38-65`) and reverses each run of one
@@ -610,7 +611,7 @@ export class CjsAvatarDoll extends IRoot
             for (const item of drawn.built) owner.set(item, place);
         }
 
-        // After the last mesh of a slot before this one in build order.
+        // After the last mesh of a slot before this one in mesh order.
         const meshes = this.model.meshes;
         let index = rank === -1 ? meshes.length : 0;
         for (let i = 0; rank !== -1 && i < meshes.length; i++)
@@ -628,6 +629,31 @@ export class CjsAvatarDoll extends IRoot
             joined = true;
         }
         return joined;
+    }
+
+    /**
+     * Moves the named slots' meshes to the front of the model, in the names' order and each slot's own, the other meshes
+     * keeping their order after them: a build's mesh order (`CjsAvatarFactory.meshOrder`). Called once a build's steps
+     * have run, before the model is first bound to a rig.
+     * Ours: Carbon ships no paper doll; this is Carbon known defect CE-501's fix (`CjsAvatarDataBuildStep.meshesFirst`).
+     * @param {string[]} names The slots' names.
+     * @returns {void}
+     */
+    MoveMeshesFirst(names)
+    {
+        const meshes = this.model.meshes;
+        let index = 0;
+        for (const name of names)
+        {
+            const slot = CjsAvatarDoll.findNamed(this._slots, name);
+            if (slot === null) continue;
+            for (const item of slot.built)
+            {
+                const mesh = BeClasses.DynamicCast(item, Tr2Mesh);
+                if (mesh === null) continue;
+                meshes.Move(meshes.FindKey(mesh), index++);
+            }
+        }
     }
 
     /**

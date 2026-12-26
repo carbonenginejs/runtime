@@ -236,6 +236,10 @@ export class CjsSpaceInteriorDynamicRenderable extends EveSpaceObjectChild
    * Commits the dynamic's batches of one type; transparent ones in reverse area order, the Incarna order
    * (Tr2InteriorScene.cpp:609-632). Modelled on: EveSwarmRenderable::GetBatches (EveSwarm.cpp:35-52), which also
    * orders only its transparent batches.
+   * Fix (Tr2InteriorScene.cpp:609-632; Carbon known defect CE-501): Carbon reverses a character's
+   * transparent areas against a mesh order the client left arbitrary, so lashes and brows drew over hair and glasses on
+   * some characters; the reversal is kept and the hair and accessories meshes come first in the model
+   * (`CjsAvatarDataBuildStep.meshesFirst`), so they draw after the head's transparent areas.
    *
    * @param {TriRenderBatchAccumulator} batches The accumulator.
    * @param {string} batchType A TriBatchType.

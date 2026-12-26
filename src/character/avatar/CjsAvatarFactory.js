@@ -1838,6 +1838,7 @@ export class CjsAvatarFactory
     {
         const { rules, failures } = data;
         for (const step of data.generic.buildOrder) getRegisteredConstructor(step.buildClass).setup(data, step, doll);
+        doll.MoveMeshesFirst(CjsAvatarFactory.meshOrder(data, doll, true));
         doll.AddConsumers(data.consumers);
         CjsAvatarBuildLayer.compose(data, doll);
         CjsAvatarBuildLayer.bind(data, doll);
@@ -2177,18 +2178,41 @@ export class CjsAvatarFactory
     }
 
     /**
+     * The steps' slot names in mesh order: those of the steps marked `meshesFirst` (the hair, the accessories), then the
+     * rest, each in build order, so the interior's reversal of a character's transparent areas draws the first ones last
+     * (`CjsAvatarDataBuildStep.meshesFirst`).
+     * Ours: Carbon ships no paper doll; this is Carbon known defect CE-501's fix.
+     * @param {CjsAvatarBuildData} data What the factory read.
+     * @param {CjsAvatarDoll} doll The doll.
+     * @param {boolean} [firstOnly=false] Only the first steps' names.
+     * @returns {string[]}
+     */
+    static meshOrder(data, doll, firstOnly = false)
+    {
+        const names = [];
+        for (const first of firstOnly ? [ true ] : [ true, false ])
+        {
+            for (const step of data.generic.buildOrder)
+            {
+                if (step.meshesFirst !== first) continue;
+                for (const name of getRegisteredConstructor(step.buildClass).slotNames(data, step, doll)) names.push(name);
+            }
+        }
+        return names;
+    }
+
+    /**
      * Takes out every slot of the doll, drawn or pending, that no build step names once the update is in (each class's
      * `slotNames`, and the compositor's output slots, `CjsAvatarBuildLayer.composedSlotNames`): one rule for a part no
      * longer worn or left out, a hidden dependant, another foundation's brow carrier, and a source no mesh draws or that
      * a superseded update set up. During an update a drawn slot goes when the update is in, and a pending one at once.
      * @param {CjsAvatarBuildData} data What the factory read for the update.
      * @param {CjsAvatarDoll} doll The doll.
-     * @returns {string[]} The steps' slot names, in build order (`CjsAvatarDoll.EndUpdate`).
+     * @returns {string[]} The steps' slot names, in mesh order (`meshOrder`, `CjsAvatarDoll.EndUpdate`).
      */
     static _TakeOutUnnamed(data, doll)
     {
-        const names = [];
-        for (const step of data.generic.buildOrder) for (const name of getRegisteredConstructor(step.buildClass).slotNames(data, step, doll)) names.push(name);
+        const names = CjsAvatarFactory.meshOrder(data, doll);
         const named = new Set(names);
         for (const name of CjsAvatarBuildLayer.composedSlotNames(data)) named.add(name);
         for (const name of doll.GetUpdateSlotNames()) if (!named.has(name)) doll.RemoveSlot(name);
