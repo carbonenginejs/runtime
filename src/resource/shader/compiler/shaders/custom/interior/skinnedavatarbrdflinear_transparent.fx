@@ -76,7 +76,7 @@ float3 GetAvatarLinearTransparentSpaceColor( AvatarLinearSurface surface, float3
     }
 
     // The material's own reflection, as shipped: not the scene's environment map.
-    if( MaterialCubeReflection.x > 0.0 )
+    if( surface.cubeReflection.x > 0.0 )
     {
         color += GetAvatarLinearReflection( surface );
     }
