@@ -101,16 +101,19 @@ export class Tr2StepExecuteRenderNode extends TriRenderStep
   }
 
   /**
-   * Records Carbon's black target-only clear after a recoverable failure.
+   * Carbon's black target-only clear after a recoverable failure (Tr2StepExecuteRenderNode.cpp:54-61), through the
+   * effect state manager: the destination's texture is bound, as Carbon's m_esm.SetRenderTarget takes it.
    *
+   * @implemented
    * @param {object} renderContext The render context the clear goes to.
    * @carbon
    */
   _ClearOnFailure(renderContext)
   {
-    renderContext.SetRenderTarget(0, this.destinationTarget);
-    renderContext.SetDepthStencil(null);
-    renderContext.SetFullScreenViewport();
+    const esm = renderContext.GetEffectStateManager();
+    esm.SetRenderTarget(0, this.destinationTarget.GetRenderTarget());
+    esm.SetDepthStencilBuffer(null);
+    esm.SetFullScreenViewport();
     renderContext.Clear({
       color: [0, 0, 0, 1],
       depth: 0,

@@ -738,7 +738,8 @@ test("TriStepSetView gives view precedence and updates camera before emitting in
   const view = { GetTransform: () => viewTransform };
   const camera = {
     Update(time, aspectRatio, realTime) { cameraUpdates++; this.time = time; this.aspectRatio = aspectRatio; this.realTime = realTime; },
-    GetViewMatrix: () => cameraTransform
+    // EveCamera.GetViewMatrix answers its TriView, whose transform is the matrix (TriStepSetView.cpp:31).
+    GetViewMatrix: () => ({ GetTransform: out => { out.set(cameraTransform); return out; } })
   };
   const setView = new TriStepSetView();
   setView.SetViewCameraParent(view, camera);
@@ -752,6 +753,25 @@ test("TriStepSetView gives view precedence and updates camera before emitting in
   assertEquals(camera.aspectRatio, 1);
   assertEquals(camera.realTime, 0);
   assertEquals(Array.from(Tr2Renderer.GetViewTransform()).join(), cameraTransform.join());
+});
+
+test("Tr2StepExecuteRenderNode clears the destination's texture through the effect state manager (Tr2StepExecuteRenderNode.cpp:54-61)", async () =>
+{
+  const { Tr2StepExecuteRenderNode } = await import("../../npm/dist/trinity/renderJob/step/Tr2StepExecuteRenderNode.js");
+  const texture = { name: "destination texture" };
+  const calls = [];
+  const esm = {
+    SetRenderTarget: (slot, target) => { calls.push([ "target", slot, target ]); return true; },
+    SetDepthStencilBuffer: depth => { calls.push([ "depth", depth ]); return true; },
+    SetFullScreenViewport: () => { calls.push([ "viewport" ]); }
+  };
+  const context = { GetEffectStateManager: () => esm, Clear: options => { calls.push([ "clear", options.clearColor, options.clearDepth ]); } };
+  const step = new Tr2StepExecuteRenderNode();
+  step.destinationTarget = { isValid: true, GetRenderTarget: () => texture };
+  step.clearTargetOnFailure = true;
+  assertEquals(step.Execute(0, 0, context), TriRenderStep.Result.RS_OK);
+  assertEquals(calls[0][2], texture);
+  assertEquals(JSON.stringify(calls), JSON.stringify([ [ "target", 0, texture ], [ "depth", null ], [ "viewport" ], [ "clear", true, false ] ]));
 });
 
 test("render-state steps preserve Carbon enums and ignored backend results", () =>

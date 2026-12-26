@@ -63,9 +63,9 @@ export class TriStepSetView extends TriRenderStep
    */
   Execute(realTime, simTime, renderContext)
   {
+    const mat4_0 = TriStepSetView.scratch.mat4_0;
     if (this.view)
     {
-      const { mat4_0 } = TriStepSetView.scratch;
       Tr2Renderer.SetViewTransform(this.view.GetTransform(mat4_0));
     }
     else if (this.camera)
@@ -73,7 +73,8 @@ export class TriStepSetView extends TriRenderStep
       const viewport = renderContext.GetViewport();
       const aspectRatio = viewport && viewport.height ? viewport.width / viewport.height : 1;
       this.camera.Update(simTime, aspectRatio, realTime);
-      Tr2Renderer.SetViewTransform(this.camera.GetViewMatrix());
+      // The camera's view is a TriView; its transform is the matrix (TriStepSetView.cpp:31).
+      Tr2Renderer.SetViewTransform(this.camera.GetViewMatrix().GetTransform(mat4_0));
     }
     return TriRenderJob.StepResult.RS_OK;
   }
