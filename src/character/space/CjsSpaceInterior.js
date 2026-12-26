@@ -83,9 +83,9 @@ import { Tr2InteriorPerObjectLightData } from "../generated/interior/Tr2Interior
  * It holds its room's lights as `Tr2InteriorScene` does (`lights`, `AddLightSource`, `RemoveLightSource`), updates
  * them as that scene does, and is an `ITr2LightOwner` while it has any, as `EveSpaceObject2` registers while its list
  * is not empty (EveSpaceObject2.cpp:408-427, :4089-4092): it hands the space scene's light manager each as a V5 light
- * (`GetLights`), matched to the interior's brightness at `lightMatchPoint`. Its `ambientColor`, decoded as the shipped
- * interior skins decode the interior scene's, reaches each character's pixel block, where the V5 entries take it in
- * place of the space scene's ambient.
+ * (`GetLights`), matched to the interior's brightness at `lightMatchPoint`. Its `ambientColor` reaches each character's
+ * pixel block, where the V5 entries decode it by its lighting settings and take it in place of the space scene's
+ * ambient.
  *
  * Everything else is `IEveSpaceObject2`'s default.
  *
@@ -220,17 +220,14 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   lightMatchPoint = vec3.create();
 
   /**
-   * Its room's ambient, as `Tr2InteriorScene.ambientColor` (Tr2InteriorScene.cpp:123), kept as authored, in gamma: its
-   * characters take pow(rgb, 2.2), as the shipped interior skins decode the interior scene's, in place of the space
-   * scene's ambient. The linear copy is made when the value is set (`OnModified`), as Tr2Vector4Parameter::SetValue
-   * makes an sRGB value's (Shader/Parameter/Tr2Vector4Parameter.cpp:82-85), so a host that writes its components
-   * calls `OnModified("ambientColor")` after.
+   * Its room's ambient, as `Tr2InteriorScene.ambientColor` (Tr2InteriorScene.cpp:123), in the incoming colour space of its
+   * characters' lighting settings (`characterLighting`): handed to them as it is each update, their shaders decode it
+   * with a plain pow by the settings' exponent in the sRGB colour space and take it as it is in the linear one, in place
+   * of the space scene's ambient. The shipped interior skins raise the interior scene's to 2.2, so an authored Incarna
+   * ambient is sRGB. With the settings off (`characterLightingOn`) they take pow(rgb, 2.2).
    */
   @type.color
   ambientColor = vec4.create();
-
-  /** The ambient it hands its characters: its own, decoded when set (`_DecodeAmbient`). */
-  _ambient = vec4.create();
 
   /**
    * The gain of its characters' environment reflection (the V5 skin entries' `SkinReflection.fxh`): x skin, y the
@@ -610,7 +607,6 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     for (let i = 0; i < this.effectChildren.length; i++) this.effectChildren[i].SetOwner(this);
     this._SetReflectionMapPath();
     this._RegisterReflectionVariables();
-    this._DecodeAmbient();
     this._HandCharacterLighting();
     return true;
   }
@@ -661,17 +657,6 @@ export class CjsSpaceInterior extends IEveSpaceObject2
   {
     vec4.copy(this.characterLighting, lighting);
     this._HandCharacterLighting();
-  }
-
-  /**
-   * Its ambient's linear copy, pow(rgb, 2.2), which its characters take; alpha as authored.
-   *
-   * @returns {void}
-   */
-  _DecodeAmbient()
-  {
-    const color = this.ambientColor;
-    vec4.set(this._ambient, Math.pow(color[0], 2.2), Math.pow(color[1], 2.2), Math.pow(color[2], 2.2), color[3]);
   }
 
   /**
@@ -863,7 +848,7 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     {
       renderables[i].UpdateSyncronous(updateContext, params);
       if (perInterior) renderables[i].SetShaderData(handed);
-      renderables[i].SetAmbientColor(this._ambient);
+      renderables[i].SetAmbientColor(this.ambientColor);
     }
     this.UpdateSecondaryLighting();
 
@@ -1214,7 +1199,6 @@ export class CjsSpaceInterior extends IEveSpaceObject2
     if (IsMatch(propertyName, "castShadow")) this.ReRegister();
     if (IsMatch(propertyName, "reflectionMapPath")) this._SetReflectionMapPath();
     if (IsMatch(propertyName, "reflectionVariableNames")) this._RegisterReflectionVariables();
-    if (IsMatch(propertyName, "ambientColor")) this._DecodeAmbient();
     if (IsMatch(propertyName, "sunScale") || IsMatch(propertyName, "sunTint") || IsMatch(propertyName, "localLightTint")
       || IsMatch(propertyName, "localLightScale") || IsMatch(propertyName, "reflectionScale")
       || IsMatch(propertyName, "skinReflectionTint") || IsMatch(propertyName, "garmentReflectionTint")

@@ -25,8 +25,9 @@
 // The pixel struct holds the SH lighting, packed as
 // EveSpaceObjectDataPS.ShLighting is (see EvaluateShLighting,
 // SpaceObjectLighting.fxh), then the ambient of the interior the character is
-// in, linear, which the entries take in place of the space scene's
-// (GetAvatarSpaceAmbient, AvatarSpaceEntry.fxh).
+// in, as the interior authors it, which the entries take in place of the space
+// scene's, decoded by the lighting settings (GetCharacterAmbient,
+// GetAvatarSpaceAmbient, AvatarSpaceEntry.fxh).
 
 #ifndef CHARACTERSPACEOBJECTDATA_FXH
 #define CHARACTERSPACEOBJECTDATA_FXH
@@ -74,11 +75,27 @@ struct CharacterObjectDataPS
 {
     // SH lighting coefficients, as EveSpaceObjectDataPS.ShLighting.
     float4 ShLighting[7];
-    // The interior's ambient, linear; .rgb is read.
+    // The interior's ambient as it authors it; .rgb is read (GetCharacterAmbient).
     float4 AmbientColor;
     // Ours: the interior's character lighting settings, a block of their own at the end, room for more.
     CharacterLightingSettings LightingSettings;
 };
+
+// Ours: the interior's ambient as the entries take it: while the settings apply ( debug.x ), decoded with a plain
+// pow( color, lighting.y ) in the sRGB colour space ( lighting.x ), as it comes in the linear one; else
+// pow( color, 2.2 ), as the interior decoded it before the settings.
+float3 GetCharacterAmbient( float3 color, float4 lighting, float4 debug )
+{
+    if( debug.x < 0.5 )
+    {
+        return pow( color, 2.2 );
+    }
+    if( lighting.x > 0.5 )
+    {
+        return pow( color, lighting.y );
+    }
+    return color;
+}
 
 // Ours: the sun scale the entries take: the settings' ( sun.w ) while they apply ( debug.x ), else the space scene's
 // ( sceneSunScale, CharacterSpaceSceneData.z ), as before the settings.

@@ -695,6 +695,21 @@ test("the settings switched off render as before them: no decode, tint or gain, 
     assert.ok(on.overSpecular > 100, "on: the settings change the pixels");
 });
 
+test("the interior's ambient: as it comes in linear, decoded with a plain pow in sRGB, and pow 2.2 with the settings off, as before them", { skip }, async () =>
+{
+    const c = hairCase(1014);
+    const authored = [ 0.6, 0.45, 0.3 ], decoded = authored.map(v => Math.pow(v, 2.2));
+    const tap = async settings => (await draw(pipelines.oursTap, { ...oursResources(ours.get("Tap"), c), ...await tileLight(c.light.position, [ 0, 0, 0 ], 1), "pixel:cb4": characterObjectData(settings) }, { records: c.records }))[0];
+    const linear = await tap({ ambient: [ ...decoded, 0 ] });
+    const srgb = compareKept({ a: linear, b: await tap({ ambient: [ ...authored, 0 ], incoming: [ 1, 2.2, 0, 0 ] }) });
+    const off = compareKept({ a: linear, b: await tap({ ambient: [ ...authored, 0 ], debug: [ 0, 0, 0, 0 ] }) });
+    const asItComes = compareKept({ a: linear, b: await tap({ ambient: [ ...authored, 0 ] }) });
+    measured.push([ "ambient decode", 1014, { srgb, off, asItComes } ]);
+    assertMatches(c, srgb, "sRGB");
+    assertMatches(c, off, "settings off");
+    assert.ok(asItComes.overSpecular > 100, "linear takes the ambient as it comes");
+});
+
 test("the decode matters: the shipped stage fed the stored maps or the stored constants differs from ours", { skip }, async () =>
 {
     const c = hairCase(101);

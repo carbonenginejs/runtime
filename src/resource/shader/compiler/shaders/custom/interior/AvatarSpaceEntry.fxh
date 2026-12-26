@@ -15,11 +15,13 @@
 #define AVATAR_SPACE_ENTRY_FXH
 
 // Ambient light: the space ambient (GetSpaceAmbient, SpaceObjectLighting.fxh)
-// with the character's SH. The caller multiplies it by what its shipped stage
-// multiplies its ambient by.
+// with the interior's ambient as the character lighting settings take it
+// (GetCharacterAmbient, CharacterSpaceObjectData.fxh) and the character's SH.
+// The caller multiplies it by what its shipped stage multiplies its ambient by.
 float3 GetAvatarSpaceAmbient( float3 normal )
 {
-    return GetSpaceAmbient( normal, PerObjectPS.AmbientColor.rgb, PerObjectPS.ShLighting, PerFramePS );
+    float3 ambient = GetCharacterAmbient( PerObjectPS.AmbientColor.rgb, PerObjectPS.LightingSettings.IncomingLight, PerObjectPS.LightingSettings.Debug );
+    return GetSpaceAmbient( normal, ambient, PerObjectPS.ShLighting, PerFramePS );
 }
 
 // Not in Carbon: the space scene's environment light along the view reflected
