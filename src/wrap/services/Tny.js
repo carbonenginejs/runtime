@@ -486,10 +486,16 @@ export class Tny
      * Blue). Trinity is registered for Blue's tick (trinity.Initialize) and runs
      * the device's jobs, so the draw happens inside the pump; the scene driver
      * updates the scene and camera itself.
+     *
+     * While the GPU holds the frame limit, a frame pumps nothing: the next one is asked for when the oldest
+     * unfinished frame is done, so every pump draws and its statistics describe a drawn frame.
+     *
+     * @adapted Carbon blocks inside Present until an earlier frame is done (MetalWorkQueue.mm:557,
+     *   Tr2PrimaryRenderContextDx12.cpp:972); JavaScript cannot block, so the loop waits on WaitForFrame
      */
     _Start()
     {
-        const { Tr2RenderJobs, TriRenderJob, TriStepPythonCB, trinity } = this._engine;
+        const { Tr2RenderJobs, TriRenderJob, TriStepPythonCB, Tr2RenderContext_GetMainThreadRenderContext, trinity } = this._engine;
         const device = trinity.device;
         const step = new TriStepPythonCB();
 
@@ -504,8 +510,21 @@ export class Tny
         // Input steps on the browser frame's own timestamps: it is UI, not scene time, which library.Tick takes from
         // blue.os.
         let previous = globalThis.performance.now();
+        const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
+        const resume = () =>
+        {
+            // _Stop during the wait leaves no library to tick.
+            if (this.library !== null) this._frame = globalThis.requestAnimationFrame(tick);
+        };
         const tick = now =>
         {
+            // MetalWorkQueue.mm:557, Tr2PrimaryRenderContextDx12.cpp:972: Carbon's Present waits for a frame to retire.
+            if (renderContext.IsFrameLimitReached())
+            {
+                this._frame = 0;
+                this.backend.al.WaitForFrame().then(resume);
+                return;
+            }
             // The next frame first, so a throw out of the tick does not end the loop.
             this._frame = globalThis.requestAnimationFrame(tick);
             this._FitCanvas();
