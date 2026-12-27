@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { Tr2Effect, Tr2Vector4Parameter } from "../../npm/dist/trinity/shader/index.js";
 import { ShaderStageType } from "../../npm/dist/resource/shader/index.js";
 import { UseMainStubContext } from "../support/stubContext.js";
+import { TriStorageFlags } from "../../npm/dist/global/consts/graphics/trinityEnums.js";
 
 const { VERTEX_SHADER, PIXEL_SHADER, GEOMETRY_SHADER } = ShaderStageType;
 
@@ -67,6 +68,27 @@ test("a fully static stage takes a shared constant buffer", t =>
   assert.notEqual(stageInput.sharedBufferKey, null);
   assert.equal(stageInput.constantMirror.length, 0, "a shared stage keeps no mirror");
   assert.equal(stageInput.shaderParameters.length, 0);
+});
+
+test("a shared stage released by ReleaseResources takes its shared buffer back on the next apply", t =>
+{
+  // ReleaseResources resets the handle and keeps the key (Tr2Effect.cpp:282-302). A stage left with an invalid handle
+  // and an empty mirror bound nothing, so its draw read the constants the previous material left at that register.
+  const context = UseMainStubContext(t);
+  const effect = effectWith(shaderWith({
+    [VERTEX_SHADER]: stage({ constants: [ { name: "DirectionU", offset: 0, size: 16 }, { name: "DirectionV", offset: 16, size: 16 } ] })
+  }));
+  const stageInput = effect.parametersForPasses[0].passes[0].stageInput[VERTEX_SHADER];
+  const key = stageInput.sharedBufferKey;
+
+  effect.ReleaseResources(TriStorageFlags.TRISTORAGE_ALL);
+  assert.equal(stageInput.constantBuffer.IsValid(), false);
+  assert.equal(stageInput.sharedBufferKey, key, "the key survives the release");
+
+  assert.equal(effect.ApplyConstants(VERTEX_SHADER, stageInput, false, context), true, "bound");
+  assert.equal(stageInput.constantBuffer.GetSize(), 32);
+  assert.equal(stageInput.sharedBufferKey.size, key.size);
+  assert.deepEqual(stageInput.sharedBufferKey.contents, key.contents, "the entry for the same contents");
 });
 
 test("a default blob longer than the constants is cut to the buffer", t =>

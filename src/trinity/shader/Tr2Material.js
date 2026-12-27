@@ -291,7 +291,8 @@ export class Tr2Material extends IRoot
    * @param {boolean} hasReroutables Whether the pass has rerouted parameters.
    * @param {object} renderContext The context to bind against.
    * @returns {boolean} Whether a buffer was bound.
-   * @adapted a stage's own buffer is made on its first apply, from the mirror, where Carbon's AllocateConstants makes it
+   * @adapted a stage's own buffer is made on its first apply, from the mirror, where Carbon's AllocateConstants makes it;
+   *   a shared stage released by the idle purge takes its shared buffer back here
    * @carbon
    */
   ApplyConstants(shaderType, input, hasReroutables, renderContext)
@@ -302,9 +303,20 @@ export class Tr2Material extends IRoot
     // `cb.GetSize()` test (`Tr2Material.cpp:261`).
     if (!input.constantBuffer.IsValid())
     {
-      const mirror = input.constantMirror;
-      if (mirror.length === 0) return false;
-      if (Failed(input.constantBuffer.Create(mirror.byteLength, Tr2ConstantUsageAL.ONE_SHOT, mirror, renderContext))) return false;
+      // ReleaseResources resets the handle and keeps the shared key (Tr2Effect.cpp:282-302). Carbon releases only on
+      // device reset; our idle purge releases effects still in use, so the stage takes its shared buffer back.
+      const key = input.sharedBufferKey;
+      if (key !== null)
+      {
+        input.GetSharedConstantBuffer(key.contents, key.size);
+      }
+      else
+      {
+        const mirror = input.constantMirror;
+        if (mirror.length === 0) return false;
+        if (Failed(input.constantBuffer.Create(mirror.byteLength, Tr2ConstantUsageAL.ONE_SHOT, mirror, renderContext))) return false;
+      }
+      if (!input.constantBuffer.IsValid()) return false;
     }
 
     this.UpdateConstants(shaderType, input, hasReroutables, renderContext);
