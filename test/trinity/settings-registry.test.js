@@ -10,7 +10,7 @@ composeStubResMan();
 // changes what the engine reads.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { EveSpaceScene, Tr2PostProcessRenderer, Tr2Renderer, TriFrustum, TriSettings } from "../../npm/dist/trinity/index.js";
+import { EveSceneViewCamera, EveSpaceScene, Tr2PostProcessRenderer, Tr2Renderer, TriFrustum, TriSettings } from "../../npm/dist/trinity/index.js";
 import { TriSettingsRegistrar } from "../../src/references/TriSettingsRegistrar.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { meta, SettingApplies, SettingBackend, SettingCategory } from "../../npm/dist/blue/exposure/index.js";
@@ -70,13 +70,14 @@ test("the scene stamps its thresholds from the settings, over the upscaling amou
   settings.SetValue("eveSpaceSceneVisibilityThreshold", 10);
   try
   {
-    scene.StampFrameContext({ frustum: new TriFrustum() });
+    const camera = new EveSceneViewCamera();
+    scene.SetCamera(camera);
     assert.equal(scene.updateContext.GetLodFactor(), 2);
     assert.equal(scene.updateContext.GetVisibilityThreshold(), 10);
 
-    scene.upscalingAmount = 2;
-    scene.StampFrameContext({ frustum: new TriFrustum() });
-    assert.equal(scene.updateContext.GetLodFactor(), 1, "Carbon divides by m_upscalingAmount (cpp:459)");
+    camera.upscalingAmount = 2;
+    scene.SetCamera(camera);
+    assert.equal(scene.updateContext.GetLodFactor(), 1, "Carbon divides by the camera's upscaling amount (cpp:510)");
     assert.equal(scene.updateContext.GetVisibilityThreshold(), 5);
   }
   finally

@@ -499,15 +499,13 @@ function shadowScene(shadowQuality)
   const scene = new trinity.EveSpaceScene();
   const projection = new trinity.TriProjection();
   const view = mat4.create();
-  const frustum = new trinity.TriFrustum();
 
   core.Tr2Renderer.prepareDeviceResources(context);
   projection.PerspectiveFov(Math.PI / 4, 1, 1, 100000);
   Tr2Renderer.SetProjectionTransform(projection.GetTransform(mat4.create()));
   Tr2Renderer.SetViewTransform(view);
   context.SetTriPoolAllocator({ Allocate: () => ({}), Clear() {} });
-  frustum.DeriveFrustum(view, vec3.create(), projection.GetTransform(mat4.create()), { x: 0, y: 0, width: 256, height: 256 });
-  scene.StampFrameContext({ frustum });
+  scene.SetCamera(trinity.EveSceneViewCamera.create__Camera(view, projection.GetTransform(mat4.create()), { width: 256, height: 256 }));
 
   scene.cascadedShadowMap = new core.Tr2ShadowMap();
   scene.cascadedShadowMap.Setup(64, 16, false);

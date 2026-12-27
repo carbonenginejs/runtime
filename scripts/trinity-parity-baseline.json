@@ -1,5 +1,5 @@
 {
-  "recorded": "2026-12-26",
+  "recorded": "2026-12-27",
   "findings": [
     "missing-class DecalPSPerObjectData",
     "missing-class DecalVSPerObjectData",
@@ -59,7 +59,6 @@
     "omitted EveSpaceScene.GetDepthBatchesFromRenderables",
     "omitted EveSpaceScene.GetOpaqueBatchesFromRenderables",
     "omitted EveSpaceScene.GetReflectionProbe",
-    "omitted EveSpaceScene.GetReprojectionMatrix",
     "omitted EveSpaceScene.IsMeshUnloadingEnabled",
     "omitted EveSpaceScene.Objects",
     "omitted EveSpaceScene.PrepareLensflares",
@@ -70,8 +69,6 @@
     "omitted EveSpaceScene.RenderReflectionVolumetrics",
     "omitted EveSpaceScene.RenderTransparentBatches2",
     "omitted EveSpaceScene.ResolveLightingOverrides",
-    "omitted EveSpaceScene.SetCamera",
-    "omitted EveSpaceScene.UpdateFrame",
     "omitted EveStretch.GetCurveSet",
     "omitted EveStretch.GetCurveSetCount",
     "omitted EveStretch.SetDisplayDestObject",

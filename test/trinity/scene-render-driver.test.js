@@ -123,10 +123,9 @@ function sceneRecording(calls)
     // The reflection probe pass, right after BeginRender (driver cpp:491-494); no probe in these frames.
     RenderReflectionPass() { calls.push([ "RenderReflectionPass" ]); },
     RenderBackgroundPass() { calls.push([ "RenderBackgroundPass" ]); return false; },
-    StampFrameContext(values) { calls.push([ "StampFrameContext", values ]); },
-    // BeginRender's jitter and EndRender's last-frame store (cpp:1329, 2866-2868),
-    // with the matrices the driver hands in and out around them.
-    Jitter() { calls.push([ "Jitter" ]); },
+    // The view's camera (EveSpaceScene.cpp:494-512) and EndRender's last-frame store (cpp:2849-2853), with the
+    // matrices the driver hands in and out around them.
+    SetCamera(camera) { calls.push([ "SetCamera", camera ]); },
     EndRender() { calls.push([ "EndRender" ]); },
     Render3DUI() { calls.push([ "Render3DUI" ]); },
     RunLensflareOcclusionQueries() { calls.push([ "RunLensflareOcclusionQueries" ]); },
@@ -213,10 +212,9 @@ test("the frame runs Carbon's order", () =>
   driver.Execute([ StubTarget() ], null, 1, 2, rootTimer, StubContext());
 
   assert.deepEqual(calls.map(([ name ]) => name), [
-    "StampFrameContext",
+    // UpdateSceneFrame: the main camera, then the update (EveSpaceSceneRenderDriver.cpp:374-382).
+    "SetCamera",
     "Update",
-    // BeginRender jitters first (EveSpaceScene.cpp:1329), then blends lighting (:1360).
-    "Jitter",
     "BlendLightingOverrides",
     // The volumetrics block (cpp:1374-1379): fog settings, variable store, then the fog environment map.
     "UpdateFogSettings",
@@ -341,10 +339,10 @@ test("the camera reaches the renderer before the scene updates", () =>
   // frame's view rather than the previous one's.
   const calls = [];
 
-  driverOver(calls).Execute(null, null, 0, 0, rootTimer, StubContext());
+  driverOver(calls).Execute([ StubTarget() ], null, 0, 0, rootTimer, StubContext());
 
   assert.ok(
-    calls.findIndex(([ name ]) => name === "StampFrameContext")
+    calls.findIndex(([ name ]) => name === "SetCamera")
       < calls.findIndex(([ name ]) => name === "Update")
   );
 });
@@ -353,7 +351,7 @@ test("opaque, decal, transparent and additive are submitted, in that order (EveS
 {
   const { context, calls } = recordingContext();
 
-  driverOver([]).Execute(null, null, 0, 0, rootTimer, context);
+  driverOver([]).Execute([ StubTarget() ], null, 0, 0, rootTimer, context);
 
   const submissions = calls.filter(call => call.type === "render-batches");
 
@@ -378,7 +376,7 @@ test("transparent then additive follow the opaque family, under RM_ALPHA and RM_
   const readOnly = context.SetReadOnlyDepth.bind(context);
   context.SetReadOnlyDepth = enable => { calls.push({ type: "readOnly", enable }); return readOnly(enable); };
 
-  driver.Execute(null, null, 0, 0, rootTimer, context);
+  driver.Execute([ StubTarget() ], null, 0, 0, rootTimer, context);
 
   const trace = calls.map(call =>
     call.type === "render-batches" ? call.batches.id
@@ -386,12 +384,14 @@ test("transparent then additive follow the opaque family, under RM_ALPHA and RM_
         : call.type === "readOnly" ? `readOnly:${call.enable}` : null).filter(Boolean);
   const start = trace.lastIndexOf("readOnly:true", trace.indexOf("opaque"));
 
-  assert.deepEqual(trace.slice(start, start + 10), [
+  assert.deepEqual(trace.slice(start, start + 11), [
     "readOnly:true",
     `states:${RenderingMode.RM_OPAQUE}`,
     "opaque",
     `states:${RenderingMode.RM_DECAL}`,
     "decal",
+    // The opaque colour copy after the opaque family (EveSpaceScene.cpp:2686-2697).
+    `states:${RenderingMode.RM_FULLSCREEN}`,
     `states:${RenderingMode.RM_ALPHA}`,
     "transparent",
     `states:${RenderingMode.RM_ALPHA_ADDITIVE}`,
@@ -643,11 +643,11 @@ test("the constructor loads the reflection correction lookup, and each frame reg
   const { context } = recordingContext();
   const lookupTable = () => Tr2VariableStore.globalStore().FindVariable("EveSpaceSceneReflectionCorrectionLookupTable").GetValue();
 
-  driver.Execute(null, null, 0, 0, rootTimer, context);
+  driver.Execute([ StubTarget() ], null, 0, 0, rootTimer, context);
   assert.equal(lookupTable().GetPath(), "res:/texture/reflectioncorrection/128x128.dds");
 
   driver.reflectionCorrectionEnabled = false;
-  driver.Execute(null, null, 0, 0, rootTimer, context);
+  driver.Execute([ StubTarget() ], null, 0, 0, rootTimer, context);
   assert.equal(lookupTable().GetPath(), "res:/texture/global/black.dds");
 });
 
@@ -656,7 +656,7 @@ test("the collect sees the render context it will be submitted through", () =>
   const calls = [];
   const context = StubContext();
 
-  driverOver(calls).Execute(null, null, 0, 0, rootTimer, context);
+  driverOver(calls).Execute([ StubTarget() ], null, 0, 0, rootTimer, context);
 
   const [ , , passed ] = calls.find(([ name ]) => name === "Collect");
 
@@ -719,8 +719,8 @@ test("rendering disabled updates the scene and borrows, binds and clears nothing
 
   driver.Execute([ StubTarget() ], null, 1, 2, rootTimer, context);
 
-  // Carbon's disabled branch (cpp:408-419): camera to renderer, scene update.
-  assert.deepEqual(calls.map(([ name ]) => name), [ "StampFrameContext", "Update" ]);
+  // Carbon's disabled branch (cpp:500-510): the main camera applied, the scene updated.
+  assert.deepEqual(calls.map(([ name ]) => name), [ "SetCamera", "Update" ]);
   assert.equal(cleared, 0);
 });
 
@@ -827,48 +827,47 @@ test("the last frame's camera is handed to the scene and back, around EndRender"
   const stored = Float32Array.of(2, 0, 0, 0, 0, 2, 0, 0, 0, 0, 2, 0, 0, 0, 0, 1);
 
   driver.scene.EndRender = () => driver.scene.viewLast.set(stored);
-  driver.Execute(null, null, 0, 0, rootTimer, StubContext());
+  driver.Execute([ StubTarget() ], null, 0, 0, rootTimer, StubContext());
   assert.deepEqual(Array.from(driver._viewLast), Array.from(stored), "handed out after EndRender");
 
   driver.scene.viewLast.fill(0);
   driver.scene.EndRender = () => {};
-  driver.Execute(null, null, 0, 0, rootTimer, StubContext());
+  driver.Execute([ StubTarget() ], null, 0, 0, rootTimer, StubContext());
   assert.deepEqual(Array.from(driver.scene.viewLast), Array.from(stored), "handed in at the next frame");
 });
 
-test("Jitter offsets the projection by Carbon's 4-sample pattern with TAA, and not without", async () =>
+test("GetJitterMatrix is identity without TAA and Carbon's 4-sample pattern with it; SetCamera draws with the jittered projection and EndRender stores the unjittered one (EveSpaceSceneRenderDriver.cpp:623-648, EveSpaceScene.cpp:494-502, :2849-2853)", async () =>
 {
-  const { EveSpaceScene } = await import("../../npm/dist/trinity/index.js");
+  const { EveSpaceScene, EveSceneViewCamera } = await import("../../npm/dist/trinity/index.js");
+  const driver = driverOver([]);
   const scene = new EveSpaceScene();
   const context = StubContext();
-  const esm = context.GetEffectStateManager();
   const identity = Float32Array.of(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
+  const size = { width: 200, height: 100 };
 
-  Tr2Renderer.SetProjectionTransform(identity);
-  esm.renderTargetWidth = 200;
-  esm.renderTargetHeight = 100;
+  driver.scene = scene;
 
-  // No TAA: identity jitter, the projection unchanged (cpp:1285-1290).
-  scene.Jitter(context);
-  assert.deepEqual(Array.from(scene.jitteredProjection), Array.from(identity));
-  assert.equal(scene.jitter[0], 0);
+  // No TAA: identity (cpp:643-646).
+  assert.deepEqual(Array.from(driver.GetJitterMatrix(200, 100, context)), Array.from(identity));
 
-  // TAA on the default post process: sample frame % 4, 2 * sample / size (cpp:1265-1283).
+  // TAA on the default post process: sample frame % 4, 2 * sample / size (Tr2PostProcessRenderer.cpp:646-657).
   scene.postprocess = new Tr2PostProcess2();
   scene.postprocess.SetTaa(new (await import("../../npm/dist/trinity/postProcess/index.js")).Tr2PPTaaEffect());
-  scene.Jitter(context);
-
+  const jitter = driver.GetJitterMatrix(200, 100, context);
   const sample = [ [ 0.125, -0.375 ], [ -0.125, 0.375 ], [ 0.375, 0.125 ], [ -0.375, -0.125 ] ][context.GetRecordingFrameNumber() % 4];
   const [ jx, jy ] = [ Math.fround(2 * sample[0] / 200), Math.fround(2 * sample[1] / 100) ];
 
-  assert.equal(scene.jitter[0], jx);
-  assert.equal(scene.jitter[1], jy);
-  // A clip-space translation applied after the projection: column-major [12], [13].
+  assert.equal(jitter[12], jx);
+  assert.equal(jitter[13], jy);
+
+  // The scene draws with projection * jitter, a clip-space translation after the projection: column-major [12], [13].
+  scene.SetCamera(EveSceneViewCamera.create__Camera(identity, identity, size, jitter));
   assert.equal(scene.jitteredProjection[12], jx);
   assert.equal(scene.jitteredProjection[13], jy);
+  assert.deepEqual(Array.from(Tr2Renderer.GetProjectionTransform()), Array.from(scene.jitteredProjection));
 
-  // EndRender stores the UNJITTERED projection for next frame (cpp:2849-2853). Its per-frame data needs a renderer
-  // this test has not got.
+  // EndRender stores the UNJITTERED projection for next frame. Its per-frame data needs a renderer this test has not
+  // got.
   Tr2Renderer.SetViewTransform(identity);
   scene.PopulatePerFramePSData = scene.PopulatePerFrameVSData = scene.ApplyPerFrameData = () => {};
   scene.EndRender(context);
@@ -1006,7 +1005,7 @@ test("SH directional/source refresh precedes textures, and receivers follow batc
     scene.GetRenderables=out=>{calls.push(["GetRenderables"]);out.push(flattened);return out;};
     scene.UpdateShLighting=objects=>calls.push(["SHReceivers",objects]);
     scene.dataTextureMgr={SetVariables(){calls.push(["DataTextures"]);}};
-    driver.Execute(null,null,0,0,rootTimer,StubContext());
+    driver.Execute([ StubTarget() ],null,0,0,rootTimer,StubContext());
     const names=calls.map(([name])=>name);
     if(mode!=="active") {assert.ok(!names.includes("SHSun"));assert.ok(!names.includes("SHReceivers"));continue;}
     assert.deepEqual(calls.find(([name])=>name==="SHSun"),["SHSun",[0,-1,0],[1,1,1]]);
@@ -1131,7 +1130,7 @@ test("an undisplayed scene skips the whole of BeginRender's driver half, as Carb
   driver.Execute([ StubTarget() ], null, 1, 2, rootTimer, StubContext());
 
   const names = calls.map(([ name ]) => name);
-  for (const step of [ "Jitter", "BlendLightingOverrides", "UpdateFogSettings", "UpdateFogEnvironmentMap", "UpdateVisibility", "GetRenderables", "UpdateVariableStore" ])
+  for (const step of [ "BlendLightingOverrides", "UpdateFogSettings", "UpdateFogEnvironmentMap", "UpdateVisibility", "GetRenderables", "UpdateVariableStore" ])
   {
     assert.ok(!names.includes(step), `${step} does not run for an undisplayed scene`);
   }
@@ -1320,7 +1319,7 @@ test("render job bypasses child validation when rendering is disabled but still 
     Execute() { assert.fail("disabled rendering does not draw children"); }
   });
   assert.equal(job.Run(13, 19, context), TriRenderJob.Status.RJ_DONE);
-  assert.deepEqual(calls.map(x => x[0]), ["StampFrameContext", "Update"]);
+  assert.deepEqual(calls.map(x => x[0]), ["SetCamera", "Update"]);
 });
 
 test("the driver is a device resource: registered on construction, unregistered by Destruct (Tr2DeviceResource.cpp:10-18)", () =>
@@ -1454,7 +1453,7 @@ test("the driver hands its lightingQuality to the light manager before the gathe
   EveSpaceScene.eveSpaceSceneDynamicLighting = true;
   try
   {
-    driver.Execute(null, null, 0, 0, rootTimer, StubContext());
+    driver.Execute([ StubTarget() ], null, 0, 0, rootTimer, StubContext());
     assert.equal(manager.GetLightingQuality(), 0, "SetLightingQuality( m_settings.lightingQuality ), cpp:925");
     assert.deepEqual(gathered, [ 0 ], "set before the lights are gathered");
   }
@@ -1485,7 +1484,7 @@ test("the driver sets the light views before the gather, then binds the main vie
   EveSpaceScene.eveSpaceSceneDynamicLighting = true;
   try
   {
-    driver.Execute(null, null, 0, 0, rootTimer, StubContext());
+    driver.Execute([ StubTarget() ], null, 0, 0, rootTimer, StubContext());
     assert.deepEqual(order.map(call => call[0]), [ "SetViews", "GatherDynamicLights", "BindViewBuffers" ]);
     assert.equal(order[0][1], 1, "the main view only, until the faces have views");
     assert.equal(order[0][2], driver.scene.updateContext.GetFrustum(), "the main view's frustum");
@@ -1524,7 +1523,7 @@ test("eveReflectionSetting sets the driver's reflectionQuality, which reaches th
     ])
     {
       blue.settings.eveReflectionSetting = reflection;
-      driver.Execute(null, null, 0, 0, rootTimer, StubContext());
+      driver.Execute([ StubTarget() ], null, 0, 0, rootTimer, StubContext());
       assert.equal(driver.reflectionQuality, quality, `setting ${reflection}`);
       assert.equal(manager._reflectionQuality, quality, "SetReflectionQuality( m_settings.reflectionQuality ), cpp:926");
     }
@@ -1557,10 +1556,10 @@ test("the reflection faces draw lens flares only at ULTRA reflection quality, wi
     for (const quality of [ ReflectionQuality.HIGH, ReflectionQuality.ULTRA ])
     {
       driver._PropagateSettings = () => { driver.reflectionQuality = quality; };
-      driver.Execute(null, null, 0, 0, rootTimer, StubContext());
+      driver.Execute([ StubTarget() ], null, 0, 0, rootTimer, StubContext());
     }
     EveSpaceScene.lensflaresInReflections = false;
-    driver.Execute(null, null, 0, 0, rootTimer, StubContext());
+    driver.Execute([ StubTarget() ], null, 0, 0, rootTimer, StubContext());
     assert.deepEqual(passes, [ false, true, false ]);
   }
   finally

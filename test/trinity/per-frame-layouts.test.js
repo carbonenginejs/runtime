@@ -314,10 +314,10 @@ test("the pixel fill reports shadow quality as a bit, and jitter as a flag", () 
   let record = scene.PopulatePerFramePSData(scene.GetPerFramePSData(), makeContext());
   assert.equal(readUint(record, quality), 8);
 
-  // cpp:3119 - jittering is on iff m_jitter is not the zero vector.
+  // cpp:3106 - jittering is on iff the jitter matrix's translation is not zero.
   assert.equal(readUint(record, jittering), 0, "no jitter by default");
 
-  scene.jitter.set([ 0, 0, 0.5, 0 ]);
+  scene.jitterMatrix[14] = 0.5;
   record = scene.PopulatePerFramePSData(scene.GetPerFramePSData(), makeContext());
   assert.equal(readUint(record, jittering), 1, "any non-zero component counts");
 });

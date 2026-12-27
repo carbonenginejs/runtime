@@ -14,6 +14,7 @@ import {
   EveComponentType,
   EveEffectRoot2,
   EveEntity,
+  EveSceneViewCamera,
   EveSpaceObject2,
   EveSpaceScene,
   Tr2LightManager,
@@ -26,6 +27,7 @@ import {
   TriViewport
 } from "../../npm/dist/trinity/index.js";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
+import { ShadowQuality } from "../../npm/dist/trinity/generated/trinityCore/enums.js";
 
 
 const EPSILON = 1e-5;
@@ -60,8 +62,10 @@ function MakeCamera({ eye = EYE, target = TARGET, up = [0, 1, 0] } = {})
   const viewport = TriViewport.from({ x: 0, y: 0, width: 1280, height: 800 });
   const frustum = new TriFrustum();
   frustum.DeriveFrustum(view, eye, projection, viewport);
+  // The driver's camera for the same view, at the viewport's size (EveSceneView.cpp:8-26).
+  const sceneCamera = EveSceneViewCamera.create__Camera(view, projection, viewport);
   Tr2Renderer.SetViewTransform(view);
-  return { view, projection, viewport, frustum };
+  return { view, projection, viewport, frustum, sceneCamera };
 }
 
 // --- Fixture 1: drive-order recorder ----------------------------------------
@@ -130,7 +134,7 @@ test("scene drive order matches Carbon GatherBatches: visibility then gather, ca
     };
   }
 
-  scene.StampFrameContext({ frustum: camera.frustum });
+  scene.SetCamera(camera.sceneCamera);
   Tr2Renderer.SetViewTransform(camera.view);
   const inverseView = Tr2Renderer.GetInverseViewTransform();
   scene.UpdateVisibility(inverseView);
@@ -180,32 +184,59 @@ test("scene drive order matches Carbon GatherBatches: visibility then gather, ca
   assert.deepEqual(Array.from(identity), Array.from(mat4.create()), "identity still untouched after gather");
 });
 
-// --- Fixture 2: StampFrameContext -------------------------------------------
+// --- Fixture 2: SetCamera -------------------------------------------------
 
-test("StampFrameContext stamps thresholds, LOD invariant, and copies the frustum", () =>
+test("SetCamera stamps thresholds and LOD over the upscaling amount, copies the frustum, and sets raytracing from the shadow quality (EveSpaceScene.cpp:494-512)", () =>
 {
   const scene = new EveSpaceScene();
-  const { frustum } = MakeCamera();
+  const { view, projection, viewport, frustum } = MakeCamera();
 
-  scene.StampFrameContext({ frustum, lodFactor: 4 });
-  assert.equal(scene.updateContext.GetLodFactor(), 4);
-  assert.equal(scene.updateContext.invLodFactor, 0.25, "SetLodFactor maintains invLodFactor");
-
-  // Carbon console-var defaults (cpp:75-84) when keys are omitted.
-  scene.StampFrameContext({ frustum });
+  // Carbon console-var defaults (cpp:75-84) over the default upscaling amount, 1.
+  scene.SetCamera(EveSceneViewCamera.create__Camera(view, projection, viewport));
   assert.equal(scene.updateContext.GetVisibilityThreshold(), 5);
   assert.equal(scene.updateContext.GetLowDetailThreshold(), 100);
   assert.equal(scene.updateContext.GetMediumDetailThreshold(), 400);
   assert.equal(scene.updateContext.GetHighDetailThreshold(), 800);
   assert.equal(scene.updateContext.GetLodFactor(), 1);
   assert.equal(scene.updateContext.invLodFactor, 1);
-  assert.equal(scene.updateContext.raytracingEnabled, false);
-
-  scene.StampFrameContext({ frustum, raytracingEnabled: 1 });
-  // Carbon's EveUpdateContext owns its frustum by value (h:182-190).
-  assert.notEqual(scene.updateContext.GetFrustum(), frustum, "frustum copied, not held by reference");
+  // Carbon's EveUpdateContext owns its frustum by value (h:182-190); the camera's matches one derived by hand.
   assert.deepEqual(Array.from(scene.updateContext.GetFrustum().planes[2]), Array.from(frustum.planes[2]));
-  assert.equal(scene.updateContext.raytracingEnabled, true, "raytracing flag coerced to boolean");
+
+  // Each threshold and the LOD factor is divided by the upscaling amount.
+  scene.SetCamera(EveSceneViewCamera.create__Camera(view, projection, viewport, undefined, 0, 0.25));
+  assert.equal(scene.updateContext.GetLodFactor(), 4);
+  assert.equal(scene.updateContext.invLodFactor, 0.25, "SetLodFactor maintains invLodFactor");
+  assert.equal(scene.updateContext.GetVisibilityThreshold(), 20);
+  assert.equal(scene.upscalingAmount, 0.25);
+
+  // m_shadowQuality == SHADOW_RAYTRACED && m_enableShadows (cpp:511).
+  scene.shadowQualitySetting = ShadowQuality.SHADOW_RAYTRACED;
+  scene.SetCamera(EveSceneViewCamera.create__Camera(view, projection, viewport));
+  assert.equal(scene.updateContext.raytracingEnabled, true);
+  scene.shadowQualitySetting = ShadowQuality.SHADOW_HIGH;
+  scene.SetCamera(EveSceneViewCamera.create__Camera(view, projection, viewport));
+  assert.equal(scene.updateContext.raytracingEnabled, false);
+});
+
+test("SetCamera's reprojection takes this view's projection space to last frame's (EveSpaceScene.cpp:499)", () =>
+{
+  const scene = new EveSpaceScene();
+  const camera = MakeCamera();
+  const last = MakeCamera({ eye: [ 1, -2, 6 ], target: [ -4, 3, 0 ] });
+
+  // A rotated, non-uniformly scaled last view, so a swapped operand shows in the basis, not only the translation.
+  mat4.scale(scene.viewLast, last.view, [ 1, 2, 0.5 ]);
+  mat4.perspectiveZO(scene.projectionLast, 0.7, 1.3, 1, 300);
+  scene.SetCamera(camera.sceneCamera);
+
+  // Carbon (row-vector): Inverse( P ) * Inverse( V ) * viewLast * projectionLast; gl composes right to left.
+  const expected = mat4.create();
+  mat4.multiply(expected, mat4.invert(mat4.create(), camera.view), mat4.invert(mat4.create(), camera.projection));
+  mat4.multiply(expected, scene.viewLast, expected);
+  mat4.multiply(expected, scene.projectionLast, expected);
+
+  for (let i = 0; i < 16; i++) assert.ok(Math.abs(scene.GetReprojectionMatrix()[i] - expected[i]) < 1e-5, `element ${i}`);
+  assert.ok(Math.abs(scene.reprojectionMatrix[1] - scene.reprojectionMatrix[4]) > 1e-3, "a basis element that a transpose would swap");
 });
 
 // --- Fixture 3: visibility -> gather integration ----------------------------
@@ -254,7 +285,7 @@ test("UpdateVisibility + GetRenderables cull real EveSpaceObject2s through a rea
   const hidden = MakeObject(vec3.scaleAndAdd(vec3.create(), EYE, FORWARD, -60));
   scene.objects.push(visible, hidden);
 
-  scene.StampFrameContext({ frustum: camera.frustum });
+  scene.SetCamera(camera.sceneCamera);
   scene.Update(0, 1);
   Tr2Renderer.SetViewTransform(camera.view);
   scene.UpdateVisibility(Tr2Renderer.GetInverseViewTransform());
@@ -267,7 +298,7 @@ test("UpdateVisibility + GetRenderables cull real EveSpaceObject2s through a rea
   // Flip the camera to look straight up: both objects leave the frustum and
   // the gather goes empty (the spec's implemented-into-the-void closure test).
   const flipped = MakeCamera({ target: [EYE[0], EYE[1] + 10, EYE[2]], up: [1, 0, 0] });
-  scene.StampFrameContext({ frustum: flipped.frustum });
+  scene.SetCamera(flipped.sceneCamera);
   Tr2Renderer.SetViewTransform(flipped.view);
   scene.UpdateVisibility(Tr2Renderer.GetInverseViewTransform());
   assert.equal(visible.isVisible, false);
@@ -505,8 +536,9 @@ test("BlendLightingOverrides picks the dynamic-lights sun color only when both f
 test("GatherDynamicLights drives the process-wide light manager in Carbon's exact order (cpp:1489-1514)", () =>
 {
   const scene = new EveSpaceScene();
-  const { frustum } = MakeCamera();
-  scene.StampFrameContext({ frustum, lodFactor: 2 });
+  const { view, projection, viewport } = MakeCamera();
+  // An upscaling amount of 0.5 makes the LOD factor 2 (EveSpaceScene.cpp:510).
+  scene.SetCamera(EveSceneViewCamera.create__Camera(view, projection, viewport, undefined, 0, 0.5));
   // The driver passes the frame's render context; Carbon passes its recording
   // frame number to SetShadowQuality (cpp:1409).
   const renderContext = { GetRecordingFrameNumber: () => 7 };
@@ -669,14 +701,14 @@ test("display=false gates every BeginRender-phase method; update=false gates Upd
   assert.equal(managerCalls.length, 0, "light gather gated");
   assert.equal(calls.length, 0, "no graph method was reached");
 
-  // update=false: Update no-ops (cpp:466-469) but the driver-owned
-  // StampFrameContext still stamps (matches Carbon's fast path cpp:444-462).
+  // update=false: UpdateFrame no-ops (cpp:520-523), but SetCamera still stamps: it is the driver's, before the update.
   const frozen = new EveSpaceScene();
   frozen.update = false;
   frozen.Update(0, 5);
   assert.equal(frozen.updateTime, 0, "Update gated by m_update");
   assert.equal(frozen.updateContext.GetTime(), 0);
-  frozen.StampFrameContext({ frustum: MakeCamera().frustum, lodFactor: 2, visibilityThreshold: 9 });
+  const thawed = MakeCamera();
+  frozen.SetCamera(EveSceneViewCamera.create__Camera(thawed.view, thawed.projection, thawed.viewport, undefined, 0, 0.5));
   assert.equal(frozen.updateContext.GetLodFactor(), 2, "stamping is unconditional");
-  assert.equal(frozen.updateContext.GetVisibilityThreshold(), 9);
+  assert.equal(frozen.updateContext.GetVisibilityThreshold(), 10);
 });

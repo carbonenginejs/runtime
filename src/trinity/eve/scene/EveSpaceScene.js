@@ -15,7 +15,6 @@ import { ITr2Scene } from "../../core/ITr2Scene.js";
 import { ITr2Updateable } from "../../core/ITr2Updateable.js";
 import { EvePlanet } from "../spaceObject/planet/EvePlanet.js";
 import { mat4 } from "#math/mat4";
-import { Tr2PostProcessRenderer } from "../../postProcess/Tr2PostProcessRenderer.js";
 import { quat } from "#math/quat";
 import { vec3 } from "#math/vec3";
 import { vec4 } from "#math/vec4";
@@ -133,7 +132,9 @@ const cascadeViewProjScratch = mat4.create();
 const baselineSunColorScratch = vec4.create();
 const priorityBlendScratch = { sunColor: vec4.create(), sunIntensity: 0, backgroundIntensity: 0, reflectionIntensity: 0 };
 
-const ZERO_JITTER = vec4.create();
+// SetCamera's reprojection temporaries (EveSpaceScene.cpp:499).
+const REPROJECTION_SCRATCH = mat4.create();
+const REPROJECTION_VIEW_SCRATCH = mat4.create();
 
 // Carbon's Vector2 / Vector3 / Vector4 temporaries in the per-frame fills, made once; each is consumed by the Set
 // that receives it.
@@ -247,13 +248,10 @@ function EmptyShadowResources()
 // (EveSpaceScene.cpp:1357-1477/1483-1578 at trinity 2387352d); CarbonEngineJS splits them into
 // scene-owned methods that an engine driver calls in this exact order:
 //
-//  1. Host sets the camera on the renderer (Tr2Renderer.SetViewTransform and
-//     the projection) and stamps `updateContext.device`.
-//  2. Driver derives the frustum:
-//     `frustum.DeriveFrustum(view, viewPos, projection, viewport)` from the
-//     Tr2Renderer statics (Carbon EveSceneView.cpp:25).
-//  3. `scene.StampFrameContext({ frustum, thresholds..., lodFactor,
-//     raytracingEnabled })`.
+//  1-3. The driver builds the view's EveSceneViewCamera, whose constructor derives the frustum from the render size
+//     (EveSceneView.cpp:8-26), and applies it: `Tr2Renderer.SetViewTransform(camera.view)` then
+//     `scene.SetCamera(camera)`, which sets the jittered projection, the frustum, thresholds and LOD
+//     (EveSpaceSceneRenderDriver.cpp:363-367, EveSpaceScene.cpp:494-512).
 //  4. `scene.Update(realTime, simTime)` - internally ends with
 //     `UpdatePostProcessAttributes()` then the sun-direction read (Carbon
 //     cpp:627 -> 632).
@@ -278,8 +276,7 @@ function EmptyShadowResources()
 //     carries no shLightingManager.
 // 10c. `scene.PopulatePerFramePSData__ShadowMap(data, shadowMap, renderContext)` then
 //     `scene.PopulatePerFrameVSData(data, renderContext)` - Carbon's order at
-//     cpp:1430-1431, PS first, because the pixel fill is what resolves
-//     m_upscalingAmount that the vertex fill then reads. Runs after GatherDynamicLights
+//     cpp:1430-1431, PS first. Runs after GatherDynamicLights
 //     so the blended sun colour is current. The engine binds the two records at
 //     Tr2Renderer::GetPerFrame{VS,PS}StartRegister; their layouts are published
 //     on the `/perframe` subpath.
@@ -1043,75 +1040,78 @@ export class EveSpaceScene extends ITr2Scene
   /** m_projectionLast (Matrix): the previous frame's projection (h:305). @carbon */
   projectionLast = mat4.create();
 
-  /** @carbon */
+  /** m_jitterMatrix (Matrix): the view's sub-pixel offset, written by SetCamera. @carbon */
   jitterMatrix = mat4.create();
 
-  /**
-   * Ours: the frame's jitter, xy the projection offset and zw the pixel offset; the per-frame pixel block reports only
-   * whether it is non-zero (`Jittering`, h:288).
-   */
-  jitter = vec4.create();
+  // SetCamera writes the camera's matrices each view, EndRender stores viewLast and projectionLast, and
+  // EveSpaceSceneRenderDriver hands the last-frame pair in and out around them (EveSpaceSceneRenderDriver.cpp:520-521,
+  // 587-588), so SetCamera's reprojection reads last frame's pair.
 
-  // Jitter writes jitterMatrix and jitter each frame, EndRender stores
-  // viewLast and projectionLast, and EveSpaceSceneRenderDriver hands the
-  // last-frame pair in and out around them (EveSpaceSceneRenderDriver.cpp:520-521, 587-588).
-
-  // Carbon m_projection (the camera's unjittered projection, which EndRender
-  // stores as next frame's projectionLast) and m_jitteredProjection (what the
-  // frame draws with), both written by Jitter.
-  /** @carbon */
+  /** m_projection (Matrix): the camera's unjittered projection, which EndRender stores as projectionLast. @carbon */
   projection = mat4.create();
 
-  /** @carbon */
+  /** m_jitteredProjection (Matrix): `m_projection * m_jitterMatrix`, what the view draws with. @carbon */
   jitteredProjection = mat4.create();
 
-  // Carbon m_upscalingAmount (EveSpaceScene.h:650, =1 by default at cpp:220).
-  // Reset by the per-frame pixel fill and raised by an upscaler, if any.
-  /** @carbon */
+  /**
+   * m_reprojectionMatrix (Matrix) (EveSpaceScene.cpp:219): from this view's projection space to last frame's, written by
+   * SetCamera.
+   *
+   * @carbon
+   */
+  reprojectionMatrix = mat4.create();
+
+  /** m_upscalingAmount (float) (EveSpaceScene.h:650, 1 by default at cpp:220), written by SetCamera. @carbon */
   upscalingAmount = 1;
 
+  /** m_mipLodBias (float) (cpp:221), the per-frame pixel block's SceneMipLodBias, written by SetCamera. @carbon */
+  mipLodBias = 0;
+
   /**
-   * Stamps the per-frame frustum/threshold/LOD state onto the scene-owned
-   * update context (Carbon EveSpaceScene::Update cpp:503-512 at trinity 2387352d, identical to the
-   * already-updated fast path cpp:476-485 at trinity 2387352d). Carbon derives the frustum from
-   * the Tr2Renderer view statics and reads the thresholds from console vars
-   * divided by m_upscalingAmount (=1 by default, cpp:220); in CarbonEngineJS
-   * the driver derives the frustum from the same renderContext state it
-   * stamped and supplies the thresholds explicitly (pre-divided if it ever
-   * upscales). An omitted threshold or LOD factor is the registered setting
-   * divided by upscalingAmount, as Carbon's Update computes it (cpp:480-484 at trinity 2387352d).
-   * The raytracing flag is Carbon's `m_shadowQuality == SHADOW_RAYTRACED &&
-   * m_enableShadows` (cpp:485/512 at trinity 2387352d) - the driver computes it; the scene does
-   * not. Stamps unconditionally: Carbon's same-frame fast path restamps
-   * regardless of m_update (cpp:472-490 at trinity 2387352d); only the cold path skips stamping
-   * when !m_update (cpp:494 precedes 503 at trinity 2387352d) - benign divergence.
-   * @param {Object} [options]
-   * @param {TriFrustum} options.frustum - a ready TriFrustum, copied into the update context.
-   * @param {number} [options.visibilityThreshold]
-   * @param {number} [options.lowDetailThreshold]
-   * @param {number} [options.mediumDetailThreshold]
-   * @param {number} [options.highDetailThreshold]
-   * @param {number} [options.lodFactor]
-   * @param {boolean} [options.raytracingEnabled]
+   * Sets the view's camera: its matrices and rendering parameters, the jittered projection onto the renderer, and the
+   * frustum and detail thresholds culling and LOD use (EveSpaceScene.cpp:494-512). Called for every view before the
+   * frame's Update and before the view is rendered.
+   *
+   * @param {EveSceneViewCamera} camera The view's camera.
+   * @returns {void}
+   * @carbon
    */
-  StampFrameContext({
-    frustum,
-    visibilityThreshold = EveSpaceScene.eveSpaceSceneVisibilityThreshold / this.upscalingAmount,
-    lowDetailThreshold = EveSpaceScene.eveSpaceSceneLowDetailThreshold / this.upscalingAmount,
-    mediumDetailThreshold = EveSpaceScene.eveSpaceSceneMediumDetailThreshold / this.upscalingAmount,
-    highDetailThreshold = EveSpaceScene.eveSpaceSceneHighDetailThreshold / this.upscalingAmount,
-    lodFactor = EveSpaceScene.eveSpaceSceneLODFactor / this.upscalingAmount,
-    raytracingEnabled = false
-  })
+  SetCamera(camera)
   {
+    mat4.copy(this.projection, camera.projection);
+    mat4.copy(this.jitterMatrix, camera.jitterMatrix);
+    // Carbon (row-vector): m_projection * m_jitterMatrix, projection first, so gl-matrix swaps the operands.
+    mat4.multiply(this.jitteredProjection, this.jitterMatrix, this.projection);
+    // Carbon (row-vector): Inverse( m_projection ) * Inverse( camera.view ) * m_viewLast * m_projectionLast, applied
+    // left to right, so gl-matrix composes right to left.
+    mat4.invert(REPROJECTION_SCRATCH, this.projection);
+    mat4.invert(REPROJECTION_VIEW_SCRATCH, camera.view);
+    mat4.multiply(REPROJECTION_SCRATCH, REPROJECTION_VIEW_SCRATCH, REPROJECTION_SCRATCH);
+    mat4.multiply(REPROJECTION_SCRATCH, this.viewLast, REPROJECTION_SCRATCH);
+    mat4.multiply(this.reprojectionMatrix, this.projectionLast, REPROJECTION_SCRATCH);
+    this.upscalingAmount = camera.upscalingAmount;
+    this.mipLodBias = camera.mipLodBias;
+    Tr2Renderer.SetProjectionTransform(this.jitteredProjection);
+
     const context = this.updateContext;
-    context.SetFrustum(frustum);
-    context.SetHighDetailThreshold(highDetailThreshold);
-    context.SetMediumDetailThreshold(mediumDetailThreshold);
-    context.SetLowDetailThreshold(lowDetailThreshold);
-    context.SetVisibilityThreshold(visibilityThreshold);
-    context.SetLodFactor(lodFactor);
-    context.raytracingEnabled = !!raytracingEnabled;
+    context.SetFrustum(camera.frustum);
+    context.SetHighDetailThreshold(EveSpaceScene.eveSpaceSceneHighDetailThreshold / camera.upscalingAmount);
+    context.SetMediumDetailThreshold(EveSpaceScene.eveSpaceSceneMediumDetailThreshold / camera.upscalingAmount);
+    context.SetLowDetailThreshold(EveSpaceScene.eveSpaceSceneLowDetailThreshold / camera.upscalingAmount);
+    context.SetVisibilityThreshold(EveSpaceScene.eveSpaceSceneVisibilityThreshold / camera.upscalingAmount);
+    context.SetLodFactor(EveSpaceScene.eveSpaceSceneLODFactor / camera.upscalingAmount);
+    context.raytracingEnabled = this.shadowQualitySetting === ShadowQuality.SHADOW_RAYTRACED && this._enableShadows;
+  }
+
+  /**
+   * The matrix from this view's projection space to last frame's (EveSpaceScene.cpp:4111-4114).
+   *
+   * @returns {mat4} The scene's reprojection matrix, by reference.
+   * @carbon
+   */
+  GetReprojectionMatrix()
+  {
+    return this.reprojectionMatrix;
   }
 
   /**
@@ -1146,22 +1146,13 @@ export class EveSpaceScene extends ITr2Scene
   }
 
   /**
-   * Per-frame scene update, ported from Carbon EveSpaceScene::Update: stamps the
-   * scene-owned frame context (time, origin, data-texture manager), then drives
-   * every collection in Carbon's order - background objects, warp tunnel,
-   * starfield, static particles, data textures, distance fields, lensflares,
-   * virtual camera system, curve sets, then all space/UI objects synchronous
-   * first and asynchronous second (Carbon parallelizes the async pass on a task
-   * group; JS runs it sequentially). Then combines the post-process attributes
-   * (cpp:627) and finally reads the sun direction from the sun ball
-   * (cpp:632-639).
+   * The scene's update (EveSpaceScene.cpp:461-484): fences the ring buffers by the main-thread context's frames, then
+   * runs UpdateFrame once a frame. A second call in the same frame only recombines the post-process attributes, which
+   * another render driver may have changed.
    *
-   * Adapted - deferred vs Carbon: frustum/threshold/LOD/raytracing stamping (now the driver's job via
-   * StampFrameContext, called BEFORE Update), and main-thread action flush (N/A).
-   *
-   * @adapted sunBall is notOwned: a ball that ended with the object it moves reads as none (Carbon's keeps it)
-   * @param {number} realTime
-   * @param {number} simTime
+   * @param {number} realTime The real time.
+   * @param {number} simTime The simulation time.
+   * @returns {void}
    * @carbon
    */
   Update(realTime, simTime)
@@ -1183,117 +1174,136 @@ export class EveSpaceScene extends ITr2Scene
       }
       this._lastUpdateFrame = frame;
 
-      if (!this.update)
-      {
-        return;
-      }
-
-      const context = this.updateContext;
-      context.SetTime(simTime);
-      context.UpdateOrigin(this.ballpark);
-      this.UpdateAudioWorld();
-      context.SetDataTextureManager(this.dataTextureMgr);
-
-      const updateBackgroundObjectsZone = TelemetryZone.begin(TrinityTelemetryCategory(), "UpdateBackgroundObjects");
-      for (let i = 0; i < this.backgroundObjects.length; i++)
-      {
-        const object = this.backgroundObjects[i];
-        object.UpdateSyncronous(context);
-      }
-      for (let i = 0; i < this.backgroundObjects.length; i++)
-      {
-        const object = this.backgroundObjects[i];
-        object.UpdateAsyncronous(context);
-      }
-      TelemetryZone.end(updateBackgroundObjectsZone);
-
-      if (this.warpTunnel)
-      {
-        this.warpTunnel.UpdateSyncronous(context);
-        this.warpTunnel.UpdateAsyncronous(context);
-      }
-
-      this.UpdatePlanets(context);
-
-      if (this.starfield) this.starfield.Update(simTime);
-
-      for (let i = 0; i < this.staticParticles.length; i++)
-      {
-        const staticParticles = this.staticParticles[i];
-        staticParticles.Update(context);
-      }
-
-      if (this.dataTextureMgr !== null) this.dataTextureMgr.Update(context);
-
-      for (let i = 0; i < this.distanceFields.length; i++)
-      {
-        const distanceField = this.distanceFields[i];
-        distanceField.Update(context);
-      }
-
-      for (let i = 0; i < this.lensflares.length; i++)
-      {
-        const lensflare = this.lensflares[i];
-        lensflare.Update(realTime, simTime);
-      }
-
-      if (this.virtualCameraSystem !== null) this.virtualCameraSystem.Update(realTime);
-
-      for (let i = 0; i < this.curveSets.length; i++)
-      {
-        const curveSet = this.curveSets[i];
-        curveSet.Update__RealTimeSimTime(realTime, simTime);
-      }
-
-      const updateSyncronousZone = TelemetryZone.begin(TrinityTelemetryCategory(), "UpdateSyncronous");
-      for (let i = 0; i < this.objects.length; i++)
-      {
-        const object = this.objects[i];
-        object.UpdateSyncronous(context);
-      }
-      for (let i = 0; i < this.uiObjects.length; i++)
-      {
-        const object = this.uiObjects[i];
-        object.UpdateSyncronous(context);
-      }
-      TelemetryZone.end(updateSyncronousZone);
-
-      const updateAsyncronousZone = TelemetryZone.begin(TrinityTelemetryCategory(), "UpdateAsyncronous");
-      for (let i = 0; i < this.objects.length; i++)
-      {
-        const object = this.objects[i];
-        object.UpdateAsyncronous(context);
-      }
-      for (let i = 0; i < this.uiObjects.length; i++)
-      {
-        const object = this.uiObjects[i];
-        object.UpdateAsyncronous(context);
-      }
-      TelemetryZone.end(updateAsyncronousZone);
-
-      // Drain the actions the updates queued (EveSpaceScene.cpp:624), after the
-      // async pass and before the post-process combine and the sun read.
-      ExecuteMainThreadActions();
-
-      // Combine the post-process attributes (Carbon cpp:627).
-      this.UpdatePostProcessAttributes();
-
-      // Sun direction from the sun ball: the normalized sun position, negated
-      // (Carbon: m_sunData.DirWorld = -Normalize(sunDirection)).
-      const sunBall = this.sunBall !== null && !this.sunBall.IsDestructed() ? this.sunBall : null;
-      if (sunBall !== null)
-      {
-        sunBall.Update__Ticks(simTime, sunDirectionScratch);
-        vec3.normalize(sunDirectionScratch, sunDirectionScratch);
-        vec3.negate(this.sunDirection, sunDirectionScratch);
-      }
-
-      this.updateTime = simTime;
+      this.UpdateFrame(realTime, simTime);
     }
     finally
     {
       TelemetryZone.end(zone);
     }
+  }
+
+  /**
+   * Per-frame part of the update (EveSpaceScene.cpp:518 on): stamps the scene-owned frame context (time, origin,
+   * data-texture manager), then drives every collection in Carbon's order - background objects, warp tunnel,
+   * starfield, static particles, data textures, distance fields, lensflares, virtual camera system, curve sets, then
+   * all space/UI objects synchronous first and asynchronous second (Carbon parallelizes the async pass on a task
+   * group; JS runs it sequentially). Then combines the post-process attributes and finally reads the sun direction
+   * from the sun ball. It uses the camera SetCamera set before it for LOD.
+   *
+   * @adapted sunBall is notOwned: a ball that ended with the object it moves reads as none (Carbon's keeps it)
+   * @param {number} realTime The real time.
+   * @param {number} simTime The simulation time.
+   * @returns {void}
+   * @carbon
+   */
+  UpdateFrame(realTime, simTime)
+  {
+    if (!this.update)
+    {
+      return;
+    }
+
+    const context = this.updateContext;
+    context.SetTime(simTime);
+    context.UpdateOrigin(this.ballpark);
+    this.UpdateAudioWorld();
+    context.SetDataTextureManager(this.dataTextureMgr);
+
+    const updateBackgroundObjectsZone = TelemetryZone.begin(TrinityTelemetryCategory(), "UpdateBackgroundObjects");
+    for (let i = 0; i < this.backgroundObjects.length; i++)
+    {
+      const object = this.backgroundObjects[i];
+      object.UpdateSyncronous(context);
+    }
+    for (let i = 0; i < this.backgroundObjects.length; i++)
+    {
+      const object = this.backgroundObjects[i];
+      object.UpdateAsyncronous(context);
+    }
+    TelemetryZone.end(updateBackgroundObjectsZone);
+
+    if (this.warpTunnel)
+    {
+      this.warpTunnel.UpdateSyncronous(context);
+      this.warpTunnel.UpdateAsyncronous(context);
+    }
+
+    this.UpdatePlanets(context);
+
+    if (this.starfield) this.starfield.Update(simTime);
+
+    for (let i = 0; i < this.staticParticles.length; i++)
+    {
+      const staticParticles = this.staticParticles[i];
+      staticParticles.Update(context);
+    }
+
+    if (this.dataTextureMgr !== null) this.dataTextureMgr.Update(context);
+
+    for (let i = 0; i < this.distanceFields.length; i++)
+    {
+      const distanceField = this.distanceFields[i];
+      distanceField.Update(context);
+    }
+
+    for (let i = 0; i < this.lensflares.length; i++)
+    {
+      const lensflare = this.lensflares[i];
+      lensflare.Update(realTime, simTime);
+    }
+
+    if (this.virtualCameraSystem !== null) this.virtualCameraSystem.Update(realTime);
+
+    for (let i = 0; i < this.curveSets.length; i++)
+    {
+      const curveSet = this.curveSets[i];
+      curveSet.Update__RealTimeSimTime(realTime, simTime);
+    }
+
+    const updateSyncronousZone = TelemetryZone.begin(TrinityTelemetryCategory(), "UpdateSyncronous");
+    for (let i = 0; i < this.objects.length; i++)
+    {
+      const object = this.objects[i];
+      object.UpdateSyncronous(context);
+    }
+    for (let i = 0; i < this.uiObjects.length; i++)
+    {
+      const object = this.uiObjects[i];
+      object.UpdateSyncronous(context);
+    }
+    TelemetryZone.end(updateSyncronousZone);
+
+    const updateAsyncronousZone = TelemetryZone.begin(TrinityTelemetryCategory(), "UpdateAsyncronous");
+    for (let i = 0; i < this.objects.length; i++)
+    {
+      const object = this.objects[i];
+      object.UpdateAsyncronous(context);
+    }
+    for (let i = 0; i < this.uiObjects.length; i++)
+    {
+      const object = this.uiObjects[i];
+      object.UpdateAsyncronous(context);
+    }
+    TelemetryZone.end(updateAsyncronousZone);
+
+    // Drain the actions the updates queued (EveSpaceScene.cpp:624), after the
+    // async pass and before the post-process combine and the sun read.
+    ExecuteMainThreadActions();
+
+    // Combine the post-process attributes (Carbon cpp:627).
+    this.UpdatePostProcessAttributes();
+
+    // Sun direction from the sun ball: the normalized sun position, negated
+    // (Carbon: m_sunData.DirWorld = -Normalize(sunDirection)).
+    const sunBall = this.sunBall !== null && !this.sunBall.IsDestructed() ? this.sunBall : null;
+    if (sunBall !== null)
+    {
+      sunBall.Update__Ticks(simTime, sunDirectionScratch);
+      vec3.normalize(sunDirectionScratch, sunDirectionScratch);
+      vec3.negate(this.sunDirection, sunDirectionScratch);
+    }
+
+    this.updateTime = simTime;
   }
 
   /**
@@ -2470,8 +2480,7 @@ export class EveSpaceScene extends ITr2Scene
   /**
    * The scene's own per-frame vertex record (Carbon m_perFrameVS,
    * EveSpaceScene.h:309). Persistent, not arena-leased: it is rewritten each
-   * frame and bound once, and the PS fill reads m_upscalingAmount back out of
-   * the same pass.
+   * frame and bound once.
    *
    * @carbon
    */
@@ -2978,7 +2987,6 @@ export class EveSpaceScene extends ITr2Scene
       gammaBrightness: EveSpaceScene.eveSpaceSceneGammaBrightness,
       projectionTransform: projection,
       aspectRatio: Tr2Renderer.GetAspectRatio(),
-      sceneMipLodBias: this.postprocess ? this.postprocess.GetMipLodBias() : 0,
       inverseShadowMapAtlasSize: atlas && atlas.actualTextureSize > 0 ? 1 / atlas.actualTextureSize : 0,
       shadowMapAtlasEntryMinSizeLog2: atlas ? atlas.entryMinSizeLog2 : 0
     };
@@ -2998,42 +3006,6 @@ export class EveSpaceScene extends ITr2Scene
    */
   _perFramePSBuffer = new Tr2ConstantBufferAL();
 
-  /**
-   * Carbon EveSpaceScene::Jitter (cpp:1312-1350 at trinity 2387352d), called from BeginRender
-   * (cpp:1388 at trinity 2387352d): the frame's sub-pixel projection offset for TAA.
-   *
-   * With TAA on the scene's default post process, a FIXED 4-SAMPLE PATTERN
-   * (not Halton) indexed by the recording frame number, scaled to clip space
-   * by the bound target's size; otherwise identity. Carbon's
-   * `m_projection * m_jitterMatrix` is row-vector, so gl-matrix multiplies the
-   * other way round: the offset is applied after the projection.
-   *
-   * @adapted Carbon's first branch takes a temporal upscaler's jitter
-   *   (cpp:1316-1323 at trinity 2387352d). No upscaler is ported, so it is absent.
-   * @param {Tr2RenderContext} renderContext The frame's context.
-   * @returns {void}
-   */
-  Jitter(renderContext)
-  {
-    mat4.copy(this.projection, Tr2Renderer.GetProjectionTransform());
-
-    if (this.postprocess && this.postprocess.GetTaaIfAvailable() !== null)
-    {
-      const esm = renderContext.GetEffectStateManager();
-      // The pattern is the post-process renderer's (Tr2PostProcessRenderer.cpp:646-657).
-      Tr2PostProcessRenderer.getJitter(this.jitterMatrix, renderContext.GetRecordingFrameNumber(), esm.renderTargetWidth,
-        esm.renderTargetHeight);
-      this.jitter[0] = this.jitterMatrix[12];
-      this.jitter[1] = this.jitterMatrix[13];
-      mat4.multiply(this.jitteredProjection, this.jitterMatrix, this.projection);
-      return;
-    }
-
-    mat4.identity(this.jitterMatrix);
-    mat4.copy(this.jitteredProjection, this.projection);
-    this.jitter[0] = 0;
-    this.jitter[1] = 0;
-  }
 
   /**
    * Carbon's EveSpaceScene::EndView (cpp:2776-2871), for the main view:
@@ -5644,7 +5616,9 @@ export class EveSpaceScene extends ITr2Scene
     out.Set("Time", frame.animationTime ?? 0);
 
     out.Set("FrameIndex", frame.frameIndex ?? 0);
-    out.Set("Jittering", vec4.exactEquals(this.jitter, ZERO_JITTER) ? 0 : 1);
+    // Carbon: LengthSq( m_jitterMatrix.GetTranslation() ) > 0 (cpp:3106).
+    const jitter = this.jitterMatrix;
+    out.Set("Jittering", jitter[12] * jitter[12] + jitter[13] * jitter[13] + jitter[14] * jitter[14] > 0 ? 1 : 0);
 
     // Carbon stores 1 << m_shadowQuality, not the enum value.
     out.Set("ShadowQuality", 1 << this.shadowQualitySetting);
@@ -5662,11 +5636,9 @@ export class EveSpaceScene extends ITr2Scene
     PER_FRAME_VEC2[1] = projection[10];
     out.Set("ProjectionToView", PER_FRAME_VEC2);
 
-    // Carbon resets m_upscalingAmount here and lets the upscaler raise it; with
-    // no upscaler the scene stays at 1 and only the post-process bias applies.
-    this.upscalingAmount = frame.upscalingAmount ?? 1;
+    // Both from the view's camera, which SetCamera stored (cpp:3132-3133).
+    out.Set("SceneMipLodBias", this.mipLodBias);
     out.Set("Upscaling", this.upscalingAmount);
-    out.Set("SceneMipLodBias", frame.sceneMipLodBias ?? 0);
 
     if (shadowMap)
     {

@@ -15,7 +15,8 @@ import assert from "node:assert/strict";
 import { CjsAvatar, CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory, CjsSpaceInterior } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import {
-    EveSpaceScene, Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, TriFrustum, TriViewport, trinity
+    EveSceneViewCamera, EveSpaceScene, Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, TriFrustum,
+    TriViewport, trinity
 } from "../../../npm/dist/trinity/index.js";
 import { TriRenderBatchAccumulator } from "../../../npm/dist/trinity/core/batch/TriRenderBatch/TriRenderBatchAccumulator.js";
 import { Tr2VariableStore } from "../../../npm/dist/trinity/core/variable/Tr2VariableStore.js";
@@ -116,7 +117,7 @@ function Camera(eye, target)
     const viewport = TriViewport.from({ x: 0, y: 0, width: 64, height: 64 });
     const frustum = new TriFrustum();
     frustum.DeriveFrustum(view, vec3.fromValues(eye[0], eye[1], eye[2]), projection, viewport);
-    return { view, projection, frustum };
+    return { view, projection, frustum, sceneCamera: EveSceneViewCamera.create__Camera(view, projection, viewport) };
 }
 
 /**
@@ -153,8 +154,7 @@ async function Frame(gpu, scene, camera, frame)
     gpu.device.animationTime = frame / 30;
     TriDevice.resources._PreparePendingResources();
     Tr2Renderer.SetViewTransform(camera.view);
-    Tr2Renderer.SetProjectionTransform(camera.projection);
-    scene.StampFrameContext({ frustum: camera.frustum });
+    scene.SetCamera(camera.sceneCamera);
     scene.Update(frame * FRAME, frame * FRAME);
     scene.UpdateVisibility(Tr2Renderer.GetInverseViewTransform());
     RenderFrame(gpu);

@@ -23,7 +23,7 @@ import assert from "node:assert/strict";
 import { CjsAvatarController, CjsAvatarDataMgr, CjsAvatarFactory, CjsSpaceInterior } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
 import {
-    EveSpaceScene, SetEffectPathDefaults, Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer,
+    EveSceneViewCamera, EveSpaceScene, SetEffectPathDefaults, Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer,
     Tr2VariableStore, TriDevice, TriFrustum, TriProjection, TriView, TriViewport, trinity
 } from "../../../npm/dist/trinity/index.js";
 import { ALResult, Tr2ReadbackAL, Tr2RenderContextALStub, Tr2TextureAL } from "../../../npm/dist/trinityal/index.js";
@@ -120,7 +120,7 @@ function Camera()
     const viewport = TriViewport.from({ x: 0, y: 0, width: SIZE, height: SIZE });
     const frustum = new TriFrustum();
     frustum.DeriveFrustum(view, vec3.fromValues(EYE[0], EYE[1], EYE[2]), projection, viewport);
-    return { view, projection, frustum };
+    return { view, projection, frustum, sceneCamera: EveSceneViewCamera.create__Camera(view, projection, viewport) };
 }
 
 /**
@@ -168,8 +168,7 @@ async function Frame(gpu, scene, camera, frame)
     gpu.device.animationTime = frame / 30;
     TriDevice.resources._PreparePendingResources();
     Tr2Renderer.SetViewTransform(camera.view);
-    Tr2Renderer.SetProjectionTransform(camera.projection);
-    scene.StampFrameContext({ frustum: camera.frustum });
+    scene.SetCamera(camera.sceneCamera);
     scene.Update(frame * FRAME, frame * FRAME);
     scene.UpdateVisibility(Tr2Renderer.GetInverseViewTransform());
     RenderFrame(gpu);

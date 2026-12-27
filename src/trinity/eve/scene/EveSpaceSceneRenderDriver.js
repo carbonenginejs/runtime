@@ -27,7 +27,8 @@ import { ITr2Updateable } from "../../core/ITr2Updateable.js";
 import { BeClasses } from "#exposure/registry";
 import { vec4 } from "#math/vec4";
 import { mat4 } from "#math/mat4";
-import { CjsDofLayerPass, DepthStencilFormat, INVALID_UPSCALING_CONTEXT_ID, PixelFormat, TextureType, Tr2GpuUsage, Tr2LoadAction, Tr2StoreAction, UpscalingTechnique } from "#consts/render-context";
+import { vec3 } from "#math/vec3";
+import { CjsDofLayerPass, DepthStencilFormat, INVALID_UPSCALING_CONTEXT_ID, PixelFormat, TextureType, Tr2GpuUsage, Tr2LoadAction, Tr2StoreAction, UpscalingSetting, UpscalingTechnique } from "#consts/render-context";
 import { TriStorageFlags } from "#consts/graphics";
 import { Tr2ColorAttachment, Tr2DepthAttachment, Tr2SubresourceData, Tr2TextureSubresource, Tr2TextureAL } from "#trinityal";
 import { Tr2Effect } from "../../shader/Tr2Effect.js";
@@ -40,7 +41,6 @@ import { TriRenderBatchAccumulator } from "../../core/batch/TriRenderBatch/TriRe
 import { Tr2RenderContextBase } from "../../core/context/Tr2RenderContextBase.js";
 import { Tr2QuadRenderer } from "../../core/Tr2QuadRenderer/index.js";
 import { CjsBatchManager } from "../../core/batch/CjsBatchManager.js";
-import { TriFrustum } from "../../core/view/TriFrustum.js";
 import { GpuResourceHandle } from "../../core/Tr2GpuResourcePool/GpuResourceHandle.js";
 import { Tr2GpuResourcePool } from "../../core/Tr2GpuResourcePool/Tr2GpuResourcePool.js";
 import { TextureSize2D } from "../../core/Tr2GpuResourcePool/TextureSize2D.js";
@@ -65,6 +65,7 @@ import "../../core/volumetrics/Tr2VolumetricsRenderer.js";
 // A cycle with EveSpaceScene.js; each side reads the other only inside methods.
 import { EveSpaceScene } from "./EveSpaceScene.js";
 import { EveSpaceSceneRenderDriverSettings } from "./EveSpaceSceneRenderDriverSettings.js";
+import { EveSceneViewCamera } from "./EveSceneViewCamera.js";
 import { EveSpaceSceneRenderDriverTimers } from "./EveSpaceSceneRenderDriverTimers.js";
 import { blue, BlueList } from "#blue";
 import { TriVariableContentType } from "../../generated/trinityCore/enums.js";
@@ -83,6 +84,17 @@ const updateDynamicLightLists = new CcpStaticStatisticsEntry("Trinity/EveSpaceSc
 import { ITr2Scene } from "../../core/ITr2Scene.js";
 
 /** @typedef {import("../../core/Tr2ProfileTimer.js").Tr2ProfileTimer} Tr2ProfileTimer */
+/** @typedef {import("../../core/view/TriFrustum.js").TriFrustum} TriFrustum */
+
+/** The disabled path's jitter, Carbon's IdentityMatrix() (cpp:506). */
+const IDENTITY_MATRIX = mat4.create();
+
+/** GetMainCamera's view and projection transforms, which the camera copies. */
+const CAMERA_VIEW_SCRATCH = mat4.create();
+const CAMERA_PROJECTION_SCRATCH = mat4.create();
+
+/** GetJitterMatrix's `Vector3( jitterX, jitterY, 0 )` (cpp:635). */
+const JITTER_TRANSLATION_SCRATCH = vec3.create();
 
 /**
  * Carbon's default m_settings (EveSpaceSceneRenderDriver.h:46-65): the flat
@@ -90,6 +102,30 @@ import { ITr2Scene } from "../../core/ITr2Scene.js";
  * driver share one source.
  */
 const CARBON_DEFAULT_SETTINGS = new EveSpaceSceneRenderDriverSettings();
+
+/**
+ * Carbon's default Tr2UpscalingAL::UpscalingInfo() (trinityal src/upscaling/Tr2UpscalingAL.cpp:72-87): no upscaling.
+ *
+ * @returns {object} A new info record with Carbon's defaults.
+ */
+function CreateUpscalingInfo()
+{
+  return {
+    displayWidth: 0,
+    displayHeight: 0,
+    renderWidth: 0,
+    renderHeight: 0,
+    technique: UpscalingTechnique.NONE,
+    setting: UpscalingSetting.NATIVE,
+    frameGeneration: false,
+    temporal: false,
+    hasSharpening: false,
+    upscalingAmount: 1,
+    jitterX: 0,
+    jitterY: 0,
+    mipLevelBias: 0
+  };
+}
 
 /** The reflection correction lookup the constructor loads (EveSpaceSceneRenderDriver.cpp:159-161). */
 const REFLECTION_CORRECTION_MAP_PATH = "res:/texture/reflectioncorrection/128x128.dds";
@@ -627,6 +663,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     {
       EveSpaceSceneRenderDriver.deleteUpscalingContext(this._upscalingContext);
       this._upscalingContext = null;
+      this._upscalingInfo = CreateUpscalingInfo();
     }
   }
 
@@ -709,12 +746,15 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
         };
 
         this._upscalingContext = al.CreateUpscalingContext(params, this._upscalingContext ? this._upscalingContext.GetID() : INVALID_UPSCALING_CONTEXT_ID);
+        // The context may not have been created, so its ID is checked before the info is asked for (cpp:208-209).
+        this._upscalingInfo = al.GetUpscalingInfo(this._upscalingContext ? this._upscalingContext.GetID() : INVALID_UPSCALING_CONTEXT_ID);
       }
     }
     else if (this._upscalingContext)
     {
       EveSpaceSceneRenderDriver.deleteUpscalingContext(this._upscalingContext);
       this._upscalingContext = null;
+      this._upscalingInfo = CreateUpscalingInfo();
     }
   }
 
@@ -739,8 +779,15 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     return displaySize;
   }
 
-  /** The frustum this driver derives each frame; Carbon keeps one per driver. */
-  _frustum = new TriFrustum();
+  /**
+   * GetMainCamera's camera, made once and rewritten each frame (Carbon returns a new one, cpp:485-492).
+   *
+   * @type {EveSceneViewCamera}
+   */
+  _mainCamera = new EveSceneViewCamera();
+
+  /** GetJitterMatrix's matrix, made once and rewritten each frame (Carbon returns it by value, cpp:623-648). */
+  _jitterMatrix = mat4.create();
 
   /** Collects renderables into batches; composed, so the caller owns its producers. */
   _batchManager = null;
@@ -761,6 +808,14 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * @carbon
    */
   _upscalingContext = null;
+
+  /**
+   * m_upscalingInfo (Tr2UpscalingAL::UpscalingInfo, h:197): the upscaling context's info, cached by SetupUpscaling and
+   * reset by ReleaseResources (cpp:177, 208-216).
+   *
+   * @carbon
+   */
+  _upscalingInfo = CreateUpscalingInfo();
 
   /**
    * m_timers (h:156-169 at trinity 2387352d): one profile timer per frame section, embedded by value.
@@ -919,13 +974,13 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   }
 
   /**
-   * Returns the frustum this driver derived for the last frame.
+   * Returns the main camera's frustum from the last frame; hosts cull and pick against it.
    *
-   * @returns {TriFrustum} The frustum derived by the last Execute.
+   * @returns {TriFrustum} The frustum of the main camera the last Execute built.
    */
   GetFrustum()
   {
-    return this._frustum;
+    return this._mainCamera.frustum;
   }
 
   /**
@@ -1044,10 +1099,8 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * 3D UI draws after the post process (cpp:599-603).
    *
    * @adapted the scene's CPU gather is split across driver and scene methods;
-   *   named outputs remain unported. A null destination is retained
-   *   only for isolated legacy tests, and with none the camera is not handed to
-   *   the renderer and neither Render3DUI nor the tools scenes run (Carbon runs them all, cpp:599-612).
-   *   JS returns a submission boolean. The
+   *   named outputs remain unported. A rendered frame needs a destination, as Carbon's (cpp:528); the
+   *   disabled path takes none. The
    *   reflection correction lookup is renewed (KeepAlive) where it is published.
    * @param {Array<Tr2TextureAL>|Tr2TextureAL|null} [destinations=null] The destination texture, or a list whose first entry is used.
    * @param {Array|null} [_outputs=null] The named outputs; unused.
@@ -1069,8 +1122,8 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     // no clear, no camera update.
     if (!this.enableRendering)
     {
-      this._SetCameraToRenderer(renderContext);
-      this._StampFrustum(renderContext);
+      const displaySize = target ? new TextureSize2D(target.GetWidth(), target.GetHeight()) : new TextureSize2D(); // alloc: Carbon's TextureSize2D local (cpp:505)
+      this.ApplyCamera(this.GetMainCamera(this._GetRenderSize(displaySize), IDENTITY_MATRIX, 0));
       this.scene.Update(realTime, simTime);
       this.UpdateGpuParticleSystem(renderContext);
       return;
@@ -1104,6 +1157,10 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     // Carbon always has a destination; a null one - which tests use - keeps
     // drawing into whatever is bound, with no post process.
     const offscreen = target ? this._BeginOffscreen(target, renderContext) : null;
+
+    // The main view's camera, built after PropagateSettings, at the size the scene renders at (cpp:549-553).
+    const renderSize = offscreen.size;
+    const mainCamera = this.GetMainCamera(renderSize, this.GetJitterMatrix(renderSize.width, renderSize.height, renderContext), this.GetMipLodBias());
 
     // Carbon's pool handles are RAII locals (cpp:554, 704) and release on any
     // exit; the post process owns them once it is called (cpp:597).
@@ -1153,16 +1210,8 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       // RenderView (cpp:708): preserve the authored background.
       renderContext.Clear({ clearColor: !this.background, clearDepth: true, color: this.clearColor, depth: 0 });
 
-      // AFTER the scene target is bound, because the projection and frustum read the bound viewport, as
-      // Carbon did before the EveSceneView split (cpp:473-476 at trinity 2387352d); BEFORE the update, so
-      // the scene's own update reads this frame's view, as UpdateSceneFrame applies the camera first (cpp:374-383).
-      this._SetCameraToRenderer(renderContext);
-      this._StampFrustum(renderContext);
-
-      const updateSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.update, "Update", rootTimer, renderContext);
-      this.scene.Update(realTime, simTime);
-      EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.update, updateSection, renderContext);
-      this.UpdateGpuParticleSystem(renderContext);
+      // The camera goes to the scene before its update, so the update and LOD follow the main view (cpp:563).
+      this.UpdateSceneFrame(mainCamera, realTime, simTime, rootTimer, renderContext);
 
       // THE SCENE DEPTH IS A GLOBAL, "DepthMap" (RenderView, cpp:715): TAA, the circle of
       // confusion and the fog composite sample it by name. A texture variable
@@ -1428,10 +1477,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       if (this.scene.dataTextureMgr) this.scene.dataTextureMgr.SetVariables();
 
 
-      // BeginRender jitters the camera's projection and draws with the result
-      // (EveSpaceScene.cpp:1388-1390 at trinity 2387352d; current Carbon jitters the view's camera).
-      this.scene.Jitter(renderContext);
-      Tr2Renderer.SetProjectionTransform(this.scene.jitteredProjection);
       this.scene.BlendLightingOverrides();
       // Carbon's volumetrics block (BeginFrame, EveSpaceScene.cpp:1380-1385): the fog settings, the scene's variable store, then
       // the fog's Mie environment map.
@@ -1898,9 +1943,8 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     {
       renderContext.SetReadOnlyDepth(true);
 
-      const upscalingInfo = renderContext.GetRenderContextAL().GetUpscalingInfo(this._upscalingContext ? this._upscalingContext.GetID() : INVALID_UPSCALING_CONTEXT_ID);
       const scenePostProcess = this.scene.postprocess;
-      const temporal = upscalingInfo.temporal || (scenePostProcess !== null && scenePostProcess.GetTaaIfAvailable() !== null);
+      const temporal = this._upscalingInfo.temporal || (scenePostProcess !== null && scenePostProcess.GetTaaIfAvailable() !== null);
 
       ssao = this.SSAO.Filter(depthMap, normalMap, this._gpuResourcePool, renderContext, temporal);
       renderContext.SetReadOnlyDepth(false);
@@ -1944,8 +1988,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    */
   _GetVelocityMapIfNeeded(size)
   {
-    const renderContext = Tr2RenderContext_GetMainThreadRenderContext();
-    const upscalingInfo = renderContext.GetRenderContextAL().GetUpscalingInfo(this._upscalingContext ? this._upscalingContext.GetID() : INVALID_UPSCALING_CONTEXT_ID);
+    const upscalingInfo = this._upscalingInfo;
     const needsVelocityMap = this.antiAliasingQuality !== AntiAliasingQuality.Disabled || (upscalingInfo.technique !== UpscalingTechnique.NONE && upscalingInfo.temporal);
 
     if (!needsVelocityMap && !this.forceVelocityMap) return null;
@@ -2352,26 +2395,121 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
   }
 
   /**
-   * Derives the frustum the scene culls against from the camera on the renderer, and stamps it onto the scene.
+   * Sets the camera's view transform to the renderer and the camera to the scene, which also applies its projection to
+   * the renderer (EveSpaceSceneRenderDriver.cpp:363-367).
    *
-   * Ours: the driver step our own scene contract names. Carbon derives the frustum when it builds the view's camera
-   * (EveSceneView.cpp:8-26) and stamps it in EveSpaceScene::SetCamera (EveSpaceScene.cpp:494-504). It runs once per
-   * frame, not again before the 3D UI, whose objects keep the scene's frustum as Carbon's do.
-   *
-   * @param {object} renderContext Recording render context.
+   * @param {EveSceneViewCamera} camera The view's camera.
    * @returns {void}
+   * @carbon
    */
-  _StampFrustum(renderContext)
+  ApplyCamera(camera)
   {
-    // Against the viewport the scene target just bound (the camera is set
-    // after BeginOffscreen, as Carbon's is after BeginRenderPass).
-    // Carbon always has a device viewport; ours is null until something binds
-    // a target, as on the disabled path or a frame with no destination.
-    const viewport = renderContext.GetViewport();
+    Tr2Renderer.SetViewTransform(camera.view);
+    this.scene.SetCamera(camera);
+  }
 
-    if (viewport) this._frustum.DeriveFrustum(Tr2Renderer.GetViewTransform(), Tr2Renderer.GetViewPosition(), Tr2Renderer.GetProjectionTransform(), viewport);
+  /**
+   * The scene's per-frame update, done once and from the main camera before any view is rendered, so the frame's
+   * object updates and LOD follow the main view (cpp:374-382).
+   *
+   * @param {EveSceneViewCamera} mainCamera The main view's camera.
+   * @param {number} realTime The real time handed to the scene update.
+   * @param {number} simTime The simulation time handed to the scene update.
+   * @param {Tr2ProfileTimer} rootTimer The timer the update is timed under.
+   * @param {Tr2RenderContext} renderContext The render context.
+   * @returns {void}
+   * @carbon
+   */
+  UpdateSceneFrame(mainCamera, realTime, simTime, rootTimer, renderContext)
+  {
+    this.ApplyCamera(mainCamera);
 
-    this.scene.StampFrameContext({ frustum: this._frustum });
+    const updateSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.update, "Update", rootTimer, renderContext);
+    this.scene.Update(realTime, simTime);
+    EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.update, updateSection, renderContext);
+
+    this.UpdateGpuParticleSystem(renderContext);
+  }
+
+  /**
+   * The main view's camera: the camera's view and projection, or this driver's own pair, at the render size, with the
+   * upscaling context's amount (cpp:485-492).
+   *
+   * @adapted rewrites one camera made once, where Carbon returns a new one: per-frame paths allocate nothing
+   * @param {TextureSize2D} renderSize The size the main view renders at.
+   * @param {mat4} jitterMatrix The frame's sub-pixel offset.
+   * @param {number} mipLodBias The texture mip bias.
+   * @returns {EveSceneViewCamera} The driver's main camera.
+   * @carbon
+   */
+  GetMainCamera(renderSize, jitterMatrix, mipLodBias)
+  {
+    const projection = this.camera ? this.camera.GetProjection() : this.projection;
+    const view = this.camera ? this.camera.GetViewMatrix() : this.view;
+    const upscalingAmount = this._upscalingContext ? this._upscalingContext.GetUpscalingAmount() : 1;
+
+    return this._mainCamera.Derive(view.GetTransform(CAMERA_VIEW_SCRATCH), projection.GetTransform(CAMERA_PROJECTION_SCRATCH),
+      renderSize, jitterMatrix, mipLodBias, upscalingAmount);
+  }
+
+  /**
+   * The frame's sub-pixel offset: a temporal upscaler's jitter, else the post-process renderer's pattern while the
+   * scene's default post process has TAA, else identity (cpp:623-648).
+   *
+   * @adapted writes one matrix made once, where Carbon returns one by value: per-frame paths allocate nothing.
+   *   Tr2UpscalingContextAL's out-parameter GetJitter becomes a returned { jitterX, jitterY }.
+   * @param {number} renderWidth The render width, in pixels.
+   * @param {number} renderHeight The render height, in pixels.
+   * @param {Tr2RenderContext} renderContext The render context.
+   * @returns {mat4} The driver's jitter matrix.
+   * @carbon
+   */
+  GetJitterMatrix(renderWidth, renderHeight, renderContext)
+  {
+    const jitterMatrix = this._jitterMatrix;
+
+    if (this._upscalingInfo.temporal)
+    {
+      const jitter = this._upscalingContext.GetJitter();
+      JITTER_TRANSLATION_SCRATCH[0] = jitter.jitterX;
+      JITTER_TRANSLATION_SCRATCH[1] = jitter.jitterY;
+      mat4.fromTranslation(jitterMatrix, JITTER_TRANSLATION_SCRATCH);
+    }
+    else if (this.scene.postprocess && this.scene.postprocess.GetTaaIfAvailable() !== null)
+    {
+      Tr2PostProcessRenderer.getJitter(jitterMatrix, renderContext.GetRecordingFrameNumber(), renderWidth, renderHeight);
+    }
+    else
+    {
+      mat4.identity(jitterMatrix);
+    }
+
+    return jitterMatrix;
+  }
+
+  /**
+   * The frame's texture mip bias: the upscaler's, plus the default post process's while it has TAA and no temporal
+   * upscaler replaces it (cpp:650-667).
+   *
+   * @returns {number} The mip bias.
+   * @carbon
+   */
+  GetMipLodBias()
+  {
+    // 0 if no upscaling is enabled
+    let mipLodBias = this._upscalingInfo.mipLevelBias;
+
+    // The post process bias belongs to its TAA. A temporal upscaler replaces the TAA and its bias already accounts for
+    // it.
+    if (!this._upscalingInfo.temporal)
+    {
+      const postprocess = this.scene.postprocess;
+      if (postprocess && postprocess.GetTaaIfAvailable() !== null)
+      {
+        mipLodBias += postprocess.GetMipLodBias();
+      }
+    }
+    return mipLodBias;
   }
 
   /**

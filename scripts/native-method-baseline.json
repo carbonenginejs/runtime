@@ -218,7 +218,6 @@
     "GetDepthBatchesFromRenderables",
     "GetOpaqueBatchesFromRenderables",
     "GetReflectionProbe",
-    "GetReprojectionMatrix",
     "IsMeshUnloadingEnabled",
     "Objects",
     "PrepareLensflares",
@@ -229,20 +228,13 @@
     "RenderReflectionShadows",
     "RenderReflectionVolumetrics",
     "RenderTransparentBatches2",
-    "ResolveLightingOverrides",
-    "SetCamera",
-    "UpdateFrame"
+    "ResolveLightingOverrides"
   ],
   "EveSpaceSceneRenderDriver": [
-    "ApplyCamera",
-    "GetJitterMatrix",
-    "GetMainCamera",
-    "GetMipLodBias",
     "PrepareLightManager",
     "PrepareReflectionFaces",
     "RenderReflectionFaces",
-    "RenderView",
-    "UpdateSceneFrame"
+    "RenderView"
   ],
   "EveStretch": [
     "GetCurveSet",
