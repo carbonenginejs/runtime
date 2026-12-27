@@ -509,16 +509,18 @@ export class Tr2InstancedMesh extends Tr2Mesh
   /**
    * The whole-mesh bounds, Carbon's Tr2InstancedMesh::GetBounds (Tr2InstancedMesh.cpp:306-341): the authored static
    * box, or the instance stream's box expanded by the instance size (scaled by the instance box's corner radius
-   * under DYNAMIC_SCALED). Carbon's override reads none of the bone, binding or morph parameters.
+   * under DYNAMIC_SCALED). Carbon's override reads none of the bone, binding or morph parameters. Without an instance
+   * resource, or while its instance buffer's box is empty (no particle alive), Carbon returns the empty box ungrown
+   * (cpp:316-325).
    *
-   * @adapted a zero box where Carbon returns an empty one, when no instance bounds are available.
+   * @adapted null is answered where Carbon answers its empty box, as Tr2MeshBase#GetBounds does.
    * @param {mat4[]|null} [_boneTransforms] Unused, as in Carbon.
    * @param {ArrayLike<number>|null} [_meshBindingIndices] Unused, as in Carbon.
    * @param {number} [_boneCount] Unused, as in Carbon.
    * @param {{ index: number, weight: number }[]|null} [_morphTargets] Unused, as in Carbon.
    * @param {number} [_morphTargetsCount] Unused, as in Carbon.
    * @param {{ min: vec3, max: vec3 }} out Receives the box, Carbon's by-value AxisAlignedBox.
-   * @returns {{min: vec3, max: vec3}} `out`.
+   * @returns {{min: vec3, max: vec3}|null} `out`, or null for the empty box.
    * @carbon
    */
   GetBounds(_boneTransforms, _meshBindingIndices, _boneCount, _morphTargets, _morphTargetsCount, out)
@@ -532,12 +534,7 @@ export class Tr2InstancedMesh extends Tr2Mesh
 
     const instanceResource = this.GetInstanceGeometryResource();
     const source = instanceResource ? instanceResource.GetInstanceBufferBoundingBox(this.instanceMeshIndex, Tr2InstancedMesh._instanceBufferBounds) : null;
-    if (!source)
-    {
-      vec3.set(out.min, 0, 0, 0);
-      vec3.set(out.max, 0, 0, 0);
-      return out;
-    }
+    if (!source || !Tr2InstancedMesh._IsInitialized(source)) return null;
 
     // cpp:328-339: under DYNAMIC_SCALED the size is scaled by the instance box's corner radius when the box is set.
     let size = this.maxInstanceSize;
@@ -617,8 +614,8 @@ export class Tr2InstancedMesh extends Tr2Mesh
    * @returns {vec4|null} `out`, or null for STATIC bounds.
    * @adapted JavaScript has no value types: the sphere is written into the caller's vec4, and null is answered where
    *   Carbon answers an empty sphere (radius -1). A mesh with no geometry box keeps its instance size unscaled (the
-   *   fix above). GetBounds answers a zero box where Carbon answers an uninitialized one, so that box is shrunk here
-   *   where Carbon's Grow leaves it alone. The point's components are coerced with Number(x) || 0
+   *   fix above). GetBounds answers null for Carbon's empty box, which is used here as Carbon has it. The point's
+   *   components are coerced with Number(x) || 0
    * @carbon
    */
   GetInstanceBoundsClosestToPoint(point, out)
@@ -639,9 +636,16 @@ export class Tr2InstancedMesh extends Tr2Mesh
         return null;
     }
 
-    // Grow (AxisAlignedBox_inline.h:144-152) leaves an uninitialized box alone.
-    const outer = this.GetBounds(null, null, 0, null, 0, Tr2InstancedMesh._outerBounds);
-    if (Tr2InstancedMesh._IsInitialized(outer))
+    // Grow (AxisAlignedBox_inline.h:144-152) leaves an uninitialized box alone: GetBounds answers null for it, and
+    // the clamp reads Carbon's empty box.
+    let outer = this.GetBounds(null, null, 0, null, 0, Tr2InstancedMesh._outerBounds);
+    if (outer === null)
+    {
+      outer = Tr2InstancedMesh._outerBounds;
+      vec3.copy(outer.min, Tr2InstancedMesh._emptyMin);
+      vec3.copy(outer.max, Tr2InstancedMesh._emptyMax);
+    }
+    else
     {
       for (let index = 0; index < 3; index++)
       {
