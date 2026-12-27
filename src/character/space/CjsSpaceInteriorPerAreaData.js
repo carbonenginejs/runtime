@@ -4,6 +4,7 @@ import { Tr2PerObjectData } from "../../trinity/core/rawData/perObjectData/Tr2Pe
 import { Tr2RenderUtils } from "../../trinity/core/Tr2RenderUtils.js";
 import { PER_OBJECT_VS } from "../../trinity/core/Tr2Renderer.js";
 import { CjsSpaceInteriorPerObjectData } from "./CjsSpaceInteriorPerObjectData.js";
+import { Tr2PerObjectDataSkinned, TR2_MAX_BONES_PER_MESHAREA } from "../trinity/trinityCore/Tr2PerObjectDataSkinned.js";
 
 /**
  * One mesh area of a character drawn in a space scene: the joints the area uses, this frame's and last frame's, copied
@@ -66,6 +67,35 @@ export class CjsSpaceInteriorPerAreaData extends Tr2PerObjectData
     {
       block[at + i] = current[offset + i];
       block[atLast + i] = last[offset + i];
+    }
+  }
+
+  /**
+   * Fills the area's joints of both frames from its object's palettes through the area's joint mapping, as
+   * `Tr2IntSkinnedObject::GetBatches` copies each area's joints (Tr2IntSkinnedObject.cpp:287-292); with no mapping every
+   * joint is the identity. An unbound joint takes the identity, where Carbon reads outside the palette
+   * (Tr2PerObjectData.cpp:141-144).
+   * @param {?Uint32Array} mapping Each area joint's index in the palettes, or null for an unskinned area.
+   * @param {number} count The area's joint count.
+   * @param {CjsSpaceInteriorPerObjectData} perObjectData The object's data, holding both frames' palettes.
+   * @returns {void}
+   */
+  FillJoints(mapping, count, perObjectData)
+  {
+    const unbound = Tr2PerObjectDataSkinned.unboundJoint;
+    if (mapping === null)
+    {
+      this.SetJointCount(TR2_MAX_BONES_PER_MESHAREA);
+      for (let joint = 0; joint < TR2_MAX_BONES_PER_MESHAREA; joint++) this.SetJointTransform(joint, unbound, unbound, 0);
+      return;
+    }
+
+    const current = perObjectData.jointTransforms, last = perObjectData.jointTransformsLast;
+    this.SetJointCount(count);
+    for (let joint = 0; joint < count; joint++)
+    {
+      const rig = mapping[joint];
+      this.SetJointTransform(joint, Tr2PerObjectDataSkinned.skinningMatrixSource(current, rig), Tr2PerObjectDataSkinned.skinningMatrixSource(last, rig), Tr2PerObjectDataSkinned.skinningMatrixOffset(rig));
     }
   }
 

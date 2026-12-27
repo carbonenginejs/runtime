@@ -1,4 +1,8 @@
 import { meta, type } from "#schema";
+import { BlueList, BlueClasses } from "#blue";
+import { BLUELISTEVENT } from "#consts/blue";
+import { BeClasses } from "#exposure/registry";
+import { IListNotify } from "#exposure/interfaces/IListNotify";
 import { mat4 } from "#math/mat4";
 import { sph3 } from "#math/sph3";
 import { vec3 } from "#math/vec3";
@@ -19,12 +23,14 @@ import { Tr2RenderContext_GetMainThreadRenderContext } from "../../trinity/core/
 import { CreateLodAllocations } from "../../trinity/core/mesh/TriGeometryResAllocations.js";
 import { TriRenderBatchAccumulator } from "../../trinity/core/batch/TriRenderBatch/TriRenderBatchAccumulator.js";
 import { Tr2RenderBatch } from "../../trinity/core/batch/TriRenderBatch/Tr2RenderBatch.js";
-import { Tr2PerObjectDataSkinned, TR2_MAX_BONES_PER_MESHAREA } from "../trinity/trinityCore/Tr2PerObjectDataSkinned.js";
+import { TR2_MAX_BONES_PER_MESHAREA } from "../trinity/trinityCore/Tr2PerObjectDataSkinned.js";
 import { CjsSpaceInteriorPerAreaData } from "./CjsSpaceInteriorPerAreaData.js";
 import { CjsSpaceInteriorPerObjectData } from "./CjsSpaceInteriorPerObjectData.js";
 import { Tr2IntSkinnedObject } from "../trinity/interior/Tr2IntSkinnedObject.js";
 import { Tr2SkinnedObject } from "../trinity/trinityCore/Tr2SkinnedObject.js";
 import { Tr2ClothingActor } from "../trinity/trinityCore/Tr2ClothingActor.js";
+import { EveChildUpdateParams } from "../../trinity/eve/EveChildUpdateParams.js";
+import { CjsEveChildInteriorMesh } from "./CjsEveChildInteriorMesh.js";
 
 /** The technique the space depth pass draws (EveSpaceScene's depth pass renders its lists with "Depth"). */
 const DEPTH_TECHNIQUE = "Depth";
@@ -76,12 +82,13 @@ const SHADOW_TECHNIQUES = [DEPTH_TECHNIQUE, SHADOW_TECHNIQUE];
  */
 @meta.define({
   name: "CjsEveChildInteriorAvatar",
-  inherit: [ EveSpaceObjectChild, ITr2Renderable, ITr2Pickable, IEveShadowCaster, EveEntity ],
-  interfaces: [ ITr2Renderable, ITr2Pickable, IEveShadowCaster, EveEntity ],
+  inherit: [ EveSpaceObjectChild, ITr2Renderable, ITr2Pickable, IEveShadowCaster, EveEntity, IListNotify ],
+  interfaces: [ ITr2Renderable, ITr2Pickable, IEveShadowCaster, EveEntity, IListNotify ],
   chainTo: EveSpaceObjectChild,
   members: [
     [ meta.ATTR, "dynamic", meta.READWRITE | meta.PERSIST ],
-    [ meta.ATTR, "castShadow", meta.READWRITE | meta.PERSIST ]
+    [ meta.ATTR, "castShadow", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "objects", meta.READ | meta.PERSIST ]
   ]
 })
 export class CjsEveChildInteriorAvatar extends EveSpaceObjectChild
@@ -110,6 +117,17 @@ export class CjsEveChildInteriorAvatar extends EveSpaceObjectChild
   @type.boolean
   castShadow = true;
 
+  /**
+   * Its children, such as an animated attachment (`CjsEveChildInteriorMesh`): each is updated with its dynamic's
+   * skinning palette as its bones and its world transform, so a transform modifier carries it on one of the dynamic's
+   * bones, as `EveSpaceObject2` hands its effect children its updater's bones (EveSpaceObject2.cpp:594).
+   */
+  @type.list("EveSpaceObjectChild")
+  objects = new BlueList();
+
+  /** The parameters its children were last updated with. */
+  _childParams = new EveChildUpdateParams();
+
   /** The space per-object data every pass of a frame draws with, as `EveSwarmRenderable` keeps its own (EveSwarm.h:85-86). */
   _perObjectData = new CjsSpaceInteriorPerObjectData();
 
@@ -135,6 +153,9 @@ export class CjsEveChildInteriorAvatar extends EveSpaceObjectChild
     this._owner = owner;
     this.dynamic = dynamic;
     this._perObjectData.ResetPose();
+    // Its children take the same owner, as a container hands its own on (EveChildContainer.cpp:1111-1121).
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++) objects[i].SetOwner(owner);
   }
 
   /**
@@ -143,11 +164,11 @@ export class CjsEveChildInteriorAvatar extends EveSpaceObjectChild
    * transform reverses the winding, as `EveChildMesh::UpdateSyncronous` sets `m_reverseWinding = IsMirrored(
    * m_worldTransform )` (EveChildMesh.cpp:990; IsMirrored, Utilities/MatrixUtils.cpp:28-31: a negative determinant).
    *
-   * @param {object} _updateContext The frame's EveUpdateContext.
+   * @param {object} updateContext The frame's EveUpdateContext.
    * @param {EveChildUpdateParams} params Its holder's child parameters.
    * @returns {void}
    */
-  UpdateSyncronous(_updateContext, params)
+  UpdateSyncronous(updateContext, params)
   {
     const dynamic = this.dynamic, parentTransform = params.localToWorldTransform;
     this._perObjectData.Update(parentTransform, dynamic.GetSkinningTransform(), dynamic.GetSkinningMatrices());
@@ -161,6 +182,30 @@ export class CjsEveChildInteriorAvatar extends EveSpaceObjectChild
       sph3.transformMat4(sphere, sphere, parentTransform);
     }
     else sphere[3] = 0;
+
+    // Its children's parameters: the dynamic's palette as their bones and its world transform as theirs, as
+    // EveSpaceObject2 hands its effect children its updater's bones (EveSpaceObject2.cpp:580-601).
+    const objects = this.objects;
+    if (objects.length === 0) return;
+    const childParams = this._childParams.Copy(params);
+    childParams.bones = dynamic.GetSkinningMatrices();
+    childParams.boneCount = dynamic.skinningMatrixCount;
+    mat4.copy(childParams.localToWorldTransform, this._perObjectData.worldTransform);
+    for (let i = 0; i < objects.length; i++) objects[i].UpdateSyncronous(updateContext, childParams);
+  }
+
+  /**
+   * Updates its children with the parameters its synchronous update gave them, as `EveSpaceObject2` updates its effect
+   * children (EveSpaceObject2.cpp:719-735).
+   *
+   * @param {object} updateContext The frame's EveUpdateContext.
+   * @param {EveChildUpdateParams} _params Its holder's child parameters; its children take their own.
+   * @returns {void}
+   */
+  UpdateAsyncronous(updateContext, _params)
+  {
+    const childParams = this._childParams, objects = this.objects;
+    for (let i = 0; i < objects.length; i++) objects[i].UpdateAsyncronous(updateContext, childParams);
   }
 
   /**
@@ -175,6 +220,9 @@ export class CjsEveChildInteriorAvatar extends EveSpaceObjectChild
    */
   UpdateVisibility(updateContext, parentTransform, _parentLod)
   {
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++) objects[i].UpdateVisibility(updateContext, this._perObjectData.worldTransform, _parentLod);
+
     const { box3_0, vec3_0, vec3_1 } = CjsEveChildInteriorAvatar.scratch;
     this._isVisible = false;
     if (!this.dynamic.GetWorldBoundingBox(vec3_0, vec3_1)) return;
@@ -204,6 +252,8 @@ export class CjsEveChildInteriorAvatar extends EveSpaceObjectChild
   GetRenderables(renderables)
   {
     if (this._isVisible) renderables.push(this);
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++) objects[i].GetRenderables(renderables);
   }
 
   /**
@@ -216,6 +266,22 @@ export class CjsEveChildInteriorAvatar extends EveSpaceObjectChild
   SetShaderData(shLighting)
   {
     this._perObjectData.shLighting.set(shLighting);
+    this._HandOnShaderData();
+  }
+
+  /**
+   * Hands its SH lighting to its interior meshes, which draw beside it with the same inputs, as a parent decides what
+   * its children get (EveSpaceObject2.cpp:580-601).
+   * @returns {void}
+   */
+  _HandOnShaderData()
+  {
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
+    {
+      const mesh = BeClasses.DynamicCast(objects[i], CjsEveChildInteriorMesh);
+      if (mesh !== null) mesh.SetShaderData(this._perObjectData.shLighting);
+    }
   }
 
   /**
@@ -229,6 +295,12 @@ export class CjsEveChildInteriorAvatar extends EveSpaceObjectChild
   SetCharacterLighting(lighting)
   {
     this._perObjectData.characterLighting.set(lighting);
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
+    {
+      const mesh = BeClasses.DynamicCast(objects[i], CjsEveChildInteriorMesh);
+      if (mesh !== null) mesh.SetCharacterLighting(lighting);
+    }
   }
 
   /**
@@ -242,6 +314,12 @@ export class CjsEveChildInteriorAvatar extends EveSpaceObjectChild
   SetAmbientColor(ambientColor)
   {
     this._perObjectData.ambientColor.set(ambientColor);
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
+    {
+      const mesh = BeClasses.DynamicCast(objects[i], CjsEveChildInteriorMesh);
+      if (mesh !== null) mesh.SetAmbientColor(ambientColor);
+    }
   }
 
   /**
@@ -337,25 +415,7 @@ export class CjsEveChildInteriorAvatar extends EveSpaceObjectChild
         data.SetUserData(perObjectData.GetUserData());
         if (frame === -1 || data.jointFrame !== frame)
         {
-          const mapping = area.GetJointMappingAnimRig();
-          const unbound = Tr2PerObjectDataSkinned.unboundJoint;
-          if (skinned && mapping !== null)
-          {
-            // Each joint from both frames' palettes, copied by offset from where Tr2PerObjectDataSkinned reads it.
-            // Ours: an unbound joint takes the identity, where Carbon reads outside the palette (Tr2PerObjectData.cpp:141-144).
-            const current = perObjectData.jointTransforms, last = perObjectData.jointTransformsLast;
-            data.SetJointCount(count);
-            for (let joint = 0; joint < count; joint++)
-            {
-              const rig = mapping[joint];
-              data.SetJointTransform(joint, Tr2PerObjectDataSkinned.skinningMatrixSource(current, rig), Tr2PerObjectDataSkinned.skinningMatrixSource(last, rig), Tr2PerObjectDataSkinned.skinningMatrixOffset(rig));
-            }
-          }
-          else
-          {
-            data.SetJointCount(TR2_MAX_BONES_PER_MESHAREA);
-            for (let joint = 0; joint < TR2_MAX_BONES_PER_MESHAREA; joint++) data.SetJointTransform(joint, unbound, unbound, 0);
-          }
+          data.FillJoints(skinned ? area.GetJointMappingAnimRig() : null, count, perObjectData);
           data.jointFrame = frame;
         }
         data.SetPerObjectData(perObjectData);
@@ -534,17 +594,20 @@ export class CjsEveChildInteriorAvatar extends EveSpaceObjectChild
   {
     const coefficients = this._perObjectData.shLighting, sphere = this._worldBoundingSphere;
     coefficients.fill(0);
-    if (sphere[3] <= 0) return;
-
-    const diameter = updateContext.GetFrustum().GetPixelSizeAccrossEst(sphere);
-    const low = updateContext.GetLowDetailThreshold();
-    if (diameter > low)
+    if (sphere[3] > 0)
     {
-      const intensityFadeRadius = (updateContext.GetMediumDetailThreshold() - low) * 0.25;
-      const intensity = Math.min(Math.max((diameter - low) / intensityFadeRadius, 0), 1);
-      // The holder's gain scales the sample, as the manager's intensity scales it overall.
-      manager.GetLighting(sphere, intensity * scale, sphere[3] * EveSpaceObject2.secondaryLightingRadiusCutoffFactor, coefficients);
+      const diameter = updateContext.GetFrustum().GetPixelSizeAccrossEst(sphere);
+      const low = updateContext.GetLowDetailThreshold();
+      if (diameter > low)
+      {
+        const intensityFadeRadius = (updateContext.GetMediumDetailThreshold() - low) * 0.25;
+        const intensity = Math.min(Math.max((diameter - low) / intensityFadeRadius, 0), 1);
+        // The holder's gain scales the sample, as the manager's intensity scales it overall.
+        manager.GetLighting(sphere, intensity * scale, sphere[3] * EveSpaceObject2.secondaryLightingRadiusCutoffFactor, coefficients);
+      }
     }
+    // Its interior meshes take the character's sample.
+    this._HandOnShaderData();
   }
 
   /**
@@ -617,7 +680,57 @@ export class CjsEveChildInteriorAvatar extends EveSpaceObjectChild
   RegisterComponents()
   {
     const registry = this.GetComponentRegistry();
-    if (registry && this.castShadow) registry.RegisterComponent(EveComponentType.ShadowCaster, this);
+    if (registry === null) return;
+    if (this.castShadow) registry.RegisterComponent(EveComponentType.ShadowCaster, this);
+
+    // Its children join its registry, as EveChildContainer registers its objects (EveChildContainer.cpp:262-292).
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
+    {
+      const entity = BeClasses.QueryThisInterface(objects[i], EveEntity, objects[i].constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+      if (entity) entity.Register(registry);
+    }
+  }
+
+  /**
+   * Its children's list consequences, as `EveChildContainer` handles its objects (EveChildContainer.cpp:145-177): an
+   * inserted child takes it as parent and its owner, and joins its registry while it is in one; a removed child leaves
+   * both.
+   *
+   * @param {number} event BLUELISTEVENT bits.
+   * @param {number} _key The index of the change.
+   * @param {number} _key2 The second index of the change.
+   * @param {*} value The child inserted or removed.
+   * @param {BlueList} list The list that changed.
+   * @returns {void}
+   */
+  OnListModified(event, _key, _key2, value, list)
+  {
+    if (list !== this.objects || (event & BLUELISTEVENT.BELIST_LOADING) !== 0) return;
+    const masked = event & BLUELISTEVENT.BELIST_EVENTMASK, registry = this.IsInRegistry() ? this.GetComponentRegistry() : null;
+    if (masked === BLUELISTEVENT.BELIST_INSERTED)
+    {
+      this.RegisterChild(value);
+      if (registry !== null) value.Register(registry);
+    }
+    else if (masked === BLUELISTEVENT.BELIST_REMOVED)
+    {
+      if (registry !== null) value.UnRegister(registry);
+      this.UnregisterChild(value);
+    }
+  }
+
+  /**
+   * Its owner, handed on to its children, as `EveChildContainer::SetOwner` does (EveChildContainer.cpp:1111-1121).
+   *
+   * @param {object|null} owner The owner.
+   * @returns {void}
+   */
+  SetOwner(owner)
+  {
+    EveSpaceObjectChild.prototype.SetOwner.call(this, owner);
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++) objects[i].SetOwner(owner);
   }
 
   /**
