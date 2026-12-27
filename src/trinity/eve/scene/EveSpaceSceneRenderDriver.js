@@ -1142,7 +1142,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
 
     // Carbon's camera reads gTriDev->AspectRatio() (EveCamera.cpp:507); the
     // destination's is the equivalent here.
-    if (this.camera) this.camera.Update(simTime, target ? target.GetWidth() / target.GetHeight() : 1, realTime);
+    if (this.camera) this.camera.Update(simTime, target.GetWidth() / target.GetHeight(), realTime);
 
     this._PropagateSettings();
 
@@ -1154,9 +1154,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
 
     // THE SCENE RENDERS INTO ITS OWN COLOUR AND DEPTH (cpp:554, RenderView cpp:704), and the
     // post process draws the result into the destination (cpp:595-598).
-    // Carbon always has a destination; a null one - which tests use - keeps
-    // drawing into whatever is bound, with no post process.
-    const offscreen = target ? this._BeginOffscreen(target, renderContext) : null;
+    const offscreen = this._BeginOffscreen(target, renderContext);
 
     // The main view's camera, built after PropagateSettings, at the size the scene renders at (cpp:549-553).
     const renderSize = offscreen.size;
@@ -1193,19 +1191,16 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     {
       // RenderView (cpp:691-698): background has no depth and
       // starts with a target-only clear before executing into scene colour.
-      if (offscreen && this.background)
+      if (this.background)
       {
         this._BeginRenderPass(esm, [ offscreen.color.Get() ], null);
         renderContext.Clear({ clearColor: true, color: this.clearColor, depth: 0 });
         this.background.Execute([ offscreen.color.Get() ], [], realTime, simTime, rootTimer, renderContext);
       }
 
-      if (offscreen)
-      {
-        offscreen.depth = this._TempTexture("depthBuffer", offscreen.size, PixelFormat.PIXEL_FORMAT_D32_FLOAT,
-          Tr2GpuUsage.DEPTH_STENCIL | Tr2GpuUsage.SHADER_RESOURCE);
-        this._BeginRenderPass(esm, [ offscreen.color.Get() ], offscreen.depth.Get());
-      }
+      offscreen.depth = this._TempTexture("depthBuffer", offscreen.size, PixelFormat.PIXEL_FORMAT_D32_FLOAT,
+        Tr2GpuUsage.DEPTH_STENCIL | Tr2GpuUsage.SHADER_RESOURCE);
+      this._BeginRenderPass(esm, [ offscreen.color.Get() ], offscreen.depth.Get());
 
       // RenderView (cpp:708): preserve the authored background.
       renderContext.Clear({ clearColor: !this.background, clearDepth: true, color: this.clearColor, depth: 0 });
@@ -1217,11 +1212,8 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       // confusion and the fog composite sample it by name. A texture variable
       // holds a provider, not a bare AL texture, so the depth goes in through
       // this driver's reference, as the blitter publishes BlitSource.
-      if (offscreen)
-      {
-        this._depthMapReference.SetTexture(offscreen.depth.Get());
-        Tr2VariableStore.globalStore().RegisterVariableInternal("DepthMap", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, this._depthMapReference);
-      }
+      this._depthMapReference.SetTexture(offscreen.depth.Get());
+      Tr2VariableStore.globalStore().RegisterVariableInternal("DepthMap", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, this._depthMapReference);
 
       // The shadow globals start empty, with the white fallbacks, as Carbon's default ShadowResources
       // (RenderView, cpp:746); the shadow pass fills them for the main pass only (cpp:771, 778).
@@ -1230,11 +1222,11 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       // THE DISTORTION MAP (RenderView, cpp:773, 780-785): borrowed before the main pass, which
       // draws the DISTORTION batches into it, then applied to the scene colour
       // when the setting is on and anything was drawn.
-      if (offscreen) offscreen.distortion = this._GetDistortionMapIfNeeded(offscreen.size);
+      offscreen.distortion = this._GetDistortionMapIfNeeded(offscreen.size);
 
       this._RenderMainPass(renderContext, offscreen, rootTimer);
 
-      if (offscreen && offscreen.distortion && this.enableDistortion && offscreen.hasDistortion)
+      if (offscreen.distortion && this.enableDistortion && offscreen.hasDistortion)
       {
         this._ApplyDistortion(offscreen.color.Get(), offscreen.distortion.Get(), renderContext);
       }
@@ -1244,7 +1236,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
 
       // RenderView (cpp:800-804): outside the main-pass gate,
       // after its opaque copy and distortion, before normal-map retirement.
-      if (offscreen && this.sceneOverlay)
+      if (this.sceneOverlay)
       {
         this.sceneOverlay.Execute([ offscreen.color.Get(), EveSpaceSceneRenderDriver._textureOf(offscreen.velocity) ],
           [], realTime, simTime, rootTimer, renderContext);
@@ -1252,7 +1244,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
 
       // RenderView (cpp:805-806): the overlay is the last reader.
       this._normalMapReference.SetTexture(null);
-      if (offscreen && offscreen.normal)
+      if (offscreen.normal)
       {
         this._gpuResourcePool.Free(offscreen.normal);
         offscreen.normal = null;
@@ -1262,13 +1254,10 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       // target with read-only depth: each lensflare's queries, then the
       // occlusion buffer's Clear/CopyCounters compute - which the god rays
       // read through FlareOcclusionBuffer.
-      if (offscreen)
-      {
-        this._BeginRenderPass(esm, [ offscreen.color.Get() ], offscreen.depth.Get());
-        renderContext.SetReadOnlyDepth(true);
-        this.scene.RunLensflareOcclusionQueries(offscreen.depth.Get(), renderContext);
-        renderContext.SetReadOnlyDepth(false);
-      }
+      this._BeginRenderPass(esm, [ offscreen.color.Get() ], offscreen.depth.Get());
+      renderContext.SetReadOnlyDepth(true);
+      this.scene.RunLensflareOcclusionQueries(offscreen.depth.Get(), renderContext);
+      renderContext.SetReadOnlyDepth(false);
 
       // EndRender's last-frame store, handed back out to this driver (cpp:587-588).
       const endRenderSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.endRender, "EndRender", rootTimer, renderContext);
@@ -1278,34 +1267,31 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       mat4.copy(this._viewLast, this.scene.viewLast);
       mat4.copy(this._projectionLast, this.scene.projectionLast);
 
-      if (offscreen)
+      handedOff = true;
+      const postProcessSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.postProcess, "PostProcess", rootTimer, renderContext);
+      this._PostProcess(target, offscreen, renderContext);
+      EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.postProcess, postProcessSection, renderContext);
+
+      // The camera back on the renderer, then the 3D UI and the tools scenes (cpp:599-612).
+      this._SetCameraToRenderer(renderContext);
+      const ui3dSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.ui3d, "Render3dUI", rootTimer, renderContext);
+      this.scene.Render3DUI(renderContext);
+      EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.ui3d, ui3dSection, renderContext);
+
+      // cpp:605-612: each tools scene updates when it is updateable, then renders.
+      for (let i = 0; i < this.toolsScenes.length; i++)
       {
-        handedOff = true;
-        const postProcessSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.postProcess, "PostProcess", rootTimer, renderContext);
-        this._PostProcess(target, offscreen, renderContext);
-        EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.postProcess, postProcessSection, renderContext);
+        const toolScene = this.toolsScenes[i];
+        const updateable = BeClasses.DynamicCast(toolScene, ITr2Updateable);
+        if (updateable !== null) updateable.Update(realTime, simTime);
+        toolScene.Render(renderContext);
+      }
 
-        // Carbon runs these unconditionally (cpp:599-612); without a destination there is nothing to draw into.
-        this._SetCameraToRenderer(renderContext);
-        const ui3dSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.ui3d, "Render3dUI", rootTimer, renderContext);
-        this.scene.Render3DUI(renderContext);
-        EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.ui3d, ui3dSection, renderContext);
-
-        // cpp:605-612: each tools scene updates when it is updateable, then renders.
-        for (let i = 0; i < this.toolsScenes.length; i++)
-        {
-          const toolScene = this.toolsScenes[i];
-          const updateable = BeClasses.DynamicCast(toolScene, ITr2Updateable);
-          if (updateable !== null) updateable.Update(realTime, simTime);
-          toolScene.Render(renderContext);
-        }
-
-        // cpp:618-621: the frame statistics, last. Carbon runs them after the frame end's SSAOMap and DepthMap
-        // resets, which they do not read.
-        if (this.showFPS)
-        {
-          this.fpsRenderer.Execute(realTime, simTime, renderContext);
-        }
+      // cpp:618-621: the frame statistics, last. Carbon runs them after the frame end's SSAOMap and DepthMap
+      // resets, which they do not read.
+      if (this.showFPS)
+      {
+        this.fpsRenderer.Execute(realTime, simTime, renderContext);
       }
     }
     finally
@@ -1330,7 +1316,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
 
       // The normal map is a RenderView local in Carbon (cpp:736), never handed
       // to the post process.
-      if (offscreen && offscreen.normal)
+      if (offscreen.normal)
       {
         this._gpuResourcePool.Free(offscreen.normal);
         offscreen.normal = null;
@@ -1339,26 +1325,26 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       // So was the custom stencil before the EveSceneView split (cpp:516, 523 at trinity 2387352d); current
       // Carbon keeps it in the view's targets and publishes it again for the post process (cpp:737, 744, 592-593).
       this._customStencilReference.SetTexture(null);
-      if (offscreen && offscreen.customStencil)
+      if (offscreen.customStencil)
       {
         this._gpuResourcePool.Free(offscreen.customStencil);
         offscreen.customStencil = null;
       }
 
       // So is the distortion map (RenderView, cpp:719, 773).
-      if (offscreen && offscreen.distortion)
+      if (offscreen.distortion)
       {
         this._gpuResourcePool.Free(offscreen.distortion);
         offscreen.distortion = null;
       }
 
       // So are the shadow resources (RenderView, cpp:746).
-      for (const handle of Object.values(offscreen && offscreen.shadows ? offscreen.shadows : {}))
+      for (const handle of Object.values(offscreen.shadows ? offscreen.shadows : {}))
       {
         if (handle.IsValid()) this._gpuResourcePool.Free(handle);
       }
 
-      if (offscreen && !handedOff) this._EndOffscreen(offscreen);
+      if (!handedOff) this._EndOffscreen(offscreen);
     }
   }
 
@@ -1449,7 +1435,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * @adapted BeginRender's CPU gather is split with the scene, and the
    *   batches drawn here come from the JS batch manager.
    * @param {object} renderContext Recording render context.
-   * @param {object|null} offscreen The scene's borrowed targets, if any.
+   * @param {object} offscreen The scene's borrowed targets.
    * @param {Tr2ProfileTimer} rootTimer The root timer its sections are timed under.
    * @returns {void}
    */
@@ -1558,7 +1544,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       if (lightManager) lightManager.BindViewBuffers(this._mainLightView);
     }
 
-    if (offscreen) offscreen.velocity = this._GetVelocityMapIfNeeded(offscreen.size);
+    offscreen.velocity = this._GetVelocityMapIfNeeded(offscreen.size);
 
     // BeginRender's tail, which lives on the scene (BeginView, EveSpaceScene.cpp:1428-1432):
     // the lensflare pre-render update, then the per-frame fills and their apply,
@@ -1578,23 +1564,20 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     // background, into the scene colour before the depth pass, with the
     // velocity map in slot 1 when there is one. Background distortion is
     // applied at once, and the depth buffer rebound.
-    if (offscreen)
+    const backgroundSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.background, "BackgroundPass", rootTimer, renderContext);
+    const hasBackgroundDistortionBatches = this.scene.RenderBackgroundPass(offscreen.depth.Get(), EveSpaceSceneRenderDriver._textureOf(offscreen.distortion), EveSpaceSceneRenderDriver._textureOf(offscreen.velocity), renderContext);
+    EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.background, backgroundSection, renderContext);
+    if (this.enableDistortion && hasBackgroundDistortionBatches && offscreen.distortion)
     {
-      const backgroundSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.background, "BackgroundPass", rootTimer, renderContext);
-      const hasBackgroundDistortionBatches = this.scene.RenderBackgroundPass(offscreen.depth.Get(), EveSpaceSceneRenderDriver._textureOf(offscreen.distortion), EveSpaceSceneRenderDriver._textureOf(offscreen.velocity), renderContext);
-      EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.background, backgroundSection, renderContext);
-      if (this.enableDistortion && hasBackgroundDistortionBatches && offscreen.distortion)
-      {
-        this._ApplyDistortion(offscreen.color.Get(), offscreen.distortion.Get(), renderContext);
-        renderContext.GetEffectStateManager().SetDepthStencilBuffer(offscreen.depth.Get());
-      }
+      this._ApplyDistortion(offscreen.color.Get(), offscreen.distortion.Get(), renderContext);
+      renderContext.GetEffectStateManager().SetDepthStencilBuffer(offscreen.depth.Get());
     }
 
     // THE DEPTH PASS (RenderView, cpp:736-741): depth and, when AO or a forced map wants
     // it, the normal map, plus the custom stencil when its format is set,
     // before shadows and SSAO read them. The depth buffer stays bound; the
     // scene colour is back in slot 0 afterwards.
-    if (offscreen && map)
+    if (map)
     {
       offscreen.normal = this._GetNormalMapIfNeeded(offscreen.size);
       offscreen.customStencil = this._GetCustomStencilMapIfNeeded(offscreen.size);
@@ -1603,12 +1586,12 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.depthPass, depthPassSection, renderContext);
     }
 
-    this._normalMapReference.SetTexture(offscreen ? EveSpaceSceneRenderDriver._textureOf(offscreen.normal) : null);
+    this._normalMapReference.SetTexture(EveSpaceSceneRenderDriver._textureOf(offscreen.normal));
     Tr2VariableStore.globalStore().RegisterVariableInternal("SpaceSceneNormalMap", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, this._normalMapReference);
 
     // cpp:538-539 at trinity 2387352d: the custom stencil is a global until Execute returns, when
     // Carbon's ON_BLOCK_EXIT empties it (Execute's finally, here).
-    this._customStencilReference.SetTexture(offscreen ? EveSpaceSceneRenderDriver._textureOf(offscreen.customStencil) : null);
+    this._customStencilReference.SetTexture(EveSpaceSceneRenderDriver._textureOf(offscreen.customStencil));
     Tr2VariableStore.globalStore().RegisterVariableInternal("SpaceSceneCustomStencil", TriVariableContentType.TRIVARIABLE_TEXTURE_RES, this._customStencilReference);
 
     // Carbon gates the main pass on the scene's display flag AND this switch
@@ -1617,42 +1600,33 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     {
       // RenderView (cpp:788-799): TAA may still need a colour
       // copy when the main pass is skipped. It precedes the scene overlay.
-      if (offscreen)
+      offscreen.opaque = this._GetOpaqueColorMapIfNeeded(offscreen.size, map ? map.GetAccumulator(TriBatchType.TRIBATCHTYPE_OPAQUE) : null);
+      if (offscreen.opaque)
       {
-        offscreen.opaque = this._GetOpaqueColorMapIfNeeded(offscreen.size, map ? map.GetAccumulator(TriBatchType.TRIBATCHTYPE_OPAQUE) : null);
-        if (offscreen.opaque)
-        {
-          renderContext.RenderPassHint(COLOR_DONT_CARE_STORE, null);
-          const esm = renderContext.GetEffectStateManager();
-          this._BeginRenderPass(esm, [ offscreen.opaque.Get() ], null);
-          esm.ApplyStandardStates(RenderingMode.RM_FULLSCREEN);
-          Tr2Renderer.drawTexture(renderContext, offscreen.color.Get());
-        }
+        renderContext.RenderPassHint(COLOR_DONT_CARE_STORE, null);
+        const esm = renderContext.GetEffectStateManager();
+        this._BeginRenderPass(esm, [ offscreen.opaque.Get() ], null);
+        esm.ApplyStandardStates(RenderingMode.RM_FULLSCREEN);
+        Tr2Renderer.drawTexture(renderContext, offscreen.color.Get());
       }
       return false;
     }
 
     // SHADOWS (RenderView, cpp:748-752), after the depth pass: the cascaded shadow map and
     // its screen-space factor, held until the frame ends.
-    if (offscreen)
-    {
-      const shadowsSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.shadows, "Shadows", rootTimer, renderContext);
-      offscreen.shadows = this.scene.RenderShadows(offscreen.depth.Get(), EveSpaceSceneRenderDriver._textureOf(offscreen.normal), this._gpuResourcePool, this._mainLightView, renderContext, this._renderer);
-      EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.shadows, shadowsSection, renderContext);
-    }
+    const shadowsSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.shadows, "Shadows", rootTimer, renderContext);
+    offscreen.shadows = this.scene.RenderShadows(offscreen.depth.Get(), EveSpaceSceneRenderDriver._textureOf(offscreen.normal), this._gpuResourcePool, this._mainLightView, renderContext, this._renderer);
+    EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.shadows, shadowsSection, renderContext);
 
     // SSAO (RenderView, cpp:753-757), after the shadows and before the main pass samples
     // SSAOMap.
-    if (offscreen)
-    {
-      const ssaoSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.ssao, "SSAO", rootTimer, renderContext);
-      const ssao = this._RenderSSAO(offscreen.depth.Get(), EveSpaceSceneRenderDriver._textureOf(offscreen.normal), renderContext);
-      EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.ssao, ssaoSection, renderContext);
-      this._RegisterSSAOMap(ssao);
-    }
+    const ssaoSection = EveSpaceSceneRenderDriver._TimeSection(this._timers.ssao, "SSAO", rootTimer, renderContext);
+    const ssao = this._RenderSSAO(offscreen.depth.Get(), EveSpaceSceneRenderDriver._textureOf(offscreen.normal), renderContext);
+    EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.ssao, ssaoSection, renderContext);
+    this._RegisterSSAOMap(ssao);
 
     // The light lists, against this frame's depth read-only (RenderView, cpp:759-767).
-    if (offscreen && lightManager)
+    if (lightManager)
     {
       GPU_REGION(renderContext, "Lighting");
       // TRINITY_STATS_SCOPED_TIME (cpp:763).
@@ -1667,13 +1641,13 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     }
 
     const subsurfaceBatches = this._GetSubsurfaceBatches(map);
-    if (offscreen) offscreen.opaque = this._GetOpaqueColorMapIfNeeded(offscreen.size, subsurfaceBatches);
+    offscreen.opaque = this._GetOpaqueColorMapIfNeeded(offscreen.size, subsurfaceBatches);
 
     // cpp:771 - the shadow pass's textures as globals, for the main pass.
-    if (offscreen && offscreen.shadows) EveSpaceScene.registerWithVariableStore(offscreen.shadows, this._gpuResourcePool);
+    if (offscreen.shadows) EveSpaceScene.registerWithVariableStore(offscreen.shadows, this._gpuResourcePool);
 
-    const velocity = offscreen ? EveSpaceSceneRenderDriver._textureOf(offscreen.velocity) : null;
-    const opaque = offscreen ? EveSpaceSceneRenderDriver._textureOf(offscreen.opaque) : null;
+    const velocity = EveSpaceSceneRenderDriver._textureOf(offscreen.velocity);
+    const opaque = EveSpaceSceneRenderDriver._textureOf(offscreen.opaque);
     const esm = renderContext.GetEffectStateManager();
 
     // The main pass's section (cpp:569-572 at trinity 2387352d), around EveSpaceScene::RenderMainPass.
@@ -1749,7 +1723,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       // EveSpaceScene.cpp:2699-2702: the screen-space subsurface scattering. This is the normal view, whose
       // subsurfaceScattering is on (EveSceneView.cpp:36); the reflection pass, whose view turns it off (:55), does not
       // come here. Without gathered batches Carbon's primary batches are empty and the pass returns at once.
-      if (offscreen && subsurfaceBatches)
+      if (subsurfaceBatches)
       {
         const scattering = this.scene.subSurfaceScattering;
         if (this.subSurfaceScatteringMode === SubSurfaceScatteringMode.TR2SSSSS)
@@ -1770,22 +1744,19 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       // both sampled volumes stay alive through distortion and GPU particles.
       Tr2Renderer.SetProjectionTransform(this.scene.jitteredProjection);
       this.scene.PopulateAndApplyPerFrameData(renderContext);
-      const volumes = offscreen ? this.scene.RenderVolumetrics(offscreen.depth.Get(), this._mainLightView, this._gpuResourcePool, renderContext) : null;
+      const volumes = this.scene.RenderVolumetrics(offscreen.depth.Get(), this._mainLightView, this._gpuResourcePool, renderContext);
       const store = Tr2VariableStore.globalStore();
-      if (volumes)
-      {
-        store.RegisterVariable__TextureAL("EveSceneFroxelFogMap", volumes[0].Get());
-        store.RegisterVariable__TextureAL("EveSceneFogVolumeMap", volumes[1].Get());
-      }
+      store.RegisterVariable__TextureAL("EveSceneFroxelFogMap", volumes[0].Get());
+      store.RegisterVariable__TextureAL("EveSceneFogVolumeMap", volumes[1].Get());
       try
       {
         // EveSpaceScene.cpp:2722: the transparent then the additive batches. Ours: with depth of field running
         // and the postprocessDofTransparentDepth setting on, they draw as separate depth-of-field layers instead.
-        if (this._DepthOfFieldLayersWanted(offscreen)) this._RenderDepthOfFieldLayers(map, offscreen, renderContext);
+        if (this._DepthOfFieldLayersWanted()) this._RenderDepthOfFieldLayers(map, offscreen, renderContext);
         else this.scene.RenderTransparentBatches(map.accumulators, renderContext);
 
         // THE DISTORTION BATCHES (EveSpaceScene.cpp:2723-2726), into the distortion map.
-        if (offscreen && offscreen.distortion && map)
+        if (offscreen.distortion && map)
         {
           offscreen.hasDistortion = this.scene.RenderDistortionBatches(map.accumulators, offscreen.distortion.Get(), offscreen.depth.Get(), renderContext);
         }
@@ -1797,16 +1768,13 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       }
       finally
       {
-        if (volumes)
+        store.RegisterVariable__TextureAL("EveSceneFroxelFogMap", new Tr2TextureAL());
+        store.RegisterVariable__TextureAL("EveSceneFogVolumeMap", new Tr2TextureAL());
+        // Native handle destruction ignores an empty return (Tr2GpuResourcePool.h:180-187).
+        for (let i = 0; i < volumes.length; i++)
         {
-          store.RegisterVariable__TextureAL("EveSceneFroxelFogMap", new Tr2TextureAL());
-          store.RegisterVariable__TextureAL("EveSceneFogVolumeMap", new Tr2TextureAL());
-          // Native handle destruction ignores an empty return (Tr2GpuResourcePool.h:180-187).
-          for (let i = 0; i < volumes.length; i++)
-          {
-            const volume = volumes[i];
-            if (volume.IsValid()) this._gpuResourcePool.Free(volume);
-          }
+          const volume = volumes[i];
+          if (volume.IsValid()) this._gpuResourcePool.Free(volume);
         }
       }
 
@@ -1821,7 +1789,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
     EveSpaceSceneRenderDriver._TimeSectionStop(this._timers.mainPass, mainPassSection, renderContext);
 
     // cpp:778 - the shadow globals are emptied after the main pass.
-    if (offscreen && offscreen.shadows) EveSpaceScene.registerWithVariableStore(EveSpaceSceneRenderDriver._noShadowResources, this._gpuResourcePool);
+    if (offscreen.shadows) EveSpaceScene.registerWithVariableStore(EveSpaceSceneRenderDriver._noShadowResources, this._gpuResourcePool);
   }
 
   /**
@@ -2264,12 +2232,10 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * The gate leaves transparent and additive batches in the ordinary scene pass
    * when separate coverage depth is disabled.
    *
-   * @param {object|null} offscreen The frame's off-screen targets.
    * @returns {boolean} Whether to draw layers.
    */
-  _DepthOfFieldLayersWanted(offscreen)
+  _DepthOfFieldLayersWanted()
   {
-    if (!offscreen) return false;
     const postProcess = this.scene.GetPostProcess();
     const depthOfField = postProcess ? postProcess.GetDepthOfFieldIfAvailable(this.postProcess.GetPostProcessingQuality()) : null;
     return depthOfField !== null && Tr2PPDepthOfFieldEffect.postprocessDofTransparentDepth;
