@@ -104,12 +104,12 @@ test("OnTick prepares pending resources and performs the idle sweep", t => {
 });
 test("the idle rule and sweep interval are settings that the next tick reads", t => {
   const settings = Tr2Renderer.getSettings();
-  for (const [ name, value ] of [ [ "resourceIdleRule", 30 ], [ "resourceSweepInterval", 60 ] ]) {
+  for (const [ name, value ] of [ [ "resourceIdleRule", 300 ], [ "resourceSweepInterval", 60 ] ]) {
     assert.equal(settings.GetDefault(name), value, name);
     const info = settings.GetSettingInfo(name);
     assert.equal(info.category, "resources"); assert.equal(info.applies, "always"); assert.equal(info.carbon, false);
   }
-  t.after(() => { settings.SetValue("resourceIdleRule", 30); settings.SetValue("resourceSweepInterval", 60); });
+  t.after(() => { settings.SetValue("resourceIdleRule", 300); settings.SetValue("resourceSweepInterval", 60); });
   const { device, at } = setup(t), r = resource();
   t.mock.method(device, "Update", () => {}); t.mock.method(device, "HandleRenderTick", () => {});
   r.KeepAlive(); device.OnTick(); assert.equal(r.prepares, 1);

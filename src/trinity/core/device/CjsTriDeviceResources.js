@@ -77,7 +77,7 @@ export class CjsTriDeviceResources
     category: SettingCategory.RESOURCES,
     applies: SettingApplies.ALWAYS
   })
-  static resourceIdleRule = 30;
+  static resourceIdleRule = 300;
 
   /**
    * Seconds of Blue frame time between idle purges. 0 or less: off, the purge does not run. Read at every tick
