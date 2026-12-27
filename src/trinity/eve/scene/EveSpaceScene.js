@@ -3763,6 +3763,15 @@ export class EveSpaceScene extends ITr2Scene
 
     this.ClearBatches(batches);
     esm.EndManagedRendering();
+
+    // Carbon's shadowResources and froxelFog are pool handles, Tr2GpuResourcePool::Texture, that give their resources
+    // back as the block ends (EveSpaceScene.cpp:1995, :2025, :2042 before trinity 8122108a); ours are given back here.
+    // A part with nothing borrowed holds an empty handle, which has nothing to give back.
+    if (shadowResources.shadowMap.IsValid()) gpuResourcePool.Free(shadowResources.shadowMap);
+    if (shadowResources.cascadedShadowDepth.IsValid()) gpuResourcePool.Free(shadowResources.cascadedShadowDepth);
+    if (shadowResources.pointLightShadowMap.IsValid()) gpuResourcePool.Free(shadowResources.pointLightShadowMap);
+    if (shadowResources.pointLightShadowDepth.IsValid()) gpuResourcePool.Free(shadowResources.pointLightShadowDepth);
+    if (froxelFog && froxelFog.IsValid()) gpuResourcePool.Free(froxelFog);
   }
 
   /**

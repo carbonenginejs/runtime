@@ -625,6 +625,21 @@ test("RenderShadows draws each shadow-casting light into the atlas and returns i
   }
 });
 
+test("a reflection face gives the fog it borrowed back to the pool (EveSpaceScene.cpp:2025, :2042 before trinity 8122108a)", () =>
+{
+  const { context, pool, scene } = shadowScene();
+  scene.volumetricsRenderer = {
+    HasFog: () => true,
+    RenderFogIntoReflectionMap: (_context, gpuResourcePool) => gpuResourcePool.GetTempTexture__WidthHeight("FogFroxels", 4, 4,
+      consts.PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM, consts.Tr2GpuUsage.SHADER_RESOURCE)
+  };
+  const held = pool.GetHeldCount();
+
+  scene._RenderReflectionDynamicObjects(0, null, pool, context, null, null);
+
+  assert.equal(pool.GetHeldCount(), held, "nothing the face borrowed is still held");
+});
+
 test("a reflection face's fog is lit by the light view the reflection pass hands on", () =>
 {
   const { context, pool, scene } = shadowScene();
