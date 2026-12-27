@@ -758,6 +758,8 @@ export class EveChildMesh extends EveSpaceObjectChild
    * Sets the reflection mode, which decides whether the child registers as a
    * ReflectionRenderable and whether it casts shadows during reflection passes.
    *
+   * Carbon: EveChildMesh::SetReflectionMode (EveChildMesh.cpp:1857-1864); a mesh already in a registry re-registers.
+   *
    * @param {number} mode The reflection mode, stored as an integer.
    * @implemented
    * @carbon
@@ -765,6 +767,7 @@ export class EveChildMesh extends EveSpaceObjectChild
   SetReflectionMode(mode)
   {
     this.reflectionMode = Number(mode) | 0;
+    if (this.GetComponentRegistry()) this.ReRegister();
   }
 
   /**

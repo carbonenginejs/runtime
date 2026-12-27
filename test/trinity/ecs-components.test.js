@@ -147,6 +147,25 @@ test("EveSpaceObject2 leaf self-registration: castShadow gates ShadowCaster, dis
   assert.ok(object.IsInRegistry(), "the entity itself stays registered");
 });
 
+test("SetReflectionMode re-registers a mesh already in a registry (EveChildMesh.cpp:1857-1864)", () =>
+{
+  const registry = new EveComponentRegistry();
+  const object = new EveSpaceObject2();
+  const mesh = new EveChildMesh();
+  mesh.mesh = {};
+  mesh.reflectionMode = ReflectionMode.REFLECT_LOW_MEDIUM_HIGH;
+  object.effectChildren.push(mesh);
+
+  object.Register(registry);
+  assert.ok(registry.GetComponents(EveComponentType.ReflectionRenderable).includes(mesh));
+
+  mesh.SetReflectionMode(ReflectionMode.REFLECT_NEVER);
+  assert.equal(registry.GetComponents(EveComponentType.ReflectionRenderable).includes(mesh), false,
+    "the new mode takes effect without another re-register");
+
+  object.UnRegister(registry);
+});
+
 test("container forwarding chain: EveSpaceObject2 -> EveChildContainer.objects -> EveChildMesh", () =>
 {
   const registry = new EveComponentRegistry();
