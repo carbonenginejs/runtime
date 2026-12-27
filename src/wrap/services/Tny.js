@@ -112,6 +112,19 @@ export class Tny
     pixelRatio = 1;
 
     /**
+     * The canvas's displayed size in CSS pixels, [width, height]: read when the canvas is attached and again when
+     * `_resizeObserver` reports a resize, so a frame never reads layout.
+     * @type {number[]}
+     */
+    _displaySize = [ 0, 0 ];
+
+    /**
+     * Watches the canvas's size for `_displaySize`; null before Initialize.
+     * @type {ResizeObserver|null}
+     */
+    _resizeObserver = null;
+
+    /**
      * The first error a frame threw, kept for inspection; later frames still run.
      * @type {object|null}
      */
@@ -245,6 +258,9 @@ export class Tny
         const engine = this._engine = await LoadEngine();
         this.pixelRatio = pixelRatio;
         this.canvas = canvas;
+        this._OnResize();
+        this._resizeObserver = new ResizeObserver(() => this._OnResize());
+        this._resizeObserver.observe(canvas);
 
         try
         {
@@ -572,15 +588,25 @@ export class Tny
     }
 
     /**
-     * Keeps the canvas back buffer at its displayed size times `pixelRatio`. A new size is told to the device
-     * (`TriDevice.SetPresentation`, which keeps it for a device made again after a loss), then applied
+     * Reads the canvas's displayed size into `_displaySize`. Called when the canvas is attached and from the
+     * resize observer, whose callbacks run after layout, so the read forces none.
+     */
+    _OnResize()
+    {
+        this._displaySize[0] = this.canvas.clientWidth;
+        this._displaySize[1] = this.canvas.clientHeight;
+    }
+
+    /**
+     * Keeps the canvas back buffer at its displayed size (`_displaySize`) times `pixelRatio`. A new size is told to
+     * the device (`TriDevice.SetPresentation`, which keeps it for a device made again after a loss), then applied
      * (`TriDevice.SetPresentParameters`), whose abstraction layer resizes the canvas and its back buffer.
      */
     _FitCanvas()
     {
         const canvas = this.canvas;
-        const width = Math.max(1, Math.round(canvas.clientWidth * this.pixelRatio));
-        const height = Math.max(1, Math.round(canvas.clientHeight * this.pixelRatio));
+        const width = Math.max(1, Math.round(this._displaySize[0] * this.pixelRatio));
+        const height = Math.max(1, Math.round(this._displaySize[1] * this.pixelRatio));
         if (width === canvas.width && height === canvas.height) return;
 
         const device = this._engine.trinity.device;
@@ -603,6 +629,8 @@ export class Tny
             if (index >= 0) this._jobs.recurring.splice(index, 1);
             this._job = null;
         }
+        if (this._resizeObserver) this._resizeObserver.disconnect();
+        this._resizeObserver = null;
         if (this.controls) this.controls.Uninstall();
         if (this.input) this.input.Destruct();
         const library = this.library;
