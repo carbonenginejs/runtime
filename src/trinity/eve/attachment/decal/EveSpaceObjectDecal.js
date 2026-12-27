@@ -185,10 +185,15 @@ export class EveSpaceObjectDecal extends IInitialize
   @type.boolean
   display = true;
 
-  // SOF-authored per-LOD triangle indices; persisted so the values
-  // interchange reproduces Carbon's hidden decal geometry selection.
-
-  /** @carbon */
+  /**
+   * Ours: the per-LOD triangle lists the SOF hands the decal, persisted so a values document carries them. Carbon has
+   * no such attribute. Its exposure maps only the read-only hasStaticIndexBuffers and the tool method
+   * GetStaticIndexBuffers (EveSpaceObjectDecal_Blue.cpp:10-38); the lists arrive through C++ SetIndices
+   * (EveSpaceObjectDecal.cpp:811-815), which the SOF builder calls (EveSOF.cpp:3206, :3213) with the hull decal data's
+   * indexBuffers (EveSOFData_Blue.cpp:1021, :1054). A decal without them builds its own only when the buildDecalBuffers
+   * setting is on (EveSpaceObjectDecal.cpp:22-23, :200-207). The YAML writer and reader do not handle the nested
+   * array, so no .red carries it.
+   */
   @type.array({ kind: "array", itemType: "uint32" })
   staticIndexBuffers = [];
 
