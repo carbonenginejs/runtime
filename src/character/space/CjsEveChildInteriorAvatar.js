@@ -3,6 +3,8 @@ import { BlueList, BlueClasses } from "#blue";
 import { BLUELISTEVENT } from "#consts/blue";
 import { BeClasses } from "#exposure/registry";
 import { IListNotify } from "#exposure/interfaces/IListNotify";
+import { INotify } from "#exposure/interfaces/INotify";
+import { IsMatch } from "#blue";
 import { mat4 } from "#math/mat4";
 import { sph3 } from "#math/sph3";
 import { vec3 } from "#math/vec3";
@@ -82,11 +84,12 @@ const SHADOW_TECHNIQUES = [DEPTH_TECHNIQUE, SHADOW_TECHNIQUE];
  */
 @meta.define({
   name: "CjsEveChildInteriorAvatar",
-  inherit: [ EveSpaceObjectChild, ITr2Renderable, ITr2Pickable, IEveShadowCaster, EveEntity, IListNotify ],
-  interfaces: [ ITr2Renderable, ITr2Pickable, IEveShadowCaster, EveEntity, IListNotify ],
+  inherit: [ EveSpaceObjectChild, ITr2Renderable, ITr2Pickable, IEveShadowCaster, EveEntity, IListNotify, INotify ],
+  interfaces: [ ITr2Renderable, ITr2Pickable, IEveShadowCaster, EveEntity, IListNotify, INotify ],
   chainTo: EveSpaceObjectChild,
   members: [
     [ meta.ATTR, "dynamic", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "display", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
     [ meta.ATTR, "castShadow", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "objects", meta.READ | meta.PERSIST ]
   ]
@@ -116,6 +119,13 @@ export class CjsEveChildInteriorAvatar extends EveSpaceObjectChild
    */
   @type.boolean
   castShadow = true;
+
+  /**
+   * Whether it shows: hidden, it and its children are not culled, collected or registered, as Carbon's children each
+   * declare `display` (EveChildMesh_Blue.cpp:27, EveChildContainer_Blue.cpp:51).
+   */
+  @type.boolean
+  display = true;
 
   /**
    * Its children, such as an animated attachment (`CjsEveChildInteriorMesh`): each is updated with its dynamic's
@@ -220,6 +230,9 @@ export class CjsEveChildInteriorAvatar extends EveSpaceObjectChild
    */
   UpdateVisibility(updateContext, parentTransform, _parentLod)
   {
+    this._isVisible = false;
+    if (!this.display) return;
+
     const objects = this.objects;
     for (let i = 0; i < objects.length; i++) objects[i].UpdateVisibility(updateContext, this._perObjectData.worldTransform, _parentLod);
 
@@ -251,6 +264,7 @@ export class CjsEveChildInteriorAvatar extends EveSpaceObjectChild
    */
   GetRenderables(renderables)
   {
+    if (!this.display) return;
     if (this._isVisible) renderables.push(this);
     const objects = this.objects;
     for (let i = 0; i < objects.length; i++) objects[i].GetRenderables(renderables);
@@ -680,7 +694,7 @@ export class CjsEveChildInteriorAvatar extends EveSpaceObjectChild
   RegisterComponents()
   {
     const registry = this.GetComponentRegistry();
-    if (registry === null) return;
+    if (registry === null || !this.display) return;
     if (this.castShadow) registry.RegisterComponent(EveComponentType.ShadowCaster, this);
 
     // Its children join its registry, as EveChildContainer registers its objects (EveChildContainer.cpp:262-292).
@@ -690,6 +704,19 @@ export class CjsEveChildInteriorAvatar extends EveSpaceObjectChild
       const entity = BeClasses.QueryThisInterface(objects[i], EveEntity, objects[i].constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
       if (entity) entity.Register(registry);
     }
+  }
+
+  /**
+   * Registers again when it is shown or hidden, as `EveChildMesh` re-registers on a change of `display`
+   * (EveChildMesh.cpp:189-194).
+   *
+   * @param {string} propertyName The member that changed.
+   * @returns {boolean}
+   */
+  _OnNotifyMember(propertyName)
+  {
+    if (IsMatch(propertyName, "display")) this.ReRegister();
+    return true;
   }
 
   /**

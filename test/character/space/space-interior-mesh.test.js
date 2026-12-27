@@ -109,3 +109,22 @@ test("an interior mesh with no mesh draws nothing", () =>
     assert.equal(mesh.GetPerObjectData(null), null);
     assert.equal(mesh.GetBatches(null, 0, null), false);
 });
+
+test("a hidden character is not collected, nor are its interior meshes; shown again, it is", () =>
+{
+    const { holder, mesh } = Carried(1, 0);
+    holder._isVisible = true;
+    mesh.GetRenderables = renderables => renderables.push(mesh);
+
+    holder.display = false;
+    holder.UpdateVisibility(null, null, 0);
+    const hidden = [];
+    holder.GetRenderables(hidden);
+    assert.deepEqual(hidden, []);
+
+    holder.display = true;
+    holder._isVisible = true;
+    const shown = [];
+    holder.GetRenderables(shown);
+    assert.deepEqual(shown, [ holder, mesh ]);
+});
