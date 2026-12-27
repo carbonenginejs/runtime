@@ -829,6 +829,24 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     }
 
     /**
+     * Seconds of the avatar's animation time since `startTime`, an earlier `GetAnimationTime` reading, correct across
+     * the renderer clock's hourly recentre: a negative difference is crossed through the renderer's own
+     * `GetAnimationTimeElapsed`, which adds the hour back. The recentre rebases only animation players and Granny clocks
+     * (`TriDevice.cpp:825-833`), so a holder of an animation start time it cannot reach takes elapsed time this way.
+     * The movement actions time themselves by it.
+     *
+     * Modelled on: TriDevice::GetAnimationTimeElapsed (trinity/trinity/TriDevice.cpp:853-863), on the avatar's clock
+     * @param {number} startTime An earlier `GetAnimationTime` reading, in seconds.
+     * @returns {number} The elapsed seconds.
+     */
+    GetAnimationTimeElapsed(startTime)
+    {
+        const elapsed = this.GetAnimationTime() - startTime;
+        if (elapsed >= 0) return elapsed;
+        return Tr2Renderer.GetAnimationTimeElapsed(Tr2Renderer.GetAnimationTime() - elapsed);
+    }
+
+    /**
      * Sets the value of the graph parameter a layer's weight is, by its parameters node and name (`Controls`,
      * `EmotionsAmount`): the `value` of that `Tr2GStateParameter` (`SetValue`), which `PrePhysicsUpdate` gives the layer
      * as its weight. Each layer's parameter is its own, so setting one leaves the others as they are. It does not write

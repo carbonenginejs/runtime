@@ -147,8 +147,8 @@ export class CjsAvatarActionCarry extends ITr2ControllerAction
     Update(realTime, simTime)
     {
         if (this._avatar === null) return;
-        const time = this._avatar.GetAnimationTime(), distance = this.speed * (time - this._lastTime);
-        this._lastTime = time;
+        const distance = this.speed * this._avatar.GetAnimationTimeElapsed(this._lastTime);
+        this._lastTime = this._avatar.GetAnimationTime();
         if (distance !== 0) CjsAvatarActionCarry.move(this._avatar, this.heading[0] * distance, this.heading[2] * distance, 0);
     }
 

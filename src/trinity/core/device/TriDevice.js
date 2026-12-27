@@ -955,9 +955,11 @@ export class TriDevice extends ITriDevice
     this.previousAnimationTime = this.animationTime;
     this.animationTime += deltaSeconds * this.animationTimeScale;
 
-    // cpp:823-826. Carbon also rebases every animation player and Granny
-    // control clock by the same amount here; neither is ported, so a clock
-    // that runs past an hour will step those consumers.
+    // cpp:825-833. Carbon also rebases every cmf animation player's start and
+    // stop times and Granny's control clocks by the same amount here. Neither
+    // is ported: Tr2GrannyAnimationLayer requests hold elapsed time, advanced
+    // across this recentre by Tr2GrannyAnimation._AnimationTimeSince, and the
+    // avatar's actions take elapsed time with CjsAvatar.GetAnimationTimeElapsed.
     if (this.animationTime > TriDevice.ANIMATION_TIME_MAX)
     {
       this.animationTime -= TriDevice.ANIMATION_TIME_MAX;

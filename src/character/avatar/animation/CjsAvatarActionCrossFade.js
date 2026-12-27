@@ -173,7 +173,7 @@ export class CjsAvatarActionCrossFade extends ITr2ControllerAction
         if (this._avatar === null || bones.length !== count) return;
         if (this._pending) this._MoveRoots(skeleton.parents, bones);
 
-        const share = Math.min(1, (this._avatar.GetAnimationTime() - this._startTime) / this._duration);
+        const share = Math.min(1, this._avatar.GetAnimationTimeElapsed(this._startTime) / this._duration);
         this._share = share;
         if (share === 1) return;
         const positions = this._positions, rotations = this._rotations, scratch = CjsAvatarActionCrossFade.scratch;
@@ -195,7 +195,7 @@ export class CjsAvatarActionCrossFade extends ITr2ControllerAction
      */
     Update(realTime, simTime)
     {
-        if (this._avatar === null || this._avatar.GetAnimationTime() - this._startTime < this._duration) return;
+        if (this._avatar === null || this._avatar.GetAnimationTimeElapsed(this._startTime) < this._duration) return;
         this._Leave();
     }
 
