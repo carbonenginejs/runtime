@@ -14,6 +14,7 @@ import { BlueResFileSystemRemote, BlueResMan, MotherLode, blue } from "../../../
 import {
     Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, CjsTriDeviceResources, TriRenderJob, TriStepClear, TriStepGenerateMipMaps, trinity
 } from "../../../npm/dist/trinity/index.js";
+import { TriRenderStep } from "../../../npm/dist/trinity/renderJob/step/TriRenderStep.js";
 import { Tr2RenderContextALStub, Tr2ShaderProgramALStub } from "../../../npm/dist/trinityal/index.js";
 import { RenderingMode } from "../../../npm/dist/global/consts/graphics/index.js";
 import { PixelFormat } from "../../../npm/dist/trinityal/consts/index.js";
@@ -649,7 +650,45 @@ test("a job waits while a layer's device program links, and composes once it is 
     assert.equal(doll.marked.size, 0);
 });
 
-test("the composed outputs' draw lists: cut masks, clears, draw order, sizes, mips, blending, eyes, gloss and tattoo rebakes", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+test("a tattoo's job waits for the head geometry its bake draws, and bakes once it is good", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
+{
+    const { mgr, generic } = await Catalogue(t);
+    const { context, jobs } = Setup(t);
+    const { layers } = await Character(mgr, generic, "female");
+    const doll = Doll(layers), recorded = RecordJobs(t, doll);
+    t.after(() => doll.Destruct());
+    CjsAvatarCompositor.compose(doll, generic, layers, [ "meshShape" ], new Set(Outputs(generic).keys()));
+    TriDevice.resources._PreparePendingResources();
+    doll.Update(0);
+
+    // The head mesh's geometry is good only after the job's inputs are: the bake must not run before it.
+    const tattoo = doll.layers.find(entry => entry.layer.bake !== null);
+    assert.ok(tattoo !== undefined, "the character has a tattoo");
+    let good = false;
+    const geometry = { IsGood: () => good, GetPath: () => "res:/head.gr2" };
+    tattoo.bake.model = { GetMeshes: () => [ { name: "meshShape", GetGeometryResource: () => geometry } ] };
+    t.after(() => { tattoo.bake.model = null; });
+    let baked = 0;
+    t.mock.method(CjsAvatarTattooBake.prototype, "Execute", function () { baked++; return TriRenderStep.Result.RS_OK; });
+
+    // Frames until every layer's effect and textures are good, then one more: the job waits on the head geometry alone.
+    for (let i = 0; i < 6000 && doll.layers.some(entry => CjsAvatarStepComposeInputs.getFailed(entry) !== ""); i++)
+    {
+        RenderFrame(context, jobs);
+        await new Promise(resolve => setTimeout(resolve, 5));
+    }
+    RenderFrame(context, jobs);
+    assert.equal(doll.GetRunningJob(tattoo.output).status, TriRenderJob.Status.RJ_IN_PROGRESS, "the tattoo's output waits");
+    assert.equal(baked, 0, "nothing baked before the head geometry is good");
+
+    // The geometry is good: the job bakes and composes.
+    good = true;
+    await RenderUntilDone(context, jobs);
+    assert.equal(recorded.get(tattoo.output).job.status, TriRenderJob.Status.RJ_DONE, "the tattoo's output composed");
+    assert.ok(baked > 0, "the bake ran once the head geometry is good");
+});
+
+test("the composed outputs' draw lists: cut masks, clears, draw order, sizes, mips, blending, eyes, gloss and tattoo rebakes",{ skip: resources.skip ?? false, timeout: 3600000 }, async t =>
 {
     const { mgr, generic } = await Catalogue(t);
     const outputs = Outputs(generic);

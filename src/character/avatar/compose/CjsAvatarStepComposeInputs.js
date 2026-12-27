@@ -25,8 +25,8 @@ import { TriRenderJob } from "../../../trinity/renderJob/TriRenderJob.js";
 /**
  * The first step of an output's render job: answers RS_IN_PROGRESS while a target it draws into is not yet prepared
  * (newly created, or released by the idle sweep and not yet recreated), while any layer's effect or texture is loading,
- * while a device program of a layer's effect is still linking, or while the job of an output this one reads is still in
- * progress; then sets, for each layer, what its loaded textures decide, clears the output's mark on the doll, and leaves
+ * while a device program of a layer's effect is still linking, while a tattoo bake's head meshes have no good geometry
+ * (`getBakeMeshesGood`), or while the job of an output this one reads is still in progress; then sets, for each layer, what its loaded textures decide, clears the output's mark on the doll, and leaves
  * out (disables the draw steps, and the bake, of) each layer whose effect, texture or device program failed, logging
  * it. A projected layer's inputs include its bake's effect and textures, so the bake draws only with all of them
  * bound.
@@ -77,7 +77,8 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
      * @adapted the inputs load through resMan, the device tick prepares the targets and programs link in parallel, so the step answers RS_IN_PROGRESS until each is good or failed; Carbon's steps draw with what is bound.
      *   Carbon's programs exist once their effect is read (`Tr2EffectStateManager.cpp:572-576`); ours may still be
      *   linking (`Tr2ShaderProgramAL.IsGood`), and a draw skips a program that is not good, so a job run before then
-     *   would finish having drawn nothing.
+     *   would finish having drawn nothing. A tattoo bake's head geometry loads and is baked the same way, and the
+     *   model leaves out a mesh whose geometry is not good, so the step waits for it too (`getBakeMeshesGood`).
      * @param {number} realTime Carbon's realTime.
      * @param {number} simTime Carbon's simTime.
      * @param {object} renderContext The render context.
@@ -90,6 +91,11 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
         for (const texture of this.targets) if (!texture.wrappedRenderTarget.IsGood()) return TriRenderStep.Result.RS_IN_PROGRESS;
         for (const entry of this.layers) if (CjsAvatarStepComposeInputs.getFailed(entry) === null) return TriRenderStep.Result.RS_IN_PROGRESS;
         for (const entry of this.layers) if (CjsAvatarStepComposeInputs.getFailed(entry) === "" && CjsAvatarStepComposeInputs.getProgramFailed(entry, esm) === null) return TriRenderStep.Result.RS_IN_PROGRESS;
+        for (let i = 0; i < this.layers.length; i++)
+        {
+            const bake = this.layers[i].bake;
+            if (bake !== null && !CjsAvatarStepComposeInputs.getBakeMeshesGood(bake)) return TriRenderStep.Result.RS_IN_PROGRESS;
+        }
         // A texture that let go of its bitmap loads it again (TriTextureRes.textureCpuDataMode): wait for it.
         const alpha = this.output.alphaFrom !== "" && this.layers.length > 1 ? this._GetAlphaTexture(this.layers[1]) : null;
         if (alpha !== null && alpha.GetBitmap() === null) return TriRenderStep.Result.RS_IN_PROGRESS;
@@ -188,6 +194,30 @@ export class CjsAvatarStepComposeInputs extends TriRenderStep
     _GetBound(entry, parameter)
     {
         return CjsAvatarStepComposeInputs.getTexture(entry, entry.inputs.find(input => input.parameter === parameter));
+    }
+
+    /**
+     * Whether a tattoo bake's meshes can draw: every mesh of its model it names (`meshNames`) has its geometry good, as
+     * the model's batch collection asks it (`Tr2SkinnedModel._GetBatchesForArea`), which a mesh whose geometry is not yet
+     * good leaves out. A bake with no model, or whose model holds none of its meshes, draws nothing, and has nothing to
+     * wait for.
+     *
+     * Ours: as Execute; a bake run before its head geometry is good draws nothing and is not run again.
+     * @param {CjsAvatarTattooBake} bake The bake.
+     * @returns {boolean}
+     */
+    static getBakeMeshesGood(bake)
+    {
+        if (bake.model === null) return true;
+        const meshes = bake.model.GetMeshes();
+        for (let i = 0; i < meshes.length; i++)
+        {
+            const mesh = meshes[i];
+            if (!bake.meshNames.includes(mesh.name)) continue;
+            const geometry = mesh.GetGeometryResource();
+            if (geometry === null || !geometry.IsGood()) return false;
+        }
+        return true;
     }
 
     /**
