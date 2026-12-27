@@ -79,7 +79,7 @@ export class CjsEveChildInteriorMesh extends EveChildMesh
     const mesh = this.mesh;
     if (mesh === null) return;
     const geometry = mesh.GetGeometryResource();
-    if (!geometry || !geometry.IsPrepared()) return;
+    if (geometry === null || !geometry.IsPrepared()) return;
 
     if (this._boundGeometry !== geometry)
     {
@@ -163,7 +163,7 @@ export class CjsEveChildInteriorMesh extends EveChildMesh
     const mesh = this.mesh, areas = mesh.GetAreas(batchType);
     if (!areas || areas.length === 0) return false;
     const geometry = mesh.GetGeometryResource();
-    if (!geometry || !geometry.IsGood()) return false;
+    if (geometry === null || !geometry.IsGood()) return false;
     const meshIndex = mesh.GetMeshIndex();
     if (meshIndex < 0 || meshIndex >= geometry.GetMeshCount()) return false;
     const lod = geometry.GetMeshLod__LodIndex(meshIndex, 0);
