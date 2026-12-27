@@ -24,6 +24,14 @@ decode output remains RGBA8 for callers explicitly using that output.
 Cutout and text metadata follow the existing ImageIO metadata path. Explicit
 requested-format conversions still run after the native read.
 
+The cutout comes from two chunks, read as the native PNG handler reads them:
+`oFFs` gives its position and `pHYs` its width and height, each in millionths
+of the texture, whatever unit the chunk names. Image editors write `pHYs` as
+print resolution (pixels per metre, unit 1). Read as a cutout, that value makes
+a tiny rectangle, and the texture samples as black. Strip `pHYs` and `oFFs`
+from any PNG an editor produced unless they hold a cutout in this convention
+(unit 0, fractions times 1,000,000).
+
 Shader consumers must respect the resulting layout. An RG texture samples
 luminance in R and alpha in G; it is not sampled RGBA luminance. Compositing
 shaders use their compact-channel flags. A forward material requiring RGB
