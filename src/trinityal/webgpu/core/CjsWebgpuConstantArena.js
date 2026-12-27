@@ -139,10 +139,19 @@ export class CjsWebgpuConstantArena
     const source = bytes instanceof Uint8Array && length === bytes.byteLength
       ? bytes
       : new Uint8Array(bytes.buffer, bytes.byteOffset, length); // alloc: only for bytes that are not a whole Uint8Array
-    this._staging[this._page].set(source, offset);
+    const staging = this._staging[this._page];
+    staging.set(source, offset);
+
+    // Bytes shorter than `size` leave a tail the binding still reads; the
+    // page's CPU copy holds an earlier region's bytes there. Zero it, as D3D
+    // answers zero for a constant read past the bound buffer and Metal's
+    // shadow is the cbuffer's full size (MetalWorkQueue.mm:2426-2437).
+    const covered = Math.max(size, length);
+    if (length < covered) staging.fill(0, offset + length, offset + covered);
+
     if (this._dirtyStart[this._page] < 0) this._dirtyStart[this._page] = offset;
-    this._dirtyEnd[this._page] = offset + length;
-    g_ccpStatistics_bufferBytesWritten.Add(length);
+    this._dirtyEnd[this._page] = offset + covered;
+    g_ccpStatistics_bufferBytesWritten.Add(covered);
 
     out.page = this._page;
     out.offset = offset;

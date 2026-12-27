@@ -178,6 +178,29 @@ test("a binding that reads further than the prefix a region holds takes a new re
     "register 21 is in the bytes the region holds");
 });
 
+test("bytes shorter than the reserve zero the region's tail, so a reused page never shows an earlier frame", () =>
+{
+  // A binding may read more than its caller's bytes (a 128-byte buffer bound to a 288-byte cbuffer). The tail must
+  // read zero, as D3D answers past a bound buffer, not the bytes an earlier frame staged at that offset.
+  const { calls, webgpu } = context();
+  const arena = new CjsWebgpuConstantArena(webgpu);
+
+  arena.Allocate(new Uint8Array(512).fill(0xff), 512);
+  arena.Flush();
+  arena.Reset();
+
+  const region = arena.Allocate(new Uint8Array(128).fill(3), 288);
+
+  assert.equal(region.size, 512);
+  arena.Flush();
+
+  const write = calls.filter(call => call[0] === "writeBuffer")[1];
+
+  assert.equal(write[3].length, 288, "the write covers every byte the binding reads");
+  assert.deepEqual(Array.from(write[3].subarray(124, 132)), [ 3, 3, 3, 3, 0, 0, 0, 0 ]);
+  assert.equal(write[3].subarray(128).every(byte => byte === 0), true, "no 0xff from the earlier frame");
+});
+
 test("the arena turns a page when one is full, and a buffer too big for a page is refused", () =>
 {
   const { calls, webgpu } = context();
