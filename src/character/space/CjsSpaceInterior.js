@@ -451,7 +451,9 @@ export class CjsSpaceInterior extends EveEffectRoot2
   /**
    * A character removed, as `Tr2InteriorScene::RemoveDynamic` removes a dynamic (Tr2InteriorScene.cpp:1026-1046): its
    * avatar leaves the cloth scene (`RemoveFromScene`) and the pending-load list and takes back the interior scene's
-   * inputs, and the character is unbound. Any other child is left as it is.
+   * inputs, and the character loses its owner but keeps its avatar, as `EveEffectRoot2::OnListModified` leaves a removed
+   * effect child its own data and only clears its owner (EveEffectRoot2.cpp:143-155), so it can be added again. Any
+   * other child is left as it is.
    *
    * @adapted the avatar is handed back the interior's scene inputs, the default Tr2InteriorScene leaves.
    * @param {object} child The child removed.
@@ -467,7 +469,7 @@ export class CjsSpaceInterior extends EveEffectRoot2
     const pending = this._dynamicsPendingLoad.indexOf(dynamic);
     if (pending !== -1) this._dynamicsPendingLoad.splice(pending, 1);
     dynamic.sceneInputs = CjsAvatar.SceneInputs.SCENE_INPUTS_INTERIOR;
-    character.InitializeRenderable(null, null);
+    character.InitializeRenderable(null, dynamic);
   }
 
 

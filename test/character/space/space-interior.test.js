@@ -326,7 +326,8 @@ test("an avatar in the interior draws in the space scene's batch lists while in 
     // Removed, it is gone though the camera faces it again.
     RemoveAvatar(interior, avatar);
     assert.equal(interior._characters.length, 0, "its character is dropped with it");
-    assert.equal(renderable.dynamic, null, "and unbound");
+    assert.equal(renderable._owner, null, "and unbound");
+    assert.equal(renderable.dynamic, avatar, "keeping its avatar");
     await Frame(gpu, scene, facing, ++frame);
     assert.deepEqual(scene.GetRenderables([], gpu.context), []);
 });

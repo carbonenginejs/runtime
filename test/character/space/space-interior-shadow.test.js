@@ -81,6 +81,26 @@ function ShadowFrustum(size)
     return frustum;
 }
 
+test("a character removed keeps its avatar, and added again is bound and casts again", t =>
+{
+    const scene = new EveSpaceScene();
+    const interior = new CjsSpaceInterior();
+    t.after(() => End(scene, [ interior ]));
+    assert.equal(scene.objects.Append(interior), true);
+
+    const dynamic = Updatable(), character = AddAvatar(interior, dynamic);
+    interior.RemoveFromEffectChildrenList(character);
+    assert.equal(character.dynamic, dynamic, "removal clears its owner, not its avatar");
+    assert.equal(character._owner, null);
+    assert.deepEqual(Casters(scene), []);
+
+    interior.AddToEffectChildrenList(character);
+    assert.deepEqual(interior._characters, [ character ]);
+    assert.equal(character._owner, interior, "added again, it is bound again");
+    assert.equal(character.dynamic, dynamic);
+    assert.deepEqual(Casters(scene), [ character ]);
+});
+
 test("the scene registers the interior, which registers each renderable as a shadow caster; removal unregisters them", t =>
 {
     const scene = new EveSpaceScene();
