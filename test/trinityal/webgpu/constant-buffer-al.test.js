@@ -145,6 +145,39 @@ test("Lock invalidates the token; each bind after a Lock lands in a fresh region
   assert.equal(al.UploadConstants__Buffer(new Tr2ConstantBufferAL()), null, "an uncreated buffer");
 });
 
+test("a binding that reads further than the prefix a region holds takes a new region", () =>
+{
+  // A draw binds only the shadow prefix its slot reads, but the region is reserved to the 256 alignment. A later
+  // binding in the same scene that reads past the written prefix must not reuse the region: its tail holds an
+  // earlier frame's staging (the volumetric blit read GammaBrightness 0 from it and drew white).
+  const { al } = composedContext();
+  const handle = al.CreateConstantBuffer(1888);
+  const buffer = handle.TrinityALImpl_GetObject();
+  const shadow = buffer.Lock(al).data;
+
+  shadow.fill(7);
+  buffer.Unlock(al);
+
+  const short = al._UploadConstants(buffer.GetShadowPrefix(304), 304, buffer._token);
+  const shortOffset = short.offset;
+
+  assert.equal(short.size, 512, "304 bytes reserve two 256-byte blocks");
+  assert.equal(short.written, 304);
+  assert.equal(al._UploadConstants(buffer.GetShadowPrefix(304), 304, buffer._token).offset, shortOffset,
+    "the same prefix again reuses the region");
+
+  const long = al._UploadConstants(buffer.GetShadowPrefix(352), 352, buffer._token);
+
+  assert.notEqual(long.offset, shortOffset, "352 bytes are more than were written: a new region");
+  assert.equal(long.written, 352);
+
+  al._Arena().Flush();
+  const staged = al._Arena()._staging[0];
+
+  assert.deepEqual(Array.from(staged.subarray(long.offset + 336, long.offset + 352)), new Array(16).fill(7),
+    "register 21 is in the bytes the region holds");
+});
+
 test("the arena turns a page when one is full, and a buffer too big for a page is refused", () =>
 {
   const { calls, webgpu } = context();

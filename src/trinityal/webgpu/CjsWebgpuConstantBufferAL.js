@@ -71,7 +71,7 @@ export class CjsWebgpuConstantBufferAL
    * straight into the buffer's impl - `buffer.m_buffer->m_token`
    * (`Tr2RenderContextMetal.mm:688-697`).
    */
-  _token = { scene: -1, page: 0, offset: 0, size: 0 };
+  _token = { scene: -1, page: 0, offset: 0, size: 0, written: 0 };
 
   /** A process-unique identity, for caches and diagnostics. Zero until Create. */
   _id = 0;
@@ -245,7 +245,7 @@ export class CjsWebgpuConstantBufferAL
     this._shadowCopy = new Uint8Array(0);
     this._prefixes.length = 0;
     this._size = 0;
-    this._token = { scene: -1, page: 0, offset: 0, size: 0 };
+    this._token = { scene: -1, page: 0, offset: 0, size: 0, written: 0 };
     this._id = 0;
   }
 

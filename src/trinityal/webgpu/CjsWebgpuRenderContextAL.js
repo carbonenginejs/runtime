@@ -2860,7 +2860,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   {
     if (!this._webgpu) return null;
 
-    const token = { scene: 0, page: 0, offset: 0, size: 0 };
+    const token = { scene: 0, page: 0, offset: 0, size: 0, written: 0 };
     return this._UploadConstants(data, size, token);
   }
 
@@ -2898,12 +2898,16 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    * Adapted: it lives on the context because our work queue is device-free and
    * holds no arena. The size test is ours - a layout may demand more than an
    * earlier binding reserved, and a short region is a validation error rather
-   * than a wrong picture.
+   * than a wrong picture. The draw's binding uploads only the shadow's prefix
+   * its slot reads (GetShadowPrefix), so the token also keeps the bytes
+   * WRITTEN: a later binding that reads further than an earlier one in the same
+   * scene takes a new region instead of reading the region's unwritten tail,
+   * which holds an earlier frame's staging.
    *
    * @param {ArrayBufferView} constantBuffer The bytes.
    * @param {number} size Bytes the region must hold at least.
-   * @param {{scene: number, page: number, offset: number, size: number}} token The token to refresh.
-   * @returns {{scene: number, page: number, offset: number, size: number}} The token.
+   * @param {{scene: number, page: number, offset: number, size: number, written: number}} token The token to refresh.
+   * @returns {{scene: number, page: number, offset: number, size: number, written: number}} The token.
    */
   _UploadConstants(constantBuffer, size, token)
   {
@@ -2911,10 +2915,11 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
     const sceneNo = this.GetRecordingSceneNumber();
     const wanted = Math.max(size, constantBuffer.byteLength);
 
-    if (token.scene !== sceneNo || token.size < wanted)
+    if (token.scene !== sceneNo || token.size < wanted || token.written < constantBuffer.byteLength)
     {
       this._Arena().Allocate(constantBuffer, wanted, token);
       token.scene = sceneNo;
+      token.written = constantBuffer.byteLength;
     }
 
     return token;
