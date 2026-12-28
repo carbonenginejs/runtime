@@ -38,8 +38,7 @@ const DROPS = {
   "Failed to create an instance of Tr2ShaderMaterial": "Carbon has no such class since trinity a198e5da.",
   "visualModel: meshes: depthAreas: effect: Failed to create an instance of Tr2ShaderMaterial": "The same class, inside a placeable.",
   "Failed to create an instance of Tr2HighLevelShader": "Carbon has no such class since trinity a198e5da.",
-  "Invalid attribute: affectTransparentObjects": "Carbon's Tr2InteriorLightSource does not expose it since trinity 24d033fa.",
-  "Failed to create an instance of Tr2MaterialRes": "Carbon has the class; ours is dropped (src/trinity/dropped/README.md)."
+  "Invalid attribute: affectTransparentObjects": "Carbon's Tr2InteriorLightSource does not expose it since trinity 24d033fa."
 };
 
 /**

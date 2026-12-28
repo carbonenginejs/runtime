@@ -810,7 +810,12 @@ function declaredMemberType(declared, key = undefined)
   }
   if (kind === "rootRef") result.type = VARTYPE.IROOTPTR;
   else if (kind === "rootWeak") result.type = VARTYPE.IROOTWEAKREF;
-  else if (kind === "root") result.type = VARTYPE.IROOT;
+  else if (kind === "root")
+  {
+    result.type = VARTYPE.IROOT;
+    // Carbon's member is a P-class of a BlueDict, whose IID is IBlueDict (GetBlueIIDBluePointerHelper, BlueTypeTraits.h:381-384).
+    if (type.className === "IBlueDict") result.iid = "IBlueDict";
+  }
   else if (kind === "structList")
   {
     result.type = VARTYPE.IROOT;

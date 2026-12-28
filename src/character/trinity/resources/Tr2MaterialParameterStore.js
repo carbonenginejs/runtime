@@ -3,7 +3,7 @@
 // Source: trinity/trinity/Tr2MaterialParameterStore_Blue.cpp
 import { exposure as be } from "#be";
 import { type } from "#schema";
-import { IsMatch, blue, IInitialize, INotify, BlueClasses } from "#blue";
+import { IsMatch, blue, IInitialize, INotify, BlueClasses, BlueDict } from "#blue";
 import * as CcpLog from "#logging";
 
 /** Local shader parameter overrides with an optional resource-loaded parent store. */
@@ -48,10 +48,12 @@ export class Tr2MaterialParameterStore extends IInitialize
   parent = null;
 
   /**
-   * Native m_parameters: named local effect parameters, including null shadows.
-   * @type {Map<string, import("../shader/parameter/ITriEffectParameter.js").ITriEffectParameter|null>}
+   * Native m_parameters: named local effect parameters, including null shadows, an `ITriEffectParameterDict` the store
+   * holds (PARENTLOCK, Tr2MaterialParameterStore.cpp:8-9).
+   * @type {BlueDict}
    */
-  parameters = new Map();
+  @type.object.embed("IBlueDict")
+  parameters = new BlueDict();
 
   /** The current load, as BlueAsyncRes's m_loadCbId; a completion holding an older number is stale. */
   _loadCbId = 0;
@@ -129,13 +131,13 @@ export class Tr2MaterialParameterStore extends IInitialize
     {
       if (loadCbId === this._loadCbId && path === this.parentPath)
       {
-        CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "%s", `Material parent ${path} failed to load: ${error?.message ?? error}`);
+        CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "%s", `Material parent ${path} failed to load: ${error.message}`);
       }
       return null;
     }
     if (loadCbId !== this._loadCbId || path !== this.parentPath)
     {
-      object?.Destruct();
+      if (object !== null) object.Destruct();
       return null;
     }
     const parent = object ? blue.classes.QueryThisInterface(object, Tr2MaterialParameterStore, object.constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT) : null;
@@ -151,6 +153,8 @@ export class Tr2MaterialParameterStore extends IInitialize
   /**
    * Looks a parameter up locally, then walks the parent chain.
    *
+   * Carbon: Tr2MaterialParameterStore::FindParameter (trinity/trinity/Tr2MaterialParameterStore.cpp:55-70)
+   *
    * @implemented
    * @param {string} name Parameter name.
    * @returns {object|null} First entry, including a local null shadow, or null.
@@ -158,15 +162,17 @@ export class Tr2MaterialParameterStore extends IInitialize
   FindParameter(name)
   {
     let currentStore = this;
-    while (currentStore)
+
+    while (currentStore !== null)
     {
-      const parameter = currentStore.parameters.get(name);
-      if (parameter !== undefined)
-      {
-        return parameter;
-      }
+      const it = currentStore.parameters.find(name);
+
+      if (it !== currentStore.parameters.end())
+        return it[1];
+
       currentStore = currentStore.parent;
     }
+
     return null;
   }
 }

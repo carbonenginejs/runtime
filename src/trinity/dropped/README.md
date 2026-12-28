@@ -15,10 +15,6 @@ Every quarantined file has an explicit disposition:
 
 | File | Why it is not a runtime model | Replacement |
 |---|---|---|
-| `Tr2MaterialRes.js` | Incarna-era material resource that holds its meshes in a BlueDict (Tr2MaterialRes.h:56-72). No Carbon class outside these four uses it. | None. |
-| `Tr2MaterialMesh.js` | Incarna-era material mesh that holds its areas in a BlueDict (Tr2MaterialRes.h:36-50). No Carbon class outside these four uses it. | None. |
-| `Tr2MaterialArea.js` | Incarna-era material area, an entry of Tr2MaterialMesh's BlueDict (Tr2MaterialRes.h:19-37). No Carbon class outside these four uses it. | None. |
-| `Tr2MaterialParameterStore.js` | Incarna-era parameter store that a Tr2MaterialArea holds (Tr2MaterialRes.h:32); it keeps its own parameters in a BlueDict (Tr2MaterialParameterStore.h:55). No Carbon class outside these four uses it. | None. |
 | `AreaBoundsInfo.js` | Native Granny extended-data record nested inside `MeshBoundsInfo`; it is neither Blue-exposed nor independently persisted. | Plain `{ bounds, vertexCount }` data owned by the GR2/geometry reader boundary. |
 | `BoundingBox.js` | Native `granny_real32[3]` min/max record used only while decoding Granny extended data; it is not a Blue graph class. | `@carbonenginejs/runtime/math/box3` or plain `{ min, max }` reader data. |
 | `CASConstants.js` | Native AMD sharpening constant struct nested in the post-process renderer; it is not Blue-exposed or independently persisted. | Plain pair of four-lane numeric/bit-pattern arrays produced by the renderer's CAS parameter builder. |
