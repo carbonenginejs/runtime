@@ -128,3 +128,34 @@ test("a hidden character is not collected, nor are its interior meshes; shown ag
     holder.GetRenderables(shown);
     assert.deepEqual(shown, [ holder, mesh ]);
 });
+
+test("a character's interior meshes leave its registry with it, as EveChildContainer's objects do", async () =>
+{
+    // EveChildContainer::RegisterComponents and UnRegisterComponents (EveChildContainer.cpp:262-310): the children join and
+    // leave with their holder. Before UnRegisterComponents was ported, a removed character's meshes stayed registered.
+    const { EveSpaceScene } = await import("../../../npm/dist/trinity/index.js");
+    const registry = new EveSpaceScene().componentRegistry;
+    const { holder, mesh } = Carried(2, 1);
+
+    holder.Register(registry);
+    assert.equal(holder.GetComponentRegistry(), registry);
+    assert.equal(mesh.GetComponentRegistry(), registry);
+
+    holder.UnRegister(registry);
+    assert.equal(holder.GetComponentRegistry(), null);
+    assert.equal(mesh.GetComponentRegistry(), null);
+});
+
+test("a character's interior meshes that arrive by load take it as parent at Initialize, as EveChildContainer's objects do", () =>
+{
+    // A load or `from` fills `objects` with no insert event (EveChildContainer.cpp:65-76 registers them at Initialize).
+    const holder = new CjsEveChildInteriorAvatar();
+    const mesh = new CjsEveChildInteriorMesh();
+    holder.objects.SetNotify(null);
+    holder.objects.push(mesh);
+    holder.objects.SetNotify(holder);
+    assert.equal(mesh.GetParent(), null);
+
+    holder.Initialize();
+    assert.equal(mesh.GetParent(), holder);
+});

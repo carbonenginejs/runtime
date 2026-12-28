@@ -4,6 +4,7 @@ import { BLUELISTEVENT } from "#consts/blue";
 import { BeClasses } from "#exposure/registry";
 import { IListNotify } from "#exposure/interfaces/IListNotify";
 import { INotify } from "#exposure/interfaces/INotify";
+import { IInitialize } from "#exposure/interfaces/IInitialize";
 import { IsMatch } from "#blue";
 import { mat4 } from "#math/mat4";
 import { sph3 } from "#math/sph3";
@@ -84,8 +85,8 @@ const SHADOW_TECHNIQUES = [DEPTH_TECHNIQUE, SHADOW_TECHNIQUE];
  */
 @meta.define({
   name: "CjsEveChildInteriorAvatar",
-  inherit: [ EveSpaceObjectChild, ITr2Renderable, ITr2Pickable, IEveShadowCaster, EveEntity, IListNotify, INotify ],
-  interfaces: [ ITr2Renderable, ITr2Pickable, IEveShadowCaster, EveEntity, IListNotify, INotify ],
+  inherit: [ EveSpaceObjectChild, ITr2Renderable, ITr2Pickable, IEveShadowCaster, EveEntity, IListNotify, INotify, IInitialize ],
+  interfaces: [ ITr2Renderable, ITr2Pickable, IEveShadowCaster, EveEntity, IListNotify, INotify, IInitialize ],
   chainTo: EveSpaceObjectChild,
   members: [
     [ meta.ATTR, "dynamic", meta.READWRITE | meta.PERSIST ],
@@ -720,9 +721,21 @@ export class CjsEveChildInteriorAvatar extends EveSpaceObjectChild
   }
 
   /**
+   * Its children take it as their parent and its owner: a load or `from` fills `objects` without the list's insert.
+   * Modelled on: EveChildContainer::Initialize (EveChildContainer.cpp:65-76), which registers its objects so.
+   *
+   * @returns {boolean} True.
+   */
+  Initialize()
+  {
+    this.RegisterChildren(this.objects);
+    return true;
+  }
+
+  /**
    * Its children's list consequences, as `EveChildContainer` handles its objects (EveChildContainer.cpp:145-177): an
    * inserted child takes it as parent and its owner, and joins its registry while it is in one; a removed child leaves
-   * both.
+   * both. A load sends nothing: its children are registered at `Initialize`.
    *
    * @param {number} event BLUELISTEVENT bits.
    * @param {number} _key The index of the change.
@@ -894,17 +907,23 @@ export class CjsEveChildInteriorAvatar extends EveSpaceObjectChild
   }
 
   /**
-   * Releases the components it published itself: none.
-   * Carbon: EveEntity::UnRegisterComponents (EveEntity.h:49), inherited unchanged.
+   * Unregisters its children from its registry, the objects RegisterComponents registered. Its own shadow-caster entry
+   * goes with EveEntity::UnRegister, which releases every component of the entity before it calls this
+   * (EveEntity.cpp:82-95). Modelled on: EveChildContainer::UnRegisterComponents (EveChildContainer.cpp:294-310).
    *
-   * @implemented
    * @returns {void}
-   * @carbon
-   * @delegates EveEntity#UnRegisterComponents
    */
   UnRegisterComponents()
   {
-    return EveEntity.prototype.UnRegisterComponents.call(this);
+    const registry = this.GetComponentRegistry();
+    if (registry === null) return;
+
+    const objects = this.objects;
+    for (let i = 0; i < objects.length; i++)
+    {
+      const entity = BeClasses.QueryThisInterface(objects[i], EveEntity, objects[i].constructor, BlueClasses.BLUEQIOPT.BEQI_SILENT);
+      if (entity) entity.UnRegister(registry);
+    }
   }
 
   /**
