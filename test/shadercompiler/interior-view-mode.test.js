@@ -1,6 +1,7 @@
 // The view modes of the V5 space character entries (custom/interior/AvatarViewMode.fxh): the VIEW_MODE permutation
 // (VIEW_MODE_NORMAL, VIEW_MODE_THERMAL, VIEW_MODE_NIGHT) of the single-material skin
-// (custom/interior/skinnedavatarbrdfsinglepassskin_single.fx) and the linear BRDF (custom/interior/skinnedavatarbrdflinear.fx).
+// (custom/interior/skinnedavatarbrdfsinglepassskin_single.fx) and the linear BRDF entries (custom/interior/
+// skinnedavatarbrdflinear.fx, its dxt5n normal-map variant, and the double-material linear BRDF and its dxt5n variant).
 // For both targets at the .sm_depth tier:
 // - each VIEW_MODE_NORMAL permutation compiles to exactly the stages of the same entry without the permutation, every
 //   technique and pass, so a view in its normal mode draws as before;
@@ -26,7 +27,10 @@ const TARGETS = [
 // Each entry and the techniques its view modes may change.
 const ENTRIES = [
     [ "/custom/interior/skinnedavatarbrdfsinglepassskin_single.fx", [ "Main", "SSSSS" ] ],
-    [ "/custom/interior/skinnedavatarbrdflinear.fx", [ "Main" ] ]
+    [ "/custom/interior/skinnedavatarbrdflinear.fx", [ "Main" ] ],
+    [ "/custom/interior/skinnedavatarbrdflinear_dxt5n.fx", [ "Main" ] ],
+    [ "/custom/interior/skinnedavatarbrdfdoublelinear.fx", [ "Main" ] ],
+    [ "/custom/interior/skinnedavatarbrdfdoublelinear_dxt5n.fx", [ "Main" ] ]
 ];
 
 const PRAGMA = /^#pragma permutation\(VIEW_MODE,[^\n]*\n/mu;
