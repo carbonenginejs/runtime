@@ -25,6 +25,9 @@
 #ifndef AVATAR_FUR_SHELLS_FXH
 #define AVATAR_FUR_SHELLS_FXH
 
+// Not in the shipped effect: the view modes, thermal and night vision (AvatarViewMode.fxh), at clothing's heat.
+#pragma permutation(VIEW_MODE, values=(VIEW_MODE_NORMAL, VIEW_MODE_THERMAL, VIEW_MODE_NIGHT))
+
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
 #include "../../carbon/include/Carbon/Math.fxh"
 #include "SpaceObjectLighting.fxh"
@@ -42,6 +45,7 @@ CharacterObjectDataPS PerObjectPS;
 // The vertex stages (SkinVertex.fxh) and AvatarSpaceEntry.fxh read the per-frame and per-object data declared above.
 #include "SkinVertex.fxh"
 #include "AvatarSpaceEntry.fxh"
+#include "AvatarViewMode.fxh"
 
 // --------------------------------------------------------------------------------------------------
 // material
@@ -148,6 +152,14 @@ float4 FurShellPS( SkinVSOutput input, float2 uv, float alphaScale ) : SV_Target
     float4 fur = FurTexture.SampleBias( TextureSampler, furUV, bias );
     float alpha = saturate( fur.a * lengthSample.a * AlphaMultiplier * alphaScale );
 
+#ifdef AVATAR_VIEW_MODE_ALTERNATE
+    if( !( alpha > 0.02 ) )
+    {
+        discard;
+    }
+    // The fur's colour as its lights take it: the material colour, the fur and the length, doubled; no skin glow.
+    return GetAvatarViewModeTransparentOutput( MaterialDiffuseColor.rgb * fur.rgb * lengthSample.rgb * 2.0, input.normal, 0.0, float3( 0.0, 0.0, 0.0 ), input.worldPosition, input.eyeOffset.w, input.position.xy, alpha );
+#else
     float3 color = float3( 0.0, 0.0, 0.0 );
     if( alpha > 0.001 )
     {
@@ -175,6 +187,7 @@ float4 FurShellPS( SkinVSOutput input, float2 uv, float alphaScale ) : SV_Target
 
     // Departure: V5's fog and output, in place of the shipped filmic curve and power of 1 / 2.2 (none in the fast variants).
     return GetAvatarSpaceTransparentOutput( color, input.eyeOffset.w, alpha );
+#endif
 }
 
 // --------------------------------------------------------------------------------------------------

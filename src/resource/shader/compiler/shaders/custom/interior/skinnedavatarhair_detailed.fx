@@ -16,6 +16,9 @@
 // cascades' caster; DynamicLightShadow, the local lights' caster. skinnedavatarhair_detailed_dxt5n.fx is the same effect
 // over the same headers but for the normal map's channels.
 
+// Not in the shipped effect: the view modes, thermal and night vision (AvatarViewMode.fxh), at clothing's heat.
+#pragma permutation(VIEW_MODE, values=(VIEW_MODE_NORMAL, VIEW_MODE_THERMAL, VIEW_MODE_NIGHT))
+
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
 #include "../../carbon/include/Carbon/Math.fxh"
 #include "SpaceObjectLighting.fxh"
@@ -36,6 +39,7 @@ CharacterObjectDataPS PerObjectPS;
 #include "DynamicLightShadowCaster.fxh"
 #include "SkinPicking.fxh"
 #include "AvatarSpaceEntry.fxh"
+#include "AvatarViewMode.fxh"
 #include "AvatarHairDetailedSpace.fxh"
 
 // --------------------------------------------------------------------------------------------------
@@ -48,11 +52,18 @@ AvatarSpaceOutput AvatarHairDetailedOpaquePS( AvatarHairVSOutput input )
     float2 normalMap = NormalMap.Sample( GlowMapSampler, input.texCoord.xy ).xy;
     float alpha;
     AvatarHairSurface surface = GetAvatarHairDetailedSurface( input.texCoord.xy, normalMap, input.normal, input.tangent, input.binormal, input.eyeOffset.xyz, CharacterSpaceSceneData.x, alpha );
+#ifdef AVATAR_VIEW_MODE_ALTERNATE
+    ClipAvatarHairOpaque( alpha );
+    // Lit as both passes are: the transparent list, no ambient occlusion; no skin glow.
+    float value = GetAvatarViewModeValue( surface.albedo, GetAvatarSpaceListReceivedLight( surface.normal, input.worldPosition, input.position.xy, LIGHT_LIST_TYPE_TRANSPARENT ), 0.0, float3( 0.0, 0.0, 0.0 ) );
+    return GetAvatarViewModeValueOutput( value, input.eyeOffset.w, input.position.xy, input.lastClipPosition );
+#else
     float3 color = GetAvatarHairDetailedSpaceColor( surface, input.worldPosition, input.objectPosition, input.position.xy );
 
     ClipAvatarHairOpaque( alpha );
     // Departure: no filmic curve, saturate and power of 1 / 2.2 on the lit colour.
     return GetAvatarSpaceOutput( color, input.eyeOffset.w, input.position.xy, input.lastClipPosition );
+#endif
 }
 
 // Main pass 1: the blended fringe.
@@ -61,9 +72,13 @@ float4 AvatarHairDetailedBlendedPS( AvatarHairVSOutput input ) : SV_Target0
     float2 normalMap = NormalMap.Sample( GlowMapSampler, input.texCoord.xy ).xy;
     float alpha;
     AvatarHairSurface surface = GetAvatarHairDetailedSurface( input.texCoord.xy, normalMap, input.normal, input.tangent, input.binormal, input.eyeOffset.xyz, CharacterSpaceSceneData.x, alpha );
+#ifdef AVATAR_VIEW_MODE_ALTERNATE
+    return GetAvatarViewModeTransparentOutput( surface.albedo, surface.normal, 0.0, float3( 0.0, 0.0, 0.0 ), input.worldPosition, input.eyeOffset.w, input.position.xy, ClipAvatarHairBlended( alpha ) );
+#else
     float3 color = GetAvatarHairDetailedSpaceColor( surface, input.worldPosition, input.objectPosition, input.position.xy );
 
     return GetAvatarHairDetailedBlendedOutput( color, ClipAvatarHairBlended( alpha ), input.eyeOffset.w );
+#endif
 }
 
 // --------------------------------------------------------------------------------------------------

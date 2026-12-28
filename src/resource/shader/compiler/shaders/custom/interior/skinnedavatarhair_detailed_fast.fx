@@ -18,6 +18,9 @@
 
 #define AVATAR_HAIR_FAST
 
+// Not in the shipped effect: the view modes, thermal and night vision (AvatarViewMode.fxh), at clothing's heat.
+#pragma permutation(VIEW_MODE, values=(VIEW_MODE_NORMAL, VIEW_MODE_THERMAL, VIEW_MODE_NIGHT))
+
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
 #include "../../carbon/include/Carbon/Math.fxh"
 #include "SpaceObjectLighting.fxh"
@@ -38,6 +41,7 @@ CharacterObjectDataPS PerObjectPS;
 #include "DynamicLightShadowCaster.fxh"
 #include "SkinPicking.fxh"
 #include "AvatarSpaceEntry.fxh"
+#include "AvatarViewMode.fxh"
 #include "AvatarHairDetailedSpace.fxh"
 
 // --------------------------------------------------------------------------------------------------
@@ -50,10 +54,15 @@ float4 AvatarHairDetailedFastPS( AvatarHairVSOutput input ) : SV_Target0
 {
     float alpha;
     AvatarHairSurface surface = GetAvatarHairDetailedSurface( input.texCoord.xy, float2( 0.0, 0.0 ), input.normal, input.tangent, input.binormal, input.eyeOffset.xyz, CharacterSpaceSceneData.x, alpha );
+#ifdef AVATAR_VIEW_MODE_ALTERNATE
+    ClipAvatarHairFast( alpha );
+    return GetAvatarViewModeTransparentOutput( surface.albedo, surface.normal, 0.0, float3( 0.0, 0.0, 0.0 ), input.worldPosition, input.eyeOffset.w, input.position.xy, alpha );
+#else
     float3 color = GetAvatarHairDetailedSpaceColor( surface, input.worldPosition, input.objectPosition, input.position.xy );
 
     ClipAvatarHairFast( alpha );
     return GetAvatarHairDetailedBlendedOutput( color, alpha, input.eyeOffset.w );
+#endif
 }
 
 // --------------------------------------------------------------------------------------------------

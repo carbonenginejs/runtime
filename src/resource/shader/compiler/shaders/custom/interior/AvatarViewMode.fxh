@@ -80,10 +80,10 @@ float GetAvatarViewModeValue( float3 albedo, float3 received, float glow, float3
 #endif
 }
 
-// Main's output in a view mode, for a surface's albedo, shading normal, glow and glow colour.
-AvatarSpaceOutput GetAvatarViewModeOutput( float3 albedo, float3 normal, float glow, float3 glowColor, float3 worldPosition, float eyeDistance, float2 vpos, float4 lastClipPosition )
+// An opaque-list Main's output for a view mode's value: heat unencoded with the velocity, grey through the entry's
+// normal output (GetAvatarSpaceOutput).
+AvatarSpaceOutput GetAvatarViewModeValueOutput( float value, float eyeDistance, float2 vpos, float4 lastClipPosition )
 {
-    float value = GetAvatarViewModeValue( albedo, GetAvatarSpaceReceivedLight( normal, worldPosition, vpos ), glow, glowColor );
 #if VIEW_MODE == VIEW_MODE_THERMAL
     AvatarSpaceOutput output;
     output.color = float4( value, value, value, 1.0 );
@@ -92,6 +92,13 @@ AvatarSpaceOutput GetAvatarViewModeOutput( float3 albedo, float3 normal, float g
 #else
     return GetAvatarSpaceOutput( float3( value, value, value ), eyeDistance, vpos, lastClipPosition );
 #endif
+}
+
+// Main's output in a view mode, for a surface's albedo, shading normal, glow and glow colour.
+AvatarSpaceOutput GetAvatarViewModeOutput( float3 albedo, float3 normal, float glow, float3 glowColor, float3 worldPosition, float eyeDistance, float2 vpos, float4 lastClipPosition )
+{
+    float value = GetAvatarViewModeValue( albedo, GetAvatarSpaceReceivedLight( normal, worldPosition, vpos ), glow, glowColor );
+    return GetAvatarViewModeValueOutput( value, eyeDistance, vpos, lastClipPosition );
 }
 
 // A transparent-list Main's output in a view mode: the value in the light of the tile's transparent list, which

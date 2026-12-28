@@ -11,7 +11,8 @@
 //   technique and pass, so a view in its normal mode draws as before;
 // - the thermal and night permutations differ from it only in Main, and the skin's in SSSSS too, whose specular the
 //   skin scattering pass adds back over Main and which a view mode leaves at 0;
-// - the thermal Main carries the received light's heat weight (0.25) and the night Main does not.
+// - the thermal Main carries the received light's heat weight (0.25) and the night Main does not: thermal's holds more
+//   0.25 constants than night's, whatever an entry's own stages carry.
 // Permutations are numbered with the first declared option innermost, and VIEW_MODE is declared last, so the entry's
 // other permutations come first and each view mode follows as a block.
 import { test } from "node:test";
@@ -41,6 +42,11 @@ const ENTRIES = [
     [ "/custom/interior/portraitbasic.fx", [ "Main" ] ],
     [ "/custom/interior/portraitbasic_dxt5n.fx", [ "Main" ] ],
     [ "/custom/interior/skinnedavatarhair.fx", [ "Main" ] ],
+    [ "/custom/interior/skinnedavatarhair_detailed.fx", [ "Main" ] ],
+    [ "/custom/interior/skinnedavatarhair_detailed_dxt5n.fx", [ "Main" ] ],
+    [ "/custom/interior/skinnedavatarhair_detailed_fast.fx", [ "Main" ] ],
+    [ "/custom/interior/skinnedavatarfurshells.fx", [ "Main" ] ],
+    [ "/custom/interior/skinnedavatarfurshells_fast.fx", [ "Main" ] ],
     [ "/custom/interior/skinnedavatarhair_dxt5n.fx", [ "Main" ] ],
     [ "/custom/interior/skinnedavatarskin.fx", [ "Main" ] ],
     [ "/custom/interior/skinnedavatar.fx", [ "Main" ] ],
@@ -128,14 +134,18 @@ for (const [ effect, changed ] of ENTRIES)
                 const before = stages(plain.results[index]), normal = stages(modes.results[index]);
                 assert.deepEqual([ ...normal ], [ ...before ], `permutation ${index}: normal is the entry as it was`);
 
-                for (const [ view, thermal ] of [ [ 1, true ], [ 2, false ] ])
+                const weights = [];
+                for (const view of [ 1, 2 ])
                 {
                     const other = stages(modes.results[index + view * count]);
                     const differing = [ ...other ].filter(([ technique, code ]) => code !== normal.get(technique)).map(([ technique ]) => technique);
                     assert.ok(differing.includes("Main"), `view ${view} changes Main`);
                     assert.deepEqual(differing.filter(technique => !changed.includes(technique)), [], `view ${view} changes nothing else`);
-                    assert.equal(/\b0\.25\b/u.test(other.get("Main")), thermal, `view ${view}: the heat weight is in thermal's Main only`);
+                    weights.push((other.get("Main").match(/\b0\.25\b/gu) ?? []).length);
                 }
+                // Thermal and night share all but the received light's heat weight (0.25), so thermal's Main holds more of
+                // it, whatever 0.25 constants an entry's own stages carry (the fur shells' alpha scales).
+                assert.ok(weights[0] > weights[1], `the heat weight is in thermal's Main only: ${weights[0]} against ${weights[1]}`);
             }
         });
     }
