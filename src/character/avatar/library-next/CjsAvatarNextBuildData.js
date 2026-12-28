@@ -625,6 +625,7 @@ export class CjsAvatarNextBuildData
                 result.push({
                     buildClass: group.buildClass, partTypes: group.partTypes,
                     partModels: step.partModels, partModelRequired: step.partModelRequired, partEffects: step.partEffects,
+                    meshesFirst: step.meshesFirst,
                     reads: step.reads.map(({ name, value }) => ({ name, value }))
                 });
             }

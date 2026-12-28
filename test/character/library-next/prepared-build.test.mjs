@@ -7,14 +7,14 @@ const { CjsAvatarDataMgr } = await runtime("character/avatar/data/CjsAvatarDataM
 const { CjsAvatarBuildBody } = await runtime("character/avatar/build/CjsAvatarBuildBody.js");
 const { CjsAvatarBuildLayer } = await runtime("character/avatar/build/CjsAvatarBuildLayer.js");
 
-test("both sexes retain the eight build steps with the declared eyelash input", () =>
+test("both sexes retain the nine build steps with the declared eyelash input", () =>
 {
     const library = new classes.CjsAvatarNextLibrary();
     const manager = new CjsAvatarDataMgr();
     manager.SetData(CjsAvatarDataMgr.shippedData());
     const fields = step => ({ buildClass: step.buildClass, partTypes: Array.from(step.partTypes),
         partModels: step.partModels, partModelRequired: step.partModelRequired, partEffects: step.partEffects,
-        reads: step.reads.map(({ name, value }) => ({ name, value })) });
+        meshesFirst: step.meshesFirst, reads: step.reads.map(({ name, value }) => ({ name, value })) });
     const expected = manager.GetGenericData().buildOrder.map(fields);
     assert.deepEqual(expected[0].partTypes, ["archetype"]);
     expected[0].partTypes.push("eyelashes"); // Newly owned input, still consumed by the one body step.
@@ -51,7 +51,8 @@ test("prepared execution retains phase order, exact failures/options and the old
     const options = new Map([["skin", { path: "skin/test" }]]), reads = { foundation: "same" };
     const data = { rules, failures, consumers: new Map(), sex: { root: "res:/test/" },
         generic: { buildOrder: [{ buildClass: "CjsAvatarBuildBody" }, { buildClass: "CjsAvatarBuildLayer" }] } };
-    const doll = { AddConsumers(value) { assert.equal(value, data.consumers); events.push("consumers"); },
+    const doll = { MoveMeshesFirst(names) { assert.deepEqual(names, []); events.push("first"); },
+        AddConsumers(value) { assert.equal(value, data.consumers); events.push("consumers"); },
         SetDebugData(value) { assert.equal(value, data.generic); events.push("debug"); } };
     for (const [owner, name, event] of [[CjsAvatarBuildBody, "setup", "body"], [CjsAvatarBuildLayer, "setup", "layer"],
         [CjsAvatarBuildLayer, "compose", "compose"], [CjsAvatarBuildLayer, "bind", "bind"]])
@@ -60,7 +61,7 @@ test("prepared execution retains phase order, exact failures/options and the old
         assert.equal(def, definition); assert.equal(handed, data); assert.equal(opts, options); events.push("reads"); return reads;
     });
     factory.BuildPrepared(definition, doll, data, options, "res:/test/archetypes/aashape");
-    assert.deepEqual(events, ["body", "layer", "consumers", "compose", "bind", "debug", "reads"]);
+    assert.deepEqual(events, ["body", "layer", "first", "consumers", "compose", "bind", "debug", "reads"]);
     assert.deepEqual(doll.build, { rules, failures, options, archetype: "res:/test/archetypes/aashape", reads });
     assert.equal(doll.build.failures, failures);
     assert.equal(doll.build.options, options);
@@ -77,7 +78,7 @@ test("prepared execution retains phase order, exact failures/options and the old
     t.mock.method(factory, "_GetOptionFolders", () => options);
     t.mock.method(factory, "_GetArchetypePath", () => "res:/test/archetypes/aashape");
     factory.BuildFromDefinition(definition, doll);
-    assert.deepEqual(events, ["rules", "data", "body", "layer", "consumers", "compose", "bind", "debug", "reads"]);
+    assert.deepEqual(events, ["rules", "data", "body", "layer", "first", "consumers", "compose", "bind", "debug", "reads"]);
     assert.equal(doll.build.failures, failures);
 });
 

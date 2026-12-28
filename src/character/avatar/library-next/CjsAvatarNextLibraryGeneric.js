@@ -13,6 +13,7 @@ import "../data/CjsCharacterDataBodyCarrier.js";
 import { CjsCharacterDataString } from "../data/CjsCharacterDataString.js";
 import { CjsCharacterDataTextureRole } from "../data/CjsCharacterDataTextureRole.js";
 import "../../../global/data/CjsDataString.js";
+import { CjsDataVector2 } from "../../../global/data/CjsDataVector2.js";
 import { CjsDataVector4 } from "../../../global/data/CjsDataVector4.js";
 import "../../../global/data/CjsDataFloat.js";
 import { CjsAvatarDataTarget } from "../data/CjsAvatarDataTarget.js";
@@ -78,6 +79,8 @@ import { CjsDataString } from "../../../global/data/CjsDataString.js";
         [ meta.ATTR, "swapEffectSetups", meta.READ ],
         [ meta.ATTR, "v5Effects", meta.READ ],
         [ meta.ATTR, "spaceReflections", meta.READ ],
+        [ meta.ATTR, "feetSoles", meta.READ ],
+        [ meta.ATTR, "soleBones", meta.READ ],
         [ meta.ATTR, "morphNameSuffix", meta.READ ],
         [ meta.ATTR, "additiveBlendMode", meta.READ ],
         [ meta.ATTR, "animationLayers", meta.READ ],
@@ -257,8 +260,12 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
             ]
         }),
         Object.assign(new CjsAvatarNextDataBuildStep(), {
+            buildClass: "CjsAvatarBuildSole"
+        }),
+        Object.assign(new CjsAvatarNextDataBuildStep(), {
             partTypes: [ "hair" ],
             partModels: true,
+            meshesFirst: true,
             reads: [
                 Object.assign(new CjsDataString(), { name: "", value: "sceneInputs" }),
                 Object.assign(new CjsDataString(), { name: "", value: "foundation.supportBindings" })
@@ -267,6 +274,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
         Object.assign(new CjsAvatarNextDataBuildStep(), {
             partTypes: [ "glasses", "earsLow", "earsHigh", "ears", "nose", "lips", "chin", "brow", "mask" ],
             partModels: true,
+            meshesFirst: true,
             partModelRequired: true,
             reads: [
                 Object.assign(new CjsDataString(), { name: "", value: "sceneInputs" }),
@@ -4155,6 +4163,191 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
             "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarhair_detailed_dxt5n.fx",
             "entry": "res:/graphics/effect/cjs/interior/skinnedavatarhair_detailed_dxt5n.fx",
             "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarhair_detailed_dxt5n.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdf_detailed.fx",
+            "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdf_detailed.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdf_detailed.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfdouble.fx",
+            "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfdouble.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfdouble.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfdoublelinear.fx",
+            "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfdoublelinear.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfdoublelinear.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfdoublelinear_dxt5n.fx",
+            "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfdoublelinear_dxt5n.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfdoublelinear_dxt5n.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfdoublelinear_fast.fx",
+            "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfdoublelinear.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfdoublelinear.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfdoublelinear_fast_dxt5n.fx",
+            "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfdoublelinear_dxt5n.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfdoublelinear_dxt5n.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdflinear_dxt5n.fx",
+            "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdflinear_dxt5n.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdflinear_transparent_dxt5n.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdflinear_fast.fx",
+            "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdflinear.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdflinear_transparent.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdflinear_fast_dxt5n.fx",
+            "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdflinear_dxt5n.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdflinear_transparent_dxt5n.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double_fast.fx",
+            "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfsinglepassskin_double.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfsinglepassskin_double_transparent.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_single_fast.fx",
+            "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfsinglepassskin_single.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfsinglepassskin_single.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatar.fx",
+            "entry": "res:/graphics/effect/cjs/interior/skinnedavatar.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatar.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/auraavatar.fx",
+            "entry": "res:/graphics/effect/cjs/interior/auraavatar.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/auraavatar.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/auraavatar2.fx",
+            "entry": "res:/graphics/effect/cjs/interior/auraavatar2.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/auraavatar2.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/eyeshader_dxt5n.fx",
+            "entry": "res:/graphics/effect/cjs/interior/eyeshader_dxt5n.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/eyeshader_dxt5n.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/eyeshader_fast.fx",
+            "entry": "res:/graphics/effect/cjs/interior/eyeshader_fast.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/eyeshader_fast.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/eyeshader_fast_dxt5n.fx",
+            "entry": "res:/graphics/effect/cjs/interior/eyeshader_fast_dxt5n.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/eyeshader_fast_dxt5n.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/glassshader_dxt5n.fx",
+            "entry": "res:/graphics/effect/cjs/interior/glassshader_dxt5n.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/glassshader_dxt5n.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/glassshader_fast.fx",
+            "entry": "res:/graphics/effect/cjs/interior/glassshader_fast.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/glassshader_fast.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/glassshader_fast_dxt5n.fx",
+            "entry": "res:/graphics/effect/cjs/interior/glassshader_fast_dxt5n.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/glassshader_fast_dxt5n.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/glassshadercellcube.fx",
+            "entry": "res:/graphics/effect/cjs/interior/glassshadercellcube.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/glassshadercellcube.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/invisibleavatar.fx",
+            "entry": "res:/graphics/effect/cjs/interior/invisibleavatar.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/invisibleavatar.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/materialcollapsed.fx",
+            "entry": "res:/graphics/effect/cjs/interior/materialcollapsed.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/materialcollapsed.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/portraitbasic_dxt5n.fx",
+            "entry": "res:/graphics/effect/cjs/interior/portraitbasic_dxt5n.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/portraitbasic_dxt5n.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/portraitbasicadditive.fx",
+            "entry": "res:/graphics/effect/cjs/interior/portraitbasicadditive.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/portraitbasicadditive.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double_dxt5n.fx",
+            "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfsinglepassskin_double_dxt5n.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfsinglepassskin_double_transparent_dxt5n.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double_fast_dxt5n.fx",
+            "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfsinglepassskin_double_dxt5n.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfsinglepassskin_double_transparent_dxt5n.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_single_dxt5n.fx",
+            "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfsinglepassskin_single_dxt5n.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfsinglepassskin_single_dxt5n.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_single_fast_dxt5n.fx",
+            "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfsinglepassskin_single_dxt5n.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfsinglepassskin_single_dxt5n.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarfurshells.fx",
+            "entry": "res:/graphics/effect/cjs/interior/skinnedavatarfurshells.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarfurshells.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarfurshells_fast.fx",
+            "entry": "res:/graphics/effect/cjs/interior/skinnedavatarfurshells_fast.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarfurshells_fast.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarfurshells_fast_dxt5n.fx",
+            "entry": "res:/graphics/effect/cjs/interior/skinnedavatarfurshells_fast.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarfurshells_fast.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarhair_detailed_fast.fx",
+            "entry": "res:/graphics/effect/cjs/interior/skinnedavatarhair_detailed_fast.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarhair_detailed_fast.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarhair_detailed_fast_dxt5n.fx",
+            "entry": "res:/graphics/effect/cjs/interior/skinnedavatarhair_detailed_fast.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarhair_detailed_fast.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarhair_dxt5n.fx",
+            "entry": "res:/graphics/effect/cjs/interior/skinnedavatarhair_dxt5n.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarhair_dxt5n.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarskin.fx",
+            "entry": "res:/graphics/effect/cjs/interior/skinnedavatarskin.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarskin.fx"
+        },
+        {
+            "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatartattoobrdf.fx",
+            "entry": "res:/graphics/effect/cjs/interior/skinnedavatartattoobrdf.fx",
+            "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatartattoobrdf.fx"
         }
     ].map(value => BeClasses.graph.ClassFrom(CjsAvatarDataSceneEffect, value));
 
@@ -4192,6 +4385,74 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                 0.035,
                 0.34,
                 0.065
+            ]
+        }
+    ].map(value => CjsDataVector4.from(value));
+
+    /**
+     * Each shoe item's sole, by `<part type>/<item folder>` (its variations alike): [lift, pitch], the metres its soles
+     * lift the body (the hips' rise that stands it on them) and the degrees its heel tips the foot toe down
+     * (`CjsAvatarBuildSole`). An item with no row, or no worn shoes, stands flat.
+     *
+     * Ours: Carbon ships no sole data, and shipped feet metadata holds none.
+     * @type {CjsDataVector2[]}
+     */
+    @type.list("CjsDataVector2")
+    feetSoles = [];
+
+    /**
+     * The bones a sole moves (`CjsAvatar._ApplySole`), each its name and [x, y, z, role]: role 0, the bone the lift
+     * offsets, along the axis in its parent's space; role 1, a bone the pitch turns about the axis in its own space;
+     * role -1, a bone the pitch turns back by as much, so the toes stay flat.
+     *
+     * Ours: the rig's names and axes, data so no code names a bone.
+     * @type {CjsDataVector4[]}
+     */
+    @type.list("CjsDataVector4")
+    soleBones = [
+        {
+            "name": "Hips",
+            "value": [
+                0,
+                1,
+                0,
+                0
+            ]
+        },
+        {
+            "name": "LeftFoot",
+            "value": [
+                0,
+                0.0911,
+                -0.9958,
+                1
+            ]
+        },
+        {
+            "name": "RightFoot",
+            "value": [
+                0,
+                0.0911,
+                -0.9958,
+                1
+            ]
+        },
+        {
+            "name": "LeftToeBase",
+            "value": [
+                0.0911,
+                0,
+                -0.9958,
+                -1
+            ]
+        },
+        {
+            "name": "RightToeBase",
+            "value": [
+                0.0911,
+                0,
+                -0.9958,
+                -1
             ]
         }
     ].map(value => CjsDataVector4.from(value));
