@@ -158,9 +158,10 @@ const f = Math.fround;
  *
  * @param {string} path The tap effect's library path.
  * @param {string} source The tap effect.
+ * @param {number} [permutation=0] The permutation kept, by its index in the compiled order.
  * @returns {Map<string, SkinTechnique>} Each technique's stages, with their constants and default bytes.
  */
-export function compileOurs(path, source)
+export function compileOurs(path, source, permutation = 0)
 {
     const read = file => (file === path ? source : readLibraryFile(file));
     const results = [];
@@ -181,7 +182,7 @@ export function compileOurs(path, source)
     const { messages } = CompileEffectFile(path, { read, compilers: new Map([ [ Platform.PLATFORM_WEBGPU, factory ] ]), defines });
     assert.deepEqual(messages, []);
     const techniques = new Map();
-    for (const technique of results[0].techniques)
+    for (const technique of results[permutation].techniques)
     {
         technique.passes.forEach(({ stages }, index) =>
         {
