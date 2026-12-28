@@ -887,20 +887,43 @@ export class CjsAvatarDoll extends IRoot
     }
 
     /**
-     * Releases one composed output's target and stops listening to it (`SetTarget`), with its sRGB copy, if it has one,
-     * which its parameters leave for the target first (`CjsAvatarDollPublisher.ReleaseTarget`).
+     * Releases one composed output's target, with its sRGB copy, if it has one, which its parameters leave for the target
+     * first, and its compressed texture, if it has one (`CjsAvatarDollPublisher.ReleaseTarget`). An output compressed in
+     * its target's place has no target left (`ReleaseComposedTarget`).
      * @param {string} name The output's name.
      * @returns {void}
      */
     _ReleaseTarget(name)
     {
         this._ResourcesChanged();
-        const texture = this.GetTarget(name), listener = this._listeners.get(name);
         this._publisher.ReleaseTarget(name);
+        if (this.GetTarget(name) !== null) this.ReleaseComposedTarget(name);
+    }
+
+    /**
+     * Releases one composed output's target and stops listening to it (`SetTarget`). The publisher calls it once the
+     * output's compressed texture is bound in the target's place (`CjsAvatarDollPublisher._ApplyCompressed`).
+     * @param {string} name The output's name.
+     * @returns {void}
+     */
+    ReleaseComposedTarget(name)
+    {
+        this._ResourcesChanged();
+        const texture = this.GetTarget(name), listener = this._listeners.get(name);
         texture.wrappedRenderTarget.OnTextureChange().UnregisterListener(listener, listener.Changed);
         CjsAvatarCompositor.releaseTarget(texture);
         CjsAvatarDoll.takeNamed(this.targets, name);
         this._listeners.delete(name);
+    }
+
+    /**
+     * A composed output's compressed texture (`CjsAvatarDollPublisher.GetCompressedTarget`).
+     * @param {string} name The output's name.
+     * @returns {TriTextureRes|null} The texture, or null when the output has none.
+     */
+    GetCompressedTarget(name)
+    {
+        return this._publisher.GetCompressedTarget(name);
     }
 
     /**
@@ -1273,8 +1296,9 @@ export class CjsAvatarDoll extends IRoot
      *
      * First it applies or drops the sRGB copies that have settled, and starts one for each output composed since its
      * last (`CjsAvatarDollPublisher.Update`). Last, outside editor mode (`SetEditorMode`), once no update is pending and
-     * the composition is drawn (`IsComposed`), it drops what composes it again (`ReleaseComposition`): only the composed
-     * targets stay, and the parts' source textures are no longer reached.
+     * the composition is drawn (`IsComposed`), it starts compressing the composed outputs
+     * (`CjsAvatarDollPublisher.Compress`), each bound in its target's place once it is made, and drops what composes it
+     * again (`ReleaseComposition`): only the bound outputs stay, and the parts' source textures are no longer reached.
      * @param {number} time Scene time.
      * @returns {void}
      */
@@ -1287,7 +1311,11 @@ export class CjsAvatarDoll extends IRoot
             if (!this.IsUpdateGood()) return;
         }
         CjsAvatarCompositor.schedule(this);
-        if (!this._editorMode && this._compositionGeneric !== null && !this.IsUpdatePending() && this.IsComposed()) this.ReleaseComposition();
+        if (!this._editorMode && this._compositionGeneric !== null && !this.IsUpdatePending() && this.IsComposed())
+        {
+            this._publisher.Compress();
+            this.ReleaseComposition();
+        }
     }
 
     /**
@@ -1459,13 +1487,19 @@ export class CjsAvatarDoll extends IRoot
      * Drops what a composition built, output by output as the compositor drops one it composes again
      * (`CjsAvatarCompositor.releaseOutput`): a job that has not run yet (disabled, so it runs no step), its layers'
      * effects, their bakes and the bakes' targets; then its jobs (`_EndJobs`), its layers, the full-colour copies' among
-     * them, and what it was composed with (`SetComposition`). The composed outputs' targets stay.
+     * them, and what it was composed with (`SetComposition`). The targets the doll's areas bind stay; one nothing binds,
+     * an output only other outputs read (the skin under the head's and body's diffuse), is released (`_ReleaseTarget`),
+     * as a later composition composes it again.
      * @returns {void}
      */
     ReleaseComposition()
     {
         this._ResourcesChanged();
-        for (const name of this._composedOutputs.keys()) CjsAvatarCompositor.releaseOutput(this, name, this.layers.filter(entry => entry.output === name));
+        for (const name of this._composedOutputs.keys())
+        {
+            CjsAvatarCompositor.releaseOutput(this, name, this.layers.filter(entry => entry.output === name));
+            if (!this._publisher.IsBound(this.GetTarget(name))) this._ReleaseTarget(name);
+        }
         this._composedOutputs = new Map();
         this._compositionGeneric = null;
         this._EndJobs();
@@ -1858,6 +1892,7 @@ export class CjsAvatarDoll extends IRoot
         this._debugGeneric = null;
         this.ReleaseComposition();
         for (const { name } of this.targets.slice()) this._ReleaseTarget(name);
+        for (const { name } of this._publisher.compressedTargets.slice()) this._ReleaseTarget(name);
         this._materialExpansions.clear();
         this.consumers.clear();
 

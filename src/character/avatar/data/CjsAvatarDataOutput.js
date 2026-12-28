@@ -18,6 +18,10 @@ import { vec4 } from "#math/vec4";
  * the hair scalp and the beard length take the part's layer alone); or `none` (`base` ""), the first layer handed to it being drawn
  * first (the lashes).
  *
+ * Its compression role names how its composed texture is compressed once the composition is released
+ * (`CjsAvatarDollPublisher.Compress`), by `TriTextureRes.chooseLoadCompression`'s roles; "" keeps the target, as an
+ * output only other outputs read does until it is released.
+ *
  * Ours: the output rows and their sizes are data. Carbon ships no paper doll; the client's is
  * Python.
  */
@@ -36,7 +40,8 @@ import { vec4 } from "#math/vec4";
         [ meta.ATTR, "alphaFrom", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "laterParts", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "renderingMode", meta.READWRITE | meta.PERSIST ],
-        [ meta.ATTR, "neutral", meta.READWRITE | meta.PERSIST ]
+        [ meta.ATTR, "neutral", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "compressRole", meta.READWRITE | meta.PERSIST ]
     ]
 })
 export class CjsAvatarDataOutput extends ICjsGraphRoot
@@ -110,5 +115,13 @@ export class CjsAvatarDataOutput extends ICjsGraphRoot
      */
     @type.boolean
     neutral = false;
+
+    /**
+     * The texture role its composed texture is compressed by (`TriTextureRes.chooseLoadCompression`): `colour` for a
+     * diffuse map, `pack` for a normal or specular map (BC7: a normal map's other channels carry a material weight,
+     * which BC5 drops), `mask` for the cut mask, whose red channel the shaders read (BC4); "" for none.
+     */
+    @type.string
+    compressRole = "";
 
 }

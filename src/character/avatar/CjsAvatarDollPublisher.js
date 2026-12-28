@@ -1,5 +1,6 @@
 import { meta, type, SettingApplies, SettingBackend, SettingCategory } from "#schema";
 import { BeClasses } from "#exposure/registry";
+import { blue } from "#blue";
 import { TriTextureRes } from "../../trinity/resources/texture/TriTextureRes.js";
 import { Tr2HostBitmap } from "../../trinity/core/Tr2HostBitmap.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../trinity/core/context/Tr2RenderContext.js";
@@ -24,6 +25,13 @@ import { CjsAvatarDoll } from "./CjsAvatarDoll.js";
  * @typedef {{ revision: number, bitmap: Tr2HostBitmap, done: boolean, succeeded: boolean, error: * }} CjsAvatarDollPublishing
  */
 
+/**
+ * A composed output's compressed texture being made (`CjsAvatarDollPublisher._StartCompress`): the output's composition
+ * revision it was started at, the bitmap the readback fills, the texture the encoder fills, what aborts the encode, and,
+ * once it has settled (`done`), whether it succeeded, or what it threw. The publisher's update applies or drops it.
+ * @typedef {{ revision: number, bitmap: Tr2HostBitmap, texture: TriTextureRes, controller: AbortController, done: boolean, succeeded: boolean, error: * }} CjsAvatarDollCompressing
+ */
+
 
 /**
  * A doll's sRGB copies of its composed outputs (`CjsAvatarDoll._publisher`). With `characterPublishSrgb` on (WebGL2), a
@@ -31,6 +39,14 @@ import { CjsAvatarDoll } from "./CjsAvatarDoll.js";
  * once it is composed (`Update`): the same bytes and mips in sRGB storage, which those parameters bind instead. Carbon
  * reads a composed target through an sRGB view of the same texture (`Tr2TextureALDx11.cpp:650-660`); WebGL2 has no
  * texture views.
+ *
+ * Outside editor mode, once the doll releases its composition (`Compress`), each composed output with a compression role
+ * (`CjsAvatarDataOutput.compressRole`) is read back and compressed, Carbon's route for a render target's contents
+ * (`Tr2HostBitmap::CopyFromRenderTarget`, `Tr2HostBitmap.cpp:55-80`; `Tr2HostBitmap::Compress`,
+ * `Tr2HostBitmap.cpp:512-557`), in the format its role chooses (`TriTextureRes.chooseLoadCompression`). The compressed
+ * texture is bound in the target's place once it is made, and the target is released (`CjsAvatarDoll.ReleaseComposedTarget`);
+ * a later composition composes the output into a new target, which takes the compressed texture's place once it is
+ * composed.
  *
  * The doll holds one and calls it where its own work reaches the copies: its update, a mark, its composed gate, a
  * commit, new consumers, a full-colour expansion, an output's release, and its owner callbacks. It reads the doll's
@@ -100,6 +116,21 @@ export class CjsAvatarDollPublisher
     /** @type {Map<string, CjsAvatarDollPublishing>} The sRGB copies being made, by output name; one at a time per output. */
     _publishing = new Map();
 
+    /**
+     * @type {TriTextureRes[]} Each composed output's compressed texture, named by the output (`Compress`,
+     *   `GetCompressedTarget`): a pathless texture holding the output's composed bytes and mips, compressed, which the
+     *   parameters that bound the output's target bind instead; the target is released. The doll's own linked resource,
+     *   as an sRGB copy is. A plain list, as the doll's targets are.
+     */
+    @type.list("TriTextureRes")
+    compressedTargets = [];
+
+    /** @type {Map<string, number>} The composition revision each compressed texture was made from, by output name. */
+    _compressedRevisions = new Map();
+
+    /** @type {Map<string, CjsAvatarDollCompressing>} The compressed textures being made, by output name. */
+    _compressing = new Map();
+
     /** @type {Tr2TexturePipeline|null} The pipeline the copies are made with, of one sRGB publish step; made at first use. */
     static publishPipeline = null;
 
@@ -117,13 +148,15 @@ export class CjsAvatarDollPublisher
 
     /**
      * Marks an output's new composition revision (`CjsAvatarDoll.MarkOutput`), so an sRGB copy started before it is
-     * dropped when it settles.
+     * dropped when it settles. A compression of the output being made is aborted: a recompose makes it out of date.
      * @param {string} name The output's name.
      * @returns {void}
      */
     MarkOutput(name)
     {
         this._revisions.set(name, (this._revisions.get(name) ?? 0) + 1);
+        const compressing = this._compressing.get(name);
+        if (compressing !== undefined) compressing.controller.abort();
     }
 
     /**
@@ -168,7 +201,9 @@ export class CjsAvatarDollPublisher
      * Releases one composed output's sRGB copy, if it has one, as the doll releases the output's target
      * (`CjsAvatarDoll._ReleaseTarget`): the parameters that bound the copy take the target first (`_MoveParameters`),
      * then the copy is released (`_ReleasePublished`). Its revisions go. A copy still being made is dropped: its bitmap
-     * is destroyed now if its readback has settled, else when it settles (`_StartPublish`).
+     * is destroyed now if its readback has settled, else when it settles (`_StartPublish`). Its compressed texture, if it
+     * has one, is released the same way; with no target (it was released for the compressed texture) its parameters are
+     * left as they are, as the output leaves. A compression being made is aborted and dropped.
      * @param {string} name The output's name.
      * @returns {void}
      */
@@ -186,6 +221,21 @@ export class CjsAvatarDollPublisher
         this._publishUnsampled.delete(name);
         this._publishing.delete(name);
         this._revisions.delete(name);
+
+        const compressed = this.GetCompressedTarget(name), compressing = this._compressing.get(name), target = this._owner.GetTarget(name);
+        if (compressed !== null)
+        {
+            if (target !== null) this._MoveParameters(compressed, target);
+            this._ReleasePublished(compressed);
+            CjsAvatarDoll.takeNamed(this.compressedTargets, name);
+        }
+        if (compressing !== undefined)
+        {
+            compressing.controller.abort();
+            if (compressing.done) CjsAvatarDollPublisher._DropCompressing(compressing);
+        }
+        this._compressing.delete(name);
+        this._compressedRevisions.delete(name);
     }
 
     /**
@@ -195,8 +245,9 @@ export class CjsAvatarDollPublisher
      */
     RenewPublished()
     {
-        const published = this.publishedTargets;
+        const published = this.publishedTargets, compressed = this.compressedTargets;
         for (let i = 0; i < published.length; i++) published[i].IsGood(this._owner);
+        for (let i = 0; i < compressed.length; i++) compressed[i].IsGood(this._owner);
     }
 
     /**
@@ -207,22 +258,29 @@ export class CjsAvatarDollPublisher
      */
     RenewOwned(owned)
     {
-        const published = this.publishedTargets;
+        const published = this.publishedTargets, compressed = this.compressedTargets;
         for (let i = 0; i < published.length; i++)
         {
             published[i].IsGood(this._owner);
             owned.add(published[i]);
         }
+        for (let i = 0; i < compressed.length; i++)
+        {
+            compressed[i].IsGood(this._owner);
+            owned.add(compressed[i]);
+        }
     }
 
     /**
      * The doll's `RebuildCachedData` for an sRGB copy of a composed output, linked as it is made: it binds to the
-     * parameters that sample the output as sRGB (`BindPublished`), and nothing else is done for it.
+     * parameters that sample the output as sRGB (`BindPublished`), and nothing else is done for it. A compressed texture
+     * is bound as it is applied (`_ApplyCompressed`), and nothing is done for it here.
      * @param {BlueAsyncRes} resource The good resource.
-     * @returns {boolean} Whether it is a copy.
+     * @returns {boolean} Whether it is a copy or a compressed texture.
      */
     RebuildPublished(resource)
     {
+        if (CjsAvatarDollPublisher._GetName(this.compressedTargets, resource) !== null) return true;
         const published = this._GetPublishedName(resource);
         if (published === null) return false;
         this.BindPublished(published);
@@ -232,11 +290,26 @@ export class CjsAvatarDollPublisher
     /**
      * The doll's `RemoveCachedData` for an sRGB copy of a composed output: it is released instead, and each parameter
      * that bound it takes the output's own target again; the next update makes a new copy of the output (`Update`).
+     *
+     * A compressed texture is released too, its parameters taking the output's target where a later composition made
+     * one, and the output is marked to compose again (`CjsAvatarDoll.MarkOutput`): with its composition released it
+     * cannot, which is logged once, as for a target the device recreated blank.
      * @param {BlueAsyncRes} resource The resource.
-     * @returns {boolean} Whether it was a copy.
+     * @returns {boolean} Whether it was a copy or a compressed texture.
      */
     RemovePublished(resource)
     {
+        const compressed = CjsAvatarDollPublisher._GetName(this.compressedTargets, resource);
+        if (compressed !== null)
+        {
+            const target = this._owner.GetTarget(compressed);
+            if (target !== null) this._MoveParameters(resource, target);
+            this._ReleasePublished(resource);
+            CjsAvatarDoll.takeNamed(this.compressedTargets, compressed);
+            this._compressedRevisions.delete(compressed);
+            this._owner.MarkOutput(compressed);
+            return true;
+        }
         const published = this._GetPublishedName(resource);
         if (published === null) return false;
         this._MoveParameters(resource, this._owner.GetTarget(published));
@@ -257,11 +330,14 @@ export class CjsAvatarDollPublisher
      *
      * Ours: driven by the doll's update and its composition revisions, not a transaction, and choosing its parameters
      * by their shader's reflection, not by name.
+     * Before that it applies or drops each compressed texture that has settled (`_UpdateCompressed`), and puts each
+     * output a later composition composed again back on its target.
      * @adapted WebGL2 has no texture views, where Carbon samples a composed target through an sRGB view of it (Tr2TextureALDx11.cpp:650-660); runs only with characterPublishSrgb, which the library turns on for WebGL2
      * @returns {void}
      */
     Update()
     {
+        this._UpdateCompressed();
         if (!this._publishSrgb) return;
         for (const [ name, publishing ] of this._publishing)
         {
@@ -370,6 +446,173 @@ export class CjsAvatarDollPublisher
             this._ReleasePublished(previous);
         }
         texture.AddNotifyTarget(this._owner);
+    }
+
+    /**
+     * Starts compressing each composed output that has a compression role (`CjsAvatarDataOutput.compressRole`) and no
+     * compressed texture of its current revision, nor one being made (`_StartCompress`). The doll calls it outside
+     * editor mode, as it releases its composition (`CjsAvatarDoll.Update`): composed, the outputs change no more until a
+     * later composition. With `characterPublishSrgb` on (WebGL2) it compresses nothing: the sRGB copies are read back
+     * from the targets, which compression releases.
+     *
+     * Ours: Carbon has no compositor; the client's composition is Python, which compresses through the exposed
+     * host-bitmap methods this follows.
+     * @returns {void}
+     */
+    Compress()
+    {
+        if (this._publishSrgb) return;
+        for (const [ name, output ] of this._owner.GetComposedOutputs())
+        {
+            const revision = this._revisions.get(name);
+            if (output.compressRole === "" || this._compressedRevisions.get(name) === revision || this._compressing.has(name)) continue;
+            this._StartCompress(name, output.compressRole, revision);
+        }
+    }
+
+    /**
+     * Starts compressing a composed output (`_Compress`), recording it (`_compressing`) for a later update to apply. A
+     * result the publisher no longer waits for (`ReleaseTarget` dropped it) is dropped as it settles.
+     * @adapted the browser reads a texture back and encodes on a worker only asynchronously
+     * @param {string} name The output's name.
+     * @param {string} role Its compression role.
+     * @param {number} revision Its composition revision.
+     * @returns {void}
+     */
+    _StartCompress(name, role, revision)
+    {
+        // The readback holds its own reference to the target's texture across the await.
+        const source = new Tr2TextureAL({ copy: this._owner.GetTarget(name).wrappedRenderTarget.GetRenderTarget() });
+        const compressing = { revision, bitmap: new Tr2HostBitmap(), texture: new TriTextureRes(), controller: new AbortController(), done: false, succeeded: false, error: null };
+        this._compressing.set(name, compressing);
+        CjsAvatarDollPublisher._Compress(compressing, source, role).then(
+            succeeded => { compressing.succeeded = succeeded; },
+            error => { compressing.error = error; }
+        ).finally(() =>
+        {
+            source.Destroy();
+            compressing.done = true;
+            if (this._compressing.get(name) !== compressing) CjsAvatarDollPublisher._DropCompressing(compressing);
+        });
+    }
+
+    /**
+     * Reads a composed output back into a host bitmap with every mip (`Tr2HostBitmap::CopyFromRenderTarget`,
+     * `Tr2HostBitmap.cpp:55-80`), chooses the format by its role against the device's allowed formats
+     * (`TriTextureRes.chooseLoadCompression`), and compresses it into the texture
+     * (`Tr2HostBitmap::Compress`, `Tr2HostBitmap.cpp:512-557`).
+     * @adapted the browser reads a texture back only asynchronously, and encodes on a worker
+     * @param {CjsAvatarDollCompressing} compressing The compression.
+     * @param {Tr2TextureAL} source The output's texture, held across the readback.
+     * @param {string} role Its compression role.
+     * @returns {Promise<boolean>} Whether the texture holds the compressed output; false when no format is allowed for it.
+     */
+    static async _Compress(compressing, source, role)
+    {
+        const bitmap = compressing.bitmap, signal = compressing.controller.signal;
+        if (!bitmap.CreateFromBitmapDimensions(source.GetDesc()) || !await bitmap.CopyFromRenderTarget(source, Tr2RenderContext_GetMainThreadRenderContext()) || signal.aborted) return false;
+
+        const description = {
+            type: bitmap.GetType(), format: bitmap.GetFormat(), width: bitmap.GetWidth(), height: bitmap.GetHeight(),
+            depth: bitmap.GetDepth(), mipCount: bitmap.GetMipCount(), arraySize: bitmap.GetArraySize()
+        };
+        const choice = TriTextureRes.chooseLoadCompression({ description, data: bitmap.GetRawData() }, TriTextureRes.getLoadCompressionRequest(blue.resMan, role));
+        if (choice.mode === null) return false;
+        return bitmap.Compress(choice.mode, 2, compressing.texture, { signal });
+    }
+
+    /**
+     * Applies or drops each compressed texture that has settled: one of its output's current revision is put in
+     * (`_ApplyCompressed`); a stale one is dropped, and a failed one logged unless a recompose aborted it. Then each
+     * output whose compressed texture is of an older revision, and which a later composition has composed again
+     * (`CjsAvatarDoll.IsComposed`, for one output), is put back on its target and the compressed texture released.
+     * @returns {void}
+     */
+    _UpdateCompressed()
+    {
+        if (this._compressing.size !== 0) for (const [ name, compressing ] of this._compressing)
+        {
+            if (!compressing.done) continue;
+            this._compressing.delete(name);
+            if (compressing.succeeded && compressing.revision === this._revisions.get(name))
+            {
+                compressing.bitmap.Destroy();
+                this._ApplyCompressed(name, compressing.texture, compressing.revision);
+                continue;
+            }
+            CjsAvatarDollPublisher._DropCompressing(compressing);
+            if (compressing.error !== null && compressing.error.name !== "AbortError") CcpLog.CCP_LOGERR("Avatar doll: compressing the %s output failed: %s", name, String(compressing.error));
+        }
+
+        const owner = this._owner, compressed = this.compressedTargets;
+        for (let i = compressed.length - 1; i >= 0; i--)
+        {
+            const name = compressed[i].name;
+            if (this._compressedRevisions.get(name) === this._revisions.get(name) || owner.GetComposedOutput(name) === null || owner.marked.has(name) || owner.GetRunningJob(name) !== null) continue;
+            this._MoveParameters(compressed[i], owner.GetTarget(name));
+            this._ReleasePublished(compressed[i]);
+            CjsAvatarDoll.takeNamed(compressed, name);
+            this._compressedRevisions.delete(name);
+        }
+    }
+
+    /**
+     * Puts in a compressed texture of an output's current revision: named after the output, it takes the place of the
+     * output's target in every parameter that bound it, and of an earlier compressed texture, which is released. Then it
+     * is linked to the doll and the target is released (`CjsAvatarDoll.ReleaseComposedTarget`).
+     * @param {string} name The output's name.
+     * @param {TriTextureRes} texture The compressed texture.
+     * @param {number} revision The composition revision it was made from.
+     * @returns {void}
+     */
+    _ApplyCompressed(name, texture, revision)
+    {
+        texture.SetName(name);
+        const previous = CjsAvatarDoll.putNamed(this.compressedTargets, texture);
+        this._compressedRevisions.set(name, revision);
+        if (previous !== null)
+        {
+            this._MoveParameters(previous, texture);
+            this._ReleasePublished(previous);
+        }
+        this._MoveParameters(this._owner.GetTarget(name), texture);
+        texture.AddNotifyTarget(this._owner);
+        this._owner.ReleaseComposedTarget(name);
+    }
+
+    /**
+     * Lets go of a settled compression nothing applies: its bitmap is destroyed and the texture the encoder filled shuts
+     * down.
+     * @param {CjsAvatarDollCompressing} compressing The compression.
+     * @returns {void}
+     */
+    static _DropCompressing(compressing)
+    {
+        compressing.bitmap.Destroy();
+        compressing.texture.Shutdown();
+    }
+
+    /**
+     * Whether a parameter of the doll's consumer groups' effects binds a texture (`CjsAvatarDoll.GetBound`).
+     * @param {ITr2TextureProvider} texture The texture.
+     * @returns {boolean}
+     */
+    IsBound(texture)
+    {
+        const owner = this._owner;
+        for (const group of owner.consumers.values())
+        {
+            for (let i = 0; i < group.length; i++)
+            {
+                const resources = group[i].resources;
+                for (let j = 0; j < resources.length; j++)
+                {
+                    const parameter = BeClasses.DynamicCast(resources[j], TriTextureParameter);
+                    if (parameter !== null && owner.GetBound(parameter) === texture) return true;
+                }
+            }
+        }
+        return false;
     }
 
     /**
@@ -503,6 +746,28 @@ export class CjsAvatarDollPublisher
     GetPublishedTarget(name)
     {
         return CjsAvatarDoll.findNamed(this.publishedTargets, name);
+    }
+
+    /**
+     * A composed output's compressed texture, by the output's name.
+     * @param {string} name The output's name.
+     * @returns {TriTextureRes|null} The texture, or null when the output has none.
+     */
+    GetCompressedTarget(name)
+    {
+        return CjsAvatarDoll.findNamed(this.compressedTargets, name);
+    }
+
+    /**
+     * The name of the texture in a named list that a resource is.
+     * @param {TriTextureRes[]} list The list.
+     * @param {BlueAsyncRes} resource The resource.
+     * @returns {string|null} Its name, or null when it is none of them.
+     */
+    static _GetName(list, resource)
+    {
+        for (let i = 0; i < list.length; i++) if (list[i] === resource) return list[i].name;
+        return null;
     }
 
 }

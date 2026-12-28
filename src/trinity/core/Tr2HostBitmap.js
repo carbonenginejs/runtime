@@ -15,6 +15,7 @@ import * as CcpLog from "#logging";
 import { Tr2AsyncSave } from "../resources/Tr2AsyncSave.js";
 import { ALResult } from "../../trinityal/ALResult.js";
 import { compressBitmapAsync } from "./Tr2DxtCompressor.js";
+import { CJS_COMPRESS_BC7 } from "#resource/codecs/bcn";
 import { Tr2TextureSubresource, Failed } from "#trinityal";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "./context/Tr2RenderContext.js";
 import { CjsImageFormat } from "#resource/format";
@@ -447,8 +448,8 @@ export class Tr2HostBitmap extends IRoot
    * @adapted a browser worker is asynchronous: returns a Promise; an options argument Carbon lacks carries the worker
    *   options and an abort signal: an abort rejects with the encoder's AbortError, or resolves false when it lands after
    *   the encode returns; an encoder error rejects; Ours: the shared DDS encoder (libsquish) keeps mips and emits BC2
-   *   and BC5
-   * @param {number} compressionFormat Carbon compression mode.
+   *   and BC5, and our BC7 mode (`CJS_COMPRESS_BC7`, past Carbon's `TR2DXT_COMPRESS_COUNT`) is accepted
+   * @param {number} compressionFormat Carbon compression mode, or `CJS_COMPRESS_BC7`.
    * @param {number} qualityLevel Carbon squish quality (or -1 for range fit).
    * @param {object} output TriTextureRes receiving the completed bitmap.
    * @param {object} [options] DDS worker options and cancellation signal.
@@ -458,7 +459,7 @@ export class Tr2HostBitmap extends IRoot
   async Compress(compressionFormat, qualityLevel, output, options = {})
   {
     if (!output || !this.IsValid() || this.GetType() !== TextureType.TEX_TYPE_2D
-      || compressionFormat >= Tr2DxtCompressionFormat.TR2DXT_COMPRESS_COUNT) return false;
+      || (compressionFormat >= Tr2DxtCompressionFormat.TR2DXT_COMPRESS_COUNT && compressionFormat !== CJS_COMPRESS_BC7)) return false;
 
     const packet = await compressBitmapAsync({
       description: { type: this.GetType(), format: this.GetFormat(), width: this.GetWidth(),

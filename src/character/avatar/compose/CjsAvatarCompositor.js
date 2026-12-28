@@ -120,7 +120,7 @@ export class CjsAvatarCompositor
         {
             if (!composed.has(output.name))
             {
-                if (doll.GetTarget(output.name) !== null) doll.ReleaseOutput(output.name);
+                if (doll.GetTarget(output.name) !== null || doll.GetCompressedTarget(output.name) !== null) doll.ReleaseOutput(output.name);
                 continue;
             }
 

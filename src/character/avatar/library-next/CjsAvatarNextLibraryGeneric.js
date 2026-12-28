@@ -473,6 +473,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "surfaceHeadNormal",
                     "region": "head",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         2048,
                         1024
@@ -491,6 +492,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "surfaceHeadSpecular",
                     "region": "head",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         2048,
                         1024
@@ -509,6 +511,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "surfaceBodyNormal",
                     "region": "body",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         2048,
                         2048
@@ -527,6 +530,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "surfaceBodySpecular",
                     "region": "body",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         2048,
                         2048
@@ -558,6 +562,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "eyesDiffuse",
                     "region": "eyes",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         2048,
                         1024
@@ -576,6 +581,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "eyesNormal",
                     "region": "eyes",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         2048,
                         1024
@@ -594,6 +600,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "eyesSpecular",
                     "region": "eyes",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         2048,
                         1024
@@ -622,6 +629,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "headDiffuse",
                     "region": "head",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         2048,
                         1024
@@ -641,6 +649,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "browDiffuse",
                     "region": "head",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         2048,
                         1024
@@ -661,6 +670,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "lashesDiffuse",
                     "region": "head",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         2048,
                         1024
@@ -679,6 +689,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "hairDiffuse",
                     "region": "hair",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         1024,
                         1024
@@ -699,6 +710,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "hairNormal",
                     "region": "hair",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         1024,
                         1024
@@ -719,6 +731,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "hairSpecular",
                     "region": "hair",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         1024,
                         1024
@@ -739,6 +752,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "hairScalp",
                     "region": "head",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         2048,
                         1024
@@ -760,6 +774,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "beardLength",
                     "region": "head",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         2048,
                         1024
@@ -780,6 +795,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "glassesBodyDiffuse",
                     "region": "glassesBody",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         512,
                         1024
@@ -800,6 +816,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "glassesBodyNormal",
                     "region": "glassesBody",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         1024
@@ -820,6 +837,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "glassesBodySpecular",
                     "region": "glassesBody",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         1024
@@ -840,6 +858,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "glassesHeadDiffuse",
                     "region": "glassesHead",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         1024,
                         512
@@ -860,6 +879,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "glassesHeadNormal",
                     "region": "glassesHead",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         1024,
                         512
@@ -880,6 +900,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "glassesHeadSpecular",
                     "region": "glassesHead",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         1024,
                         512
@@ -900,6 +921,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "glassesHairDiffuse",
                     "region": "glassesHair",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         512,
                         512
@@ -920,6 +942,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "glassesHairNormal",
                     "region": "glassesHair",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -940,6 +963,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "glassesHairSpecular",
                     "region": "glassesHair",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -960,6 +984,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "glassesAccDiffuse",
                     "region": "glassesAcc",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         512,
                         512
@@ -980,6 +1005,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "glassesAccNormal",
                     "region": "glassesAcc",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -1000,6 +1026,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "glassesAccSpecular",
                     "region": "glassesAcc",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -1020,6 +1047,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsLowBodyDiffuse",
                     "region": "earsLowBody",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         512,
                         1024
@@ -1040,6 +1068,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsLowBodyNormal",
                     "region": "earsLowBody",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         1024
@@ -1060,6 +1089,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsLowBodySpecular",
                     "region": "earsLowBody",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         1024
@@ -1080,6 +1110,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsLowHeadDiffuse",
                     "region": "earsLowHead",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         1024,
                         512
@@ -1100,6 +1131,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsLowHeadNormal",
                     "region": "earsLowHead",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         1024,
                         512
@@ -1120,6 +1152,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsLowHeadSpecular",
                     "region": "earsLowHead",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         1024,
                         512
@@ -1140,6 +1173,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsLowHairDiffuse",
                     "region": "earsLowHair",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         512,
                         512
@@ -1160,6 +1194,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsLowHairNormal",
                     "region": "earsLowHair",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -1180,6 +1215,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsLowHairSpecular",
                     "region": "earsLowHair",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -1200,6 +1236,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsLowAccDiffuse",
                     "region": "earsLowAcc",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         512,
                         512
@@ -1220,6 +1257,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsLowAccNormal",
                     "region": "earsLowAcc",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -1240,6 +1278,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsLowAccSpecular",
                     "region": "earsLowAcc",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -1260,6 +1299,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsHighBodyDiffuse",
                     "region": "earsHighBody",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         512,
                         1024
@@ -1280,6 +1320,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsHighBodyNormal",
                     "region": "earsHighBody",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         1024
@@ -1300,6 +1341,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsHighBodySpecular",
                     "region": "earsHighBody",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         1024
@@ -1320,6 +1362,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsHighHeadDiffuse",
                     "region": "earsHighHead",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         1024,
                         512
@@ -1340,6 +1383,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsHighHeadNormal",
                     "region": "earsHighHead",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         1024,
                         512
@@ -1360,6 +1404,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsHighHeadSpecular",
                     "region": "earsHighHead",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         1024,
                         512
@@ -1380,6 +1425,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsHighHairDiffuse",
                     "region": "earsHighHair",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         512,
                         512
@@ -1400,6 +1446,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsHighHairNormal",
                     "region": "earsHighHair",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -1420,6 +1467,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsHighHairSpecular",
                     "region": "earsHighHair",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -1440,6 +1488,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsHighAccDiffuse",
                     "region": "earsHighAcc",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         512,
                         512
@@ -1460,6 +1509,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsHighAccNormal",
                     "region": "earsHighAcc",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -1480,6 +1530,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsHighAccSpecular",
                     "region": "earsHighAcc",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -1500,6 +1551,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsBodyDiffuse",
                     "region": "earsBody",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         512,
                         1024
@@ -1520,6 +1572,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsBodyNormal",
                     "region": "earsBody",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         1024
@@ -1540,6 +1593,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsBodySpecular",
                     "region": "earsBody",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         1024
@@ -1560,6 +1614,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsHeadDiffuse",
                     "region": "earsHead",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         1024,
                         512
@@ -1580,6 +1635,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsHeadNormal",
                     "region": "earsHead",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         1024,
                         512
@@ -1600,6 +1656,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsHeadSpecular",
                     "region": "earsHead",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         1024,
                         512
@@ -1620,6 +1677,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsHairDiffuse",
                     "region": "earsHair",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         512,
                         512
@@ -1640,6 +1698,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsHairNormal",
                     "region": "earsHair",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -1660,6 +1719,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsHairSpecular",
                     "region": "earsHair",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -1680,6 +1740,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsAccDiffuse",
                     "region": "earsAcc",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         512,
                         512
@@ -1700,6 +1761,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsAccNormal",
                     "region": "earsAcc",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -1720,6 +1782,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "earsAccSpecular",
                     "region": "earsAcc",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -1740,6 +1803,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "noseBodyDiffuse",
                     "region": "noseBody",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         512,
                         1024
@@ -1760,6 +1824,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "noseBodyNormal",
                     "region": "noseBody",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         1024
@@ -1780,6 +1845,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "noseBodySpecular",
                     "region": "noseBody",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         1024
@@ -1800,6 +1866,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "noseHeadDiffuse",
                     "region": "noseHead",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         1024,
                         512
@@ -1820,6 +1887,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "noseHeadNormal",
                     "region": "noseHead",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         1024,
                         512
@@ -1840,6 +1908,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "noseHeadSpecular",
                     "region": "noseHead",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         1024,
                         512
@@ -1860,6 +1929,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "noseHairDiffuse",
                     "region": "noseHair",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         512,
                         512
@@ -1880,6 +1950,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "noseHairNormal",
                     "region": "noseHair",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -1900,6 +1971,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "noseHairSpecular",
                     "region": "noseHair",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -1920,6 +1992,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "noseAccDiffuse",
                     "region": "noseAcc",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         512,
                         512
@@ -1940,6 +2013,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "noseAccNormal",
                     "region": "noseAcc",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -1960,6 +2034,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "noseAccSpecular",
                     "region": "noseAcc",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -1980,6 +2055,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "lipsBodyDiffuse",
                     "region": "lipsBody",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         512,
                         1024
@@ -2000,6 +2076,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "lipsBodyNormal",
                     "region": "lipsBody",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         1024
@@ -2020,6 +2097,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "lipsBodySpecular",
                     "region": "lipsBody",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         1024
@@ -2040,6 +2118,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "lipsHeadDiffuse",
                     "region": "lipsHead",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         1024,
                         512
@@ -2060,6 +2139,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "lipsHeadNormal",
                     "region": "lipsHead",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         1024,
                         512
@@ -2080,6 +2160,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "lipsHeadSpecular",
                     "region": "lipsHead",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         1024,
                         512
@@ -2100,6 +2181,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "lipsHairDiffuse",
                     "region": "lipsHair",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         512,
                         512
@@ -2120,6 +2202,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "lipsHairNormal",
                     "region": "lipsHair",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -2140,6 +2223,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "lipsHairSpecular",
                     "region": "lipsHair",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -2160,6 +2244,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "lipsAccDiffuse",
                     "region": "lipsAcc",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         512,
                         512
@@ -2180,6 +2265,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "lipsAccNormal",
                     "region": "lipsAcc",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -2200,6 +2286,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "lipsAccSpecular",
                     "region": "lipsAcc",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -2220,6 +2307,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "chinBodyDiffuse",
                     "region": "chinBody",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         512,
                         1024
@@ -2240,6 +2328,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "chinBodyNormal",
                     "region": "chinBody",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         1024
@@ -2260,6 +2349,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "chinBodySpecular",
                     "region": "chinBody",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         1024
@@ -2280,6 +2370,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "chinHeadDiffuse",
                     "region": "chinHead",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         1024,
                         512
@@ -2300,6 +2391,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "chinHeadNormal",
                     "region": "chinHead",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         1024,
                         512
@@ -2320,6 +2412,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "chinHeadSpecular",
                     "region": "chinHead",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         1024,
                         512
@@ -2340,6 +2433,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "chinHairDiffuse",
                     "region": "chinHair",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         512,
                         512
@@ -2360,6 +2454,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "chinHairNormal",
                     "region": "chinHair",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -2380,6 +2475,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "chinHairSpecular",
                     "region": "chinHair",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -2400,6 +2496,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "chinAccDiffuse",
                     "region": "chinAcc",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         512,
                         512
@@ -2420,6 +2517,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "chinAccNormal",
                     "region": "chinAcc",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -2440,6 +2538,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "chinAccSpecular",
                     "region": "chinAcc",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -2460,6 +2559,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "browBodyDiffuse",
                     "region": "browBody",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         512,
                         1024
@@ -2480,6 +2580,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "browBodyNormal",
                     "region": "browBody",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         1024
@@ -2500,6 +2601,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "browBodySpecular",
                     "region": "browBody",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         1024
@@ -2520,6 +2622,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "browHeadDiffuse",
                     "region": "browHead",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         1024,
                         512
@@ -2540,6 +2643,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "browHeadNormal",
                     "region": "browHead",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         1024,
                         512
@@ -2560,6 +2664,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "browHeadSpecular",
                     "region": "browHead",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         1024,
                         512
@@ -2580,6 +2685,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "browHairDiffuse",
                     "region": "browHair",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         512,
                         512
@@ -2600,6 +2706,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "browHairNormal",
                     "region": "browHair",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -2620,6 +2727,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "browHairSpecular",
                     "region": "browHair",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -2640,6 +2748,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "browAccDiffuse",
                     "region": "browAcc",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         512,
                         512
@@ -2660,6 +2769,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "browAccNormal",
                     "region": "browAcc",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -2680,6 +2790,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "browAccSpecular",
                     "region": "browAcc",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -2700,6 +2811,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "maskBodyDiffuse",
                     "region": "maskBody",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         512,
                         1024
@@ -2720,6 +2832,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "maskBodyNormal",
                     "region": "maskBody",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         1024
@@ -2740,6 +2853,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "maskBodySpecular",
                     "region": "maskBody",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         1024
@@ -2760,6 +2874,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "maskHeadDiffuse",
                     "region": "maskHead",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         1024,
                         512
@@ -2780,6 +2895,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "maskHeadNormal",
                     "region": "maskHead",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         1024,
                         512
@@ -2800,6 +2916,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "maskHeadSpecular",
                     "region": "maskHead",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         1024,
                         512
@@ -2820,6 +2937,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "maskHairDiffuse",
                     "region": "maskHair",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         512,
                         512
@@ -2840,6 +2958,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "maskHairNormal",
                     "region": "maskHair",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -2860,6 +2979,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "maskHairSpecular",
                     "region": "maskHair",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -2880,6 +3000,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "maskAccDiffuse",
                     "region": "maskAcc",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         512,
                         512
@@ -2900,6 +3021,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "maskAccNormal",
                     "region": "maskAcc",
                     "channel": "NormalMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -2920,6 +3042,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "maskAccSpecular",
                     "region": "maskAcc",
                     "channel": "SpecularMap",
+                    "compressRole": "pack",
                     "size": [
                         512,
                         512
@@ -2950,6 +3073,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "bodyDiffuse",
                     "region": "body",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         2048,
                         2048
@@ -2969,6 +3093,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "bodyCutMask",
                     "region": "body",
                     "channel": "CutMaskMap",
+                    "compressRole": "mask",
                     "size": [
                         2048,
                         2048
@@ -2988,6 +3113,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "drapeDiffuse",
                     "region": "body",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         2048,
                         2048
@@ -3008,6 +3134,7 @@ export class CjsAvatarNextLibraryGeneric extends IRoot
                     "name": "tuckDiffuse",
                     "region": "body",
                     "channel": "DiffuseMap",
+                    "compressRole": "colour",
                     "size": [
                         2048,
                         2048

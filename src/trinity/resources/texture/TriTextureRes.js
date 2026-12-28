@@ -259,11 +259,28 @@ export class TriTextureRes extends BlueAsyncRes
   }
 
   /**
+   * A compression request for a texture made outside a load, as a load snapshots its own: the configured preference
+   * (`compressUncompressedTextures`), the texture's role and the formats the manager's device allows
+   * (`configureLoadCompression`). `chooseLoadCompression` picks the mode from it.
+   *
+   * Ours: on-load compression is our extension, and a composed character output asks it too
+   * (`CjsAvatarDollPublisher.Compress`).
+   * @param {object} resMan Resource manager whose device's formats apply.
+   * @param {?string} role The texture's role.
+   * @returns {{enabled: boolean, role: ?string, policy: ?object}} The request.
+   */
+  static getLoadCompressionRequest(resMan, role)
+  {
+    return snapshotLoadCompression(resMan, role);
+  }
+
+  /**
    * Chooses the encoder for an uncompressed texture load: the texture's role and storage pick the mode, and its
    * output format must be one the library allowed (`configureLoadCompression`). Roles come from the caller's
    * asset semantics, never the channel count. A density role means a verified opacity or extinction mask;
-   * scalars used as lookup coordinates are lookup or data. BC4 eligibility permits lossy mask encoding; it does
-   * not establish visual quality. Opaque colour and three- and four-channel packs take BC7 where it is allowed;
+   * scalars used as lookup coordinates are lookup or data. A single-channel role takes BC4 from R8, or from a
+   * four-channel source whose red channel holds it (a composed mask), as BC4 keeps red alone. BC4 eligibility permits
+   * lossy mask encoding; it does not establish visual quality. Opaque colour and three- and four-channel packs take BC7 where it is allowed;
    * colour with alpha keeps BC3, as bc7enc's alpha modes score below it (provisional, until an all-modes BC7
    * encoder). Ours: on-load compression is our extension; Carbon compresses only on request.
    * @internal
@@ -292,7 +309,8 @@ export class TriTextureRes extends BlueAsyncRes
     }
     else if (["roughness", "material", "paint", "emissive", "mask", "density"].includes(role))
     {
-      if (format !== P.PIXEL_FORMAT_R8_UNORM) return skip("mask-is-not-single-channel");
+      if (![P.PIXEL_FORMAT_R8_UNORM, P.PIXEL_FORMAT_R8G8B8A8_UNORM, P.PIXEL_FORMAT_B8G8R8A8_UNORM, P.PIXEL_FORMAT_B8G8R8X8_UNORM].includes(format))
+        return skip("mask-is-not-R8-or-RGBA8");
       modes = [ 8 ];
     }
     else if (role === "normal")

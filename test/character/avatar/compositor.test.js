@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { CjsAvatarCompositor, CjsAvatarDataMgr, CjsAvatarDoll, CjsAvatarDollSlot, CjsAvatarPart, CjsAvatarSources, CjsAvatarStepComposeInputs, CjsAvatarTattooBake } from "../../../npm/dist/character/index.js";
 import { BlueResFileSystemRemote, BlueResMan, MotherLode, blue } from "../../../npm/dist/blue/index.js";
 import {
-    Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, CjsTriDeviceResources, TriRenderJob, TriStepClear, TriStepGenerateMipMaps, trinity
+    Tr2RenderContext_GetMainThreadRenderContext, Tr2RenderJobs, Tr2Renderer, TriDevice, CjsTriDeviceResources, TriRenderJob, TriStepClear, TriStepGenerateMipMaps, TriTextureParameter, trinity
 } from "../../../npm/dist/trinity/index.js";
 import { TriRenderStep } from "../../../npm/dist/trinity/renderJob/step/TriRenderStep.js";
 import { Tr2RenderContextALStub, Tr2ShaderProgramALStub } from "../../../npm/dist/trinityal/index.js";
@@ -514,13 +514,25 @@ async function FlatComposed(t, generic, context, jobs, editorMode)
     t.after(() => doll.Destruct());
     doll.SetEditorMode(editorMode);
     CjsAvatarCompositor.compose(doll, generic, layers, [], new Set(Outputs(generic).keys()));
+
+    // One area binding each output the binding table names, as a build binds them (CjsAvatarBuildLayer.bind).
+    const resources = [];
+    for (const name of new Set(generic.outputBindings.map(row => row.output)))
+    {
+        if (doll.GetTarget(name) === null) continue;
+        const parameter = new TriTextureParameter();
+        parameter.SetResource(doll.GetTarget(name));
+        resources.push(parameter);
+    }
+    doll.consumers.set("areas", [ { resources, effectResource: null, effectFilePath: "", options: [] } ]);
+
     TriDevice.resources._PreparePendingResources();
     doll.Update(0);
     await RenderUntilDone(context, jobs);
     return doll;
 }
 
-test("outside editor mode a drawn composition is released: its layers, their effects and what it was composed with go, the targets stay", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
+test("outside editor mode a drawn composition is released: its layers, their effects and what it was composed with go, the bound targets stay and one nothing binds goes", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
 {
     const { generic } = await Catalogue(t);
     const { context, jobs } = Setup(t);
@@ -537,8 +549,12 @@ test("outside editor mode a drawn composition is released: its layers, their eff
     assert.ok(effects.every(effect => effect.IsDestructed()), "their effects end, and with them what they read");
     assert.equal(doll.GetComposedOutputs().size, 0);
     assert.equal(doll.GetCompositionGeneric(), null);
-    assert.deepEqual(doll.targets, targets, "the composed targets stay");
-    assert.ok(targets.every(texture => texture.wrappedRenderTarget !== null));
+    const bound = new Set(generic.outputBindings.map(row => row.output));
+    const kept = targets.filter(texture => bound.has(texture.name)), released = targets.filter(texture => !bound.has(texture.name));
+    assert.deepEqual(released.map(texture => texture.name).sort(), [ "skinBody", "skinHead" ], "the skin only the diffuse outputs read");
+    assert.deepEqual(doll.targets, kept, "the bound targets stay");
+    assert.ok(kept.every(texture => texture.wrappedRenderTarget !== null));
+    assert.ok(released.every(texture => texture.wrappedRenderTarget === null), "the released ones are disposed");
 });
 
 test("a composition released before its jobs run disables and ends them; the render jobs drop them at their next run", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
