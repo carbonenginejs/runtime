@@ -19,6 +19,9 @@
 //
 // Main writes alpha 1 (AvatarSpaceEntry.fxh), which Tr2SSSSS reads.
 
+// Not in the shipped effect: the view modes, thermal and night vision (AvatarViewMode.fxh), at clothing's heat.
+#pragma permutation(VIEW_MODE, values=(VIEW_MODE_NORMAL, VIEW_MODE_THERMAL, VIEW_MODE_NIGHT))
+
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
 #include "../../carbon/include/Carbon/Math.fxh"
 #include "SpaceObjectLighting.fxh"
@@ -38,6 +41,7 @@ CharacterObjectDataPS PerObjectPS;
 #include "DynamicLightShadowCaster.fxh"
 #include "SkinPicking.fxh"
 #include "AvatarSpaceEntry.fxh"
+#include "AvatarViewMode.fxh"
 
 // --------------------------------------------------------------------------------------------------
 // Main
@@ -74,10 +78,15 @@ float3 GetAvatarLegacySpaceColor( AvatarLegacySurface surface, float3 worldPosit
 AvatarSpaceOutput AvatarLegacyMainPS( SkinVSOutput input )
 {
     AvatarLegacySurface surface = GetAvatarLegacySurface( input.texCoord, input.normal, input.tangent, input.binormal, input.eyeOffset, CharacterSpaceSceneData.x );
+#ifdef AVATAR_VIEW_MODE_ALTERNATE
+    // It has no skin glow.
+    return GetAvatarViewModeOutput( surface.albedo, surface.normal, 0.0, float3( 0.0, 0.0, 0.0 ), input.worldPosition, input.eyeOffset.w, input.position.xy, input.lastClipPosition );
+#else
     float3 color = GetAvatarLegacySpaceColor( surface, input.worldPosition, input.position.xy );
 
     // Departure: V5's fog and output, in place of the interior fog and the unclamped gamma colour.
     return GetAvatarSpaceOutput( color, input.eyeOffset.w, input.position.xy, input.lastClipPosition );
+#endif
 }
 
 // --------------------------------------------------------------------------------------------------

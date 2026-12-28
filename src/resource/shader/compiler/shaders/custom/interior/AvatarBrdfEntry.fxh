@@ -83,7 +83,7 @@ AvatarSpaceOutput AvatarBrdfMainPS( SkinVSOutput input )
     ClipCutMask( alpha, DecalClip > 0.5 );
 #endif
 
-    return GetAvatarViewModeOutput( surface.albedo, surface.normal, surface.glow, input.worldPosition, input.eyeOffset.w, input.position.xy, input.lastClipPosition );
+    return GetAvatarViewModeOutput( surface.albedo, surface.normal, surface.glow, SkinGlowColor.rgb, input.worldPosition, input.eyeOffset.w, input.position.xy, input.lastClipPosition );
 #else
     float3 color = GetAvatarBrdfSpaceColor( surface, input.worldPosition, input.position.xy );
 

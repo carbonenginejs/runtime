@@ -114,7 +114,7 @@ AvatarSpaceOutput SkinSingleMainPS( SkinVSOutput input )
     float alpha = CombineCutMaskAlpha( surface.baseAlpha, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
     ClipCutMask( alpha, DecalClip > 0.5 );
 
-    return GetAvatarViewModeOutput( surface.albedo, surface.normal, surface.glow, input.worldPosition, input.eyeOffset.w, input.position.xy, input.lastClipPosition );
+    return GetAvatarViewModeOutput( surface.albedo, surface.normal, surface.glow, SkinGlowColor.rgb, input.worldPosition, input.eyeOffset.w, input.position.xy, input.lastClipPosition );
 #else
     float3 color = GetSkinSingleSpaceDiffuse( surface, input.worldPosition, input.position.xy );
 

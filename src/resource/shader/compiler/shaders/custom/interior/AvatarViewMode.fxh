@@ -13,8 +13,9 @@
 // sun scale, the tile's opaque local lights with their shadows, the ambient occlusion), each light at a Lambert
 // response, so every entry family receives alike.
 //
-// The including entry includes AvatarSpaceEntry.fxh and AvatarCutoutGlow.fxh first, and may define
-// THERMAL_MATERIAL_HEAT_DEFAULT before this file (0.3, clothing, when it does not).
+// The including entry includes AvatarSpaceEntry.fxh first, and may define THERMAL_MATERIAL_HEAT_DEFAULT before this
+// file (0.3, clothing, when it does not). An entry with the skin glow passes its glow and SkinGlowColor
+// (AvatarCutoutGlow.fxh); one without passes 0 and black.
 
 #ifndef AVATAR_VIEW_MODE_FXH
 #define AVATAR_VIEW_MODE_FXH
@@ -63,8 +64,8 @@ float3 GetAvatarSpaceReceivedLight( float3 normal, float3 worldPosition, float2 
     return ApplyAvatarSpaceOcclusion( received, vpos );
 }
 
-// Main's output in a view mode, for a surface's albedo, shading normal and glow.
-AvatarSpaceOutput GetAvatarViewModeOutput( float3 albedo, float3 normal, float glow, float3 worldPosition, float eyeDistance, float2 vpos, float4 lastClipPosition )
+// Main's output in a view mode, for a surface's albedo, shading normal, glow and glow colour.
+AvatarSpaceOutput GetAvatarViewModeOutput( float3 albedo, float3 normal, float glow, float3 glowColor, float3 worldPosition, float eyeDistance, float2 vpos, float4 lastClipPosition )
 {
     float3 received = GetAvatarSpaceReceivedLight( normal, worldPosition, vpos );
 #if VIEW_MODE == VIEW_MODE_THERMAL
@@ -74,7 +75,7 @@ AvatarSpaceOutput GetAvatarViewModeOutput( float3 albedo, float3 normal, float g
     output.velocity = float4( GetVelocity( vpos, lastClipPosition, PerFramePS ), 0.0, 1.0 );
     return output;
 #else
-    float grey = AVATAR_NIGHT_GAIN * GetAvatarViewLuminance( albedo * received + SkinGlowColor.rgb * glow );
+    float grey = AVATAR_NIGHT_GAIN * GetAvatarViewLuminance( albedo * received + glowColor * glow );
     return GetAvatarSpaceOutput( float3( grey, grey, grey ), eyeDistance, vpos, lastClipPosition );
 #endif
 }
