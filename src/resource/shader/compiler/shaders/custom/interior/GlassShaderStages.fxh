@@ -80,9 +80,17 @@ float GetGlassShaderAlpha( float4 diffuse )
 // The effect's two-pass design, reproduced as shipped: the target holds
 // encoded colour, as the space scene's materials write it, and this pass
 // multiplies it by a linear tint.
+//
+// In thermal view (AvatarViewMode.fxh) glass blocks heat: this pass holds back what is behind by the glass's coverage,
+// DiffuseMap's alpha, and the lit pass adds the glass's own heat at that coverage. In night vision it tints as shipped.
 float4 GlassShaderTintPS( SkinVSOutput input ) : SV_Target0
 {
+#if defined( VIEW_MODE ) && VIEW_MODE == VIEW_MODE_THERMAL
+    float coverage = DiffuseMap.Sample( DiffuseMapSampler, input.texCoord.xy ).a;
+    return float4( 1.0 - coverage, 1.0 - coverage, 1.0 - coverage, 1.0 );
+#else
     return float4( GetGlassShaderTint( DiffuseMap.Sample( DiffuseMapSampler, input.texCoord.xy ) ), 1.0 );
+#endif
 }
 
 // --------------------------------------------------------------------------------------------------

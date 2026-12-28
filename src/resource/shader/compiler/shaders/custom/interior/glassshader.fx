@@ -25,6 +25,11 @@
 // reflection fetches, are in GlassShaderSurface.fxh and GlassShaderSpace.fxh.
 // This entry fetches the normal map's red and green and its own reflection cube.
 
+// Not in the shipped effect: the view modes, thermal and night vision (AvatarViewMode.fxh). Glass blocks heat, at its
+// own low heat (GlassShaderTintPS); in night vision it adds no light.
+#pragma permutation(VIEW_MODE, values=(VIEW_MODE_NORMAL, VIEW_MODE_THERMAL, VIEW_MODE_NIGHT))
+#define THERMAL_MATERIAL_HEAT_DEFAULT 0.1
+
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
 #include "../../carbon/include/Carbon/Math.fxh"
 #include "SpaceObjectLighting.fxh"
@@ -47,6 +52,7 @@ CharacterObjectDataPS PerObjectPS;
 #include "DynamicLightShadowCaster.fxh"
 #include "SkinPicking.fxh"
 #include "AvatarSpaceEntry.fxh"
+#include "AvatarViewMode.fxh"
 #include "GlassShaderStages.fxh"
 #include "GlassShaderSpace.fxh"
 
@@ -59,6 +65,18 @@ float4 GlassShaderLitPS( SkinVSOutput input ) : SV_Target0
 {
     float2 normalMap = GetAvatarNormalMapXY( NormalMap.Sample( GlowMapSampler, input.texCoord.xy ) );
     GlassShaderSurface surface = GetGlassShaderSurface( input.texCoord, normalMap, input.normal, input.tangent, input.binormal, input.eyeOffset, CharacterSpaceSceneData.x );
+#ifdef AVATAR_VIEW_MODE_ALTERNATE
+    float alpha = GetGlassShaderAlpha( surface.diffuseMap );
+#if VIEW_MODE == VIEW_MODE_THERMAL
+    // The glass's own heat in the transparent list's light, at its coverage, DiffuseMap's alpha: pass 0 held back what
+    // is behind by as much.
+    float heat = GetAvatarViewModeValue( float3( 0.0, 0.0, 0.0 ), GetAvatarSpaceListReceivedLight( surface.normal, input.worldPosition, input.position.xy, LIGHT_LIST_TYPE_TRANSPARENT ), 0.0, float3( 0.0, 0.0, 0.0 ) ) * surface.diffuseMap.a;
+    return float4( heat, heat, heat, alpha );
+#else
+    // No light added: night vision leaves out reflection and specular; pass 0's tint stays.
+    return float4( 0.0, 0.0, 0.0, alpha );
+#endif
+#else
 #ifdef AVATAR_GLASS_FAST
     // The fast stages read the cube at its own mip, with a sampler of the same states named ShadowCubeMap0Sampler.
     float3 reflection = GlassReflectionCube.Sample( ClothingReflectionCubeSampler, surface.reflectionDirection ).rgb;
@@ -67,6 +85,7 @@ float4 GlassShaderLitPS( SkinVSOutput input ) : SV_Target0
 #endif
     float3 color = GetGlassShaderSpaceColor( surface, reflection, input.worldPosition, input.position.xy );
     return GetGlassShaderSpaceOutput( color, GetGlassShaderAlpha( surface.diffuseMap ) );
+#endif
 }
 
 // --------------------------------------------------------------------------------------------------
