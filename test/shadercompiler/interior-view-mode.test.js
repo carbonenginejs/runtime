@@ -1,7 +1,8 @@
 // The view modes of the V5 space character entries (custom/interior/AvatarViewMode.fxh): the VIEW_MODE permutation
 // (VIEW_MODE_NORMAL, VIEW_MODE_THERMAL, VIEW_MODE_NIGHT) of the single- and two-material skins
 // (custom/interior/skinnedavatarbrdfsinglepassskin_single.fx, skinnedavatarbrdfsinglepassskin_double.fx and its dxt5n
-// variant) and the linear BRDF entries (custom/interior/
+// variant), the gamma BRDF entries (custom/interior/skinnedavatarbrdf.fx, its detailed and double-material variants)
+// and the linear BRDF entries (custom/interior/
 // skinnedavatarbrdflinear.fx, its dxt5n normal-map variant, and the double-material linear BRDF and its dxt5n variant).
 // For both targets at the .sm_depth tier:
 // - each VIEW_MODE_NORMAL permutation compiles to exactly the stages of the same entry without the permutation, every
@@ -30,6 +31,10 @@ const ENTRIES = [
     [ "/custom/interior/skinnedavatarbrdfsinglepassskin_single.fx", [ "Main", "SSSSS" ] ],
     [ "/custom/interior/skinnedavatarbrdfsinglepassskin_double.fx", [ "Main", "SSSSS" ] ],
     [ "/custom/interior/skinnedavatarbrdfsinglepassskin_double_dxt5n.fx", [ "Main", "SSSSS" ] ],
+    [ "/custom/interior/skinnedavatarbrdfsinglepassskin_single_dxt5n.fx", [ "Main", "SSSSS" ] ],
+    [ "/custom/interior/skinnedavatarbrdf.fx", [ "Main" ] ],
+    [ "/custom/interior/skinnedavatarbrdf_detailed.fx", [ "Main" ] ],
+    [ "/custom/interior/skinnedavatarbrdfdouble.fx", [ "Main" ] ],
     [ "/custom/interior/skinnedavatarbrdflinear.fx", [ "Main" ] ],
     [ "/custom/interior/skinnedavatarbrdflinear_dxt5n.fx", [ "Main" ] ],
     [ "/custom/interior/skinnedavatarbrdfdoublelinear.fx", [ "Main" ] ],

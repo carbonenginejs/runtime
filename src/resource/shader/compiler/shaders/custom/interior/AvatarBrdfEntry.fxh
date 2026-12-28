@@ -29,6 +29,7 @@ CharacterObjectDataPS PerObjectPS;
 #include "DynamicLightShadowCaster.fxh"
 #include "SkinPicking.fxh"
 #include "AvatarSpaceEntry.fxh"
+#include "AvatarViewMode.fxh"
 #include "AvatarBrdfShadow.fxh"
 
 // --------------------------------------------------------------------------------------------------
@@ -76,6 +77,14 @@ float3 GetAvatarBrdfSpaceColor( AvatarBrdfSurface surface, float3 worldPosition,
 AvatarSpaceOutput AvatarBrdfMainPS( SkinVSOutput input )
 {
     AvatarBrdfSurface surface = GetAvatarBrdfSurface( input.texCoord, input.normal, input.tangent, input.binormal, input.eyeOffset, CharacterSpaceSceneData.x );
+#ifdef AVATAR_VIEW_MODE_ALTERNATE
+#ifndef AVATAR_BRDF_NO_CLIP
+    float alpha = CombineCutMaskAlpha( surface.baseAlpha, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
+    ClipCutMask( alpha, DecalClip > 0.5 );
+#endif
+
+    return GetAvatarViewModeOutput( surface.albedo, surface.normal, surface.glow, input.worldPosition, input.eyeOffset.w, input.position.xy, input.lastClipPosition );
+#else
     float3 color = GetAvatarBrdfSpaceColor( surface, input.worldPosition, input.position.xy );
 
 #ifndef AVATAR_BRDF_NO_CLIP
@@ -84,6 +93,7 @@ AvatarSpaceOutput AvatarBrdfMainPS( SkinVSOutput input )
 #endif
 
     return GetAvatarSpaceOutput( color, input.eyeOffset.w, input.position.xy, input.lastClipPosition );
+#endif
 }
 
 // --------------------------------------------------------------------------------------------------
