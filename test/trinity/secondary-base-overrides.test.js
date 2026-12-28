@@ -6,6 +6,8 @@ import { EveChildInstancedMeshes } from "../../npm/dist/trinity/eve/child/EveChi
 import { ITr2DebugRenderable } from "../../npm/dist/blue/interfaces/ITr2DebugRenderable.js";
 import { ITr2ControllerOwner } from "../../npm/dist/trinity/controllers/ITr2ControllerOwner.js";
 import { BlueClasses } from "../../npm/dist/blue/exposure/BlueClasses.js";
+// The Trinity index registers Tr2Renderer with TriDevice, where Tr2EffectRes reads its load switches.
+import "../../npm/dist/trinity/index.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/TriGeometryRes.js";
 import { TriTextureRes } from "../../npm/dist/trinity/resources/texture/TriTextureRes.js";
 import { Tr2EffectRes } from "../../npm/dist/trinity/shader/Tr2EffectRes.js";
