@@ -18,6 +18,7 @@ test("a selected WebGL2 AL starts Trinity with its GLSL policy and survives resi
 {
     const { gl, calls } = FakeWebgl2();
     const al = new Tr2RenderContextALWebgl2({ gl });
+    const presentParameters = { mode: { width: 64, height: 32 }, outputWindow: gl.canvas };
     const library = cjs;
     // Selection and realization stand in for the browser: WebGL2 is chosen and its AL is the fake context's.
     const unclaimed = { status: "not-claimed", maximumError: null, tolerance: null };
@@ -36,8 +37,10 @@ test("a selected WebGL2 AL starts Trinity with its GLSL policy and survives resi
     });
     t.mock.method(CjsLibraryBackendWebgl, "create", backend =>
     {
+        // As the real create: the parameters the layer's device is made with, which the library gives the TriDevice.
         backend.name = Backend.WEBGL2;
         backend.al = al;
+        backend.presentParameters = presentParameters;
         return {};
     });
     const previous = { resMan: blue.resMan, paths: blue.paths, os: blue.os };
@@ -46,7 +49,7 @@ test("a selected WebGL2 AL starts Trinity with its GLSL policy and survives resi
     let depth = new Tr2TextureAL();
     try
     {
-        assert.equal(al.CreateDevice({ mode: { width: 64, height: 32 } }), ALResult.S_OK);
+        assert.equal(al.CreateDevice(presentParameters), ALResult.S_OK);
         assert.equal(Tr2EffectRes.GetBackend(), null, "construction does not commit effects");
         await library.Initialize({ library: { effects: { source: "dx11", target: "webgl", translator: CjsWebglFormat }, canvas: gl.canvas }, callbackManUseWorkers: false });
         assert.notEqual(trinity.device, null);
