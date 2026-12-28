@@ -333,29 +333,6 @@ export class Tr2PostProcessRenderer extends IRoot
   }
 
   /**
-   * The temporal anti-aliasing sample for a frame, as a clip-space translation: four samples in turn, each scaled to
-   * the render size.
-   *
-   * Carbon: Tr2PostProcessRenderer::GetJitter (PostProcess/Tr2PostProcessRenderer.cpp:646-657)
-   *
-   * @adapted the matrix is written into `out`, so a frame allocates none
-   * @param {mat4} out Receives the translation.
-   * @param {number} frameIndex The frame number.
-   * @param {number} renderWidth Render width in pixels.
-   * @param {number} renderHeight Render height in pixels.
-   * @returns {mat4} `out`.
-   * @carbon
-   */
-  static getJitter(out, frameIndex, renderWidth, renderHeight)
-  {
-    const sample = JITTER_SAMPLING_PATTERNS[frameIndex % JITTER_SAMPLING_PATTERNS.length];
-    mat4.identity(out);
-    out[12] = 2 * sample[0] / renderWidth;
-    out[13] = 2 * sample[1] / renderHeight;
-    return out;
-  }
-
-  /**
    * Runs the post-process chain from the scene's colour buffer into
    * `destination` (cpp:659-903). Every step Carbon gates on an effect of the
    * scene's post process is gated the same way.
@@ -2046,6 +2023,28 @@ export class Tr2PostProcessRenderer extends IRoot
     GPU_REGION_END(renderContext);
   }
 
+  /**
+   * The temporal anti-aliasing sample for a frame, as a clip-space translation: four samples in turn, each scaled to
+   * the render size.
+   *
+   * Carbon: Tr2PostProcessRenderer::GetJitter (PostProcess/Tr2PostProcessRenderer.cpp:646-657)
+   *
+   * @adapted the matrix is written into `out`, so a frame allocates none
+   * @param {mat4} out Receives the translation.
+   * @param {number} frameIndex The frame number.
+   * @param {number} renderWidth Render width in pixels.
+   * @param {number} renderHeight Render height in pixels.
+   * @returns {mat4} `out`.
+   * @carbon
+   */
+  static getJitter(out, frameIndex, renderWidth, renderHeight)
+  {
+    const sample = JITTER_SAMPLING_PATTERNS[frameIndex % JITTER_SAMPLING_PATTERNS.length];
+    mat4.identity(out);
+    out[12] = 2 * sample[0] / renderWidth;
+    out[13] = 2 * sample[1] / renderHeight;
+    return out;
+  }
 
   /**
    * g_newBloom (cpp:23-24): the bloom a new renderer starts with.
