@@ -10,7 +10,7 @@
 // (GetKnotStream/GetValueStream, :120-137). Here a curve is decoded once to
 // Float32 arrays, since the payload holds them as tagged byte arrays and a
 // per-frame decode would dominate the cost; sampling then reads plain arrays.
-import { Matrix, Matrix3, Quaternion, Vector3, directXMath } from "@carbonenginejs/math";
+import { Matrix, Matrix3, Quaternion, Vector3 } from "@carbonenginejs/math";
 import { decodeElementArray } from "./utils/vertex.js";
 
 /**
@@ -233,7 +233,7 @@ function lerp(out, a, b, alpha)
  * Carbon: cmf::Inverse (mesh/include/cmf/transforms.h:31-40)
  *
  * The conjugate rotation, the reciprocal scale, and the negated position rotated by the conjugate, then scaled.
- * `XMVector3Rotate( v, q )` is `directXMath.vector3Rotate( out, v, q )`.
+ * `XMVector3Rotate( v, q )` is `Vector3.directX.rotate( out, v, q )`.
  */
 function inverse(out, transform)
 {
@@ -242,7 +242,7 @@ function inverse(out, transform)
     out.scale[1] = 1 / transform.scale[1];
     out.scale[2] = 1 / transform.scale[2];
     Vector3.negate(rotated, transform.position);
-    directXMath.vector3Rotate(rotated, rotated, out.rotation);
+    Vector3.directX.rotate(rotated, rotated, out.rotation);
     Vector3.multiply(out.position, rotated, out.scale);
     return out;
 }
@@ -259,7 +259,7 @@ function multiply(out, a, b)
 {
     if (a.scale[0] === 1 && a.scale[1] === 1 && a.scale[2] === 1 && b.scale[0] === 1 && b.scale[1] === 1 && b.scale[2] === 1)
     {
-        directXMath.vector3Rotate(rotated, a.position, b.rotation);
+        Vector3.directX.rotate(rotated, a.position, b.rotation);
         Vector3.add(out.position, rotated, b.position);
         Quaternion.multiply(out.rotation, a.rotation, b.rotation);
         Vector3.set(out.scale, 1, 1, 1);
