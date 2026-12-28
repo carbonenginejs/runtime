@@ -13,6 +13,9 @@
 // pass draws only the opaque, decal and depth lists
 // (EveSpaceScene.cpp:2196-2201).
 
+// Not in the shipped effect: the view modes, thermal and night vision (AvatarViewMode.fxh), in which the layer adds nothing.
+#pragma permutation(VIEW_MODE, values=(VIEW_MODE_NORMAL, VIEW_MODE_THERMAL, VIEW_MODE_NIGHT))
+
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
 #include "../../carbon/include/Carbon/Math.fxh"
 #include "SpaceObjectLighting.fxh"

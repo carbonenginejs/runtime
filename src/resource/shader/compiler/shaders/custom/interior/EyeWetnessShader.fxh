@@ -162,11 +162,16 @@ float4 GetEyeWetnessShaderSpaceOutput( float3 color )
     return float4( LinearToSRGB( ApplyGammaBrightness( color, PerFramePS ) ), 1.0 );
 }
 
-// Main's pixel stage.
+// Main's pixel stage. In a view mode (AvatarViewMode.fxh) the layer adds nothing: it is a reflection, which night
+// vision leaves out, and the heat is the eye's below it.
 float4 EyeWetnessShaderPS( SkinVSOutput input ) : SV_Target0
 {
+#if defined( VIEW_MODE ) && VIEW_MODE != VIEW_MODE_NORMAL
+    return float4( 0.0, 0.0, 0.0, 1.0 );
+#else
     EyeWetnessShaderSurface surface = GetEyeWetnessShaderSurface( input.normal, input.eyeOffset );
     return GetEyeWetnessShaderSpaceOutput( GetEyeWetnessShaderSpaceColor( surface, input.worldPosition, input.position.xy ) );
+#endif
 }
 
 #endif // EYE_WETNESS_SHADER_FXH

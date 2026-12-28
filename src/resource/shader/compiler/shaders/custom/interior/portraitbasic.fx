@@ -24,11 +24,9 @@
 // lit by the tile's transparent list and written as the additive avatar passes write
 // theirs; no Depth technique, as for any transparent area.
 
-// Not in the shipped effect: the view modes, thermal and night vision (AvatarViewMode.fxh), at clothing's heat; the
-// additive variant draws in the transparent list and has none.
-#ifndef PORTRAIT_BASIC_ADDITIVE
+// Not in the shipped effect: the view modes, thermal and night vision (AvatarViewMode.fxh), at clothing's heat; in them
+// the additive variant adds nothing.
 #pragma permutation(VIEW_MODE, values=(VIEW_MODE_NORMAL, VIEW_MODE_THERMAL, VIEW_MODE_NIGHT))
-#endif
 
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
 #include "../../carbon/include/Carbon/Math.fxh"
@@ -99,9 +97,14 @@ float3 GetPortraitBasicSpaceColor( PortraitBasicSurface surface, float3 worldPos
 // Departure: gamma brightness and the sRGB encode, as a space object writes them, in place of the saturate and power of 1 / 2.2.
 float4 PortraitBasicMainPS( SkinVSOutput input ) : SV_Target0
 {
+#ifdef AVATAR_VIEW_MODE_ALTERNATE
+    // An additive pass adds nothing in a view mode: its light is counted where it lands.
+    return float4( 0.0, 0.0, 0.0, 1.0 );
+#else
     PortraitBasicSurface surface = GetPortraitBasicSurface( input.texCoord, input.normal, input.tangent, input.binormal, input.eyeOffset, CharacterSpaceSceneData.x );
     float3 color = GetPortraitBasicSpaceColor( surface, input.worldPosition, input.position.xy );
     return float4( LinearToSRGB( ApplyGammaBrightness( color, PerFramePS ) ), 1.0 );
+#endif
 }
 #else
 AvatarSpaceOutput PortraitBasicMainPS( SkinVSOutput input )

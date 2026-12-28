@@ -12,7 +12,8 @@
 // - the thermal and night permutations differ from it only in Main, and the skin's in SSSSS too, whose specular the
 //   skin scattering pass adds back over Main and which a view mode leaves at 0;
 // - the thermal Main carries the received light's heat weight (0.25) and the night Main does not: thermal's holds more
-//   0.25 constants than night's, whatever an entry's own stages carry.
+//   0.25 constants than night's, whatever an entry's own stages carry; an additive layer (the eye wetness, the additive
+//   portrait) adds nothing, the same in both.
 // Permutations are numbered with the first declared option innermost, and VIEW_MODE is declared last, so the entry's
 // other permutations come first and each view mode follows as a block.
 import { test } from "node:test";
@@ -47,6 +48,9 @@ const ENTRIES = [
     [ "/custom/interior/skinnedavatarhair_detailed_fast.fx", [ "Main" ] ],
     [ "/custom/interior/skinnedavatarfurshells.fx", [ "Main" ] ],
     [ "/custom/interior/skinnedavatarfurshells_fast.fx", [ "Main" ] ],
+    [ "/custom/interior/eyewetnessshader.fx", [ "Main" ], true ],
+    [ "/custom/interior/eyewetnessshader_dxt5n.fx", [ "Main" ], true ],
+    [ "/custom/interior/portraitbasicadditive.fx", [ "Main" ], true ],
     [ "/custom/interior/skinnedavatarhair_dxt5n.fx", [ "Main" ] ],
     [ "/custom/interior/skinnedavatarskin.fx", [ "Main" ] ],
     [ "/custom/interior/skinnedavatar.fx", [ "Main" ] ],
@@ -116,7 +120,7 @@ function stages(result)
     ]));
 }
 
-for (const [ effect, changed ] of ENTRIES)
+for (const [ effect, changed, additive ] of ENTRIES)
 {
     const name = effect.split("/").pop();
     for (const [ target, platform, create ] of TARGETS)
@@ -143,9 +147,11 @@ for (const [ effect, changed ] of ENTRIES)
                     assert.deepEqual(differing.filter(technique => !changed.includes(technique)), [], `view ${view} changes nothing else`);
                     weights.push((other.get("Main").match(/\b0\.25\b/gu) ?? []).length);
                 }
-                // Thermal and night share all but the received light's heat weight (0.25), so thermal's Main holds more of
-                // it, whatever 0.25 constants an entry's own stages carry (the fur shells' alpha scales).
-                assert.ok(weights[0] > weights[1], `the heat weight is in thermal's Main only: ${weights[0]} against ${weights[1]}`);
+                // An additive layer adds nothing in either mode. Otherwise thermal and night share all but the received
+                // light's heat weight (0.25), so thermal's Main holds more of it, whatever 0.25 constants an entry's own
+                // stages carry (the fur shells' alpha scales).
+                if (additive) assert.equal(stages(modes.results[index + count]).get("Main"), stages(modes.results[index + 2 * count]).get("Main"), "an additive layer writes the same in both modes");
+                else assert.ok(weights[0] > weights[1], `the heat weight is in thermal's Main only: ${weights[0]} against ${weights[1]}`);
             }
         });
     }
