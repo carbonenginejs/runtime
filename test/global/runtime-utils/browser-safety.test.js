@@ -18,6 +18,8 @@ test("published source is organization-independent and browser-safe", async () =
         .map(file => path.join(packageRoot, file))
         .filter(file => existsSync(file));
     assert.ok(files.length > 1000, `git listed only ${files.length} source files`);
+    // An organization package may be imported only where layers.json lists it as an external import (the maths library).
+    const { externalImports } = JSON.parse(await fs.readFile(path.join(packageRoot, "layers.json"), "utf8"));
 
     for (const file of files)
     {
@@ -26,8 +28,8 @@ test("published source is organization-independent and browser-safe", async () =
             .replace(/\/\*[\s\S]*?\*\//gu, "")
             .replace(/^[ \t]*\/\/.*$/gmu, "");
 
-        assert.doesNotMatch(code, /from\s+["']@carbonenginejs\//u, file);
-        assert.doesNotMatch(code, /import\s*\(\s*["']@carbonenginejs\//u, file);
+        for (const match of code.matchAll(/(?:from\s+|import\s*\(\s*)["'](@carbonenginejs\/[^/"']+)/gu))
+            assert.ok(externalImports.includes(match[1]), `${file}: ${match[1]}`);
         assert.doesNotMatch(code, /from\s+["']node:/u, file);
         assert.doesNotMatch(code, /import\s*\(\s*["'`]node:/u, file);
         assert.doesNotMatch(code, /\bprocess\.(?:env|argv|platform|cwd|exit|versions)\b/u, file);
