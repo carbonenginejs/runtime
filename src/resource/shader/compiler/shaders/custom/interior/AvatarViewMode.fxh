@@ -5,9 +5,11 @@
 // (GetAvatarViewModeOutput), and every other technique is unchanged. A view draws every character through the variant
 // of its mode, so nothing is hidden or ages out.
 // These view modes are also the worked example of adding a custom permutation to our shaders, and they are optional: to
-// ship the entries without them, delete each entry's VIEW_MODE pragma, its include of this file and its
-// AVATAR_VIEW_MODE_ALTERNATE branches. VIEW_MODE_NORMAL already compiles byte for byte to the entry without the axis
-// (interior-view-mode.test.js), so nothing else changes.
+// ship the entries without them, delete each entry's VIEW_MODE pragma, its THERMAL_MATERIAL_HEAT_DEFAULT define, its
+// include of this file and its AVATAR_VIEW_MODE_ALTERNATE branches, and the VIEW_MODE branches of the two stages
+// families share, EyeWetnessShader.fxh's pixel stage (whose entries do not include this file) and GlassShaderStages.fxh's
+// tint. VIEW_MODE_NORMAL already compiles byte for byte to the entry without the axis (interior-view-mode.test.js), so
+// nothing else changes.
 // - Thermal writes heat, a scalar in all three channels, linear and unencoded, which the view's post palette maps:
 //   the material's heat (ThermalMaterialHeat, a constant per entry family that an area may override) plus the glow
 //   plus AVATAR_LIGHT_HEAT_WEIGHT times the luminance of the light the surface receives.
