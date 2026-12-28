@@ -506,10 +506,14 @@ export class Tr2ReflectionProbe extends INotify
    * and copy the source into mip 0 - the last two with Hollywood backlighting
    * seen from the current view.
    *
+   * Fix (Tr2ReflectionProbe.cpp:137-138; Carbon known defect CE-506): Carbon sets m_hasData after the filter whatever
+   * the filter did, so a pass before the filter effects are ready marks an unfiltered target as data. Here it is set
+   * only when all three filter passes ran.
+   *
    * @param {vec3} viewDirection The direction the hollywood back light is judged from (Tr2ReflectionProbe.cpp:267).
    * @param {object} renderContext The context the compute passes run on.
    * @returns {boolean} Whether all three passes ran.
-   * @adapted returns whether the passes ran, where Carbon returns void: the filter effects load asynchronously
+   * @adapted fixes CE-506 (returns whether the passes ran, where Carbon returns void)
    * @carbon
    */
   Filter(viewDirection, renderContext)
@@ -681,9 +685,12 @@ export class Tr2ReflectionProbe extends INotify
    * cube, restores culling and the saved state, filters, and advances the face
    * when only one side renders per frame.
    *
+   * Fix (Tr2ReflectionProbe.cpp:137-138; Carbon known defect CE-506): Carbon sets m_hasData after the filter whatever
+   * the filter did, so a pass before the filter effects are ready marks an unfiltered target as data. Here it is set
+   * only when all three filter passes ran.
+   *
    * @param {object} renderContext The context the copies, restores and filter run on.
-   * @adapted the reflection has data once a filter has run, where Carbon sets it after any filter: the filter effects
-   *   load asynchronously, and a pass before they arrive writes nothing
+   * @adapted fixes CE-506 (the reflection has data only once the filter passes ran)
    */
   EndRenderPass(renderContext)
   {
@@ -783,8 +790,11 @@ export class Tr2ReflectionProbe extends INotify
    *
    * Carbon: Tr2ReflectionProbe::FinishFaces (Tr2ReflectionProbe.cpp:135-145)
    *
-   * @adapted the reflection has data once a filter has run, where Carbon sets it after any filter: the filter effects
-   *   load asynchronously, and a pass before they arrive writes nothing
+   * Fix (Tr2ReflectionProbe.cpp:137-138; Carbon known defect CE-506): Carbon sets m_hasData after the filter whatever
+   * the filter did, so a pass before the filter effects are ready marks an unfiltered target as data. Here it is set
+   * only when all three filter passes ran.
+   *
+   * @adapted fixes CE-506 (the reflection has data only once the filter passes ran)
    * @param {vec3} viewDirection The direction the filter judges the back light from.
    * @param {object} renderContext The context the filter runs on.
    * @returns {void}
