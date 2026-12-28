@@ -25,6 +25,7 @@ CharacterObjectDataPS PerObjectPS;
 #include "DynamicLightShadowCaster.fxh"
 #include "SkinPicking.fxh"
 #include "AvatarSpaceEntry.fxh"
+#include "AvatarViewMode.fxh"
 #include "AvatarLinearShadow.fxh"
 
 // --------------------------------------------------------------------------------------------------
@@ -71,12 +72,19 @@ float3 GetAvatarLinearSpaceColor( AvatarLinearSurface surface, float3 worldPosit
 AvatarSpaceOutput AvatarLinearMainPS( SkinVSOutput input )
 {
     AvatarLinearSurface surface = GetAvatarLinearSurface( input.texCoord, input.normal, input.tangent, input.binormal, input.eyeOffset, CharacterSpaceSceneData.x );
+#ifdef AVATAR_VIEW_MODE_ALTERNATE
+    float alpha = CombineCutMaskAlpha( surface.baseAlpha, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
+    ClipCutMask( alpha, DecalClip > 0.5 );
+
+    return GetAvatarViewModeOutput( surface.albedo, surface.normal, surface.glow, input.worldPosition, input.eyeOffset.w, input.position.xy, input.lastClipPosition );
+#else
     float3 color = GetAvatarLinearSpaceColor( surface, input.worldPosition, input.position.xy );
 
     float alpha = CombineCutMaskAlpha( surface.baseAlpha, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
     ClipCutMask( alpha, DecalClip > 0.5 );
 
     return GetAvatarSpaceOutput( color, input.eyeOffset.w, input.position.xy, input.lastClipPosition );
+#endif
 }
 
 // --------------------------------------------------------------------------------------------------

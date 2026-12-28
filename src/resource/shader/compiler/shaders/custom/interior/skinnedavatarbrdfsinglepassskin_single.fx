@@ -14,6 +14,10 @@
 // the specular Main leaves out, for the main view's skin scattering pass (Tr2SSSSS or CjsSkinScatter), which it also
 // marks the skin for.
 
+// Not in the shipped effect: the view modes, thermal and night vision (AvatarViewMode.fxh); skin is the warmest family.
+#pragma permutation(VIEW_MODE, values=(VIEW_MODE_NORMAL, VIEW_MODE_THERMAL, VIEW_MODE_NIGHT))
+#define THERMAL_MATERIAL_HEAT_DEFAULT 1.0
+
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
 #include "../../carbon/include/Carbon/Math.fxh"
 #include "SpaceObjectLighting.fxh"
@@ -33,6 +37,7 @@ CharacterObjectDataPS PerObjectPS;
 #include "DynamicLightShadowCaster.fxh"
 #include "SkinPicking.fxh"
 #include "AvatarSpaceEntry.fxh"
+#include "AvatarViewMode.fxh"
 #include "SkinReflection.fxh"
 #include "SkinDepth.fxh"
 
@@ -105,12 +110,19 @@ AvatarSpaceOutput SkinSingleMainPS( SkinVSOutput input )
     // technique writes it for the main view's skin scattering pass, whose recombine adds it back: Tr2SSSSS's, or
     // CjsSkinScatter's, which with the main view's scattering set to none recombines it unblurred. A Tr2SSSSS turned
     // off (its enabled) leaves the skin without highlights.
+#ifdef AVATAR_VIEW_MODE_ALTERNATE
+    float alpha = CombineCutMaskAlpha( surface.baseAlpha, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
+    ClipCutMask( alpha, DecalClip > 0.5 );
+
+    return GetAvatarViewModeOutput( surface.albedo, surface.normal, surface.glow, input.worldPosition, input.eyeOffset.w, input.position.xy, input.lastClipPosition );
+#else
     float3 color = GetSkinSingleSpaceDiffuse( surface, input.worldPosition, input.position.xy );
 
     float alpha = CombineCutMaskAlpha( surface.baseAlpha, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
     ClipCutMask( alpha, DecalClip > 0.5 );
 
     return GetAvatarSpaceOutput( color, input.eyeOffset.w, input.position.xy, input.lastClipPosition );
+#endif
 }
 
 // --------------------------------------------------------------------------------------------------
@@ -126,8 +138,13 @@ float4 SkinSingleSeparableSpecularPS( SkinVSOutput input ) : SV_Target0
     float alpha = CombineCutMaskAlpha( surface.baseAlpha, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
     ClipCutMask( alpha, DecalClip > 0.5 );
 
+#ifdef AVATAR_VIEW_MODE_ALTERNATE
+    // A view mode's Main output takes no specular, and the scattering pass adds this back over it, so it adds nothing.
+    return float4( 0.0, 0.0, 0.0, 2.0 );
+#else
     float3 specular = GetSkinSingleSpaceSpecular( surface, input.worldPosition, input.position.xy );
     return float4( specular * GetFogFactor( input.eyeOffset.w, PerFramePS ), 2.0 );
+#endif
 }
 
 // --------------------------------------------------------------------------------------------------
