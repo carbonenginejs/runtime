@@ -391,8 +391,8 @@ export class CjsSpaceInterior extends EveEffectRoot2
    * Its list events are `EveEffectRoot2`'s: an effect child added takes it as its owner, starts its controllers and joins
    * its registry (EveEffectRoot2.cpp:1188-1290). On top, a character added enters its scene and takes its inputs before
    * that (`_AddCharacter`), one removed leaves after it (`_RemoveCharacter`), and its cells and characters are found again
-   * (`_CollectChildren`). A load sends nothing: children take their owner at `Initialize` and join when the interior
-   * registers its components.
+   * (`_CollectChildren`). A load sends nothing: children take their owner at `Initialize`, characters are added there,
+   * and children join when the interior registers its components.
    *
    * @param {number} event The list event and its flags.
    * @param {number} [_key] The first index.
@@ -501,7 +501,10 @@ export class CjsSpaceInterior extends EveEffectRoot2
   /**
    * Each cell it holds takes it as its owner, as `EveSpaceObject2::Initialize` sets its effect children's
    * (EveSpaceObject2.cpp:257-268), and so does each effect child: a load or `from` fills them without the list's insert.
-   * Then its reflection map
+   * Each character is added (`_AddCharacter`) for the same reason: `EveEffectRoot2::Initialize` does for its loaded
+   * children the work its insert does for one added later (EveEffectRoot2.cpp:60-65 against :121-141). A character
+   * inserted before `Initialize` is added again with the settings it already has; its avatar enters the cloth scene
+   * only once (`Tr2IntSkinnedObject.AddToApexScene`). Then its reflection map
    * is loaded, as Incarna's cell loads its own at its `Initialize` (Interior/Tr2InteriorCell.cpp:59-62 at trinity
    * 24d033fa~1), and its reflection variables are registered (`_RegisterReflectionVariables`).
    *
@@ -511,6 +514,7 @@ export class CjsSpaceInterior extends EveEffectRoot2
   {
     super.Initialize();
     this._CollectChildren();
+    for (let i = 0; i < this._characters.length; i++) this._AddCharacter(this._characters[i]);
     this._SetReflectionMapPath();
     this._RegisterReflectionVariables();
     this._HandCharacterLighting();
