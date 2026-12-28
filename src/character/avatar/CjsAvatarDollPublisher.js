@@ -307,23 +307,18 @@ export class CjsAvatarDollPublisher
      * The doll's `RemoveCachedData` for an sRGB copy of a composed output: it is released instead, and each parameter
      * that bound it takes the output's own target again; the next update makes a new copy of the output (`Update`).
      *
-     * A compressed texture is released too, its parameters taking the output's target where a later composition made
-     * one, and the output is marked to compose again (`CjsAvatarDoll.MarkOutput`): with its composition released it
-     * cannot, which is logged once, as for a target the device recreated blank.
+     * A compressed texture is kept and linked to the doll again: it holds the only copy of the output's pixels, as the
+     * composition that made it is released, so a doll whose avatar is hidden and renews nothing must not lose it. Its
+     * device copy may still be swept; the texture keeps its bitmap, as a texture with no path does, and makes it again
+     * on its next use. Carbon never expires a resource (`CjsBlueResManNotify._ExpireLink`).
      * @param {BlueAsyncRes} resource The resource.
      * @returns {boolean} Whether it was a copy or a compressed texture.
      */
     RemovePublished(resource)
     {
-        const compressed = CjsAvatarDollPublisher._getName(this.compressedTargets, resource);
-        if (compressed !== null)
+        if (CjsAvatarDollPublisher._getName(this.compressedTargets, resource) !== null)
         {
-            const target = this._owner.GetTarget(compressed);
-            if (target !== null) this._MoveParameters(resource, target);
-            this._ReleasePublished(resource);
-            CjsAvatarDoll.takeNamed(this.compressedTargets, compressed);
-            this._compressedRevisions.delete(compressed);
-            this._owner.MarkOutput(compressed);
+            resource.AddNotifyTarget(this._owner);
             return true;
         }
         const published = this._GetPublishedName(resource);

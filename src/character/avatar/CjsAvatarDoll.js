@@ -1489,7 +1489,10 @@ export class CjsAvatarDoll extends IRoot
      * effects, their bakes and the bakes' targets; then its jobs (`_EndJobs`), its layers, the full-colour copies' among
      * them, and what it was composed with (`SetComposition`). The targets the doll's areas bind stay; one nothing binds,
      * an output only other outputs read (the skin under the head's and body's diffuse), is released (`_ReleaseTarget`),
-     * as a later composition composes it again.
+     * as a later composition composes it again. The targets that stay hold the only copy of their pixels, as nothing can
+     * compose them again, so our idle sweep must not release them while their avatar is hidden and asks for nothing
+     * (`CjsTriDeviceResources.PurgeInactive`): each is exempt (`_neverPurge`, as `Tr2ImpostorManager` exempts the targets
+     * it cannot rebuild), as Carbon never evicts a device resource on a timer.
      * @returns {void}
      */
     ReleaseComposition()
@@ -1501,6 +1504,8 @@ export class CjsAvatarDoll extends IRoot
             if (!this._publisher.IsBound(this.GetTarget(name))) this._ReleaseTarget(name);
         }
         this._composedOutputs = new Map();
+        const targets = this.targets;
+        for (let i = 0; i < targets.length; i++) targets[i].wrappedRenderTarget._neverPurge = true;
         this._compositionGeneric = null;
         this._EndJobs();
         this.layers.Remove(-1);

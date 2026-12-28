@@ -325,6 +325,29 @@ test("one compression is in flight across the library: two dolls released togeth
     assert.equal(a.doll._publisher.compressedTargets.length + b.doll._publisher.compressedTargets.length, 6, "all six outputs compressed");
 });
 
+test("a released doll keeps its compressed textures when their links expire, as nothing could compose them again: re-linked, bound, nothing logged", async t =>
+{
+    const { context, jobs } = Setup(t);
+    const errors = CaptureErrors(t);
+    const { doll, parameters } = Doll();
+    Frame(doll, context, jobs);
+    Frame(doll, context, jobs);
+    await Settle(doll);
+    Frame(doll, context, jobs);
+    const compressed = doll._publisher.compressedTargets.slice();
+    assert.equal(compressed.length, 3);
+
+    // A hidden avatar renews nothing: every link expires.
+    blue.resMan.linkExpirySeconds = 1;
+    blue.resMan.notify.Update(Number.MAX_SAFE_INTEGER);
+
+    assert.deepEqual(doll._publisher.compressedTargets, compressed, "every compressed texture is kept");
+    for (const texture of compressed) assert.notEqual(texture.GetBitmap(), null, texture.name + " keeps its pixels");
+    for (const name of [ "colour", "normal", "cut" ]) assert.equal(parameters[name].resource, doll.GetCompressedTarget(name), name + " stays bound");
+    assert.deepEqual(new Set(blue.resMan.notify.GetByOwner(doll).map(link => link.resource)), new Set(compressed), "linked to the doll again");
+    assert.deepEqual(errors, []);
+});
+
 test("Destruct releases the compressed textures", async t =>
 {
     const { context, jobs } = Setup(t);

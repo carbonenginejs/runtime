@@ -595,7 +595,7 @@ test("in editor mode the composition stays; turning editor mode off releases it 
     assert.equal(doll.GetComposedOutputs().size, 0);
 });
 
-test("a released composition's target the device recreates blank is logged once and not marked", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
+test("a released composition's targets are exempt from the idle sweep; one the device recreates blank anyway is logged once and not marked", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
 {
     const { generic } = await Catalogue(t);
     const { context, jobs, at } = Setup(t);
@@ -604,10 +604,21 @@ test("a released composition's target the device recreates blank is logged once 
     assert.equal(doll.GetComposedOutputs().size, 0, "released");
     const errors = CaptureErrors(t);
 
-    // Nothing asks for the doll's targets: the idle sweep releases them, which marks their outputs, and the device tick
-    // recreates them blank, which marks them again.
+    // Nothing asks for the doll's targets, as for a hidden avatar: the idle sweep passes them over, as they hold the only
+    // copy of their pixels. Asking a target would renew it, so the registry is read instead.
     const target = doll.GetTarget("bodyCutMask").wrappedRenderTarget;
+    assert.equal(target._neverPurge, true);
     at(CjsTriDeviceResources.resourceIdleRule + 1);
+    TriDevice.resources.PurgeInactive();
+    assert.ok(TriDevice.resources.GetResourcesRegistered().includes(target), "the sweep keeps the target");
+    doll.Update(0);
+    assert.equal(doll.marked.size, 0);
+    assert.deepEqual(errors, [], "nothing logged");
+
+    // A target the device loses anyway (a device loss): the device tick recreates it blank, which marks its output, and
+    // nothing can compose it again.
+    target._neverPurge = false;
+    at(2 * CjsTriDeviceResources.resourceIdleRule + 2);
     TriDevice.resources.PurgeInactive();
     for (let i = 0; i < 64 && target.GetRenderTarget() === null; i++) TriDevice.resources._PreparePendingResources();
     doll.Update(0);
