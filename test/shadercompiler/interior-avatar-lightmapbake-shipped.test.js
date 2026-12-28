@@ -334,10 +334,11 @@ function withPosition(pixel)
         const args = entry[1].trim();
         code = code.replace(entry[0], `@fragment\nfn main(${args.length ? `${args}, ` : ""}@builtin(position) cjsPosition: vec4<f32>)`);
     }
-    // The entry point is the last function: its last return takes the position.
-    const last = /\n(\s*)return (\w+);\n\}\s*$/u.exec(code);
+    // The entry point is the last function: its last return takes the position, through a copy, as the return can be
+    // of the coverage discard's immutable output inside its block.
+    const last = /\n([ \t]*)return (\w+);((?:\s*\})+\s*)$/u.exec(code);
     assert.ok(last, "the entry point's return");
-    return code.slice(0, last.index) + `\n${last[1]}${last[2]}.cjsFragPosition = ${position};\n${last[1]}return ${last[2]};\n}\n`;
+    return code.slice(0, last.index) + `\n${last[1]}var cjsPositioned = ${last[2]};\n${last[1]}cjsPositioned.cjsFragPosition = ${position};\n${last[1]}return cjsPositioned;${last[3]}`;
 }
 
 // Each grid vertex input of ours, by name: its offset and format in makeGrid's vertex.
