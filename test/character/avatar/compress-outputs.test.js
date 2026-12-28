@@ -4,7 +4,8 @@
 // (TriTextureRes.chooseLoadCompression); the compressed texture takes the target's place once it is made and the target
 // is released, and an output only other outputs read has its target released with the composition. On Carbon's stub
 // backend this proves the flow, not pixels: the formats by role, the swap, the release, a recompose putting the output
-// back on a target, an abort, the switches and the teardown.
+// back on a target, an abort, the switches and the teardown; one compression in flight across the library, so a
+// dozen characters released together put one encode at a time on the callback manager's workers, which loads share.
 import test, { after } from "node:test";
 import { Worker } from "node:worker_threads";
 import assert from "node:assert/strict";
@@ -74,6 +75,8 @@ function Setup(t, formats = [ "bc3-rgba-unorm", "bc4-r-unorm", "bc7-rgba-unorm" 
 
     t.after(() =>
     {
+        CjsAvatarDollPublisher.compressQueue.length = 0;
+        CjsAvatarDollPublisher.compressing = false;
         releasePolicy();
         TriTextureRes.compressUncompressedTextures = previousCompress;
         blue.resMan = previousResMan;
@@ -157,13 +160,13 @@ function Frame(doll, context, jobs)
     }
 }
 
-/** Lets the readbacks and encodes settle. */
-async function Settle(doll)
+/** Lets the library's queued compressions start and settle, and each doll's readbacks and encodes with them. */
+async function Settle(...dolls)
 {
-    for (let i = 0; i < 400; i++)
+    for (let i = 0; i < 2000; i++)
     {
-        let pending = false;
-        for (const compressing of doll._publisher._compressing.values()) if (!compressing.done) pending = true;
+        let pending = CjsAvatarDollPublisher.compressing || CjsAvatarDollPublisher.compressQueue.length > 0;
+        for (const doll of dolls) for (const compressing of doll._publisher._compressing.values()) if (!compressing.done) pending = true;
         if (!pending) return;
         await new Promise(resolve => setTimeout(resolve, 5));
     }
@@ -191,7 +194,8 @@ test("outside editor mode each output with a role is compressed in its role's fo
     Frame(doll, context, jobs);
     assert.equal(doll.GetComposedOutputs().size, 0, "the composition is released once it is drawn");
     assert.equal(doll.GetTarget("skin"), null, "the output only others read goes with it");
-    assert.equal(doll._publisher._compressing.size, 3, "the three bound outputs are being compressed");
+    assert.equal(doll._publisher._compressing.size, 1, "one output is being compressed");
+    assert.equal(CjsAvatarDollPublisher.compressQueue.length, 2, "the other two wait in the library's queue");
     assert.equal(parameters.colour.resource, targets.colour, "the target stays bound until the compressed texture is made");
 
     await Settle(doll);
@@ -291,6 +295,34 @@ test("nothing is compressed in editor mode, with characterPublishSrgb on, with c
             assert.notEqual(doll.GetTarget("colour"), null);
         });
     }
+});
+
+test("one compression is in flight across the library: two dolls released together submit one encode at a time, and all their outputs compress", async t =>
+{
+    const { context, jobs } = Setup(t);
+    let inFlight = 0, most = 0;
+    const submit = BeCallbackMan.Add__Name.bind(BeCallbackMan);
+    t.mock.method(BeCallbackMan, "Add__Name", async (name, ...rest) =>
+    {
+        if (name !== "dds.compress") return submit(name, ...rest);
+        most = Math.max(most, ++inFlight);
+        try { return await submit(name, ...rest); }
+        finally { inFlight--; }
+    });
+    const a = Doll(), b = Doll();
+    for (let i = 0; i < 2; i++)
+    {
+        Frame(a.doll, context, jobs);
+        Frame(b.doll, context, jobs);
+    }
+    assert.equal(a.doll._publisher._compressing.size + b.doll._publisher._compressing.size, 1, "one compression across both dolls");
+    assert.equal(CjsAvatarDollPublisher.compressQueue.length, 5, "the rest queued");
+
+    await Settle(a.doll, b.doll);
+    Frame(a.doll, context, jobs);
+    Frame(b.doll, context, jobs);
+    assert.equal(most, 1, "never more than one encode submitted at a time");
+    assert.equal(a.doll._publisher.compressedTargets.length + b.doll._publisher.compressedTargets.length, 6, "all six outputs compressed");
 });
 
 test("Destruct releases the compressed textures", async t =>
