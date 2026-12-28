@@ -1,4 +1,5 @@
 export * from "./EveSceneViewCamera.js";
+export * from "./EveSceneViewInfo.js";
 export * from "./EveSpaceScene.js";
 export * from "./EveSpaceScenePerThreadAccumulator.js";
 export * from "./EveSpaceSceneRenderDriver.js";
