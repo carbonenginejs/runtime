@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Tny } from "../../src/wrap/services/Tny.js";
+import { Tny } from "../../npm/dist/wrap/services/Tny.js";
 
 // A Tny on a stub canvas whose layout reads are counted, and a stub device that records the sizes it is given.
 function harness()

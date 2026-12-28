@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Tny } from "../../src/wrap/services/Tny.js";
+import { Tny } from "../../npm/dist/wrap/services/Tny.js";
 
 // A Tny whose loop runs on stub engine parts: rAF callbacks are queued for the test to run, the main context's
 // frame limit is a flag, and WaitForFrame hands back a promise the test settles.
