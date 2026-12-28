@@ -15,18 +15,18 @@ import { IRoot } from "#blue";
   inherit: [ IRoot ],
   // Tr2MaterialRes_Blue.cpp:31-42, in Carbon's order; MAP_INTERFACE( IRoot ) and ( Tr2MaterialArea ) are the implicit entries.
   members: [
-    [ be.ATTR, "metatype", be.READWRITE | be.PERSIST, "metaType" ],
+    [ be.ATTR, "metatype", be.READWRITE | be.PERSIST ],
     [ be.ATTR, "material", be.READWRITE | be.PERSIST ]
   ]
 })
 export class Tr2MaterialArea extends IRoot
 {
   /**
-   * `m_metaType`: the name of the metamaterial this area renders with.
+   * `m_metaType` (exposed as `metatype`): the name of the metamaterial this area renders with.
    * @type {string}
    */
   @type.string
-  metaType = "";
+  metatype = "";
 
   /**
    * `m_material`: the parameter store holding this area's overrides.
