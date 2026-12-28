@@ -56,18 +56,14 @@ test("turbulence passes its signed or nonfinite accumulated time to noise", t =>
   }
 });
 
-test("camera rejects impossible timestamps before changing its previous time", t =>
+test("camera converts its Blue-tick delta with TimeAsFloat and keeps a backwards step signed", t =>
 {
+  // EveVirtualCameraSystem.cpp:133-140: the delta is TimeAsFloat( simTime - m_lastUpdate ), with no check on simTime.
   const system = new EveVirtualCameraSystem();
   const deltas = [];
   t.mock.method(system.externalCamera, "Update", dt => deltas.push(dt));
-  system.Update(10);
-  for (const input of [NaN, Infinity, -Infinity, undefined, null, "11"])
-  {
-    assert.throws(() => system.Update(input), TypeError);
-  }
-  assert.deepEqual(deltas, [0]);
-  system.Update(9.5);
-  system.Update(10.25);
+  system.Update(100_000_000);
+  system.Update(95_000_000);
+  system.Update(102_500_000);
   assert.deepEqual(deltas, [0, -0.5, 0.75]);
 });
