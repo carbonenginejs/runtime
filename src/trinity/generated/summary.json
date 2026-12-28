@@ -2,7 +2,7 @@
   "outRoot": "src/trinity/generated",
   "classes": {
     "written": 6,
-    "skipped": 756
+    "skipped": 755
   },
   "enums": {
     "written": 15,
@@ -3287,11 +3287,6 @@
     {
       "family": "trinityCore",
       "className": "Tr2ManipulationTool",
-      "reason": "hand-maintained source exists"
-    },
-    {
-      "family": "trinityCore",
-      "className": "Tr2MaterialParameterStore",
       "reason": "hand-maintained source exists"
     },
     {
