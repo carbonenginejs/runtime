@@ -2,7 +2,7 @@
 // (VIEW_MODE_NORMAL, VIEW_MODE_THERMAL, VIEW_MODE_NIGHT) of the single- and two-material skins
 // (custom/interior/skinnedavatarbrdfsinglepassskin_single.fx, skinnedavatarbrdfsinglepassskin_double.fx and its dxt5n
 // variant), the eye (custom/interior/eyeshader.fx and its dxt5n and fast variants), the portrait BRDF (portraitbasic.fx
-// and its dxt5n variant), the plain skin (custom/interior/skinnedavatarskin.fx), the legacy avatar effect (skinnedavatar.fx), the gamma
+// and its dxt5n variant), the plain hair (skinnedavatarhair.fx and its dxt5n variant), the plain skin (custom/interior/skinnedavatarskin.fx), the legacy avatar effect (skinnedavatar.fx), the gamma
 // BRDF entries (custom/interior/skinnedavatarbrdf.fx, its detailed and double-material variants)
 // and the linear BRDF entries (custom/interior/
 // skinnedavatarbrdflinear.fx, its dxt5n normal-map variant, and the double-material linear BRDF and its dxt5n variant).
@@ -40,6 +40,8 @@ const ENTRIES = [
     [ "/custom/interior/eyeshader_fast_dxt5n.fx", [ "Main" ] ],
     [ "/custom/interior/portraitbasic.fx", [ "Main" ] ],
     [ "/custom/interior/portraitbasic_dxt5n.fx", [ "Main" ] ],
+    [ "/custom/interior/skinnedavatarhair.fx", [ "Main" ] ],
+    [ "/custom/interior/skinnedavatarhair_dxt5n.fx", [ "Main" ] ],
     [ "/custom/interior/skinnedavatarskin.fx", [ "Main" ] ],
     [ "/custom/interior/skinnedavatar.fx", [ "Main" ] ],
     [ "/custom/interior/skinnedavatarbrdf.fx", [ "Main" ] ],

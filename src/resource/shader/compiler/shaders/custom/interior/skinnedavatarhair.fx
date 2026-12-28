@@ -18,6 +18,9 @@
 // pass, which writes the shading normal; Picking, as the shipped space V5 Picking; Shadow, the sun
 // cascades' caster; DynamicLightShadow, the local lights' caster.
 
+// Not in the shipped effect: the view modes, thermal and night vision (AvatarViewMode.fxh), at clothing's heat.
+#pragma permutation(VIEW_MODE, values=(VIEW_MODE_NORMAL, VIEW_MODE_THERMAL, VIEW_MODE_NIGHT))
+
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
 #include "../../carbon/include/Carbon/Math.fxh"
 #include "SpaceObjectLighting.fxh"
@@ -38,6 +41,7 @@ CharacterObjectDataPS PerObjectPS;
 #include "DynamicLightShadowCaster.fxh"
 #include "SkinPicking.fxh"
 #include "AvatarSpaceEntry.fxh"
+#include "AvatarViewMode.fxh"
 
 // --------------------------------------------------------------------------------------------------
 // vertex stages
@@ -96,11 +100,17 @@ AvatarSpaceOutput AvatarHairPlainMainPS( AvatarHairVSOutput input )
     float2 normalMap = GetAvatarNormalMapXY( NormalMap.Sample( GlowMapSampler, input.texCoord.xy ) );
     float alpha;
     AvatarHairSurface surface = GetAvatarHairPlainSurface( input.texCoord.xy, normalMap, input.normal, input.tangent, input.binormal, input.eyeOffset.xyz, CharacterSpaceSceneData.x, alpha );
+#ifdef AVATAR_VIEW_MODE_ALTERNATE
+    ClipAvatarHairPlain( alpha );
+    // It has no skin glow.
+    return GetAvatarViewModeOutput( surface.albedo, surface.normal, 0.0, float3( 0.0, 0.0, 0.0 ), input.worldPosition, input.eyeOffset.w, input.position.xy, input.lastClipPosition );
+#else
     float3 color = GetAvatarHairPlainSpaceColor( surface, input.worldPosition, input.objectPosition, input.position.xy );
 
     ClipAvatarHairPlain( alpha );
     // Departure: no saturate on the lit colour.
     return GetAvatarSpaceOutput( color, input.eyeOffset.w, input.position.xy, input.lastClipPosition );
+#endif
 }
 
 // --------------------------------------------------------------------------------------------------
