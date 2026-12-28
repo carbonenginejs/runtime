@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test, { beforeEach, afterEach } from "node:test";
+import test, { before, after, beforeEach, afterEach } from "node:test";
 import { Backend, CjsLibrary, cjs, CjsWebGLProbe, Tr2PlatformInfo, Tr2VideoAdapter } from "../../../npm/dist/core/index.js";
 import { CjsLibraryBackendWebgpu } from "../../../npm/dist/core/CjsLibraryBackendWebgpu.js";
 import { CjsLibraryBackend } from "../../../npm/dist/core/CjsLibraryBackend.js";
@@ -13,6 +13,15 @@ import { registerSetting, SettingCategory } from "../../../npm/dist/blue/exposur
 import { GetEffectPathDefaults } from "../../../npm/dist/trinity/shader/effectPath.js";
 import { Tr2EffectRes } from "../../../npm/dist/trinity/shader/Tr2EffectRes.js";
 import "../../support/frameLoop.js";
+
+// Tny watches its canvas with the browser's ResizeObserver, which Node lacks; these canvases never resize.
+class ResizeObserverStandIn
+{
+    observe() {}
+    disconnect() {}
+}
+before(() => { globalThis.ResizeObserver = ResizeObserverStandIn; });
+after(() => { delete globalThis.ResizeObserver; });
 
 let previousServices;
 beforeEach(() =>
