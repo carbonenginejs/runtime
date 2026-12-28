@@ -305,6 +305,9 @@ export class Tr2PostProcessRenderer extends IRoot
   /** @carbon */
   _bokehFrameCounter = 0;
 
+  /** Ours: the bokeh effect descriptions whose colour sampler `_FixBokehColourSampler` has fixed. */
+  _bokehSamplerFixed = new WeakSet();
+
   /**
    * Returns the active Carbon post-process quality.
    *
@@ -1868,6 +1871,42 @@ export class Tr2PostProcessRenderer extends IRoot
    * @returns {void}
    * @carbon
    */
+  /**
+   * Fix (shipped Bokeh.fx and BokehTAA.fx sampler state; Carbon known defect CE-503): both bokeh effects read
+   * BlitCurrent at its own resolution through a static sampler declared linear minification, point magnification,
+   * linear mip, so each of the bokeh's sub-texel taps snaps to a whole texel and fine detail streaks inside the blur,
+   * with stepped bokeh edges. We make that sampler magnify linearly, once per effect description, before the
+   * description's first draw seeds its static bindings (Tr2Material._SeedStaticBindings).
+   * @param {Tr2Effect} effect A bokeh effect about to draw.
+   * @returns {void}
+   */
+  _FixBokehColourSampler(effect)
+  {
+    if (effect.shader === null) return;
+
+    const description = effect.shader.GetEffect();
+    if (this._bokehSamplerFixed.has(description)) return;
+
+    const techniques = description.techniques;
+    for (let t = 0; t < techniques.length; t++)
+    {
+      const passes = techniques[t].passes;
+      for (let p = 0; p < passes.length; p++)
+      {
+        const stages = passes[p].stageInputs;
+        for (let s = 0; s < stages.length; s++)
+        {
+          for (const setup of stages[s].samplers.values())
+          {
+            const sampler = setup.sampler;
+            if (sampler.minFilter === 2 && sampler.magFilter === 1) sampler.magFilter = 2;
+          }
+        }
+      }
+    }
+    this._bokehSamplerFixed.add(description);
+  }
+
   RenderDepthOfField(dest, gpuResourcePool, renderContext, depthOfField, temporal, upscalingAmount, renderer)
   {
     GPU_REGION(renderContext, "DepthOfField");
@@ -1941,6 +1980,7 @@ export class Tr2PostProcessRenderer extends IRoot
         bokeh.SetParameter__TextureAL("BlitCurrent", dest);
         bokeh.SetParameter__TextureAL("CoCMap", coc.Get());
         bokeh.SetParameter__Vector4("BokehInfo", [ adjustedScale, angle, samplesPerPixel, 0 ]);
+        this._FixBokehColourSampler(bokeh);
         try
         {
           Tr2PostProcessRenderer.drawInto(blur.Get(), Tr2LoadAction.DONT_CARE, bokeh, renderContext, renderer);
@@ -1966,6 +2006,7 @@ export class Tr2PostProcessRenderer extends IRoot
         blend.SetParameter__TextureAL("CoCMap", coc.Get());
         blend.SetParameter__Vector4("BokehInfo", [ adjustedScale, 0, 0, 0 ]);
         blend.SetOption("BOKEH_SHAPE", shape);
+        this._FixBokehColourSampler(blend);
         try
         {
           Tr2PostProcessRenderer.drawInto(blur.Get(), Tr2LoadAction.DONT_CARE, blend, renderContext, renderer);
@@ -1984,6 +2025,7 @@ export class Tr2PostProcessRenderer extends IRoot
         fill.SetParameter__TextureAL("CoCMap", coc.Get());
         fill.SetParameter__Vector4("BokehInfo", [ adjustedScale, 0, 0, 0 ]);
         fill.SetOption("BOKEH_SHAPE", shape);
+        this._FixBokehColourSampler(fill);
         try
         {
           Tr2PostProcessRenderer.drawInto(dest, Tr2LoadAction.DONT_CARE, fill, renderContext, renderer);
