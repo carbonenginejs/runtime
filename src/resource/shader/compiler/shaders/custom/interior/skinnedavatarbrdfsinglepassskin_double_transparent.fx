@@ -22,6 +22,9 @@
 
 // Not in the shipped effect: a garment's cloth area takes CLOTH_JOINTS_RING, which reads its joints from the bone ring (SkinVertex.fxh).
 #pragma permutation(CLOTH_JOINTS, values=(CLOTH_JOINTS_CONSTANTS, CLOTH_JOINTS_RING))
+// Not in the shipped effect: the view modes, thermal and night vision (AvatarViewMode.fxh); skin is the warmest family.
+#pragma permutation(VIEW_MODE, values=(VIEW_MODE_NORMAL, VIEW_MODE_THERMAL, VIEW_MODE_NIGHT))
+#define THERMAL_MATERIAL_HEAT_DEFAULT 1.0
 
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
 #include "../../carbon/include/Carbon/Math.fxh"
@@ -41,6 +44,7 @@ CharacterObjectDataPS PerObjectPS;
 #include "SkinVertex.fxh"
 #include "SkinPicking.fxh"
 #include "AvatarSpaceEntry.fxh"
+#include "AvatarViewMode.fxh"
 #include "SkinDoubleShadow.fxh"
 
 // --------------------------------------------------------------------------------------------------
@@ -88,12 +92,19 @@ float3 GetSkinDoubleTransparentSpaceColor( SkinDoubleSurface surface, float3 wor
 float4 SkinDoubleTransparentMainPS( SkinVSOutput input ) : SV_Target0
 {
     SkinDoubleSurface surface = GetSkinDoubleSurface( input.texCoord, input.normal, input.tangent, input.binormal, input.eyeOffset, CharacterSpaceSceneData.x );
+#ifdef AVATAR_VIEW_MODE_ALTERNATE
+    float alpha = CombineCutMaskAlpha( surface.baseAlpha, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
+    ClipCutMask( alpha, DecalClip > 0.5 );
+
+    return GetAvatarViewModeTransparentOutput( surface.albedo, surface.normal, surface.glow, SkinGlowColor.rgb, input.worldPosition, input.eyeOffset.w, input.position.xy, alpha );
+#else
     float3 color = GetSkinDoubleTransparentSpaceColor( surface, input.worldPosition, input.position.xy );
 
     float alpha = CombineCutMaskAlpha( surface.baseAlpha, CutMaskMap.Sample( GlowMapSampler, input.texCoord.zw ).r );
     ClipCutMask( alpha, DecalClip > 0.5 );
 
     return GetAvatarSpaceTransparentOutput( color, input.eyeOffset.w, alpha );
+#endif
 }
 
 // --------------------------------------------------------------------------------------------------

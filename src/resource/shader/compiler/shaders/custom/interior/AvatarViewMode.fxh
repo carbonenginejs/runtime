@@ -11,7 +11,8 @@
 //   with no specular or reflection, through the entry's normal output (fog, gamma brightness, sRGB); the post tints it.
 // The received light is the light each entry walks (the ambient with the SH, the sun with its shadow and the scene's
 // sun scale, the tile's opaque local lights with their shadows, the ambient occlusion), each light at a Lambert
-// response, so every entry family receives alike.
+// response, so every entry family receives alike. A transparent-list entry receives its own: the transparent tile list
+// and no ambient occlusion (GetAvatarViewModeTransparentOutput), and writes the value with its own alpha and blend.
 //
 // The including entry includes AvatarSpaceEntry.fxh first, and may define THERMAL_MATERIAL_HEAT_DEFAULT before this
 // file (0.3, clothing, when it does not). An entry with the skin glow passes its glow and SkinGlowColor
@@ -42,9 +43,9 @@ float GetAvatarViewLuminance( float3 color )
     return dot( color, float3( 0.2126, 0.7152, 0.0722 ) );
 }
 
-// The light a surface with this normal receives, before its albedo: the ambient, the sun and the tile's opaque local
-// lights, each at a Lambert response, times the ambient occlusion.
-float3 GetAvatarSpaceReceivedLight( float3 normal, float3 worldPosition, float2 vpos )
+// The light a surface with this normal receives, before its albedo: the ambient, the sun and the tile list's local
+// lights (lightList, a LIGHT_LIST_TYPE), each at a Lambert response.
+float3 GetAvatarSpaceListReceivedLight( float3 normal, float3 worldPosition, float2 vpos, uint lightList )
 {
     float3 received = GetAvatarSpaceAmbient( normal );
 
@@ -52,7 +53,7 @@ float3 GetAvatarSpaceReceivedLight( float3 normal, float3 worldPosition, float2 
     received += sunColor * saturate( dot( normal, PerFramePS.SunDirection.xyz ) );
 
     ShadowData shadowData = GetShadowData( vpos, PerFramePS );
-    for( uint node = GetDynamicLightingListHead( uint2( vpos ), uint( PerFramePS.RenderTargetData.x ), LIGHT_LIST_TYPE_OPAQUE ); node != 0; node = LightIndexBuffer[node + 1] )
+    for( uint node = GetDynamicLightingListHead( uint2( vpos ), uint( PerFramePS.RenderTargetData.x ), lightList ); node != 0; node = LightIndexBuffer[node + 1] )
     {
         ComputedDynamicLight light;
         if( GetCharacterDynamicLight( shadowData, LightIndexBuffer[node], worldPosition, PerFramePS, PerObjectPS.LightingSettings.IncomingLight, PerObjectPS.LightingSettings.LocalLights, PerObjectPS.LightingSettings.Debug, light ) )
@@ -60,23 +61,49 @@ float3 GetAvatarSpaceReceivedLight( float3 normal, float3 worldPosition, float2 
             received += light.lightColor * saturate( dot( normal, light.lightDirection ) );
         }
     }
+    return received;
+}
 
-    return ApplyAvatarSpaceOcclusion( received, vpos );
+// The light an opaque-list surface receives: the tile's opaque lights, times the ambient occlusion.
+float3 GetAvatarSpaceReceivedLight( float3 normal, float3 worldPosition, float2 vpos )
+{
+    return ApplyAvatarSpaceOcclusion( GetAvatarSpaceListReceivedLight( normal, worldPosition, vpos, LIGHT_LIST_TYPE_OPAQUE ), vpos );
+}
+
+// The view mode's value for a surface in the light it receives: its heat in thermal view, its grey in night vision.
+float GetAvatarViewModeValue( float3 albedo, float3 received, float glow, float3 glowColor )
+{
+#if VIEW_MODE == VIEW_MODE_THERMAL
+    return ThermalMaterialHeat + glow + AVATAR_LIGHT_HEAT_WEIGHT * GetAvatarViewLuminance( received );
+#else
+    return AVATAR_NIGHT_GAIN * GetAvatarViewLuminance( albedo * received + glowColor * glow );
+#endif
 }
 
 // Main's output in a view mode, for a surface's albedo, shading normal, glow and glow colour.
 AvatarSpaceOutput GetAvatarViewModeOutput( float3 albedo, float3 normal, float glow, float3 glowColor, float3 worldPosition, float eyeDistance, float2 vpos, float4 lastClipPosition )
 {
-    float3 received = GetAvatarSpaceReceivedLight( normal, worldPosition, vpos );
+    float value = GetAvatarViewModeValue( albedo, GetAvatarSpaceReceivedLight( normal, worldPosition, vpos ), glow, glowColor );
 #if VIEW_MODE == VIEW_MODE_THERMAL
-    float heat = ThermalMaterialHeat + glow + AVATAR_LIGHT_HEAT_WEIGHT * GetAvatarViewLuminance( received );
     AvatarSpaceOutput output;
-    output.color = float4( heat, heat, heat, 1.0 );
+    output.color = float4( value, value, value, 1.0 );
     output.velocity = float4( GetVelocity( vpos, lastClipPosition, PerFramePS ), 0.0, 1.0 );
     return output;
 #else
-    float grey = AVATAR_NIGHT_GAIN * GetAvatarViewLuminance( albedo * received + glowColor * glow );
-    return GetAvatarSpaceOutput( float3( grey, grey, grey ), eyeDistance, vpos, lastClipPosition );
+    return GetAvatarSpaceOutput( float3( value, value, value ), eyeDistance, vpos, lastClipPosition );
+#endif
+}
+
+// A transparent-list Main's output in a view mode: the value in the light of the tile's transparent list, which
+// chains into the opaque one, with no ambient occlusion, as a transparent entry lights itself, written with the
+// entry's own alpha: heat unencoded, grey through the transparent output (GetAvatarSpaceTransparentOutput).
+float4 GetAvatarViewModeTransparentOutput( float3 albedo, float3 normal, float glow, float3 glowColor, float3 worldPosition, float eyeDistance, float2 vpos, float alpha )
+{
+    float value = GetAvatarViewModeValue( albedo, GetAvatarSpaceListReceivedLight( normal, worldPosition, vpos, LIGHT_LIST_TYPE_TRANSPARENT ), glow, glowColor );
+#if VIEW_MODE == VIEW_MODE_THERMAL
+    return float4( value, value, value, alpha );
+#else
+    return GetAvatarSpaceTransparentOutput( float3( value, value, value ), eyeDistance, alpha );
 #endif
 }
 
