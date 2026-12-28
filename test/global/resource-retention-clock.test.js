@@ -45,6 +45,11 @@ test("manager and device retention share active time, survive suspension, and st
   blue.resMan = manager;
   t.after(() => { blue.resMan = previous; });
   manager.SetAutoPurgePolicy({ maxIdleMilliseconds: 30000 });
+  // The device's idle window matches the manager's, so one run of active frames expires both.
+  const settings = Tr2Renderer.getSettings();
+  const oldIdleRule = settings.GetValue("resourceIdleRule");
+  settings.SetValue("resourceIdleRule", 30);
+  t.after(() => { settings.SetValue("resourceIdleRule", oldIdleRule); });
   const oldResources = TriDevice.resources._resourcesRegistered, oldGenerations = TriDevice.resources._registeredGenerations;
   TriDevice.resources._resourcesRegistered = []; TriDevice.resources._registeredGenerations = [];
   t.after(() => { TriDevice.resources._resourcesRegistered = oldResources; TriDevice.resources._registeredGenerations = oldGenerations; });
