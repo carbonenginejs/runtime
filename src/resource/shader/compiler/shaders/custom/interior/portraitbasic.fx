@@ -24,6 +24,12 @@
 // lit by the tile's transparent list and written as the additive avatar passes write
 // theirs; no Depth technique, as for any transparent area.
 
+// Not in the shipped effect: the view modes, thermal and night vision (AvatarViewMode.fxh), at clothing's heat; the
+// additive variant draws in the transparent list and has none.
+#ifndef PORTRAIT_BASIC_ADDITIVE
+#pragma permutation(VIEW_MODE, values=(VIEW_MODE_NORMAL, VIEW_MODE_THERMAL, VIEW_MODE_NIGHT))
+#endif
+
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
 #include "../../carbon/include/Carbon/Math.fxh"
 #include "SpaceObjectLighting.fxh"
@@ -42,6 +48,7 @@ CharacterObjectDataPS PerObjectPS;
 #include "SkinVertex.fxh"
 #include "SkinPicking.fxh"
 #include "AvatarSpaceEntry.fxh"
+#include "AvatarViewMode.fxh"
 
 // --------------------------------------------------------------------------------------------------
 // Main
@@ -100,10 +107,15 @@ float4 PortraitBasicMainPS( SkinVSOutput input ) : SV_Target0
 AvatarSpaceOutput PortraitBasicMainPS( SkinVSOutput input )
 {
     PortraitBasicSurface surface = GetPortraitBasicSurface( input.texCoord, input.normal, input.tangent, input.binormal, input.eyeOffset, CharacterSpaceSceneData.x );
+#ifdef AVATAR_VIEW_MODE_ALTERNATE
+    // It has no skin glow.
+    return GetAvatarViewModeOutput( surface.diffuseColor, surface.normal, 0.0, float3( 0.0, 0.0, 0.0 ), input.worldPosition, input.eyeOffset.w, input.position.xy, input.lastClipPosition );
+#else
     float3 color = GetPortraitBasicSpaceColor( surface, input.worldPosition, input.position.xy );
 
     // Departure: no saturate and power of 1 / 2.2 on the lit colour.
     return GetAvatarSpaceOutput( color, input.eyeOffset.w, input.position.xy, input.lastClipPosition );
+#endif
 }
 #endif
 

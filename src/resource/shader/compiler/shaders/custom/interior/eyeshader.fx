@@ -19,6 +19,11 @@
 // call SkinVertex.fxh's shared bodies. Picking's vertex stage is the skins'
 // (SkinVertex.fxh) and its pixel stage the shipped space V5 Picking's (SkinPicking.fxh).
 
+// Not in the shipped effect: the view modes, thermal and night vision (AvatarViewMode.fxh), at skin's heat, as the
+// eye is at the body's warmth.
+#pragma permutation(VIEW_MODE, values=(VIEW_MODE_NORMAL, VIEW_MODE_THERMAL, VIEW_MODE_NIGHT))
+#define THERMAL_MATERIAL_HEAT_DEFAULT 1.0
+
 #include "../../carbon/include/Carbon/SpaceScene/PerSceneData.fxh"
 #include "../../carbon/include/Carbon/Math.fxh"
 #include "SpaceObjectLighting.fxh"
@@ -37,6 +42,7 @@ CharacterObjectDataPS PerObjectPS;
 #include "SkinVertex.fxh"
 #include "SkinPicking.fxh"
 #include "AvatarSpaceEntry.fxh"
+#include "AvatarViewMode.fxh"
 
 // --------------------------------------------------------------------------------------------------
 // vertex stages
@@ -117,10 +123,15 @@ float3 GetEyeShaderSpaceColor( EyeShaderSurface surface, float3 worldPosition, f
 AvatarSpaceOutput EyeShaderMainPS( SkinVSOutput input )
 {
     EyeShaderSurface surface = GetEyeShaderSurface( input.texCoord, input.normal, input.tangent, input.binormal, input.eyeOffset, CharacterSpaceSceneData.x );
+#ifdef AVATAR_VIEW_MODE_ALTERNATE
+    // The iris's diffuse colour and the normal its diffuse takes; it has no skin glow.
+    return GetAvatarViewModeOutput( surface.diffuseColor, surface.diffuseNormal, 0.0, float3( 0.0, 0.0, 0.0 ), input.worldPosition, input.eyeOffset.w, input.position.xy, input.lastClipPosition );
+#else
     float3 color = GetEyeShaderSpaceColor( surface, input.worldPosition, input.position.xy );
 
     // Departure: no saturate and power of 1 / 2.2 on the lit colour.
     return GetAvatarSpaceOutput( color, input.eyeOffset.w, input.position.xy, input.lastClipPosition );
+#endif
 }
 
 // --------------------------------------------------------------------------------------------------

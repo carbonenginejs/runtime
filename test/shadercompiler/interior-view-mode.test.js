@@ -1,7 +1,8 @@
 // The view modes of the V5 space character entries (custom/interior/AvatarViewMode.fxh): the VIEW_MODE permutation
 // (VIEW_MODE_NORMAL, VIEW_MODE_THERMAL, VIEW_MODE_NIGHT) of the single- and two-material skins
 // (custom/interior/skinnedavatarbrdfsinglepassskin_single.fx, skinnedavatarbrdfsinglepassskin_double.fx and its dxt5n
-// variant), the plain skin (custom/interior/skinnedavatarskin.fx), the legacy avatar effect (skinnedavatar.fx), the gamma
+// variant), the eye (custom/interior/eyeshader.fx and its dxt5n and fast variants), the portrait BRDF (portraitbasic.fx
+// and its dxt5n variant), the plain skin (custom/interior/skinnedavatarskin.fx), the legacy avatar effect (skinnedavatar.fx), the gamma
 // BRDF entries (custom/interior/skinnedavatarbrdf.fx, its detailed and double-material variants)
 // and the linear BRDF entries (custom/interior/
 // skinnedavatarbrdflinear.fx, its dxt5n normal-map variant, and the double-material linear BRDF and its dxt5n variant).
@@ -33,6 +34,12 @@ const ENTRIES = [
     [ "/custom/interior/skinnedavatarbrdfsinglepassskin_double.fx", [ "Main", "SSSSS" ] ],
     [ "/custom/interior/skinnedavatarbrdfsinglepassskin_double_dxt5n.fx", [ "Main", "SSSSS" ] ],
     [ "/custom/interior/skinnedavatarbrdfsinglepassskin_single_dxt5n.fx", [ "Main", "SSSSS" ] ],
+    [ "/custom/interior/eyeshader.fx", [ "Main" ] ],
+    [ "/custom/interior/eyeshader_dxt5n.fx", [ "Main" ] ],
+    [ "/custom/interior/eyeshader_fast.fx", [ "Main" ] ],
+    [ "/custom/interior/eyeshader_fast_dxt5n.fx", [ "Main" ] ],
+    [ "/custom/interior/portraitbasic.fx", [ "Main" ] ],
+    [ "/custom/interior/portraitbasic_dxt5n.fx", [ "Main" ] ],
     [ "/custom/interior/skinnedavatarskin.fx", [ "Main" ] ],
     [ "/custom/interior/skinnedavatar.fx", [ "Main" ] ],
     [ "/custom/interior/skinnedavatarbrdf.fx", [ "Main" ] ],
