@@ -10,7 +10,11 @@ import { ITr2GrannyAnimationOwner } from "../../trinity/core/animation/ITr2Grann
 import { ITr2ControllerOwner } from "../../trinity/controllers/ITr2ControllerOwner.js";
 import { Tr2TimelineController } from "../../trinity/controllers/timeline/Tr2TimelineController.js";
 import { ITr2Controller } from "../../trinity/controllers/ITr2Controller/ITr2Controller.js";
-import { UnlinkReason } from "../../trinity/controllers/enums.js";
+import { Tr2Controller } from "../../trinity/controllers/Tr2Controller.js";
+import { Tr2ControllerEventHandler } from "../../trinity/controllers/Tr2ControllerEventHandler.js";
+import { Tr2ControllerFloatVariable } from "../../trinity/controllers/expression/Tr2ControllerFloatVariable.js";
+import { Type, UnlinkReason } from "../../trinity/controllers/enums.js";
+import { CjsAvatarActionCrossFade } from "./animation/CjsAvatarActionCrossFade.js";
 import { Tr2GStateAnimation } from "../trinity/trinityCore/Tr2GStateAnimation.js";
 import "./CjsAvatarSculptOverlay.js";
 import "./animation/CjsAvatarPoseModifier.js";
@@ -255,6 +259,12 @@ export class CjsAvatar extends Tr2IntSkinnedObject
         SCENE_INPUTS_INTERIOR: 0,
         SCENE_INPUTS_V5: 1
     };
+
+    /** The name of the controller `CrossFade` builds, and of the event it raises on it. */
+    static crossFadeName = "CjsCrossFade";
+
+    /** The name of that controller's blend-time variable. */
+    static crossFadeVariable = "CjsCrossFadeTime";
 
     /**
      * The scene inputs the avatar's holder supplies (`SceneInputs`); `SCENE_INPUTS_INTERIOR` by default, as the interior
@@ -766,6 +776,47 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     HandleControllerEvent(name)
     {
         for (let i = 0; i < this.controllers.length; i++) this.controllers[i].HandleEvent(name);
+    }
+
+    /**
+     * Fades from the pose drawn into what the updater samples next, over `seconds` of the avatar's animation time: the
+     * door a host calls just before it switches a clip on the updater itself (`Tr2GrannyAnimation.PlayAnimation`,
+     * `PlayLayerAnimation`), as the movement's clip event fades a base-layer pick (`CjsAvatarBuildMovement`). On its
+     * first call the avatar builds a controller of its own for it (`crossFadeName`): a blend-time variable and an
+     * event handler holding one `CjsAvatarActionCrossFade` whose blend time is that variable, updating every frame as the
+     * movement's controllers do (`updateThrottle` off), so the fade leaves on the frame it ends; it joins the avatar's
+     * controllers and starts. Each call sets the variable and raises the handler's event on that controller, so a
+     * switch made while a fade runs fades again from the pose drawn (`CjsAvatarActionCrossFade.Start`).
+     *
+     * Ours (the avatar's animation doors): the base-layer cross-fade, started by a host's clip switch as well as by the
+     * movement controller.
+     * @param {number} seconds The seconds the fade takes; 0 or less fades nothing.
+     * @returns {void}
+     */
+    CrossFade(seconds)
+    {
+        let controller = null;
+        for (let i = 0; i < this.controllers.length; i++) if (this.controllers[i].name === CjsAvatar.crossFadeName) controller = this.controllers[i];
+        if (controller === null)
+        {
+            controller = new Tr2Controller();
+            controller.name = CjsAvatar.crossFadeName;
+            controller.updateThrottle = false;
+            const variable = new Tr2ControllerFloatVariable();
+            variable.name = CjsAvatar.crossFadeVariable;
+            variable.variableType = Type.FLOAT;
+            controller.variables.Append(variable);
+            const fade = new CjsAvatarActionCrossFade();
+            fade.blendTime = CjsAvatar.crossFadeVariable;
+            const handler = new Tr2ControllerEventHandler();
+            handler.name = CjsAvatar.crossFadeName;
+            handler.actions.Append(fade);
+            controller.eventHandlers.Append(handler);
+            this.AddController(controller);
+            controller.Start();
+        }
+        controller.SetVariable(CjsAvatar.crossFadeVariable, seconds);
+        controller.HandleEvent(CjsAvatar.crossFadeName);
     }
 
     /**

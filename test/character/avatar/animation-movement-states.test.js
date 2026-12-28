@@ -175,7 +175,7 @@ function Controller(edit = null)
     factory.SetDataMgr(mgr);
     const controller = new CjsAvatarController();
     controller.SetFactory(factory);
-    return { controller, mgr };
+    return { controller, mgr, factory };
 }
 
 /**
@@ -605,6 +605,54 @@ test("every hand-over onto a base-layer pose fades from the pose drawn: the stop
         assert.equal(avatar.poseModifier.producers.length, 0, sex + ": the pick's fade has left");
         scene.RemoveDynamic(avatar);
     }
+});
+
+test("a host's own clip switch fades through the avatar's CrossFade door: from the pose drawn over its seconds, again from the pose drawn when switched mid-fade, on one controller of the avatar's own",
+    { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+{
+    await Content(t);
+    const { device, clock } = Device(t);
+    const { controller, mgr, factory } = Controller();
+    const { avatar, scene } = await LoadDefault(t, device, controller, "female");
+    const drive = Driver(device, clock, scene, avatar), data = mgr.GetMovementData("female");
+    drive.Run(() => drive.frame > 10);
+
+    // Two base-layer clips the movement does not play, loaded as a host loads them; the avatar plays them as the host's
+    // switch, the fade started by the door just before.
+    const body = controller.GetAnimationListData().find(row => row.layer === "");
+    const picks = body.clips.filter(clip => clip.name !== body.clip && !data.clips.some(row => row.clip.name === clip.name)).slice(0, 2);
+    assert.equal(picks.length, 2);
+    for (const pick of picks) assert.equal(await factory.LoadAnimationClip(controller.GetDefinition(), "", pick.name), true);
+    const seconds = 0.4, frames = Math.round(seconds * 30);
+
+    avatar.CrossFade(seconds);
+    avatar.SetAnimationLayerClip("", picks[0].name);
+    assert.equal(avatar.poseModifier.producers.length, 1, "the switch fades");
+    const start = drive.frame;
+    drive.Run(() => drive.frame >= start + frames + 12);
+    let { step, next } = HandOverStep(drive.poseSteps);
+    const { bound, largest } = FadeSpeed(drive.poses, drive.poseSteps, 1, frames - 1);
+    t.diagnostic("switch to " + picks[0].name + ": pose step " + step.toFixed(4) + " m, the frames after it at most " + next.toFixed(4) + " m; the fade's frames at most " + largest.toFixed(4) + " m against " + bound.toFixed(4));
+    assert.ok(step <= next * 1.25, "no pose jump into the clip: " + step.toFixed(4) + " against " + next.toFixed(4));
+    assert.ok(largest <= bound, "the fade takes its seconds: " + largest.toFixed(4) + " against " + bound.toFixed(4));
+    assert.equal(avatar.poseModifier.producers.length, 0, "the fade has left");
+
+    // Switched again, and once more while that fade runs: each fades from the pose drawn.
+    avatar.CrossFade(seconds);
+    avatar.SetAnimationLayerClip("", picks[1].name);
+    const again = drive.frame;
+    drive.Run(() => drive.frame >= again + 4);
+    avatar.CrossFade(seconds);
+    avatar.SetAnimationLayerClip("", picks[0].name);
+    drive.Run(() => drive.frame >= again + 4 + frames + 12);
+    ({ step, next } = HandOverStep(drive.poseSteps));
+    t.diagnostic("switch back mid-fade: pose step " + step.toFixed(4) + " m, the frames after it at most " + next.toFixed(4) + " m");
+    assert.ok(step <= next * 1.25, "no pose jump at a switch made mid-fade: " + step.toFixed(4) + " against " + next.toFixed(4));
+    assert.equal(avatar.poseModifier.producers.length, 0, "the fades have left");
+    let own = 0;
+    for (let i = 0; i < avatar.controllers.length; i++) if (avatar.controllers[i].name === "CjsCrossFade") own++;
+    assert.equal(own, 1, "one controller of the avatar's own, built once");
+    scene.RemoveDynamic(avatar);
 });
 
 test("a fade keeps the pose before the producers after it: a head turn they add counts once while it fades, and a change of it shows in the next frame; a fade started again keeps the pose it drew",
