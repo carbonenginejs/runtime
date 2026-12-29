@@ -12,6 +12,10 @@ import * as CcpLog from "#logging";
  * @property {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibPatternData|null} pattern The pattern it takes, or null
  *   for none.
  * @property {Array<ArrayLike<number>>|null} colors The colours read, or null where the slot does not read them.
+ * @property {number|null} weight The part's weight a bake reads; null where the slot does not read it.
+ * @property {number|null} strength The archetype's strength the morph reads; null where the slot does not read it.
+ * @property {Array<{ name: string, value: number }>|null} sculpt The archetype's sculpt the morph reads; null where
+ *   the slot does not read it.
  */
 
 /**
@@ -24,6 +28,9 @@ import * as CcpLog from "#logging";
  *   null for a part that takes none, and for a bake.
  * @property {Array<ArrayLike<number>>} colors The colours of areas 1 to 3 it shows: its own where its part list gives
  *   them, else its colour set's; empty for a part that takes none, and for a bake.
+ * @property {number} weight Its part's weight (`CjsAvatarPartDataEntry.weight`); 1 for a bake and the morph.
+ * @property {number} strength Its part's strength; 1 for a bake and the morph.
+ * @property {Array<{ name: string, value: number }>} sculpt Its part's sculpt, copied; empty for a bake and the morph.
  * @property {CjsAvatarPlanRead[]} reads What it read: a part slot, its part; a bake, each part composited into it; the
  *   morph, each part with utility shapes and the archetype.
  * @property {Map<string, number>|null} weights The morph's fitting weights by lower-case morph target name; null for
@@ -104,7 +111,7 @@ export class CjsAvatarPlan
         for (let i = 0; i < partData.parts.length; i++)
         {
             const entry = partData.parts[i];
-            this._AddSlot(entry.category, entry.name, entry.colorSet, entry.pattern, entry.colors, dataMgr);
+            this._AddSlot(entry.category, entry.name, entry, dataMgr);
         }
 
         // Each slot's dependants fill the slots no worn part fills; the slots added here add theirs in turn.
@@ -119,7 +126,7 @@ export class CjsAvatarPlan
                     CcpLog.CCP_LOGERR("Couldn't find the dependant part %s of %s", dependants[i], slot.part.name);
                     continue;
                 }
-                if (!this.slots.has(part.category)) this._AddSlot(part.category, part.name, "", "", [], dataMgr);
+                if (!this.slots.has(part.category)) this._AddSlot(part.category, part.name, null, dataMgr);
             }
         }
 
@@ -140,7 +147,8 @@ export class CjsAvatarPlan
             for (let i = 0; i < part.dependantUtilityRequests.length; i++) requests.push(part.dependantUtilityRequests[i]);
             for (let i = 0; i < part.utilityOcclusions.length; i++) occlusions.push(part.utilityOcclusions[i]);
             for (let i = 0; i < part.dependantUtilityOcclusions.length; i++) occlusions.push(part.dependantUtilityOcclusions[i]);
-            fitted.push({ part, partType, colorSet: null, pattern: null, colors: null });
+            const archetype = partType.archetype;
+            fitted.push({ part, partType, colorSet: null, pattern: null, colors: null, weight: null, strength: archetype ? slot.strength : null, sculpt: archetype ? slot.sculpt : null });
         }
 
         // Each bake reads the parts composited into it, with the colours it consumes.
@@ -153,17 +161,17 @@ export class CjsAvatarPlan
             let bake = this.slots.get(read.partType.bake);
             if (bake === undefined)
             {
-                bake = { name: read.partType.bake, buildKind: CjsAvatarPlan.BAKE, part: null, colorSet: null, colors: [], weights: null, reads: [] };
+                bake = { name: read.partType.bake, buildKind: CjsAvatarPlan.BAKE, part: null, colorSet: null, colors: [], weight: 1, strength: 1, sculpt: [], weights: null, reads: [] };
                 this.slots.set(bake.name, bake);
             }
-            bake.reads.push({ part: read.part, partType: read.partType, colorSet: slot.colorSet, pattern: read.pattern, colors: slot.colors });
+            bake.reads.push({ part: read.part, partType: read.partType, colorSet: slot.colorSet, pattern: read.pattern, colors: slot.colors, weight: slot.weight, strength: null, sculpt: null });
         }
 
         if (fitted.length > 0)
         {
             const weights = new Map(), shapes = CjsAvatarPlan.resolveUtilityShapes(requests, occlusions);
             for (let i = 0; i < shapes.length; i++) weights.set(shapes[i].targetName, shapes[i].weight);
-            this.slots.set(CjsAvatarPlan.MORPH, { name: CjsAvatarPlan.MORPH, buildKind: CjsAvatarPlan.MORPH, part: null, colorSet: null, colors: [], weights, reads: fitted });
+            this.slots.set(CjsAvatarPlan.MORPH, { name: CjsAvatarPlan.MORPH, buildKind: CjsAvatarPlan.MORPH, part: null, colorSet: null, colors: [], weight: 1, strength: 1, sculpt: [], weights, reads: fitted });
         }
     }
 
@@ -188,13 +196,15 @@ export class CjsAvatarPlan
      * Resolves one part's slot and adds it.
      * @param {string} category The part type.
      * @param {string} name The part's name.
-     * @param {string} colorSetName The colour set chosen; empty for the part's first.
-     * @param {string} patternName The pattern chosen; empty for none.
-     * @param {Array<ArrayLike<number>>} colors Its own colours; empty for the colour set's.
+     * @param {import("./CjsAvatarPartDataEntry.js").CjsAvatarPartDataEntry|null} entry Its part list entry: its colour
+     *   set, pattern, colours and values; null for a dependant, which takes the part's first colour set and no values.
      * @param {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibDataMgr} dataMgr The installed library.
      */
-    _AddSlot(category, name, colorSetName, patternName, colors, dataMgr)
+    _AddSlot(category, name, entry, dataMgr)
     {
+        const colorSetName = entry === null ? "" : entry.colorSet, patternName = entry === null ? "" : entry.pattern;
+        const colors = entry === null ? [] : entry.colors;
+
         const part = this.sexData.parts.get(name);
         if (part === undefined)
         {
@@ -221,8 +231,11 @@ export class CjsAvatarPlan
             part,
             colorSet,
             colors: colors.length > 0 ? colors : colorSet !== null ? colorSet.colors : [],
+            weight: entry === null ? 1 : entry.weight,
+            strength: entry === null ? 1 : entry.strength,
+            sculpt: entry === null ? [] : CjsAvatarPlan.sculptOf(entry.sculpt),
             weights: null,
-            reads: [ { part, partType, colorSet: null, pattern, colors: null } ]
+            reads: [ { part, partType, colorSet: null, pattern, colors: null, weight: null, strength: null, sculpt: null } ]
         });
     }
 
@@ -234,6 +247,16 @@ export class CjsAvatarPlan
     static readEqual(a, b)
     {
         if (a.part !== b.part || a.partType !== b.partType || a.colorSet !== b.colorSet || a.pattern !== b.pattern) return false;
+        if (a.weight !== b.weight || a.strength !== b.strength) return false;
+        if (a.sculpt === null || b.sculpt === null)
+        {
+            if (a.sculpt !== b.sculpt) return false;
+        }
+        else
+        {
+            if (a.sculpt.length !== b.sculpt.length) return false;
+            for (let i = 0; i < a.sculpt.length; i++) if (a.sculpt[i].name !== b.sculpt[i].name || a.sculpt[i].value !== b.sculpt[i].value) return false;
+        }
         if (a.colors === null || b.colors === null) return a.colors === b.colors;
         if (a.colors.length !== b.colors.length) return false;
         for (let i = 0; i < a.colors.length; i++)
@@ -243,6 +266,17 @@ export class CjsAvatarPlan
             for (let j = 0; j < x.length; j++) if (x[j] !== y[j]) return false;
         }
         return true;
+    }
+
+    /**
+     * @param {Array<{ name: string, value: number }>} sculpt A part list entry's sculpt rows.
+     * @returns {Array<{ name: string, value: number }>} A plain copy.
+     */
+    static sculptOf(sculpt)
+    {
+        const out = [];
+        for (let i = 0; i < sculpt.length; i++) out.push({ name: sculpt[i].name, value: sculpt[i].value });
+        return out;
     }
 
     /**

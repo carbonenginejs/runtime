@@ -205,6 +205,27 @@ test("the morph holds the fitting weights, and only a change of weights or of a 
     const open = plan();
     assert.deepEqual(Object.fromEntries(open.GetSlot(CjsAvatarPlan.MORPH).weights), { pinchinnershape: 1, pinchhipsshape: 1, loosechestshape: 0.3 });
     assert.deepEqual(CjsAvatarPlan.compare(own, open), [ CjsAvatarPlan.MORPH, "topOuter" ]);
+
+    // The archetype's strength and sculpt are the morph's reads alone.
+    parts.GetPart("archetype").strength = 0.5;
+    const strong = plan();
+    assert.equal(strong.GetSlot(CjsAvatarPlan.MORPH).reads[0].strength, 0.5);
+    assert.deepEqual(CjsAvatarPlan.compare(open, strong), [ CjsAvatarPlan.MORPH ]);
+    parts.GetPart("archetype").sculpt.push(CjsAvatarPartDataEntry.from({ sculpt: [ { name: "cheeksupper_rightshape", value: 0.25 } ] }, { source: "json" }).sculpt[0]);
+    const sculpted = plan();
+    assert.deepEqual(sculpted.GetSlot(CjsAvatarPlan.MORPH).reads[0].sculpt, [ { name: "cheeksupper_rightshape", value: 0.25 } ]);
+    assert.deepEqual(CjsAvatarPlan.compare(strong, sculpted), [ CjsAvatarPlan.MORPH ]);
+});
+
+test("a part's weight is a read of its bake alone", () =>
+{
+    const parts = recipe();
+    const before = resolve(parts);
+    assert.equal(before.GetSlot("skin").reads[1].weight, 1);
+    parts.GetPart("tattoo").weight = 0.5;
+    const after = resolve(parts);
+    assert.equal(after.GetSlot("skin").reads[1].weight, 0.5);
+    assert.deepEqual(CjsAvatarPlan.compare(before, after), [ "skin" ]);
 });
 
 test("an unknown worn part leaves its slot for the carrier", () =>
