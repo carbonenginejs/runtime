@@ -290,12 +290,6 @@ export class TnyThermalHelper extends ITr2RenderNode
         for (let i = 0; i < this._effects.length; i++) this._effects[i].Destruct();
         this._effects = [];
     }
-
-    /**
-     * Stable identity for diagnostics and registration.
-     * @type {string}
-     */
-    static className = "TnyThermalHelper";
 }
 
 meta.define(TnyThermalHelper, {
