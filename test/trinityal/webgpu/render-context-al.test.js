@@ -4,7 +4,7 @@ import test from "node:test";
 import { CjsWebgpuRenderContextAL } from "../../../npm/dist/trinityal/webgpu/internal.js";
 import { Tr2ColorAttachment, Tr2DepthAttachment } from "../../../npm/dist/trinityal/index.js";
 import { Tr2RenderContextALStub, Tr2BufferAL, Tr2BufferDescriptionAL, Tr2BitmapDimensions, ALResult } from "../../../npm/dist/trinityal/index.js";
-import { PixelFormat, Tr2CpuUsage, Tr2GpuUsage, Topology, Tr2LoadAction, Tr2StoreAction } from "../../../npm/dist/trinityal/consts/index.js";
+import { PixelFormat, TextureType, Tr2CpuUsage, Tr2GpuUsage, Topology, Tr2LoadAction, Tr2StoreAction } from "../../../npm/dist/trinityal/consts/index.js";
 import { Failed } from "../../../npm/dist/trinityal/index.js";
 // ClearUav casts through BeClasses, which BlueClasses installs when it loads.
 import "../../../npm/dist/blue/index.js";
@@ -1073,8 +1073,56 @@ test("ClearUav zeroes a buffer with clearBuffer, outside any pass, and refuses w
   // Metal clears these through a compute shader or ClearTexture, which this has not.
   assert.ok(Failed(al.ClearUav(histogram, [ 1, 0, 0, 0 ])), "a non-zero value");
   assert.ok(Failed(al.ClearUav(histogram, [ -0, 0, 0, 0 ], true)), "negative zero has other bits");
-  assert.ok(Failed(al.ClearUav({ GetDeviceTextureView: () => null }, [ 0, 0, 0, 0 ])), "a texture");
+  assert.ok(Failed(al.ClearUav({ GetDeviceTextureView: () => null }, [ 0, 0, 0, 0 ])), "not a resource");
   assert.equal(log.length, 4);
+});
+
+test("ClearUav fills every layer of a UAV texture with the value in its storage format, in order", () =>
+{
+  const log = [];
+  const written = [];
+  const al = new CjsWebgpuRenderContextAL({
+    webgpu: {
+      IsLost: () => false,
+      GetGeneration: () => 1,
+      GetBufferUsage: () => ({ COPY_SRC: 4, COPY_DST: 8 }),
+      GetDevice: () => ({ features: new Set(),
+        createBuffer: descriptor => ({ id: "fill", size: descriptor.size, destroy: () => log.push("destroy") }),
+        queue: { writeBuffer: (buffer, offset, bytes) => written.push(bytes.slice()) },
+        createCommandEncoder: () => ({
+          beginRenderPass: () => ({ end() {} }),
+          copyBufferToTexture: (source, destination, size) =>
+            log.push(`copy z${destination.origin.z} ${size.width}x${size.height}x${size.depthOrArrayLayers} row ${source.bytesPerRow}`),
+          finish: () => "command-buffer"
+        })
+      }),
+      Submit() {}
+    },
+    renderTarget: {
+      AcquireFrame: () => ({ id: "frame" }),
+      CreateRenderPassDescriptor: () => ({ label: "canvas" }),
+      GetWidth: () => 8,
+      GetHeight: () => 8,
+      GetFormat: () => "bgra8unorm",
+      GetDepthFormat: () => null,
+      GetSampleCount: () => 1
+    }
+  });
+  // The temporal froxel volumes' clear (Tr2VolumetricsRenderer.cpp:775-776, :784-785): (0, 0, 0, 1) as floats.
+  const volume = fixtureAL.CreateTexture(Tr2BitmapDimensions.create__AllFields(TextureType.TEX_TYPE_3D,
+    PixelFormat.PIXEL_FORMAT_R16G16B16A16_FLOAT, 4, 2, 3, 1, 1), { gpuUsage: Tr2GpuUsage.UNORDERED_ACCESS | Tr2GpuUsage.SHADER_RESOURCE });
+  Object.assign(volume.TrinityALImpl_GetObject(), { GetDeviceFormat: () => "rgba16float", GetDeviceTexture: () => "volume" });
+
+  al.CreateDevice();
+  al.BeginScene();
+  assert.equal(al.ClearUav(volume, [ 0, 0, 0, 1 ], true), ALResult.S_OK);
+
+  assert.deepEqual(log, [ "copy z0 4x2x1 row 256", "copy z1 4x2x1 row 256", "copy z2 4x2x1 row 256" ]);
+  // Every texel is the half-float (0, 0, 0, 1): 0x3c00 in w.
+  const texel = Array.from(written[0].subarray(0, 8));
+  assert.deepEqual(texel, [ 0, 0, 0, 0, 0, 0, 0x00, 0x3c ]);
+  assert.deepEqual(Array.from(written[0].subarray(256 + 24, 256 + 32)), texel, "the last texel of the second row");
+  assert.ok(Failed(al.ClearUav(volume, new Uint32Array(4))), "integers into a float format");
 });
 
 test("unbinding a sampled depth stencil copies nothing: a read refreshes its float shadow", () =>

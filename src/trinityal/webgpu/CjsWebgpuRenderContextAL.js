@@ -89,7 +89,8 @@ import { registerSetting } from "#exposure/meta";
 import { Tr2RenderContextAL, g_ccpStatistics_gpuFrameTime } from "../Tr2RenderContextAL.js";
 import * as CcpLog from "#logging";
 import { CjsWebgpuResourceBindings } from "./CjsWebgpuResourceBindings.js";
-import { PixelFormat, RenderState, ShaderType, Topology, Tr2CpuUsage, Tr2GpuUsage, Tr2LoadAction, Tr2StoreAction, UpscalingResult, UpscalingSetting, UpscalingTechnique } from "#consts/render-context";
+import { num } from "#math/num";
+import { PixelFormat, RenderState, ShaderType, TextureType, Topology, Tr2CpuUsage, Tr2GpuUsage, Tr2LoadAction, Tr2StoreAction, UpscalingResult, UpscalingSetting, UpscalingTechnique } from "#consts/render-context";
 import { Tr2ColorAttachment, Tr2ConstantUsageAL, Tr2DepthAttachment, Tr2VertexLayoutALStub, resolveBindingPlan, ALResult, Failed, Tr2DrawUPHelper } from "#trinityal";
 import { CjsWebgpuWorkQueue, DEPTH_WRITING_PIPELINES, EncoderType } from "./core/CjsWebgpuWorkQueue.js";
 import { RegisterBindingUse, UnregisterBindingUse } from "./core/bindingIndex.js";
@@ -315,6 +316,40 @@ function PageKey(page)
 // The stages a uniform binding's visibility bits name, in the order _ConstantBufferFor tries them.
 const CONSTANT_STAGE_BITS = [ 1, 2, 4 ];
 const CONSTANT_STAGES = [ ShaderType.VERTEX_SHADER, ShaderType.PIXEL_SHADER, ShaderType.COMPUTE_SHADER ];
+
+/**
+ * One texel of a UAV clear value in a storage format, as D3D converts it: ClearUnorderedAccessViewFloat into a float,
+ * unorm or snorm format (IEEE halves, saturated and rounded norms), ClearUnorderedAccessViewUint's bits into an integer
+ * format. Null for a format and value kind that do not go together.
+ *
+ * @param {string} format The texture's `GPUTextureFormat`, one of the storage formats.
+ * @param {ArrayLike<number>} value The four channels.
+ * @param {boolean} clearWithFloat Whether the value is float or integer.
+ * @returns {Uint8Array|null} The texel's bytes.
+ */
+function ClearTexel(format, value, clearWithFloat)
+{
+  const channels = format.startsWith("rgba") ? 4 : format.startsWith("rg") ? 2 : 1;
+  const bits = format.includes("32") ? 32 : format.includes("16") ? 16 : 8;
+  const float = format.endsWith("float"), unorm = format.endsWith("unorm"), snorm = format.endsWith("snorm");
+  if (clearWithFloat !== (float || unorm || snorm)) return null;
+
+  const bytes = new Uint8Array(channels * bits / 8); // alloc: one texel, made per clear
+  const view = new DataView(bytes.buffer); // alloc: its view, made per clear
+  for (let channel = 0; channel < channels; channel++)
+  {
+    const v = Number(value[channel]);
+    const offset = channel * bits / 8;
+    if (float && bits === 32) view.setFloat32(offset, v, true);
+    else if (float) view.setUint16(offset, num.toHalfFloatIEEE(v), true);
+    else if (unorm) view.setUint8(offset, Math.round(Math.min(1, Math.max(0, v)) * 255));
+    else if (snorm) view.setInt8(offset, Math.round(Math.min(1, Math.max(-1, v)) * 127));
+    else if (bits === 32) view.setUint32(offset, v >>> 0, true);
+    else if (bits === 16) view.setUint16(offset, v & 0xffff, true);
+    else view.setUint8(offset, v & 0xff);
+  }
+  return bytes;
+}
 
 /** WebGPU behind the abstraction layer, holding a work queue as Metal does.
  *
@@ -1770,7 +1805,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   }
 
   /**
-   * Clears an unordered-access resource.
+   * Clears an unordered-access resource. A texture is cleared by `_ClearUavTexture`.
    *
    * A BUFFER CLEARED TO ZERO is encoded: Metal's `ClearUav` hands it to
    * `MetalWorkQueue::ClearBuffer` (`Tr2RenderContextMetal.mm:237-257`), whose
@@ -1778,20 +1813,21 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
    * `clearBuffer` is that fill. A float zero is the same bits, so it takes the
    * same path; negative zero does not.
    *
-   * EVERYTHING ELSE REFUSES RATHER THAN PRETENDS: a non-zero value needs
-   * Metal's clear compute shader, and a texture needs `ClearTexture`, neither
-   * of which exists here. Reporting success would leave a caller reading stale
-   * contents it believes are cleared, which a compute pass cannot detect.
-   * Carbon's stub refuses the same way (`Tr2RenderContextALStub.ClearUav`).
+   * A BUFFER CLEARED TO ANYTHING ELSE REFUSES RATHER THAN PRETENDS: a non-zero
+   * value needs Metal's clear compute shader, which does not exist here.
+   * Reporting success would leave a caller reading stale contents it believes
+   * are cleared, which a compute pass cannot detect. Carbon's stub refuses the
+   * same way (`Tr2RenderContextALStub.ClearUav`).
    *
-   * @adapted
+   * @adapted WebGPU's clearBuffer writes only zero, so a buffer clears only to zero.
    * @param {object} resource The buffer or texture to clear.
    * @param {number[]} value The clear value, four components.
-   * @param {boolean} [_clearWithFloat] Whether the value is float or integer.
+   * @param {boolean} [clearWithFloat] Whether the value is float or integer.
    * @returns {number} An `ALResult`: whether the clear was encoded.
    */
-  ClearUav(resource, value, _clearWithFloat = false)
+  ClearUav(resource, value, clearWithFloat = false)
   {
+    if (BeClasses.DynamicCast(resource, Tr2TextureAL)) return this._ClearUavTexture(resource, value, clearWithFloat);
     if (!BeClasses.DynamicCast(resource, Tr2BufferAL)) return ALResult.E_FAIL;
     const buffer = DeviceBufferOf(resource);
 
@@ -1804,6 +1840,49 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
 
     this._workQueue.ClearBuffer(buffer);
 
+    return ALResult.S_OK;
+  }
+
+  /**
+   * Clears mip 0 of every layer of a UAV texture to a value: Metal's texture ClearUav
+   * (`Tr2RenderContextMetal.mm:258-277`), which runs `MetalWorkQueue::ClearTexture`'s compute fill
+   * (`MetalWorkQueue.mm:1256-1333`). The value is converted as D3D's ClearUnorderedAccessViewFloat and Uint convert
+   * it: floats into a float, unorm or snorm format, integers into an integer one.
+   *
+   * @adapted WebGPU has no texture fill: one layer of the value, in the storage format, is copied into each layer.
+   * @param {Tr2TextureAL} resource The UAV texture.
+   * @param {ArrayLike<number>} value The four channels.
+   * @param {boolean} clearWithFloat Whether the value is float or integer.
+   * @returns {number} An `ALResult`: whether the clear was encoded.
+   */
+  _ClearUavTexture(resource, value, clearWithFloat)
+  {
+    if (!resource.IsValid()) return ALResult.E_INVALIDARG;
+    const texture = resource.TrinityALImpl_GetObject();
+    const texel = ClearTexel(texture.GetDeviceFormat(), value, clearWithFloat);
+    if (texel === null) return ALResult.E_FAIL;
+
+    const width = resource.GetWidth(), height = resource.GetHeight();
+    const layers = resource.GetType() === TextureType.TEX_TYPE_3D ? resource.GetDepth() : resource.GetArraySize();
+    const bytesPerRow = Math.ceil(width * texel.length / 256) * 256;
+    const bytes = new Uint8Array(bytesPerRow * height); // alloc: one layer of the clear value, made per clear
+    for (let y = 0; y < height; y++)
+    {
+      for (let x = 0; x < width; x++) bytes.set(texel, y * bytesPerRow + x * texel.length);
+    }
+
+    const device = this._webgpu.GetDevice();
+    const usage = this._webgpu.GetBufferUsage();
+    const size = bytes.byteLength;
+    const buffer = device.createBuffer({ label: "ClearUav", size, usage: usage.COPY_SRC | usage.COPY_DST });
+    device.queue.writeBuffer(buffer, 0, bytes);
+    for (let layer = 0; layer < layers; layer++)
+    {
+      this._workQueue.UploadTexture(texture.GetDeviceTexture(), buffer, layer, 0, { x: 0, y: 0, z: 0 },
+        { width, height, depthOrArrayLayers: 1 }, bytesPerRow, bytesPerRow * height, 0, device);
+    }
+    // Copies already recorded read the buffer until the frame is submitted.
+    this.ReleaseLater(() => buffer.destroy());
     return ALResult.S_OK;
   }
 
