@@ -1,0 +1,11 @@
+{
+  "description": "The thermal view's heat rows: each batch's area type by its material's effect family (the effect file's name begins with a family), in order, the first match winning; garment for the rest. Each heated type writes one channel of the heat target (skin R, garment G, hair B, emitter A), and the palette turns the channels into heat with the values here. Glass is drawn as a depth-only occluder and the additive layers not at all. Ours; these rows move into the character library's modifications layer when it exists.",
+  "areaTypes": [
+    { "type": "glass", "families": [ "glassshader" ] },
+    { "type": "additive", "families": [ "eyewetnessshader", "portraitbasicadditive" ] },
+    { "type": "skin", "families": [ "skinnedavatarbrdfsinglepassskin", "skinnedavatarskin", "eyeshader", "portraitbasic" ] },
+    { "type": "hair", "families": [ "skinnedavatarhair", "skinnedavatarfurshells" ] }
+  ],
+  "fallback": "garment",
+  "heat": { "skin": 1.0, "garment": 0.45, "hair": 0.6, "emitter": 1.0 }
+}

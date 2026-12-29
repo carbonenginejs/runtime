@@ -1,0 +1,78 @@
+// TnyThermalHeatStep: the thermal heat pass over one renderable groups its batches by area type from the heat rows
+// (each material's effect family), draws the glass through the occluder first, then each heated type through its
+// channel's heat effect, each group through RenderBatchesWithOverride, and never draws the additive layers. An emitter
+// step draws every batch through the emitter channel.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { TnyThermalHeatStep } from "../../npm/dist/wrap/thermal/TnyThermalHeatStep.js";
+import { TriStepRenderObject } from "../../npm/dist/trinity/renderJob/step/TriStepRenderObject.js";
+
+const rows = JSON.parse(readFileSync(new URL("../../src/wrap/thermal/thermalRows.json", import.meta.url), "utf8"));
+
+const batch = (id, file) => ({ id, material: { effectFilePath: `res:/graphics/effect/cjs/interior/${file}.fx` } });
+
+/** A step whose batch map hands out the given batches, and a context recording each override draw. */
+function stepWith(batches, emitter = false)
+{
+    const step = new TnyThermalHeatStep();
+    step.SetRows(rows);
+    step.emitter = emitter;
+    step.effects = [ "red", "green", "blue", "alpha", "occluder" ];
+    step.renderable = {};
+    const opaque = { GetGdprBatches: () => [], GetBatches: () => batches }, empty = { GetGdprBatches: () => [], GetBatches: () => [] };
+    let collected = 0;
+    step._batches = {
+        SetTriPoolAllocator() {}, Finalize() {}, Clear() {},
+        CollectFromRenderables(list) { collected = list.length; },
+        GetAccumulator: type => (type === TriStepRenderObject.allTypes[0] ? opaque : empty)
+    };
+    const draws = [];
+    const context = {
+        GetTriPoolAllocator: () => null,
+        RenderBatchesWithOverride(view, effect)
+        {
+            assert.deepEqual(view.GetGdprBatches(), []);
+            draws.push([ effect, view.GetBatches().map(b => b.id) ]);
+            return true;
+        }
+    };
+    return { step, context, draws, collected: () => collected };
+}
+
+test("a character's batches draw by area type: glass occludes first, then skin, garment and hair channels; additive never", () =>
+{
+    const { step, context, draws, collected } = stepWith([
+        batch("body", "skinnedavatarbrdfsinglepassskin_double"),
+        batch("shirt", "skinnedavatarbrdf"),
+        batch("hair", "skinnedavatarhair_detailed"),
+        batch("visor", "glassshader"),
+        batch("wet", "eyewetnessshader"),
+        batch("eye", "eyeshader"),
+        batch("pants", "skinnedavatarbrdflinear"),
+        batch("portrait", "portraitbasicadditive")
+    ]);
+    step.Execute(0, 0, context);
+    assert.equal(collected(), 1, "one renderable collected");
+    assert.deepEqual(draws, [
+        [ "occluder", [ "visor" ] ],
+        [ "red", [ "body", "eye" ] ],
+        [ "green", [ "shirt", "pants" ] ],
+        [ "blue", [ "hair" ] ]
+    ]);
+});
+
+test("the groups empty between objects, so the next object starts clean", () =>
+{
+    const { step, context, draws } = stepWith([ batch("body", "skinnedavatarskin") ]);
+    step.Execute(0, 0, context);
+    step.Execute(0, 0, context);
+    assert.deepEqual(draws, [ [ "red", [ "body" ] ], [ "red", [ "body" ] ] ]);
+});
+
+test("an emitter draws every batch through the emitter channel", () =>
+{
+    const { step, context, draws } = stepWith([ batch("flame", "skinnedavatarbrdf"), batch("glass", "glassshader") ], true);
+    step.Execute(0, 0, context);
+    assert.deepEqual(draws, [ [ "alpha", [ "flame", "glass" ] ] ]);
+});
