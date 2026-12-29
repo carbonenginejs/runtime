@@ -20,6 +20,14 @@ test("the generic's mesh copy shares and garment body pieces are the old generic
     assert.deepEqual(generic.bodyCarrierGarmentDependants, pieces);
 });
 
+test("the nude carriers' cut mask clip, backing cutout and shell rows are the old generic's", () =>
+{
+    const generic = documentJson.generic;
+    for (const key of [ "cutMaskClipResource", "cutMaskClipInfluence", "cutMaskClipAbove", "cutMaskClipParameter", "shellsDraw",
+        "backingCutoutParameter", "backingCutoutAlpha" ]) assert.equal(generic[key], genericDefaults[key], key);
+    assert.deepEqual(generic.cutMaskClipValue, avatarData.generic.cutMaskClipValue);
+});
+
 test("each sex names its generic head's folder, as the old sexes row does, and its record carries it", () =>
 {
     const mgr = new CjsAvatarLibDataMgr();

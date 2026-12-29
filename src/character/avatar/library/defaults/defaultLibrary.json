@@ -12032,7 +12032,20 @@
       "dependants/sleeveslower",
       "dependants/collar",
       "dependants/hood"
-    ]
+    ],
+    "cutMaskClipResource": "CutMaskMap",
+    "cutMaskClipInfluence": "CutMaskInfluence",
+    "cutMaskClipAbove": 0,
+    "cutMaskClipParameter": "DecalClip",
+    "cutMaskClipValue": [
+      1,
+      0,
+      0,
+      0
+    ],
+    "shellsDraw": false,
+    "backingCutoutParameter": "MaterialCutoutColor",
+    "backingCutoutAlpha": 0
   },
   "colorSets": [],
   "patterns": []

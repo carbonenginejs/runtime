@@ -1,5 +1,6 @@
 import { meta, type } from "#schema";
 import { IRoot, BlueList } from "#blue";
+import { vec4 } from "#math/vec4";
 import { CjsDataString } from "../../../global/data/CjsDataString.js";
 import { CjsDataFloat } from "../../../global/data/CjsDataFloat.js";
 import { CjsDataVector4 } from "../../../global/data/CjsDataVector4.js";
@@ -82,7 +83,15 @@ import { CjsAvatarLibDataEffectSetup } from "./CjsAvatarLibDataEffectSetup.js";
     [ meta.ATTR, "spaceReflections", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "meshCopyShare", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "meshReplaceShare", meta.READWRITE | meta.PERSIST ],
-    [ meta.ATTR, "bodyCarrierGarmentDependants", meta.READWRITE | meta.PERSIST ]
+    [ meta.ATTR, "bodyCarrierGarmentDependants", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "cutMaskClipResource", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "cutMaskClipInfluence", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "cutMaskClipAbove", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "cutMaskClipParameter", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "cutMaskClipValue", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "shellsDraw", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "backingCutoutParameter", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "backingCutoutAlpha", meta.READWRITE | meta.PERSIST ]
   ]
 })
 export class CjsAvatarLibDataGeneric extends IRoot
@@ -349,5 +358,37 @@ export class CjsAvatarLibDataGeneric extends IRoot
      */
     @type.string.array()
     bodyCarrierGarmentDependants = [];
+
+    /** The resource a nude carrier's area holds when the composed cut mask clips it (`CutMaskMap`). */
+    @type.string
+    cutMaskClipResource = "";
+
+    /** The parameter whose value says how much the cut mask owns an area's alpha (`CutMaskInfluence`). */
+    @type.string
+    cutMaskClipInfluence = "";
+
+    /** The influence above which a nude carrier's area is clipped. */
+    @type.float32
+    cutMaskClipAbove = 0;
+
+    /** The parameter a clipped area takes (`DecalClip`), set to `cutMaskClipValue`. */
+    @type.string
+    cutMaskClipParameter = "";
+
+    /** The value a clipped area's `cutMaskClipParameter` takes. */
+    @type.vec4
+    cutMaskClipValue = vec4.create();
+
+    /** Whether a nude carrier's cut-mask shells draw. */
+    @type.boolean
+    shellsDraw = false;
+
+    /** The cutout colour parameter of a carrier's opaque and decal areas (`MaterialCutoutColor`). */
+    @type.string
+    backingCutoutParameter = "";
+
+    /** The cutout weight (its alpha) those areas take, where theirs is above it. */
+    @type.float32
+    backingCutoutAlpha = 0;
 
 }
