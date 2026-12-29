@@ -16,6 +16,7 @@ import { CjsAvatarSources } from "../compose/CjsAvatarSources.js";
 import { CjsAvatarCompositor } from "../compose/CjsAvatarCompositor.js";
 import { CjsAvatarLibDataMgr } from "./CjsAvatarLibDataMgr.js";
 import { CjsAvatarPlan } from "./CjsAvatarPlan.js";
+import { CjsAvatarLibMorph } from "./CjsAvatarLibMorph.js";
 
 /**
  * Builds avatars from part data, as the SOF builds a space object from a DNA: it resolves the part data into a plan
@@ -665,19 +666,22 @@ export class CjsAvatarLibFactory
     }
 
     /**
-     * The morph: the fitting weights its slot holds, the sex's default morphs and the generic's morph rows, on the
-     * archetype's meshes.
+     * The morph: each Granny file the doll's meshes draw is baked with the archetype's strength on its morph target and
+     * the sex's default morphs, the slot's fitting weights over them and the archetype's sculpt over both, the generic's
+     * morph and weight corrections applied (`CjsAvatarLibMorph.setup`). It runs after every part slot, as the plan sets
+     * the morph slot last.
      *
-     * @notImplemented the morph Setup is step 5d (character-library-build.md, § First slice: step states)
+     * Modelled on: EveSOF::SetupMesh (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:698-715)
+     * One concern of the build set up from the plan's slot; the bake is the morph helper's.
      * @param {CjsAvatarPlan} plan The plan.
      * @param {import("./CjsAvatarPlan.js").CjsAvatarPlanSlot} slot The slot.
-     * @param {CjsAvatarDoll} doll The doll.
+     * @param {CjsAvatarDoll} doll The doll, every part slot's meshes in its model.
      * @param {string[]} first The slots whose meshes draw first.
      * @returns {void}
      */
     SetupMorph(plan, slot, doll, first)
     {
-        CcpLog.CCP_LOGWARN("Character library: the morph is not built yet");
+        CjsAvatarLibMorph.setup(plan, slot, doll);
     }
 
     /**

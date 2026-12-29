@@ -28,3 +28,4 @@ export { CjsAvatarPartData } from "./CjsAvatarPartData.js";
 export { CjsAvatarPartDataEntry } from "./CjsAvatarPartDataEntry.js";
 export { CjsAvatarPlan } from "./CjsAvatarPlan.js";
 export { CjsAvatarLibFactory } from "./CjsAvatarLibFactory.js";
+export { CjsAvatarLibMorph } from "./CjsAvatarLibMorph.js";
