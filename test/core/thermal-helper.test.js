@@ -77,6 +77,10 @@ test("the heat pass draws a skin batch through the red heat effect's pixel stage
     const resMan = composeStubResMan((path, request) => (path.includes("/cjs/thermal/") || path.includes("/cjs/interior/")) ? resource(path) : fallback.GetResource(path, request));
     SetEffectPathDefaults({ platformName: "webgpu", quality: "high" });
     const thermal = new TnyThermalHelper();
+    // Registered at construction, before any heat pass, so the palette finds it when it maps its passes.
+    const early = Tr2VariableStore.globalStore().FindVariable("ThermalHeatMap");
+    assert.ok(early, "ThermalHeatMap is registered at construction");
+    assert.equal(early.GetValue(), thermal._reference, "through the helper's reference");
     assert.equal(await thermal.loading, true, thermal.error ? thermal.error.stack : undefined);
     const skin = new Tr2Effect();
     skin.effectFilePath = SKIN;

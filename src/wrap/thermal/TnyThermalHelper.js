@@ -123,6 +123,9 @@ export class TnyThermalHelper extends ITr2RenderNode
         const rows = options.rows ? options.rows : thermalRows;
         this._step.SetRows(rows);
         this.heat = { ...rows.heat };
+        // Registered empty now, as EveSpaceScene registers DepthMap (EveSpaceScene.cpp:192), so the palette finds the
+        // variable when it maps its passes, whether or not a heat pass has run; Execute fills the reference.
+        Tr2VariableStore.globalStore().RegisterVariableInternal(HEAT_MAP, TriVariableContentType.TRIVARIABLE_TEXTURE_RES, this._reference);
         this.loading = this._LoadEffects().then(() => !this._destroyed).catch(error =>
         {
             this.error = error;
@@ -227,9 +230,8 @@ export class TnyThermalHelper extends ITr2RenderNode
             esm.PopViewport();
         }
 
-        // Published as the driver publishes DepthMap: a texture variable holds a provider (EveSpaceSceneRenderDriver).
+        // Published through the reference registered at construction: a texture variable holds a provider.
         this._reference.SetTexture(this._target.GetTexture());
-        Tr2VariableStore.globalStore().RegisterVariableInternal(HEAT_MAP, TriVariableContentType.TRIVARIABLE_TEXTURE_RES, this._reference);
     }
 
     /**
@@ -287,6 +289,7 @@ export class TnyThermalHelper extends ITr2RenderNode
         this._ready = false;
         this.characters.clear();
         this.emitters.clear();
+        this._reference.SetTexture(null);
         if (this._target) this._target.Destroy();
         this._target = null;
         this._context = null;
