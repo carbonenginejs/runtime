@@ -211,7 +211,7 @@ export class CjsAvatarLibDataMgr extends IRoot
         }
         CcpLog.CCP_LOGNOTICE("Character library: loaded generics");
 
-        this._DecodeMapRoles(null);
+        this._DecodeMapRoles(null, null, null);
         return true;
     }
 
@@ -231,7 +231,7 @@ export class CjsAvatarLibDataMgr extends IRoot
         }
         this._sexData.delete(name);
         const loaded = this._LoadSexData(sexData, name);
-        this._DecodeMapRoles(null);
+        this._DecodeMapRoles(null, null, null);
         return loaded;
     }
 
@@ -252,7 +252,7 @@ export class CjsAvatarLibDataMgr extends IRoot
             CcpLog.CCP_LOGWARN("Part type '%s' does not exist, by doing this you will not add it to the library data just to this instance of CjsAvatarLibDataMgr", name);
         }
         partTypes.set(name, CjsAvatarLibDataMgr.generatePartTypeData(partTypeData));
-        this._DecodeMapRoles(name);
+        this._DecodeMapRoles(name, null, null);
         return true;
     }
 
@@ -272,9 +272,8 @@ export class CjsAvatarLibDataMgr extends IRoot
         {
             CcpLog.CCP_LOGWARN("Part '%s' does not exist, by doing this you will not add it to the library data just to this instance of CjsAvatarLibDataMgr", name);
         }
-        const part = CjsAvatarLibDataMgr.generatePartData(partData);
-        parts.set(name, part);
-        if (this._genericData !== null) part.roles = CjsAvatarLibDataMgr.decodeMapRoles(part, this._sexData.get(sex).partTypes.get(part.category), this._genericData);
+        parts.set(name, CjsAvatarLibDataMgr.generatePartData(partData));
+        this._DecodeMapRoles(null, sex, name);
         return true;
     }
 
@@ -324,7 +323,7 @@ export class CjsAvatarLibDataMgr extends IRoot
     UpdateGeneric(genericData)
     {
         this._genericData = CjsAvatarLibDataMgr.generateGenericData(genericData);
-        this._DecodeMapRoles(null);
+        this._DecodeMapRoles(null, null, null);
         return true;
     }
 
@@ -531,24 +530,43 @@ export class CjsAvatarLibDataMgr extends IRoot
     }
 
     /**
-     * Decodes the map roles of every installed part, or only of one part type's parts, against the installed generic;
-     * nothing before a generic is installed. A part whose part type is not installed keeps no roles.
+     * Decodes the map roles of the installed parts against the installed generic, each part's record replaced by one
+     * holding its roles, so an installed record never changes; nothing before a generic is installed. A part whose part
+     * type is not installed takes no roles.
      *
-     * @param {string|null} category The part type whose parts are decoded, or null for every part.
+     * @param {string|null} category Only this part type's parts; null for any.
+     * @param {string|null} sex Only this sex's parts; null for both.
+     * @param {string|null} name Only the part of this name; null for any.
      * @returns {void}
      */
-    _DecodeMapRoles(category)
+    _DecodeMapRoles(category, sex, name)
     {
         if (this._genericData === null) return;
-        for (const sexData of this._sexData.values())
+        const table = CjsAvatarLibDataMgr.roleTable(this._genericData);
+        for (const [ sexName, sexData ] of this._sexData)
         {
-            for (const part of sexData.parts.values())
+            if (sex !== null && sexName !== sex) continue;
+            for (const [ partName, part ] of sexData.parts)
             {
-                if (category !== null && part.category !== category) continue;
+                if ((category !== null && part.category !== category) || (name !== null && partName !== name)) continue;
                 const partType = sexData.partTypes.get(part.category);
-                part.roles = partType === undefined ? [] : CjsAvatarLibDataMgr.decodeMapRoles(part, partType, this._genericData);
+                const roles = partType === undefined ? [] : CjsAvatarLibDataMgr.decodeMapRoles(part, partType, this._genericData, table);
+                sexData.parts.set(partName, { ...part, roles });
             }
         }
+    }
+
+    /**
+     * The generic's texture roles by key, for a decode pass.
+     *
+     * @param {CjsAvatarLibGenericData} generic The generic's record.
+     * @returns {Map<string, object>} Each role row by its `name`.
+     */
+    static roleTable(generic)
+    {
+        const table = new Map();
+        for (let i = 0; i < generic.textureRoles.length; i++) table.set(generic.textureRoles[i].name, generic.textureRoles[i]);
+        return table;
     }
 
     /**
@@ -568,13 +586,13 @@ export class CjsAvatarLibDataMgr extends IRoot
      * @param {CjsAvatarLibPartData} part The part's record.
      * @param {CjsAvatarLibPartTypeData} partType Its part type's record.
      * @param {CjsAvatarLibGenericData} generic The generic's record.
-     * @returns {CjsAvatarLibMapRole[]} The roles, in the order of its maps.
-     * @throws {Error} For a map name the tables do not source, or a garment map no garment map name matches.
+     * @param {Map<string, object>} table The generic's texture roles by key (`roleTable`).
+     * @returns {CjsAvatarLibMapRole[]} The roles, in the order of its maps. A map the tables do not source, or a garment
+     *   map no garment map name matches, is logged and skipped, so one odd file never stops an install.
      */
-    static decodeMapRoles(part, partType, generic)
+    static decodeMapRoles(part, partType, generic, table)
     {
-        const table = new Map();
-        for (let i = 0; i < generic.textureRoles.length; i++) table.set(generic.textureRoles[i].name, generic.textureRoles[i]);
+        const skip = (path, why) => CcpLog.CCP_LOGERR("Character library: skipped the map %s of %s: %s", path, part.name, why);
         const role = (path, family, region, suffix, entry) => ({
             path, family, region, suffix, property: entry.property, operation: entry.operation, inputOf: entry.inputOf,
             plan: entry.plan, covered: entry.covered
@@ -592,16 +610,30 @@ export class CjsAvatarLibDataMgr extends IRoot
                     const value = entry.value.replace("<part>", folder);
                     return value.startsWith("*") ? stem.endsWith(value.slice(1)) : stem === value;
                 });
-                if (row === undefined) throw new Error("No garment map name for " + path);
+                if (row === undefined)
+                {
+                    skip(path, "no garment map name matches it");
+                    continue;
+                }
                 const kinds = generic.textureGarmentRoles.filter(entry => entry.name === row.name);
                 const ending = stem.slice(stem.lastIndexOf("_") + 1);
                 const suffix = (kinds.find(entry => entry.value === ending) ?? kinds[0]).value;
-                roles.push(role(path, "", partType.regions[0].value, suffix, table.get(suffix)));
+                const entry = table.get(suffix);
+                if (entry === undefined)
+                {
+                    skip(path, "no texture role " + suffix);
+                    continue;
+                }
+                roles.push(role(path, "", partType.regions[0].value, suffix, entry));
             }
             else if (partType.maps === "accessory")
             {
                 const split = name.lastIndexOf("_"), suffix = name.slice(split + 1), entry = table.get(suffix);
-                if (entry === undefined) throw new Error("No texture role " + suffix + " for the accessory map " + path);
+                if (entry === undefined)
+                {
+                    skip(path, "no texture role " + suffix);
+                    continue;
+                }
                 roles.push(role(path, "", name.slice(0, split), suffix, entry));
             }
             else
@@ -609,9 +641,17 @@ export class CjsAvatarLibDataMgr extends IRoot
                 const match = /^(comp|colorize)_([a-z]+)_([a-z]+)$/u.exec(stem);
                 if (match === null) continue;
                 const [ , family, region, suffix ] = match;
-                if (!generic.textureRegions.includes(region)) throw new Error("Unknown texture region " + region + ": " + path);
+                if (!generic.textureRegions.includes(region))
+                {
+                    skip(path, "unknown texture region " + region);
+                    continue;
+                }
                 const entry = table.get(family + "_" + suffix) ?? table.get(suffix);
-                if (entry === undefined || !entry.families.includes(family)) throw new Error("Unknown texture role " + family + "_" + suffix + ": " + path);
+                if (entry === undefined || !entry.families.includes(family))
+                {
+                    skip(path, "unknown texture role " + family + "_" + suffix);
+                    continue;
+                }
                 roles.push(role(path, family, region, suffix, entry));
             }
         }

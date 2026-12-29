@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { CjsAvatarLibData, CjsAvatarLibDataMgr } from "../../../npm/dist/character/avatar/library/index.js";
+import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
 
 const documentJson = JSON.parse(readFileSync(new URL("../../../src/character/avatar/library/defaults/defaultLibrary.json", import.meta.url), "utf8"));
 
@@ -70,11 +71,33 @@ test("an accessory's maps take the region and suffix their names give", () =>
     ]);
 });
 
-test("a map name the tables do not source fails the decode", () =>
+test("a map the tables do not source is logged and skipped; the install goes on and the part keeps its other roles", t =>
 {
+    const errors = [];
+    const sink = (channel, type, userData, message) => { errors.push(String(message)); };
+    CcpLog.RegisterLogEcho(sink, CcpLog.LogType.LOGTYPE_ERR);
+    t.after(() => CcpLog.UnregisterLogEcho(sink));
+
     const json = libraryJson();
     json.female.parts[0].maps.push({ name: "head_q", resFilePath: "res:/f/skintone/basic/comp_head_q.png" });
-    assert.throws(() => new CjsAvatarLibDataMgr().SetData(CjsAvatarLibData.from(json, { source: "json" })), /Unknown texture role comp_q/u);
+    json.female.parts[1].maps.push({ name: "_x", resFilePath: "res:/f/topouter/jacket01/jacket01_x.png" });
+    const mgr = new CjsAvatarLibDataMgr();
+    assert.equal(mgr.SetData(CjsAvatarLibData.from(json, { source: "json" })), true);
+    assert.deepEqual(mgr.GetPartData("female", "skin_basic").roles.map(role => role.suffix), [ "d", "l" ]);
+    assert.equal(mgr.GetPartData("female", "jacket01").roles.length, 2);
+    assert.ok(errors.some(message => message.includes("comp_head_q.png") && message.includes("unknown texture role comp_q")), errors.join("\n"));
+    assert.ok(errors.some(message => message.includes("jacket01_x.png") && message.includes("no garment map name")), errors.join("\n"));
+});
+
+test("a decode replaces a part's record rather than changing the installed one", () =>
+{
+    const data = CjsAvatarLibData.from(libraryJson(), { source: "json" });
+    const mgr = new CjsAvatarLibDataMgr();
+    assert.equal(mgr.SetData(data), true);
+    const before = mgr.GetPartData("female", "skin_basic"), roles = before.roles;
+    assert.equal(mgr.UpdateGeneric(data.generic), true);
+    assert.notEqual(mgr.GetPartData("female", "skin_basic"), before);
+    assert.equal(before.roles, roles, "the earlier record is unchanged");
 });
 
 test("UpdatePart decodes the part it installs; UpdateGeneric decodes every part again", () =>
