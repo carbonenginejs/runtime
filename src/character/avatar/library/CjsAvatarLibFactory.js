@@ -208,7 +208,9 @@ export class CjsAvatarLibFactory
      * type routes to no group is not drawn. Each effect also takes the foundation's maps by path, held in the doll slot
      * (`CjsAvatarDollSlot.SetEffectTextures`): the archetype's head meshes their head group's, the carriers the body's,
      * any other part the garments' (`getSupportMaps`), less each parameter an output binds for the group its part type
-     * names (`unboundMaps`), as the old build handed them (`CjsAvatarBuildLayer.addModel`).
+     * names (`unboundMaps`), as the old build handed them (`CjsAvatarBuildLayer.addModel`). The generic head's eye-wet
+     * mesh (the sex's `eyeWetMesh`) draws a copy of the sex's eye-wet effect on its first area of the generic's
+     * `eyeWetBatch` and takes no maps or group, as the old head did (`CjsAvatarBuildBody.setupHead`).
      *
      * Modelled on: EveSOF::SetupShaders (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:2364-2389)
      * Carbon fills each batch's areas with new effects from the hull's data (`FillMeshAreaVector`, EveSOF.cpp:816-883);
@@ -227,9 +229,15 @@ export class CjsAvatarLibFactory
         const brow = partType.consumer === CjsAvatarLibFactory.BROW_CONSUMER ? CjsAvatarLibFactory.getPlanBrowMaps(plan) : null;
         const carrier = partType.consumer === CjsAvatarLibFactory.CARRIER_CONSUMER, nude = carrier && !generic.bodyCarrierGarmentDependants.includes(partType.name);
         if (carrier) CjsAvatarLibFactory.clearBackingCutout(generic, meshes);
+
+        // The generic head's eye-wet mesh draws the sex's eye-wet effect on its first area of the eye-wet batch, and takes
+        // nothing else; without the effect it is set up as any other.
+        const sexData = plan.sexData, wetBatch = TriBatchType[generic.eyeWetBatch];
+        if (partType.archetype && sexData.eyeWetEffect === null) CcpLog.CCP_LOGERR("Character library: %s has no eye-wet effect; the eye-wet area keeps its own", sexData.name);
         for (let i = 0; i < meshes.length; i++)
         {
             const mesh = meshes[i];
+            const wet = partType.archetype && sexData.eyeWetEffect !== null && mesh.name === sexData.eyeWetMesh;
             for (let batchType = 0; batchType < TriBatchType.TRIBATCHTYPE_COUNT_OF_BATCH_TYPES; batchType++)
             {
                 const areas = mesh.GetAreas(batchType);
@@ -238,6 +246,11 @@ export class CjsAvatarLibFactory
                 for (let j = 0; j < areas.length; j++)
                 {
                     const area = areas[j];
+                    if (wet && batchType === wetBatch && j === 0)
+                    {
+                        area.effect = blue.classes.CloneTo(sexData.eyeWetEffect);
+                        continue;
+                    }
                     if (area.effect === null) continue;
 
                     const values = CjsAvatarLibFactory.getAreaValues(generic, area.effect, partType.name, batchType);
@@ -252,6 +265,7 @@ export class CjsAvatarLibFactory
                     const drawBatchType = CjsAvatarLibFactory.getDrawBatchType(partType.areaBatches, area.effect.name, batchType);
                     if (drawBatchType !== batchType) moves.push({ mesh, area, batchType, drawBatchType });
 
+                    if (wet) continue;
                     const consumer = CjsAvatarLibFactory.getConsumer(plan.sexData, partType, mesh.name, values === null ? null : values.region, drawBatchType);
                     if (brow !== null) dollSlot.SetEffectTextures(area.effect, CjsAvatarLibFactory.unboundMaps(generic, partType.consumer, brow));
                     else if (support !== null) dollSlot.SetEffectTextures(area.effect, CjsAvatarLibFactory.getAreaMaps(generic, support, partType, consumer));

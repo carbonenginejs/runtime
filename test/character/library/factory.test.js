@@ -21,6 +21,7 @@ import {
 import { blue, BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { LOADOBJECT_INIT_FLAG } from "../../../npm/dist/blue/exposure/consts/index.js";
 import { TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
+import { Tr2Effect } from "../../../npm/dist/trinity/shader/Tr2Effect.js";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
@@ -100,6 +101,9 @@ async function Library()
         sexData.skeletonResFilePath = "res:/graphics/character/" + sex + "/skeleton/masterskeleton" + sex + ".gr2";
         sexData.skeletonName = body.skeletonName;
         sexData.skinScale = Array.from(body.skinScale);
+        sexData.eyeWetEffect = new Tr2Effect();
+        sexData.eyeWetEffect.name = "eyeWetBorrowed";
+        sexData.eyeWetEffect.effectFilePath = "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdf.fx";
 
         for (const name of [ "topinner", "bottominner", "hands" ])
         {
@@ -248,6 +252,12 @@ test("the factory builds both sexes on real content, setting up every area from 
             }
         }
 
+        // The eye-wet area draws a copy of the sex's eye-wet effect and joins no group.
+        const wet = model.meshes.find(mesh => mesh.name === data[sex].eyeWetMesh).GetAreas(TriBatchType[generic.eyeWetBatch])[0].effect;
+        assert.equal(wet.name, "eyeWetBorrowed", sex + ": the eye-wet area draws the borrowed effect");
+        assert.notEqual(wet, data[sex].eyeWetEffect, sex + ": as a copy");
+        assert.equal([ ...doll.consumers.values() ].some(effects => effects.includes(wet)), false, sex + ": in no group");
+
         // Bindings: each binding row's composed output is bound to its parameter on every effect of its group.
         let bound = 0;
         for (const row of generic.outputBindings)
@@ -324,7 +334,7 @@ test("the factory builds both sexes on real content, setting up every area from 
             {
                 const file = area.effect.effectFilePath.slice(area.effect.effectFilePath.lastIndexOf("/") + 1).toLowerCase();
                 const shader = generic.areaShaders.find(row => row.shader === file);
-                if (shader === undefined) continue; // a swapped effect takes its swap setup instead
+                if (shader === undefined || area.effect.name === "eyeWetBorrowed") continue; // a swapped effect takes its swap setup, the borrowed eye-wet effect nothing
                 for (const texture of shader.defaultTextures)
                 {
                     const parameter = area.effect.resources.find(entry => entry.name === texture.name);
