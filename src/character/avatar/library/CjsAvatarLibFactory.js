@@ -61,7 +61,7 @@ export class CjsAvatarLibFactory
      * `bodyEffects` or `garmentEffects` name one, with that effect's setup (`swapEffect`); off, every area draws the
      * effect it authors.
      *
-     * Ours (non-carbon-extensions, the character baked effects). The old build registers the setting of this name
+     * Ours (the character baked effects). The old build registers the setting of this name
      * (`CjsAvatarBuildLayer.characterBakedEffects`); it becomes the registered setting here when the library replaces
      * the old build.
      */
@@ -85,7 +85,7 @@ export class CjsAvatarLibFactory
     /**
      * The map size a bake takes (`4k`, `2k`, `512`, `256`), read when a character is built.
      *
-     * Ours (non-carbon-extensions, Character texture quality). Not registered yet: the old catalogue registers the
+     * Ours (character texture quality). Not registered yet: the old catalogue registers the
      * setting of this name (`CjsCharacterTextureRoles.characterTextureQuality`), and a name has one owner. This static
      * becomes the registered setting when the library replaces the catalogue.
      */
@@ -126,6 +126,7 @@ export class CjsAvatarLibFactory
         if (plan === null) return null;
 
         const avatar = this.BuildFromPlan(plan);
+        avatar.partData = partData;
         this.SetupScale(avatar, partData.scale);
         return avatar;
     }
@@ -153,6 +154,7 @@ export class CjsAvatarLibFactory
         this.SetupSole(plan, doll);
 
         const avatar = new CjsAvatar();
+        avatar.plan = plan;
         avatar.sceneInputs = plan.sceneInputs;
         this.SetupAnimation(plan, avatar);
         avatar.SetFrontDoll(doll);
@@ -682,7 +684,7 @@ export class CjsAvatarLibFactory
      * The atlas region an authored texture placement (u0, v0, u1, v1) lies in, within the generic's tolerance, and the
      * placement relative to it; the whole texture is the `identity` region.
      *
-     * Ours: the character shaders sample one atlas per region (non-carbon-extensions, Character area shader rules).
+     * Ours: the character shaders sample one atlas per region (the character area shader rules).
      * @param {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibGenericData} generic The installed generic.
      * @param {number[]} rect The authored placement.
      * @returns {{ region: string, transform: number[] }|null} The region and the placement in it, or null for none.

@@ -281,6 +281,24 @@ export class CjsAvatar extends Tr2IntSkinnedObject
     sceneInputs = CjsAvatar.SceneInputs.SCENE_INPUTS_INTERIOR;
 
     /**
+     * The part list the library factory built the avatar from (`CjsAvatarLibFactory.BuildFromPartData`), as the SOF
+     * writes the DNA it built a ship from onto the ship; null for an avatar built another way.
+     *
+     * Carbon: EveSpaceObject2::m_dna (EveSpaceObject2_Blue.cpp:211), which EveSOF::SetupConsts writes (EveSOF.cpp:686-692)
+     * @type {import("./library/CjsAvatarPartData.js").CjsAvatarPartData|null}
+     */
+    @type.object.ref("CjsAvatarPartData")
+    partData = null;
+
+    /**
+     * The plan the library factory built the avatar from (`CjsAvatarLibFactory.BuildFromPlan`), which a changed part
+     * list's plan is compared against; null for an avatar built another way. Ours: Carbon keeps no resolved DNA on the
+     * ship.
+     * @type {import("./library/CjsAvatarPlan.js").CjsAvatarPlan|null}
+     */
+    plan = null;
+
+    /**
      * Shows a doll's model: writes it as `visualModel` and poses it the same frame, as `SetLOD` does
      * (`Tr2SkinnedObject.cpp:792-805`): a changed model invalidates the rig bindings, and the bones are posed now so
      * no frame draws the model in its rest pose. A doll shown before is released to the desMan, then the model it
