@@ -271,6 +271,25 @@ test("the factory builds both sexes on real content, setting up every area from 
         }
     }
 
+    // For V5 scene inputs, every area whose effect a V5 row keys draws the row's entry instead.
+    const v5Rows = generic.v5Effects;
+    for (const sex of [ "female", "male" ])
+    {
+        const avatar = factory.BuildFromPartData(Recipe(sex), 1);
+        assert.equal(avatar.sceneInputs, 1);
+        let entries = 0;
+        for (const mesh of avatar.visualModel.meshes)
+        {
+            for (const { area } of Areas(mesh))
+            {
+                const file = area.effect.effectFilePath.toLowerCase();
+                assert.equal(v5Rows.some(row => row.effect.toLowerCase() === file), false, sex + ": " + mesh.name + " keeps a shipped effect a V5 row keys");
+                if (v5Rows.some(row => row.entry === area.effect.effectFilePath || row.transparentEntry === area.effect.effectFilePath)) entries++;
+            }
+        }
+        assert.ok(entries > 0, sex + ": areas draw V5 entries");
+    }
+
     // The female hair's head-shell BRDF area lies in the body region, where the hair rule clips it.
 
     const female = factory.BuildFromPlan(factory.CreatePlan(Recipe("female"))).visualModel;

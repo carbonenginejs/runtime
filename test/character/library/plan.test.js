@@ -221,6 +221,18 @@ test("the morph holds the fitting weights, and only a change of weights or of a 
     assert.equal(plan().GetSlot(CjsAvatarPlan.MORPH), null);
 });
 
+test("the scene inputs are read by every slot that draws meshes, and by nothing else", () =>
+{
+    const interior = new CjsAvatarPlan(), v5 = new CjsAvatarPlan();
+    interior.Setup(recipe(), library);
+    v5.Setup(recipe(), library, 1);
+    assert.equal(interior.sceneInputs, 0);
+    assert.equal(v5.GetSlot("hair").reads[0].sceneInputs, 1);
+    assert.equal(v5.GetSlot("skin").reads[0].sceneInputs, null);
+    const drawn = [ ...v5.slots.values() ].filter(slot => slot.buildKind !== "" && slot.buildKind !== CjsAvatarPlan.BAKE).map(slot => slot.name);
+    assert.deepEqual(CjsAvatarPlan.compare(interior, v5), drawn);
+});
+
 test("a part's weight is a read of its bake alone", () =>
 {
     const parts = recipe();

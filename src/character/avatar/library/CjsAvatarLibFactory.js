@@ -1,6 +1,7 @@
 import { blue } from "#blue";
 import { vec3 } from "#math/vec3";
 import * as CcpLog from "#logging";
+import { normalizeResPath } from "#utils/path";
 import { TriBatchType } from "#consts/graphics";
 import { BeClasses } from "#exposure/registry";
 import { TriTextureParameter } from "../../../trinity/shader/parameter/TriTextureParameter.js";
@@ -77,12 +78,14 @@ export class CjsAvatarLibFactory
      *
      * Modelled on: EveSOF::CreateDna (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:576-589)
      * @param {import("./CjsAvatarPartData.js").CjsAvatarPartData} partData The part data.
+     * @param {number} [sceneInputs] The scene inputs the holder supplies (`CjsAvatar.SceneInputs`); the interior's by
+     *   default.
      * @returns {CjsAvatarPlan|null} The plan, or null when it is not valid.
      */
-    CreatePlan(partData)
+    CreatePlan(partData, sceneInputs = CjsAvatar.SceneInputs.SCENE_INPUTS_INTERIOR)
     {
         const plan = new CjsAvatarPlan();
-        plan.Setup(partData, this.dataMgr);
+        plan.Setup(partData, this.dataMgr, sceneInputs);
         return plan.IsValid() ? plan : null;
     }
 
@@ -91,11 +94,13 @@ export class CjsAvatarLibFactory
      *
      * Modelled on: EveSOF::BuildFromDNA (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:179-310)
      * @param {import("./CjsAvatarPartData.js").CjsAvatarPartData} partData The part data.
+     * @param {number} [sceneInputs] The scene inputs the holder supplies (`CjsAvatar.SceneInputs`); the interior's by
+     *   default.
      * @returns {CjsAvatar|null} The avatar, or null when the part data does not resolve.
      */
-    BuildFromPartData(partData)
+    BuildFromPartData(partData, sceneInputs = CjsAvatar.SceneInputs.SCENE_INPUTS_INTERIOR)
     {
-        const plan = this.CreatePlan(partData);
+        const plan = this.CreatePlan(partData, sceneInputs);
         if (plan === null) return null;
 
         const avatar = this.BuildFromPlan(plan);
@@ -126,6 +131,7 @@ export class CjsAvatarLibFactory
         this.SetupSole(plan, doll);
 
         const avatar = new CjsAvatar();
+        avatar.sceneInputs = plan.sceneInputs;
         this.SetupAnimation(plan, avatar);
         avatar.SetFrontDoll(doll);
         return avatar;
@@ -231,7 +237,36 @@ export class CjsAvatarLibFactory
             move.mesh.RemoveArea(move.batchType, move.area);
             move.mesh.AddArea(move.drawBatchType, move.area);
         }
+        if (plan.sceneInputs === CjsAvatar.SceneInputs.SCENE_INPUTS_V5) CjsAvatarLibFactory.pickSceneEntries(generic, meshes);
         if (consumers.size > 0) doll.AddConsumers(consumers);
+    }
+
+    /**
+     * Points each area of the meshes whose effect a V5 row keys, by its effect path in the catalogue's form
+     * (`normalizeResPath`), at that row's entry, or at its transparent entry where the area is in its mesh's transparent
+     * list, once the areas are in the batches they are drawn in. Run for a plan set up for V5 scene inputs only; for the
+     * interior's the areas draw the shipped effects.
+     *
+     * Ours (the V5 character entries), as `CjsAvatarBuildLayer.pickSceneEntries` picked them.
+     * @param {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibGenericData} generic The plan's generic: its `v5Effects`.
+     * @param {import("../../../trinity/core/mesh/Tr2Mesh.js").Tr2Mesh[]} meshes The meshes.
+     * @returns {void}
+     */
+    static pickSceneEntries(generic, meshes)
+    {
+        const rows = generic.v5Effects;
+        for (let i = 0; i < meshes.length; i++)
+        {
+            const mesh = meshes[i], transparent = mesh.GetAreas(TriBatchType.TRIBATCHTYPE_TRANSPARENT), areas = mesh.GetAllAreas();
+            for (let j = 0; j < areas.length; j++)
+            {
+                const area = areas[j];
+                if (area.effect === null) continue;
+
+                const file = normalizeResPath(area.effect.effectFilePath), row = rows.find(entry => entry.effect === file);
+                if (row !== undefined) area.effect.SetEffectPathName(transparent.includes(area) ? row.transparentEntry : row.entry);
+            }
+        }
     }
 
     /**

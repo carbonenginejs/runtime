@@ -1,4 +1,5 @@
 import * as CcpLog from "#logging";
+import { CjsAvatar } from "../CjsAvatar.js";
 
 /**
  * @typedef {object} CjsAvatarPlanRead
@@ -16,6 +17,8 @@ import * as CcpLog from "#logging";
  * @property {number|null} strength The archetype's strength the morph reads; null where the slot does not read it.
  * @property {Array<{ name: string, value: number }>|null} sculpt The archetype's sculpt the morph reads; null where
  *   the slot does not read it.
+ * @property {number|null} sceneInputs The scene inputs a slot that draws meshes reads (`CjsAvatar.SceneInputs`), as
+ *   its areas' effects depend on them; null where the slot does not read them.
  */
 
 /**
@@ -54,7 +57,8 @@ import * as CcpLog from "#logging";
  * the bake alone. A colour that feeds a shader input is a value: it is in no read, and changing it builds nothing.
  * The morph slot holds the fitting weights: the part list's own utility shapes, then every slot's part's, resolved
  * (`resolveUtilityShapes`); it reads each part with utility shapes and the archetype, so only a part that fits, or a
- * change of weights, rebuilds it. A part list with no archetype has no morph.
+ * change of weights, rebuilds it. A part list with no archetype has no morph. The scene inputs the holder supplies
+ * are a plan input; every slot that draws meshes reads them, so a change of inputs rebuilds those slots alone.
  *
  * Modelled on: EveSOFDNA (trinity/trinity/Eve/SpaceObjectFactory/EveSOFDNA.h:44-182)
  * `Setup(dna, dataMgr)` (:44) resolves the DNA's names into the manager's records and keeps them (:176-182);
@@ -84,6 +88,12 @@ export class CjsAvatarPlan
     genericData = null;
 
     /**
+     * The scene inputs the plan was set up for (`CjsAvatar.SceneInputs`), which the holder supplies.
+     * @type {number}
+     */
+    sceneInputs = CjsAvatar.SceneInputs.SCENE_INPUTS_INTERIOR;
+
+    /**
      * The slots by name: the part list's, then the dependants', then the bakes in the order their parts name them.
      * @type {Map<string, CjsAvatarPlanSlot>}
      */
@@ -96,10 +106,13 @@ export class CjsAvatarPlan
      * Modelled on: EveSOFDNA::Setup (trinity/trinity/Eve/SpaceObjectFactory/EveSOFDNA.cpp:216-332)
      * @param {import("./CjsAvatarPartData.js").CjsAvatarPartData} partData The part list.
      * @param {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibDataMgr} dataMgr The installed library.
+     * @param {number} [sceneInputs] The scene inputs the holder supplies (`CjsAvatar.SceneInputs`); the interior's by
+     *   default.
      */
-    Setup(partData, dataMgr)
+    Setup(partData, dataMgr, sceneInputs = CjsAvatar.SceneInputs.SCENE_INPUTS_INTERIOR)
     {
         this.slots.clear();
+        this.sceneInputs = sceneInputs;
         this.genericData = dataMgr.GetGenericData();
         this.sexData = dataMgr.GetSexData(partData.sex);
         if (this.sexData === null)
@@ -151,7 +164,7 @@ export class CjsAvatarPlan
             for (let i = 0; i < part.dependantUtilityOcclusions.length; i++) occlusions.push(part.dependantUtilityOcclusions[i]);
             const archetype = partType.archetype;
             if (archetype) archetyped = true;
-            fitted.push({ part, partType, colorSet: null, pattern: null, colors: null, weight: null, strength: archetype ? slot.strength : null, sculpt: archetype ? slot.sculpt : null });
+            fitted.push({ part, partType, colorSet: null, pattern: null, colors: null, weight: null, strength: archetype ? slot.strength : null, sculpt: archetype ? slot.sculpt : null, sceneInputs: null });
         }
 
         // Each bake reads the parts composited into it, with the colours it consumes.
@@ -167,7 +180,7 @@ export class CjsAvatarPlan
                 bake = { name: read.partType.bake, buildKind: CjsAvatarPlan.BAKE, part: null, colorSet: null, colors: [], weight: 1, strength: 1, sculpt: [], weights: null, reads: [] };
                 this.slots.set(bake.name, bake);
             }
-            bake.reads.push({ part: read.part, partType: read.partType, colorSet: slot.colorSet, pattern: read.pattern, colors: slot.colors, weight: slot.weight, strength: null, sculpt: null });
+            bake.reads.push({ part: read.part, partType: read.partType, colorSet: slot.colorSet, pattern: read.pattern, colors: slot.colors, weight: slot.weight, strength: null, sculpt: null, sceneInputs: null });
         }
 
         if (archetyped)
@@ -238,7 +251,7 @@ export class CjsAvatarPlan
             strength: entry === null ? 1 : entry.strength,
             sculpt: entry === null ? [] : CjsAvatarPlan.sculptOf(entry.sculpt),
             weights: null,
-            reads: [ { part, partType, colorSet: null, pattern, colors: null, weight: null, strength: null, sculpt: null } ]
+            reads: [ { part, partType, colorSet: null, pattern, colors: null, weight: null, strength: null, sculpt: null, sceneInputs: partType.buildKind === "" ? null : this.sceneInputs } ]
         });
     }
 
@@ -250,7 +263,7 @@ export class CjsAvatarPlan
     static readEqual(a, b)
     {
         if (a.part !== b.part || a.partType !== b.partType || a.colorSet !== b.colorSet || a.pattern !== b.pattern) return false;
-        if (a.weight !== b.weight || a.strength !== b.strength) return false;
+        if (a.weight !== b.weight || a.strength !== b.strength || a.sceneInputs !== b.sceneInputs) return false;
         if (a.sculpt === null || b.sculpt === null)
         {
             if (a.sculpt !== b.sculpt) return false;
