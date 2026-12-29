@@ -104,3 +104,53 @@ test("a reserved slot with no ported state list reaches nothing", () =>
 
   assert.equal(applied.length, Tr2EffectStateManager.getRenderStateSetup(RenderingMode.RM_ANY) ? 1 : 0);
 });
+
+// A mode that carries no states (RM_ANY) lays nothing down, so in Carbon a pass's states go over what the device holds
+// from earlier draws: RenderBatchesWithOverride applies a batch's RM_ANY, then the override's pass
+// (Tr2RenderContext.cpp:846-853). An override pass authoring no cull keeps the cull before it.
+const RS_ZWRITEENABLE = 14, RS_ZFUNC = 23, CMP_EQUAL = 3;
+const equalPass = () => Tr2EffectStateManager.registerRenderStateSetup({ renderStateValues: [
+  { state: RS_ZWRITEENABLE, value: 0 }, { state: RS_ZFUNC, value: CMP_EQUAL } ] });
+
+test("an RM_ANY pass after an RM_OPAQUE draw keeps the cull and the states it does not author", () =>
+{
+  const { states, applied } = contextWith();
+  const handle = equalPass();
+
+  states.ApplyStandardStates(RenderingMode.RM_OPAQUE);
+  states.ApplyRenderStates(RenderingMode.RM_OPAQUE);
+  states.ApplyStandardStates(RenderingMode.RM_ANY);
+  states.ApplyRenderStates(handle);
+
+  const setup = applied.at(-1).setup;
+  assert.equal(setup.cull, "cw", "RM_OPAQUE's CULLMODE_CW stands");
+  assert.equal(setup.depth.compare, "equal");
+  assert.equal(setup.depth.write, false);
+});
+
+test("an RM_ANY pass first on a context stands alone, its unauthored states a new device's defaults", () =>
+{
+  const { states, applied } = contextWith();
+  const handle = equalPass();
+
+  states.ApplyStandardStates(RenderingMode.RM_ANY);
+  states.ApplyRenderStates(handle);
+
+  const setup = applied.at(-1).setup;
+  assert.equal(setup, Tr2EffectStateManager.getRenderStateSetup(handle));
+  assert.equal(setup.cull, "ccw");
+});
+
+test("what one context applied does not carry into another's RM_ANY pass", () =>
+{
+  const first = contextWith(), second = contextWith();
+  const handle = equalPass();
+
+  first.states.ApplyStandardStates(RenderingMode.RM_OPAQUE);
+  first.states.ApplyRenderStates(RenderingMode.RM_OPAQUE);
+  second.states.ApplyStandardStates(RenderingMode.RM_ANY);
+  second.states.ApplyRenderStates(handle);
+
+  assert.notEqual(first.states, second.states);
+  assert.equal(second.applied.at(-1).setup.cull, "ccw");
+});

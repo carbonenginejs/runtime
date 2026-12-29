@@ -495,6 +495,13 @@ export class Tr2EffectStateManager
    */
   _overridesSnapshot = null;
 
+  /**
+   * Ours: the last setup this manager handed its context's backend, which is what a D3D device would hold: the
+   * states a draw under RM_ANY keeps (`_OverMode`). One per manager, so one per render context; null until the first
+   * apply and again after the device's resources are released, as a new D3D device starts from its defaults.
+   */
+  _appliedSetup = null;
+
   /** m_renderTargetWidth (int) */
   @type.int32
   renderTargetWidth = 0;
@@ -1276,6 +1283,7 @@ export class Tr2EffectStateManager
 
     this._ReleaseBufferBindings();
     this._currentValues = NewCurrentValues();
+    this._appliedSetup = null;
     Tr2EffectStateManager.releaseDeviceResources();
     this.ReleaseRealizedObjects();
 
@@ -2067,7 +2075,9 @@ export class Tr2EffectStateManager
 
     this._overridesSnapshot ??= { ...this._overrides };
 
-    return !Failed(this._renderContext.SetRenderStates(this._OverMode(handle, setup), this._overridesSnapshot));
+    this._appliedSetup = this._OverMode(handle, setup);
+
+    return !Failed(this._renderContext.SetRenderStates(this._appliedSetup, this._overridesSnapshot));
   }
 
   /**
@@ -2091,9 +2101,22 @@ export class Tr2EffectStateManager
    * A MODE HANDLE IS NOT OVERLAID ON ITSELF: the first `RM_COUNT` slots ARE the
    * standard states, so those apply as they are.
    *
-   * Merged setups are cached per mode and handle, so the backend keeps seeing
-   * one stable object and its redundant-apply check still bites.
+   * A MODE THAT CARRIES NO STATES (RM_ANY, or none yet) lays nothing down, so
+   * in Carbon the pass's states go over whatever the device holds from earlier
+   * draws: `RenderBatchesWithOverride` applies a batch's RM_ANY and then the
+   * override's pass (`Tr2RenderContext.cpp:846-853`), and the earlier cull and
+   * depth states stand. Here the pass setup goes over the last setup this
+   * manager applied (`_appliedSetup`). That is per manager, so per context, as a
+   * D3D context's state is; it persists across frames as a device's does; and
+   * before any apply, or after the device's resources are released, the pass
+   * setup stands alone, its unauthored states the interpreted defaults a new
+   * device has.
    *
+   * Merged setups are cached per mode and handle, or per base setup and handle,
+   * so the backend keeps seeing one stable object and its redundant-apply check
+   * still bites.
+   *
+   * @adapted WebGPU pipelines carry no state between draws: an RM_ANY pass goes over the last setup applied (Tr2RenderContext.cpp:846).
    * @param {number} handle The setup being applied.
    * @param {object} setup The interpreted setup for that handle.
    * @returns {object} The setup to hand the backend.
@@ -2108,7 +2131,27 @@ export class Tr2EffectStateManager
     // slot - and a pass that registers no states gets exactly that handle, whose
     // interpreted setup is a full projection of DEFAULTS. Applying it over the
     // mode erased the mode.
-    if (!carriesStates || handle === mode) return setup;
+    if (handle === mode) return setup;
+
+    if (!carriesStates)
+    {
+      const base = this._appliedSetup;
+      if (base === null) return setup;
+
+      let merges = this._overApplied.get(base);
+      if (!merges)
+      {
+        merges = new Map(); // alloc: once per distinct applied setup, which are interned or cached
+        this._overApplied.set(base, merges);
+      }
+      let merged = merges.get(handle);
+      if (!merged)
+      {
+        merged = Tr2RenderStateSetup.Overlay(base, setup);
+        merges.set(handle, merged);
+      }
+      return merged;
+    }
 
     // mode < RM_COUNT, so this is unique per mode and handle, and a number allocates nothing.
     const key = handle * RenderingMode.RM_COUNT + mode;
@@ -2125,6 +2168,9 @@ export class Tr2EffectStateManager
 
   /** Merged mode-plus-pass setups, keyed by both handles. */
   _overMode = new Map();
+
+  /** Merged applied-plus-pass setups for modes that carry no states, by base setup, then by handle. */
+  _overApplied = new WeakMap();
 
   /**
    * Whether this shader program needs binding.
