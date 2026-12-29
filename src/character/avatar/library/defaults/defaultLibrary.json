@@ -2688,6 +2688,86 @@
         "bakeDecalTextures": [],
         "bakeDecalValues": [],
         "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "dependants/drape",
+        "partCategory": "dependants/drape",
+        "buildKind": "skinnedMesh",
+        "bake": "",
+        "areaBatches": [],
+        "consumer": "dependants/drape/standard",
+        "areaConsumers": [],
+        "maps": "",
+        "targets": [],
+        "regions": [],
+        "channelOperations": [],
+        "blend": "",
+        "archetype": false,
+        "carrier": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "dependants/tuck",
+        "partCategory": "dependants/tuck",
+        "buildKind": "skinnedMesh",
+        "bake": "",
+        "areaBatches": [],
+        "consumer": "dependants/tuck/basic",
+        "areaConsumers": [],
+        "maps": "",
+        "targets": [],
+        "regions": [],
+        "channelOperations": [],
+        "blend": "",
+        "archetype": false,
+        "carrier": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
       }
     ],
     "parts": []
@@ -5354,6 +5434,86 @@
         "bake": "",
         "areaBatches": [],
         "consumer": "browCarrier",
+        "areaConsumers": [],
+        "maps": "",
+        "targets": [],
+        "regions": [],
+        "channelOperations": [],
+        "blend": "",
+        "archetype": false,
+        "carrier": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "dependants/drape",
+        "partCategory": "dependants/drape",
+        "buildKind": "skinnedMesh",
+        "bake": "",
+        "areaBatches": [],
+        "consumer": "dependants/drape/standard",
+        "areaConsumers": [],
+        "maps": "",
+        "targets": [],
+        "regions": [],
+        "channelOperations": [],
+        "blend": "",
+        "archetype": false,
+        "carrier": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "dependants/tuck",
+        "partCategory": "dependants/tuck",
+        "buildKind": "skinnedMesh",
+        "bake": "",
+        "areaBatches": [],
+        "consumer": "dependants/tuck/basic",
         "areaConsumers": [],
         "maps": "",
         "targets": [],
@@ -12210,6 +12370,30 @@
     "browMaps": [
       "NormalMap",
       "SpecularMap"
+    ],
+    "meshDependants": [
+      {
+        "_type": "CjsAvatarLibDataMeshDependant",
+        "path": "dependants/drape/standard",
+        "owner": "topMiddle",
+        "diffuseOwner": "",
+        "state": "tuck",
+        "diffuseSize": [
+          2048,
+          2048
+        ]
+      },
+      {
+        "_type": "CjsAvatarLibDataMeshDependant",
+        "path": "dependants/tuck/basic",
+        "owner": "bottomOuter",
+        "diffuseOwner": "topMiddle",
+        "state": "",
+        "diffuseSize": [
+          2048,
+          2048
+        ]
+      }
     ]
   },
   "colorSets": [],

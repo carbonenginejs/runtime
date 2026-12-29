@@ -76,6 +76,8 @@ import * as CcpLog from "#logging";
  * @property {string[]} occludes The folders it covers, below the sex root, in lower case.
  * @property {string[]} modifierDependants The garment body pieces it brings, by folder below the sex root.
  * @property {Array<{ carrier: string, share: number }>} meshCopies How much of each body carrier its meshes cover.
+ * @property {string[]} meshOccludes The mesh dependants it hides, by folder below the sex root.
+ * @property {number} version For a mesh dependant's version part, the version its owner's state picks.
  */
 
 /**
@@ -819,7 +821,9 @@ export class CjsAvatarLibDataMgr extends IRoot
             solePitch: part.solePitch,
             occludes: part.occludes.slice(),
             modifierDependants: part.modifierDependants.slice(),
-            meshCopies: CjsAvatarLibDataMgr.meshCopies(part.meshCopies)
+            meshCopies: CjsAvatarLibDataMgr.meshCopies(part.meshCopies),
+            meshOccludes: part.meshOccludes.slice(),
+            version: part.version
         };
     }
 

@@ -13,6 +13,7 @@ import { CjsAvatarLibDataTextureRole } from "./CjsAvatarLibDataTextureRole.js";
 import { CjsAvatarLibDataMorphCorrection } from "./CjsAvatarLibDataMorphCorrection.js";
 import { CjsAvatarLibDataWeightCorrection } from "./CjsAvatarLibDataWeightCorrection.js";
 import { CjsAvatarLibDataEffectSetup } from "./CjsAvatarLibDataEffectSetup.js";
+import { CjsAvatarLibDataMeshDependant } from "./CjsAvatarLibDataMeshDependant.js";
 
 /**
  * The library's generic: the rows both sexes share for composition and for each area's effect. Compose and the doll
@@ -93,7 +94,8 @@ import { CjsAvatarLibDataEffectSetup } from "./CjsAvatarLibDataEffectSetup.js";
     [ meta.ATTR, "backingCutoutParameter", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "backingCutoutAlpha", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "browCarrier", meta.READWRITE | meta.PERSIST ],
-    [ meta.ATTR, "browMaps", meta.READWRITE | meta.PERSIST ]
+    [ meta.ATTR, "browMaps", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "meshDependants", meta.READ | meta.PERSIST ]
   ]
 })
 export class CjsAvatarLibDataGeneric extends IRoot
@@ -403,5 +405,9 @@ export class CjsAvatarLibDataGeneric extends IRoot
     /** The channels the brow carrier takes from the worn part that dresses it (`NormalMap`, `SpecularMap`). */
     @type.string.array()
     browMaps = [];
+
+    /** The meshes worn parts bring that are not parts of their own (a top's drape, a waist tuck), in drawing order. */
+    @type.list("CjsAvatarLibDataMeshDependant")
+    meshDependants = new BlueList();
 
 }

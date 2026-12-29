@@ -40,7 +40,9 @@ import { Tr2SkinnedModel } from "../../trinity/trinityCore/Tr2SkinnedModel.js";
     [ meta.ATTR, "solePitch", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "occludes", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "modifierDependants", meta.READWRITE | meta.PERSIST ],
-    [ meta.ATTR, "meshCopies", meta.READ | meta.PERSIST ]
+    [ meta.ATTR, "meshCopies", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "meshOccludes", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "version", meta.READWRITE | meta.PERSIST ]
   ]
 })
 export class CjsAvatarLibDataPart extends IRoot
@@ -143,5 +145,17 @@ export class CjsAvatarLibDataPart extends IRoot
     /** How much of each body carrier its meshes of the same name cover, as the builder measured it. */
     @type.list("CjsAvatarLibDataMeshCopy")
     meshCopies = new BlueList();
+
+    /**
+     * The mesh dependants it hides, by folder below the sex root in lower case: its own non-utility `occludesModifiers`,
+     * then each dependant's own folder's, once each (never a version folder's). Not `occludes`: a part can hide a
+     * mesh dependant it lists itself (trousers' waist tuck hides the tuck mesh they list).
+     */
+    @type.string.array()
+    meshOccludes = [];
+
+    /** For a mesh dependant's version part, the version its owner's state picks (0 for the folder's own model). */
+    @type.uint32
+    version = 0;
 
 }
