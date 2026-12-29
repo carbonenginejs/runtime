@@ -14,6 +14,8 @@ import * as CcpLog from "#logging";
  * @property {string} name The part's name.
  * @property {string} category Its part type.
  * @property {string} geometryResFilePath The res path of its geometry; empty for none.
+ * @property {import("../../trinity/trinityCore/Tr2SkinnedModel.js").Tr2SkinnedModel|null} model Its authored model,
+ *   not initialized and never changed: a build copies its meshes. Null for none.
  * @property {string} partPath Its source folder below the sex root, as a recipe names it.
  * @property {string} variation The variation it was built from; empty for the base.
  * @property {string} colorVariant The colour variant it was built with; empty for none.
@@ -30,6 +32,8 @@ import * as CcpLog from "#logging";
  * @typedef {object} CjsAvatarLibSexData
  * @property {string} name The sex's name.
  * @property {string} skeletonResFilePath The res path of its master skeleton.
+ * @property {string} skeletonName The skeleton's name its body model authors.
+ * @property {Float32Array} skinScale The skin scale its body model authors.
  * @property {string[]} soleBones The bones a sole lifts and pitches.
  * @property {Map<string, CjsAvatarLibPartTypeData>} partTypes Its part types by name.
  * @property {Map<string, CjsAvatarLibPartData>} parts Its parts by name.
@@ -313,6 +317,8 @@ export class CjsAvatarLibDataMgr extends IRoot
         this._sexData.set(name, {
             name,
             skeletonResFilePath: sexData.skeletonResFilePath,
+            skeletonName: sexData.skeletonName,
+            skinScale: Float32Array.from(sexData.skinScale),
             soleBones: sexData.soleBones.slice(),
             partTypes,
             parts
@@ -350,6 +356,7 @@ export class CjsAvatarLibDataMgr extends IRoot
             name: part.name,
             category: part.category,
             geometryResFilePath: part.geometryResFilePath,
+            model: part.model,
             partPath: part.partPath,
             variation: part.variation,
             colorVariant: part.colorVariant,

@@ -8,3 +8,4 @@ export { CjsAvatarLibDataMgr } from "./CjsAvatarLibDataMgr.js";
 export { CjsAvatarPartData } from "./CjsAvatarPartData.js";
 export { CjsAvatarPartDataEntry } from "./CjsAvatarPartDataEntry.js";
 export { CjsAvatarPlan } from "./CjsAvatarPlan.js";
+export { CjsAvatarLibFactory } from "./CjsAvatarLibFactory.js";

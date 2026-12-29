@@ -1,6 +1,7 @@
 import { meta, type } from "#schema";
 import { IRoot, BlueList } from "#blue";
 import { CjsAvatarLibDataMap } from "./CjsAvatarLibDataMap.js";
+import { Tr2SkinnedModel } from "../../trinity/trinityCore/Tr2SkinnedModel.js";
 
 /**
  * One part a sex offers, of the part type its `category` names: the geometry it draws, the maps it offers and the
@@ -18,6 +19,7 @@ import { CjsAvatarLibDataMap } from "./CjsAvatarLibDataMap.js";
     [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "category", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "geometryResFilePath", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "model", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "partPath", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "variation", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "colorVariant", meta.READWRITE | meta.PERSIST ],
@@ -44,6 +46,13 @@ export class CjsAvatarLibDataPart extends IRoot
     /** The res path of the geometry it draws; empty for a part that draws none. */
     @type.string
     geometryResFilePath = "";
+
+    /**
+     * The model at `geometryResFilePath`, as authored and not initialized: its meshes, areas and effects. The factory
+     * copies its meshes, which initializes them; this one stays inert. Null for a part that draws none.
+     */
+    @type.object.ref("Tr2SkinnedModel")
+    model = null;
 
     /** Its source folder below the sex root, as a recipe names it (`feet/bootsaf01`). */
     @type.string

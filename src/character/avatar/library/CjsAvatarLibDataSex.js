@@ -1,4 +1,5 @@
 import { meta, type } from "#schema";
+import { vec3 } from "#math/vec3";
 import { IRoot, BlueList } from "#blue";
 import { CjsAvatarLibDataPartType } from "./CjsAvatarLibDataPartType.js";
 import { CjsAvatarLibDataPart } from "./CjsAvatarLibDataPart.js";
@@ -17,6 +18,8 @@ import { CjsAvatarLibDataPart } from "./CjsAvatarLibDataPart.js";
   members: [
     [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "skeletonResFilePath", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "skeletonName", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "skinScale", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "soleBones", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "partTypes", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "parts", meta.READ | meta.PERSIST ]
@@ -32,6 +35,14 @@ export class CjsAvatarLibDataSex extends IRoot
     /** The res path of the master skeleton its parts are skinned to. */
     @type.string
     skeletonResFilePath = "";
+
+    /** The skeleton's name its body model authors (`Tr2SkinnedModel.skeletonName`). */
+    @type.string
+    skeletonName = "";
+
+    /** The skin scale its body model authors (`Tr2SkinnedModel.skinScale`). */
+    @type.vec3
+    skinScale = vec3.fromValues(1, 1, 1);
 
     /** The bones a sole lifts and pitches, by name. */
     @type.string.array()
