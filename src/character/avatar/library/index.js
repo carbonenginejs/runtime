@@ -5,3 +5,6 @@ export { CjsAvatarLibDataPart } from "./CjsAvatarLibDataPart.js";
 export { CjsAvatarLibDataMap } from "./CjsAvatarLibDataMap.js";
 export { CjsAvatarLibDataColorSet } from "./CjsAvatarLibDataColorSet.js";
 export { CjsAvatarLibDataMgr } from "./CjsAvatarLibDataMgr.js";
+export { CjsAvatarPartData } from "./CjsAvatarPartData.js";
+export { CjsAvatarPartDataEntry } from "./CjsAvatarPartDataEntry.js";
+export { CjsAvatarPlan } from "./CjsAvatarPlan.js";
