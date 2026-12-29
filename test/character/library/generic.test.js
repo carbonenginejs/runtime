@@ -42,8 +42,9 @@ test("every composition row the kept compose classes and the doll read is the ol
     const values = CjsAvatarLibData.from(structuredClone(documentJson), { source: "json" }).GetValues({ skipGUIDs: true });
     const g = avatarData.generic;
     contains(values.generic.targetOrder, g.targetOrder.map(target => ({ target: target.target, outputs: target.outputs })), "targetOrder");
-    for (const key of [ "bakeOrder", "operations", "outputBindings", "neutralLayers", "neutralOperation", "materialMaps", "materialOperation",
-        "textureEncodings", "medianAlphaStride", "debugTextures", "debugColorScales", "debugColorMap", "textureAtlasParameter", "v5Effects" ])
+    for (const key of [ "bakeOrder", "operations", "outputBindings", "coverageChannel", "coverageClears", "coverageClearOperation",
+        "colorizedOperation", "colorizedPlainOperation", "patternOperation", "neutralLayers", "neutralOperation", "materialMaps", "materialOperation",
+        "textureEncodings", "medianAlphaStride", "debugTextures", "debugColors", "debugColorScales", "debugColorMap", "textureAtlasParameter", "v5Effects" ])
     {
         contains(values.generic[key], g[key], key);
     }

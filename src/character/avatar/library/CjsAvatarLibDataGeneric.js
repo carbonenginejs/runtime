@@ -28,6 +28,12 @@ import { CjsAvatarLibDataSceneEffect } from "./CjsAvatarLibDataSceneEffect.js";
     [ meta.ATTR, "bakeOrder", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "operations", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "outputBindings", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "coverageChannel", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "coverageClears", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "coverageClearOperation", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "colorizedOperation", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "colorizedPlainOperation", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "patternOperation", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "neutralLayers", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "neutralOperation", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "materialMaps", meta.READWRITE | meta.PERSIST ],
@@ -35,6 +41,7 @@ import { CjsAvatarLibDataSceneEffect } from "./CjsAvatarLibDataSceneEffect.js";
     [ meta.ATTR, "textureEncodings", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "medianAlphaStride", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "debugTextures", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "debugColors", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "debugColorScales", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "debugColorMap", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "areaShaders", meta.READ | meta.PERSIST ],
@@ -62,6 +69,33 @@ export class CjsAvatarLibDataGeneric extends IRoot
     /** Which composed output each group of built areas samples, through which texture parameter. */
     @type.list("CjsAvatarLibDataBinding")
     outputBindings = new BlueList();
+
+    /** The effect channel a part's colourised map is drawn into, which its coverage covers (`DiffuseMap`). */
+    @type.string
+    coverageChannel = "";
+
+    /**
+     * The texture (`value`) a part type that clears under its coverage draws first into each channel (`name`) its
+     * coverage covers.
+     */
+    @type.list("CjsDataString")
+    coverageClears = new BlueList();
+
+    /** The operation a coverage clear draws with. */
+    @type.string
+    coverageClearOperation = "";
+
+    /** The operation a colourised map draws with. */
+    @type.string
+    colorizedOperation = "";
+
+    /** The operation a colourised map draws with where its part has no zone map or no colours. */
+    @type.string
+    colorizedPlainOperation = "";
+
+    /** The operation a colourised map draws with when its palette has a pattern. */
+    @type.string
+    patternOperation = "";
 
     /**
      * The texture (`value`) an output that draws its neutral layer (`CjsAvatarLibDataOutput.neutral`) takes for its
@@ -99,6 +133,10 @@ export class CjsAvatarLibDataGeneric extends IRoot
     /** The other texture parameters (`name`) the flat debug mode binds on every drawn area's effect, with paths. */
     @type.list("CjsDataString")
     debugTextures = new BlueList();
+
+    /** The flat debug colours, handed out in turn to each slot the debug draw colours. */
+    @type.array("vec4")
+    debugColors = [];
 
     /** The flat debug colour's scale (`value`) for an area drawn with an effect (`name`); 1 for any other. */
     @type.list("CjsDataFloat")

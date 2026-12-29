@@ -2,18 +2,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-    CjsAvatarLibData, CjsAvatarLibDataColorSet, CjsAvatarLibDataMap, CjsAvatarLibDataMgr,
+    CjsAvatarLibData, CjsAvatarLibDataAreaBatch, CjsAvatarLibDataColorSet, CjsAvatarLibDataGeneric, CjsAvatarLibDataMap, CjsAvatarLibDataMgr,
     CjsAvatarLibDataPart, CjsAvatarLibDataPartType, CjsAvatarLibDataSex
 } from "../../../npm/dist/character/avatar/library/index.js";
 
-/** A boot, its part type and a shared colour set. */
+/** A boot, its part type, a shared colour set and the generic. */
 function library()
 {
     const data = new CjsAvatarLibData();
+    data.generic = new CjsAvatarLibDataGeneric();
+    data.generic.coverageChannel = "DiffuseMap";
     const female = new CjsAvatarLibDataSex();
     female.name = "female";
     female.skeletonResFilePath = "res:/example/skeleton.gr2";
     female.soleBones = [ "LeftFoot", "RightFoot" ];
+    female.headSkinMeshes = [ "headshape" ];
     data.female = female;
 
     const type = new CjsAvatarLibDataPartType();
@@ -67,9 +70,33 @@ test("SetData derives records by sex and shares colour sets at the root", () =>
     assert.deepEqual(brown.colors[0], Float32Array.of(0.2, 0.1, 0.05, 1));
     assert.deepEqual(brown.specularColors[0], Float32Array.of(0.4, 0.3, 0.2, 0.5));
 
-    assert.equal(mgr.SetData(new CjsAvatarLibData()), true);
+    assert.equal(mgr.SetData(new CjsAvatarLibData()), false);
     assert.equal(mgr.HasSexData("female"), false);
     assert.equal(mgr.HasColorSetData("brown"), false);
+    assert.equal(mgr.GetGenericData(), null);
+});
+
+test("the generic, head meshes and area batches are installed as copies", () =>
+{
+    const data = library();
+    const batch = new CjsAvatarLibDataAreaBatch();
+    batch.effect = "^hairshader_";
+    batch.drawBatchType = "TRIBATCHTYPE_TRANSPARENT";
+    data.female.partTypes[0].areaBatches.push(batch);
+    const mgr = new CjsAvatarLibDataMgr();
+    assert.equal(mgr.SetData(data), true);
+    assert.deepEqual(mgr.GetSexData("female").headSkinMeshes, [ "headshape" ]);
+    assert.deepEqual(mgr.GetPartTypeData("female", "feet").areaBatches, [
+        { effect: "^hairshader_", batchType: "", drawBatchType: "TRIBATCHTYPE_TRANSPARENT" }
+    ]);
+
+    const generic = mgr.GetGenericData();
+    assert.equal(generic.coverageChannel, "DiffuseMap");
+    data.generic.coverageChannel = "NormalMap";
+    assert.equal(mgr.GetGenericData(), generic);
+    assert.equal(generic.coverageChannel, "DiffuseMap");
+    assert.equal(mgr.UpdateGeneric(data.generic), true);
+    assert.equal(mgr.GetGenericData().coverageChannel, "NormalMap");
 });
 
 test("edits reach the derived records only when the corresponding item is installed again", () =>

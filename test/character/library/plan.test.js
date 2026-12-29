@@ -23,6 +23,7 @@ const data = CjsAvatarLibData.from({
             { name: "ink", category: "tattoo", colorSets: [ "black", "blue" ] }
         ]
     },
+    generic: {},
     colorSets: [
         { name: "black", colors: [ [ 0, 0, 0, 1 ] ] },
         { name: "blue", colors: [ [ 0, 0, 1, 1 ] ] }

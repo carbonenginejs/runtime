@@ -7,6 +7,14 @@ import * as CcpLog from "#logging";
  * @property {string} name The part type's name.
  * @property {string} buildKind The build kind whose Setup builds its parts.
  * @property {string} bake The bake its parts are composited into; empty for none.
+ * @property {CjsAvatarLibAreaBatchData[]} areaBatches The batch rules its parts' areas take, in order.
+ */
+
+/**
+ * @typedef {object} CjsAvatarLibAreaBatchData
+ * @property {string} effect A regular expression the area effect's name must match; empty for any.
+ * @property {string} batchType The area's authored batch type, a `TriBatchType` name; empty for any.
+ * @property {string} drawBatchType The batch type the area is drawn in, a `TriBatchType` name.
  */
 
 /**
@@ -35,6 +43,9 @@ import * as CcpLog from "#logging";
  * @property {string} skeletonName The skeleton's name its body model authors.
  * @property {Float32Array} skinScale The skin scale its body model authors.
  * @property {string[]} soleBones The bones a sole lifts and pitches.
+ * @property {string[]} headSkinMeshes The generic head's face-skin meshes, by name.
+ * @property {string[]} headEyeMeshes The generic head's meshes that take the composed iris material, by name.
+ * @property {string[]} headLashMeshes The generic head's meshes that take the composed lash material, by name.
  * @property {Map<string, CjsAvatarLibPartTypeData>} partTypes Its part types by name.
  * @property {Map<string, CjsAvatarLibPartData>} parts Its parts by name.
  */
@@ -44,6 +55,11 @@ import * as CcpLog from "#logging";
  * @property {string} name The colour set's name.
  * @property {Float32Array[]} colors The colours of areas 1 to 3.
  * @property {Float32Array[]} specularColors The specular colours of areas 1 to 3.
+ */
+
+/**
+ * The installed generic: its values (`CjsAvatarLibDataGeneric.GetValues`), the plain rows compose and the factory read.
+ * @typedef {object} CjsAvatarLibGenericData
  */
 
 /**
@@ -57,7 +73,8 @@ import * as CcpLog from "#logging";
  *
  * Modelled on: EveSOFDataMgr (trinity/trinity/Eve/SpaceObjectFactory/EveSOFDataMgr.h:839-901)
  * `SetData`, `Update*`, `Has*Data`, `Get*Data`, and the records it generates per item (`LoadHullData`,
- * `GenerateHullData`, EveSOFDataMgr.cpp:645-668, 674). The per-sex tables are ours: Carbon's races share every hull.
+ * `GenerateHullData`, EveSOFDataMgr.cpp:645-668, 674), the generic's among them (`LoadGenericData`,
+ * `GenerateGenericData`, EveSOFDataMgr.cpp:1875-1892). The per-sex tables are ours: Carbon's races share every hull.
  */
 @meta.define({
   name: "CjsAvatarLibDataMgr",
@@ -68,6 +85,7 @@ import * as CcpLog from "#logging";
     [ meta.METHOD, "UpdatePartType", meta.WRAP ],
     [ meta.METHOD, "UpdatePart", meta.WRAP ],
     [ meta.METHOD, "UpdateColorSet", meta.WRAP ],
+    [ meta.METHOD, "UpdateGeneric", meta.WRAP ],
     [ meta.METHOD, "HasSexData", meta.WRAP ],
     [ meta.METHOD, "HasPartTypeData", meta.WRAP ],
     [ meta.METHOD, "HasPartData", meta.WRAP ],
@@ -90,16 +108,24 @@ export class CjsAvatarLibDataMgr extends IRoot
     _colorSetData = new Map();
 
     /**
+     * The installed generic's record, or null before one is installed.
+     * @type {CjsAvatarLibGenericData|null}
+     */
+    _genericData = null;
+
+    /**
      * Installs a whole library, clearing what was installed.
      *
      * Modelled on: EveSOFDataMgr::SetData (EveSOFDataMgr.cpp:514-589)
      * @param {import("./CjsAvatarLibData.js").CjsAvatarLibData} data The library.
-     * @returns {boolean} False when an item repeats a name already installed; what came before it stays installed.
+     * @returns {boolean} False when an item repeats a name already installed, or the library has no generic; what came
+     *   before it stays installed.
      */
     SetData(data)
     {
         this._sexData.clear();
         this._colorSetData.clear();
+        this._genericData = null;
 
         if (data.female !== null && !this._LoadSexData(data.female)) return false;
         if (data.male !== null && !this._LoadSexData(data.male)) return false;
@@ -115,6 +141,13 @@ export class CjsAvatarLibDataMgr extends IRoot
             this._colorSetData.set(colorSet.name, CjsAvatarLibDataMgr.generateColorSetData(colorSet));
         }
         CcpLog.CCP_LOGNOTICE("Character library: loaded %d colour sets", this._colorSetData.size);
+
+        if (!this._LoadGenericData(data))
+        {
+            CcpLog.CCP_LOGERR("Error loading generic data!");
+            return false;
+        }
+        CcpLog.CCP_LOGNOTICE("Character library: loaded generics");
         return true;
     }
 
@@ -192,6 +225,28 @@ export class CjsAvatarLibDataMgr extends IRoot
         }
         this._colorSetData.set(name, CjsAvatarLibDataMgr.generateColorSetData(colorSetData));
         return true;
+    }
+
+    /**
+     * Installs the generic, replacing the one installed.
+     *
+     * Modelled on: EveSOFDataMgr::UpdateGeneric (EveSOFDataMgr.cpp:501-507)
+     * @param {import("./CjsAvatarLibDataGeneric.js").CjsAvatarLibDataGeneric} genericData The generic.
+     * @returns {boolean} True.
+     */
+    UpdateGeneric(genericData)
+    {
+        this._genericData = CjsAvatarLibDataMgr.generateGenericData(genericData);
+        return true;
+    }
+
+    /**
+     * Modelled on: EveSOFDataMgr::GetGenericData (EveSOFDataMgr.cpp:356-359)
+     * @returns {CjsAvatarLibGenericData|null} The installed generic's record, or null before one is installed.
+     */
+    GetGenericData()
+    {
+        return this._genericData;
     }
 
     /**
@@ -320,11 +375,42 @@ export class CjsAvatarLibDataMgr extends IRoot
             skeletonName: sexData.skeletonName,
             skinScale: Float32Array.from(sexData.skinScale),
             soleBones: sexData.soleBones.slice(),
+            headSkinMeshes: sexData.headSkinMeshes.slice(),
+            headEyeMeshes: sexData.headEyeMeshes.slice(),
+            headLashMeshes: sexData.headLashMeshes.slice(),
             partTypes,
             parts
         });
         CcpLog.CCP_LOGNOTICE("Character library: loaded %s, %d part types, %d parts", name, partTypes.size, parts.size);
         return true;
+    }
+
+    /**
+     * Generates the library's generic record and installs it.
+     *
+     * Modelled on: EveSOFDataMgr::LoadGenericData (EveSOFDataMgr.cpp:1875-1885)
+     * @param {import("./CjsAvatarLibData.js").CjsAvatarLibData} data The library.
+     * @returns {boolean} False when the library has no generic.
+     */
+    _LoadGenericData(data)
+    {
+        if (data.generic === null) return false;
+
+        this._genericData = CjsAvatarLibDataMgr.generateGenericData(data.generic);
+        return true;
+    }
+
+    /**
+     * Generates the generic's record: its values, which copy every row, so a later edit to the generic counts once it
+     * is installed again.
+     *
+     * Modelled on: EveSOFDataMgr::GenerateGenericData (EveSOFDataMgr.cpp:1892)
+     * @param {import("./CjsAvatarLibDataGeneric.js").CjsAvatarLibDataGeneric} generic The generic.
+     * @returns {CjsAvatarLibGenericData} Its record.
+     */
+    static generateGenericData(generic)
+    {
+        return generic.GetValues({ skipGUIDs: true });
     }
 
     /**
@@ -336,7 +422,13 @@ export class CjsAvatarLibDataMgr extends IRoot
      */
     static generatePartTypeData(partType)
     {
-        return { name: partType.name, buildKind: partType.buildKind, bake: partType.bake };
+        const areaBatches = [];
+        for (let i = 0; i < partType.areaBatches.length; i++)
+        {
+            const row = partType.areaBatches[i];
+            areaBatches.push({ effect: row.effect, batchType: row.batchType, drawBatchType: row.drawBatchType });
+        }
+        return { name: partType.name, buildKind: partType.buildKind, bake: partType.bake, areaBatches };
     }
 
     /**
