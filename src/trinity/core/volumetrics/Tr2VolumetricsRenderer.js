@@ -62,6 +62,8 @@ const FOG_LIGHT_BITS = new Uint32Array(FOG_LIGHTS.buffer); // alloc: uint32 view
  * needs texture-formats-tier2; without it that permutation is not selected and reflections take Carbon's empty fog
  * texture (RenderFogIntoReflectionMap).
  * WebGL2 has no compute, so its render context runs each dispatch as fragment draws into the volume's layers.
+ * The froxel constants follow the shipped shaders too: two matrices lead Carbon's FogPerObjectData
+ * (CjsTr2VolumetricsRendererLayout), and the second carries the inverse projection (_UpdatePerObjectData).
  */
 @be.define({
   name: "Tr2VolumetricsRenderer",
@@ -1179,6 +1181,8 @@ export class Tr2VolumetricsRenderer extends IRoot
    *
    * @adapted Carbon's GetLightData( index ) returns one light's PerLightData; this copies the light's 12 words from
    *   the light view's packed buffer, whose index is the record index.
+   * @adapted The shipped CalculateFroxels.sm_depth reads its ray through an inverse projection at vec4 4-7, which
+   *   FroxelFog.fxh:19 lacks; this writes it there (see CjsTr2VolumetricsRendererLayout).
    * @param {RawData} data The FogPerObjectData record.
    * @param {mat4} view This frame's view transform.
    * @param {mat4} projection This frame's projection.
@@ -1295,6 +1299,8 @@ export class Tr2VolumetricsRenderer extends IRoot
     }
 
     data.SetAndTranspose("InverseViewMatrix", inverseView);
+    // The shipped CalculateFroxels' own unprojection: it takes the ray from (clip.xy, 1, 1) through this matrix.
+    data.SetAndTranspose("InverseProjectionMatrix", inverseProjection);
 
     {
       // Flipped Y. No w divide: it cancels when x and y are divided by -z.

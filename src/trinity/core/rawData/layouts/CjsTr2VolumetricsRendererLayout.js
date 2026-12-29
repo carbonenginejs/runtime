@@ -23,6 +23,10 @@ const SHADOW_FRUSTUM_COUNT = 16;
  * fields, so the lanes are uint32 and copy without passing through a float. Extinction, LinearizeDepthParams and
  * pad0 are never written by Carbon.
  *
+ * Two matrices lead the struct, which Carbon's source lacks (FroxelFog.fxh:19, Tr2VolumetricsRenderer.h:230): the
+ * shipped CalculateFroxels, FilterFroxels and RaymarchFroxels .sm_depth read Resolution at vec4 8 of register b3, every
+ * later field eight vec4 on, and CalculateFroxels declares 152 vec4. The shipped bytes decide what is there.
+ *
  * Modelled on: Tr2VolumetricsRenderer::FogPerObjectData (trinity/trinity/Tr2VolumetricsRenderer.h:226)
  */
 export class CjsTr2VolumetricsRendererLayout
@@ -31,6 +35,11 @@ export class CjsTr2VolumetricsRendererLayout
     vs: {
         struct: "FogPerObjectData",
         fields: {
+            /** vec4 0-3: its contents are unknown; none of the shipped fog shaders reads it, so it stays zero. */
+            UnknownMatrix: { type: Types.MATRIX4 },
+            /** vec4 4-7: clip to view space; CalculateFroxels turns (clip.xy, 1, 1) through it into the froxel's ray. */
+            InverseProjectionMatrix: { type: Types.MATRIX4 },
+
             ResolutionX: { type: Types.UINT32 },
             ResolutionY: { type: Types.UINT32 },
             ResolutionZ: { type: Types.UINT32 },

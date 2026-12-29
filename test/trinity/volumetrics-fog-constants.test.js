@@ -165,6 +165,51 @@ test("without a light manager the light counts are zero", () =>
   assert.equal(word("ResolutionZ"), 64);
 });
 
+test("the record has the shipped shaders' 152-vec4 layout: two matrices, then FogPerObjectData at vec4 8", () =>
+{
+  // The shipped CalculateFroxels.sm_depth declares cb3[152] and reads Resolution at cb3[8].xyz, NumDynamicLights at
+  // cb3[8].w, BaseDensity at cb3[10].w, InverseViewMatrix from cb3[13], the sun at cb3[30..32] and the planets at
+  // cb3[150..151]; FilterFroxels reads UnprojectParams at cb3[24] and ReprojectionMatrix from cb3[26].
+  const { data } = update(new Tr2VolumetricsRenderer());
+  const fields = data.GetLayout().fields;
+  const vec4Of = name => fields[name].offset / 4;
+  assert.equal(vec4Of("UnknownMatrix"), 0);
+  assert.equal(vec4Of("InverseProjectionMatrix"), 4);
+  assert.equal(vec4Of("ResolutionX"), 8);
+  assert.equal(fields.NumDynamicLights.offset, 8 * 4 + 3);
+  assert.equal(fields.BaseDensity.offset, 10 * 4 + 3);
+  assert.equal(vec4Of("InverseViewMatrix"), 13);
+  assert.equal(vec4Of("UnprojectParams"), 24);
+  assert.equal(vec4Of("ReprojectionMatrix"), 26);
+  assert.equal(vec4Of("SunViewDirection"), 30);
+  assert.equal(vec4Of("SunColor"), 32);
+  assert.equal(vec4Of("planets"), 150);
+  assert.equal(data.GetData().length, 152 * 4);
+  assert.ok(data.Get("UnknownMatrix").every(value => value === 0), "vec4 0-3 stays zero");
+});
+
+test("the inverse projection gives CalculateFroxels the same ray as Carbon's UnprojectParams", () =>
+{
+  // A reversed-depth projection, as RenderFog is given (Tr2Renderer.GetReversedDepthProjectionTransform), and a GL one.
+  const reversed = mat4.perspectiveZO(mat4.create(), 0.9, 1.25, 0.5, 5000);
+  reversed[10] = -reversed[10] - 1;
+  reversed[14] = -reversed[14];
+  for (const projection of [ reversed, mat4.perspective(mat4.create(), 1, 1.5, 1, 1000) ])
+  {
+    const { data } = update(new Tr2VolumetricsRenderer(), { projection });
+    // The shader dots vec4 4, 5 and 6 with (clip.x, clip.y, 1, 1), then normalizes.
+    const rows = data.Get("InverseProjectionMatrix");
+    const [ mulX, mulY, addX, addY ] = data.Get("UnprojectParams");
+    for (const [ u, v ] of [ [ 0.5, 0.5 ], [ 0.1, 0.8 ], [ 0.95, 0.05 ] ])
+    {
+      const clip = [ u * 2 - 1, 1 - v * 2, 1, 1 ];
+      const ray = [ 0, 1, 2 ].map(i => rows[i * 4] * clip[0] + rows[i * 4 + 1] * clip[1] + rows[i * 4 + 2] * clip[2] + rows[i * 4 + 3] * clip[3]);
+      const expected = [ u * mulX + addX, v * mulY + addY, -1 ];
+      near(vec3.normalize(vec3.create(), ray), vec3.normalize(vec3.create(), expected), `the ray at (${u}, ${v})`);
+    }
+  }
+});
+
 test("a sun exactly opposite the noise realigns it as Carbon's RotationMatrix does with a zero axis: diag(cos pi)", () =>
 {
   const renderer = new Tr2VolumetricsRenderer();
