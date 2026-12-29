@@ -142,6 +142,7 @@ export class CjsAvatarLibFactory
     {
         const doll = new CjsAvatarDoll();
         doll.model = CjsAvatarLibFactory.createModel(plan.sexData);
+        doll.SetDebugData(plan.genericData);
 
         const first = [];
         for (const slot of plan.slots.values())
