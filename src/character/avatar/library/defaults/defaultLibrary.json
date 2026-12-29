@@ -22,6 +22,8 @@
     "headLashMeshes": [
       "Eyelashes_GeoShape"
     ],
+    "eyeWetMesh": "EyeWet_GeoShape",
+    "eyeWetEffect": null,
     "defaultMorphs": [
       {
         "_type": "CjsDataFloat",
@@ -2794,6 +2796,8 @@
     "headLashMeshes": [
       "Eyelashes_GeoShape"
     ],
+    "eyeWetMesh": "EyeWet_GeoShape",
+    "eyeWetEffect": null,
     "defaultMorphs": [
       {
         "_type": "CjsDataFloat",
@@ -12394,7 +12398,8 @@
           2048
         ]
       }
-    ]
+    ],
+    "eyeWetBatch": "TRIBATCHTYPE_TRANSPARENT"
   },
   "colorSets": [],
   "patterns": []

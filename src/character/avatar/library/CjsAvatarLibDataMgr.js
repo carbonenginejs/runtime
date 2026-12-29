@@ -91,6 +91,9 @@ import * as CcpLog from "#logging";
  * @property {string[]} headSkinMeshes The generic head's face-skin meshes, by name.
  * @property {string[]} headEyeMeshes The generic head's meshes that take the composed iris material, by name.
  * @property {string[]} headLashMeshes The generic head's meshes that take the composed lash material, by name.
+ * @property {string} eyeWetMesh The generic head's eye-wet mesh, by name.
+ * @property {import("../../../trinity/shader/Tr2Effect.js").Tr2Effect|null} eyeWetEffect The effect its area draws,
+ *   inert; null for none.
  * @property {CjsAvatarLibNamedValue[]} defaultMorphs The morph weights every character of the sex starts from.
  * @property {Map<string, CjsAvatarLibPartTypeData>} partTypes Its part types by name.
  * @property {Map<string, CjsAvatarLibPartData>} parts Its parts by name.
@@ -527,6 +530,8 @@ export class CjsAvatarLibDataMgr extends IRoot
             headSkinMeshes: sexData.headSkinMeshes.slice(),
             headEyeMeshes: sexData.headEyeMeshes.slice(),
             headLashMeshes: sexData.headLashMeshes.slice(),
+            eyeWetMesh: sexData.eyeWetMesh,
+            eyeWetEffect: sexData.eyeWetEffect,
             defaultMorphs: CjsAvatarLibDataMgr.namedValues(sexData.defaultMorphs),
             partTypes,
             parts

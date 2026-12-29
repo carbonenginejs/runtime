@@ -4,6 +4,7 @@ import { IRoot, BlueList } from "#blue";
 import { CjsAvatarLibDataPartType } from "./CjsAvatarLibDataPartType.js";
 import { CjsAvatarLibDataPart } from "./CjsAvatarLibDataPart.js";
 import { CjsDataFloat } from "../../../global/data/CjsDataFloat.js";
+import { Tr2Effect } from "../../../trinity/shader/Tr2Effect.js";
 
 /**
  * One sex's library: the skeleton it is skinned to, its part types and its parts. The library holds one per sex
@@ -26,6 +27,8 @@ import { CjsDataFloat } from "../../../global/data/CjsDataFloat.js";
     [ meta.ATTR, "headSkinMeshes", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "headEyeMeshes", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "headLashMeshes", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "eyeWetMesh", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "eyeWetEffect", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "defaultMorphs", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "partTypes", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "parts", meta.READ | meta.PERSIST ]
@@ -72,6 +75,18 @@ export class CjsAvatarLibDataSex extends IRoot
     /** The generic head's meshes that take the composed lash material, by name. */
     @type.string.array()
     headLashMeshes = [];
+
+    /** The generic head's eye-wet mesh, by name (`EyeWet_GeoShape`): its area draws `eyeWetEffect`. */
+    @type.string
+    eyeWetMesh = "";
+
+    /**
+     * The effect the eye-wet mesh's area draws, as authored and not initialized: the area's own effect file draws no
+     * wet eye, so the library builder takes this one from a character-select model's matching area. The factory copies
+     * it; this one stays inert. Null where none was taken: the area keeps its own.
+     */
+    @type.object.ref("Tr2Effect")
+    eyeWetEffect = null;
 
     /** The morph weights (`value`) every character of the sex starts from, by morph target (`name`), under any fitting. */
     @type.list("CjsDataFloat")

@@ -95,7 +95,8 @@ import { CjsAvatarLibDataMeshDependant } from "./CjsAvatarLibDataMeshDependant.j
     [ meta.ATTR, "backingCutoutAlpha", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "browCarrier", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "browMaps", meta.READWRITE | meta.PERSIST ],
-    [ meta.ATTR, "meshDependants", meta.READ | meta.PERSIST ]
+    [ meta.ATTR, "meshDependants", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "eyeWetBatch", meta.READWRITE | meta.PERSIST ]
   ]
 })
 export class CjsAvatarLibDataGeneric extends IRoot
@@ -409,5 +410,9 @@ export class CjsAvatarLibDataGeneric extends IRoot
     /** The meshes worn parts bring that are not parts of their own (a top's drape, a waist tuck), in drawing order. */
     @type.list("CjsAvatarLibDataMeshDependant")
     meshDependants = new BlueList();
+
+    /** The batch type, a `TriBatchType` name, of the eye-wet mesh's area that draws the sex's `eyeWetEffect`. */
+    @type.string
+    eyeWetBatch = "";
 
 }
