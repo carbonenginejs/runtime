@@ -59,8 +59,9 @@ export class CjsAvatarLibFactory
     /**
      * The map size a bake takes (`4k`, `2k`, `512`, `256`), read when a character is built.
      *
-     * Ours (non-carbon-extensions, Character texture quality). The old catalogue registers the setting of this name
-     * (`CjsCharacterTextureRoles.characterTextureQuality`); it moves here when the library replaces the catalogue.
+     * Ours (non-carbon-extensions, Character texture quality). Not registered yet: the old catalogue registers the
+     * setting of this name (`CjsCharacterTextureRoles.characterTextureQuality`), and a name has one owner. This static
+     * becomes the registered setting when the library replaces the catalogue.
      */
     static characterTextureQuality = "4k";
 
