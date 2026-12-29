@@ -1,0 +1,229 @@
+// The library factory on real content: our default document installed through the data manager, a female and a male
+// part list planned against it, and each avatar built from its plan (`CjsAvatarLibFactory.BuildFromPlan`). The parts
+// stand in for the library builder's: each is a shipped `.black` model read without initializing, under the part type
+// the default document gives it. The carriers' part types (`topinner`, `bottominner`, `hands`) are not in the document
+// yet, so the test adds them. Checked: the skinned-mesh and hair Setups (copied meshes, hair first, the slot a worn part
+// takes from its carrier), and each area's effect set up from the generic (its placement moved into its atlas region,
+// the rules' `DecalClip`, the default textures) and its batch (a hair style's hair-shader areas drawn transparent).
+//
+// Headless and GPU-free. Game files are never committed (org rule): the test reads through tools-core's service and
+// skips when it is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510); the build is the one the service
+// calls latest.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+    CjsAvatarLibData, CjsAvatarLibDataPart, CjsAvatarLibDataPartType, CjsAvatarLibFactory, CjsAvatarPartData
+} from "../../../npm/dist/character/avatar/library/index.js";
+import { blue, BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
+import { LOADOBJECT_INIT_FLAG } from "../../../npm/dist/blue/exposure/consts/index.js";
+import { TriBatchType } from "../../../npm/dist/global/consts/graphics/index.js";
+import { configureResourceManager } from "../../support/configuredResMan.js";
+import "../../support/frameLoop.js";
+import { clientResources } from "../../support/clientResources.js";
+
+const resources = await clientResources();
+const base = resources.skip ? null : (process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510") + "/eve/" + resources.build;
+const documentJson = JSON.parse(readFileSync(new URL("../../../src/character/avatar/library/defaults/defaultLibrary.json", import.meta.url), "utf8"));
+
+/**
+ * Each sex's content below its paper doll root: the body model its skeleton facts come from, its carriers by part
+ * type, and the boots and hair it wears. Both hair styles author their hair-shader areas opaque; the female's also has
+ * a BRDF area in the body region.
+ */
+const SEXES = {
+    female: {
+        body: "basenude/basenude.black",
+        carriers: { topinner: "topinner/torso_nude/torso_nude.black", bottominner: "bottominner/legs_nude/legs_nude.black", hands: "hands/hands_nude/hands_nude.black", feet: "feet/feet_nude/feet_nude.black" },
+        boots: [ "bootsaf01", "feet/bootsaf01/bootsaf01.black" ],
+        hair: [ "hair_braidedbun_01", "hair/hair_braidedbun_01/hair_braidedbun_01_lod0.black" ]
+    },
+    male: {
+        body: "topinner/torso_nude/torso_nude.black",
+        carriers: { topinner: "topinner/torso_nude/torso_nude.black", bottominner: "bottominner/legs_nude/legs_nude.black", hands: "hands/hands_nude/hands_nude.black", feet: "feet/feet_nude/feet_nude.black" },
+        boots: [ "bootsam01", "feet/bootsam01/bootsam01.black" ],
+        hair: [ "hair_cornrows_01", "hair/hair_cornrows_01/hair_cornrows_01.black" ]
+    }
+};
+
+/**
+ * Installs Blue's services reading the character content from tools-core, for one test; they are put back after it.
+ * @param {import("node:test").TestContext} t The test.
+ */
+async function Content(t)
+{
+    const index = (await (await fetch(base + "/app/resfileindex.txt")).text()).split("\n").filter(line => line.startsWith("res:/graphics/character/"));
+    const cache = new RemoteFileCache();
+    cache.AddFileIndex(index.join("\n"));
+    const paths = new BluePaths();
+    paths.RegisterFileSystem(new BlueResFileSystemRemote(cache));
+    const resMan = new BlueResMan({ autoPurgePolicy: false, source: { Read: path => resources.Read(path) } });
+    await configureResourceManager(resMan);
+    const previous = { paths: blue.paths, resMan: blue.resMan };
+    Object.assign(blue, { paths, resMan });
+    t.after(() =>
+    {
+        Object.assign(blue, previous);
+        resMan.Clear();
+    });
+}
+
+/** A shipped model, read without initializing. */
+async function Model(sex, path)
+{
+    const model = await blue.resMan.LoadObject("res:/graphics/character/" + sex + "/paperdoll/" + path, LOADOBJECT_INIT_FLAG.LDOBJ_DONT_INITIALIZE);
+    assert.ok(model, sex + " " + path + " loads");
+    return model;
+}
+
+/** A part of a part type, with its model and dependants. */
+function Part(name, category, model, dependants = [])
+{
+    const part = new CjsAvatarLibDataPart();
+    part.name = name;
+    part.category = category;
+    part.model = model;
+    part.dependants = dependants;
+    return part;
+}
+
+/** The default document, with each sex's carrier part types, skeleton facts and parts added. */
+async function Library()
+{
+    const data = CjsAvatarLibData.from(structuredClone(documentJson), { source: "json" });
+    for (const [ sex, content ] of Object.entries(SEXES))
+    {
+        const sexData = data[sex], body = await Model(sex, content.body);
+        sexData.skeletonResFilePath = "res:/graphics/character/" + sex + "/skeleton/masterskeleton" + sex + ".gr2";
+        sexData.skeletonName = body.skeletonName;
+        sexData.skinScale = Array.from(body.skinScale);
+
+        for (const name of [ "topinner", "bottominner", "hands" ])
+        {
+            const partType = new CjsAvatarLibDataPartType();
+            partType.name = name;
+            partType.buildKind = "skinnedMesh";
+            partType.bake = "composition";
+            sexData.partTypes.push(partType);
+        }
+
+        const carriers = [];
+        for (const [ category, path ] of Object.entries(content.carriers))
+        {
+            const name = path.split("/")[1];
+            carriers.push(name);
+            sexData.parts.push(Part(name, category, await Model(sex, path)));
+        }
+        sexData.parts.push(Part("cdshape", "archetype", await Model(sex, "head/head_generic/head_generic.black"), carriers));
+        sexData.parts.push(Part(content.boots[0], "feet", await Model(sex, content.boots[1])));
+        sexData.parts.push(Part(content.hair[0], "hair", await Model(sex, content.hair[1])));
+    }
+    return data;
+}
+
+/** A sex's part list: the archetype, the boots and the hair. */
+function Recipe(sex)
+{
+    return CjsAvatarPartData.from({
+        sex,
+        parts: [
+            { category: "archetype", name: "cdshape" },
+            { category: "feet", name: SEXES[sex].boots[0] },
+            { category: "hair", name: SEXES[sex].hair[0] }
+        ]
+    }, { source: "json" });
+}
+
+/** Every area of a mesh with its batch type, in batch order. */
+function Areas(mesh)
+{
+    const areas = [];
+    for (let batchType = 0; batchType < TriBatchType.TRIBATCHTYPE_COUNT_OF_BATCH_TYPES; batchType++)
+    {
+        const list = mesh.GetAreas(batchType);
+        if (list !== undefined) for (const area of list) areas.push({ batchType, area });
+    }
+    return areas;
+}
+
+/** A Vector4 parameter's value as plain numbers, or null when the effect has none by that name. */
+function Vector(effect, name)
+{
+    const parameter = effect.parameters.find(entry => entry.name === name);
+    return parameter === undefined ? null : Array.from(parameter.value);
+}
+
+test("the factory builds both sexes on real content, setting up every area from the generic", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
+{
+    await Content(t);
+    const data = await Library();
+    const factory = new CjsAvatarLibFactory();
+    assert.equal(factory.dataMgr.SetData(data), true);
+    const generic = factory.dataMgr.GetGenericData();
+
+    for (const sex of [ "female", "male" ])
+    {
+        const plan = factory.CreatePlan(Recipe(sex));
+        assert.notEqual(plan, null, sex + " plans");
+        const avatar = factory.BuildFromPlan(plan), doll = avatar._front, model = avatar.visualModel;
+        const sources = data[sex].parts;
+
+        // Skinned-mesh and hair Setups: copied meshes, hair first, the boots in the feet slot in place of its carrier.
+        const hair = sources.find(part => part.category === "hair").model, boots = sources.find(part => part.name === SEXES[sex].boots[0]).model;
+        assert.equal(model.geometryResPath, data[sex].skeletonResFilePath);
+        assert.equal(model.meshes[0].name, hair.meshes[0].name, sex + ": the hair draws first");
+        for (const mesh of model.meshes) for (const part of sources) assert.equal(part.model.meshes.includes(mesh), false, sex + ": " + mesh.name + " is a copy");
+        assert.deepEqual(doll.GetSlot("feet").built.map(mesh => mesh.name), boots.meshes.map(mesh => mesh.name), sex + ": the boots take the feet slot");
+        assert.equal(model.meshes.some(mesh => mesh.name === "FeetShape"), false, sex + ": the feet carrier is not drawn under boots");
+        assert.ok(model.meshes.some(mesh => mesh.name === "meshShape"), sex + ": the generic head is drawn");
+
+        // Hair's batch row: its hair-shader areas move to the transparent batch; the library's model keeps them opaque.
+        const source = hair.meshes.find(mesh => Areas(mesh).some(({ area }) => /^hairshader_/u.test(area.effect.name)));
+        const built = model.meshes.find(mesh => mesh.name === source.name);
+        assert.equal(Areas(built).some(({ batchType, area }) => /^hairshader_/u.test(area.effect.name) && batchType !== TriBatchType.TRIBATCHTYPE_TRANSPARENT), false, sex + ": every hair-shader area draws transparent");
+        assert.ok(built.GetAreas(TriBatchType.TRIBATCHTYPE_TRANSPARENT).some(area => /^hairshader_/u.test(area.effect.name)));
+        assert.ok(source.GetAreas(TriBatchType.TRIBATCHTYPE_OPAQUE).some(area => /^hairshader_/u.test(area.effect.name)), sex + ": the source authors them opaque");
+
+        // Each authored placement is a whole atlas region or the whole texture, so every area samples its region whole.
+        let placed = 0;
+        for (const mesh of model.meshes)
+        {
+            for (const { area } of Areas(mesh))
+            {
+                const transform = Vector(area.effect, generic.textureAtlasParameter);
+                if (transform === null) continue;
+                assert.deepEqual(transform, [ 0, 0, 1, 1 ], sex + ": " + mesh.name + " " + area.effect.name + " is placed in its region");
+                placed++;
+            }
+        }
+        assert.ok(placed > 10, sex + ": areas are placed");
+
+        // The rules: DecalClip on the torso's decal and transparent DoubleLinear areas, none on the boots' opaque area.
+        const torso = model.meshes.filter(mesh => /^Torso\d*Shape$/u.test(mesh.name));
+        const clipped = torso.flatMap(mesh => Areas(mesh)).filter(({ batchType, area }) => batchType !== TriBatchType.TRIBATCHTYPE_OPAQUE && /doublelinear\.fx$/iu.test(area.effect.effectFilePath));
+        assert.ok(clipped.length > 0, sex + ": the torso has decal or transparent DoubleLinear areas");
+        for (const { area } of clipped) assert.deepEqual(Vector(area.effect, "DecalClip"), [ 1, 0, 0, 0 ], sex + ": " + area.effect.name + " clips");
+        for (const { area } of Areas(model.meshes.find(mesh => mesh.name === boots.meshes[0].name))) assert.equal(Vector(area.effect, "DecalClip"), null, sex + ": the boots do not clip");
+
+        // Default textures: every BRDF area holds its shader's default lookup maps, unless it authors its own.
+        for (const mesh of model.meshes)
+        {
+            for (const { area } of Areas(mesh))
+            {
+                const file = area.effect.effectFilePath.slice(area.effect.effectFilePath.lastIndexOf("/") + 1).toLowerCase();
+                const shader = generic.areaShaders.find(row => row.shader === file);
+                for (const texture of shader.defaultTextures)
+                {
+                    const parameter = area.effect.resources.find(entry => entry.name === texture.name);
+                    assert.ok(parameter !== undefined && parameter.resourcePath !== "", sex + ": " + area.effect.name + " has " + texture.name);
+                }
+            }
+        }
+    }
+
+    // The female hair's head-shell BRDF area lies in the body region, where the hair rule clips it.
+    const female = factory.BuildFromPlan(factory.CreatePlan(Recipe("female"))).visualModel;
+    const shell = female.meshes.find(mesh => mesh.name === "DaShape");
+    assert.ok(shell !== undefined);
+    for (const { area } of Areas(shell)) assert.deepEqual(Vector(area.effect, "DecalClip"), [ 1, 0, 0, 0 ], "the female hair's shell clips");
+});
