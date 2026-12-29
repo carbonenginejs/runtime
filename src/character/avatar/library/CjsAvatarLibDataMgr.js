@@ -6,6 +6,7 @@ import * as CcpLog from "#logging";
  * @typedef {object} CjsAvatarLibPartTypeData
  * @property {string} name The part type's name.
  * @property {string} buildKind The build kind whose Setup builds its parts.
+ * @property {string} bake The bake its parts are composited into; empty for none.
  */
 
 /**
@@ -329,7 +330,7 @@ export class CjsAvatarLibDataMgr extends IRoot
      */
     static generatePartTypeData(partType)
     {
-        return { name: partType.name, buildKind: partType.buildKind };
+        return { name: partType.name, buildKind: partType.buildKind, bake: partType.bake };
     }
 
     /**

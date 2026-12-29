@@ -1,36 +1,40 @@
 import * as CcpLog from "#logging";
 
 /**
- * @typedef {object} CjsAvatarPlanReads
- * What a slot read from the library: the records it was resolved from and the choices that change what it builds.
- * Two plans build the same slot alike exactly when its reads are equal (`CjsAvatarPlan.readsEqual`). A record is
- * compared by identity, so a library item installed again with `Update*` changes every slot that read it. Values
- * (colours) are not reads: a value edit writes its value and builds nothing.
+ * @typedef {object} CjsAvatarPlanRead
+ * One thing a slot read from the library and the part list. Two reads are equal when they name the same records
+ * (by identity, so a library item installed again with `Update*` changes every slot that read it) and the same
+ * pattern and colours (`CjsAvatarPlan.readEqual`).
  * @property {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibPartData} part The part.
  * @property {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibPartTypeData} partType Its part type.
+ * @property {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibColorSetData|null} colorSet The colour set read, or null
+ *   where the slot does not read one.
  * @property {string} pattern The pattern it takes; empty for none.
+ * @property {Array<ArrayLike<number>>|null} colors The colours read, or null where the slot does not read them.
  */
 
 /**
  * @typedef {object} CjsAvatarPlanSlot
- * One slot of the plan: one part worn as one part type, resolved.
- * @property {string} name The part type it fills, which names the slot.
- * @property {string} buildKind The build kind whose Setup builds it.
- * @property {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibPartData} part The part.
+ * One slot of the plan: a part worn as a part type, or a bake that parts are composited into.
+ * @property {string} name The part type it fills, or the bake it is.
+ * @property {string} buildKind The build kind whose Setup builds it; `bake` for a bake.
+ * @property {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibPartData|null} part The part, or null for a bake.
  * @property {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibColorSetData|null} colorSet The colour set it takes, or
- *   null for a part that takes none.
+ *   null for a part that takes none, and for a bake.
  * @property {Array<ArrayLike<number>>} colors The colours of areas 1 to 3 it shows: its own where its part list gives
- *   them, else its colour set's; empty for a part that takes none.
- * @property {CjsAvatarPlanReads} reads What it read.
+ *   them, else its colour set's; empty for a part that takes none, and for a bake.
+ * @property {CjsAvatarPlanRead[]} reads What it read: a part slot, its part; a bake, each part composited into it.
  */
 
 /**
  * The build plan: an avatar's part list resolved against the library, before any avatar exists. Per slot it holds the
- * resolved part, part type, build kind, colour set and colours, and what the slot read; it answers what a part draws.
- * The factory builds an avatar from a plan and builds the difference between two plans (`CjsAvatarPlan.compare`).
+ * resolved part, build kind, colour set and colours, and what the slot read; it answers what a part draws. The factory
+ * builds an avatar from a plan and builds the difference between two plans (`CjsAvatarPlan.compare`).
  *
  * A worn part fills the slot named by its part type. A part's dependants (an archetype's nude body carriers) fill the
- * slots of their own part types where no worn part does.
+ * slots of their own part types where no worn part does. A part whose part type names a bake is also read by that
+ * bake's slot, with its colour set and colours: a colour a bake consumes is a read of the bake, so changing it rebuilds
+ * the bake alone. A colour that feeds a shader input is a value: it is in no read, and changing it builds nothing.
  *
  * Modelled on: EveSOFDNA (trinity/trinity/Eve/SpaceObjectFactory/EveSOFDNA.h:44-182)
  * `Setup(dna, dataMgr)` (:44) resolves the DNA's names into the manager's records and keeps them (:176-182);
@@ -40,6 +44,9 @@ import * as CcpLog from "#logging";
 export class CjsAvatarPlan
 {
 
+    /** The build kind of a bake's slot. */
+    static BAKE = "bake";
+
     /**
      * The sex's record, or null when the plan is not set up or the sex is not installed.
      * @type {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibSexData|null}
@@ -47,7 +54,7 @@ export class CjsAvatarPlan
     sexData = null;
 
     /**
-     * The slots by name, in the order the part list and then the dependants give them.
+     * The slots by name: the part list's, then the dependants', then the bakes in the order their parts name them.
      * @type {Map<string, CjsAvatarPlanSlot>}
      */
     slots = new Map();
@@ -91,6 +98,22 @@ export class CjsAvatarPlan
                 if (!this.slots.has(part.category)) this._AddSlot(part.category, part.name, "", "", [], dataMgr);
             }
         }
+
+        // Each bake reads the parts composited into it, with the colours it consumes.
+        const parts = Array.from(this.slots.values());
+        for (let i = 0; i < parts.length; i++)
+        {
+            const slot = parts[i], read = slot.reads[0];
+            if (read.partType.bake === "") continue;
+
+            let bake = this.slots.get(read.partType.bake);
+            if (bake === undefined)
+            {
+                bake = { name: read.partType.bake, buildKind: CjsAvatarPlan.BAKE, part: null, colorSet: null, colors: [], reads: [] };
+                this.slots.set(bake.name, bake);
+            }
+            bake.reads.push({ part: read.part, partType: read.partType, colorSet: slot.colorSet, pattern: read.pattern, colors: slot.colors });
+        }
     }
 
     /**
@@ -102,7 +125,7 @@ export class CjsAvatarPlan
     }
 
     /**
-     * @param {string} name A part type's name.
+     * @param {string} name A part type's or a bake's name.
      * @returns {CjsAvatarPlanSlot|null} The slot it names, or null when the plan fills none.
      */
     GetSlot(name)
@@ -111,7 +134,7 @@ export class CjsAvatarPlan
     }
 
     /**
-     * Resolves one slot and adds it.
+     * Resolves one part's slot and adds it.
      * @param {string} category The part type.
      * @param {string} name The part's name.
      * @param {string} colorSetName The colour set chosen; empty for the part's first.
@@ -144,23 +167,45 @@ export class CjsAvatarPlan
             part,
             colorSet,
             colors: colors.length > 0 ? colors : colorSet !== null ? colorSet.colors : [],
-            reads: { part, partType, pattern }
+            reads: [ { part, partType, colorSet: null, pattern, colors: null } ]
         });
     }
 
     /**
-     * @param {CjsAvatarPlanReads} a A slot's reads.
-     * @param {CjsAvatarPlanReads} b Another's.
+     * @param {CjsAvatarPlanRead} a A read.
+     * @param {CjsAvatarPlanRead} b Another.
+     * @returns {boolean} Whether they read the same.
+     */
+    static readEqual(a, b)
+    {
+        if (a.part !== b.part || a.partType !== b.partType || a.colorSet !== b.colorSet || a.pattern !== b.pattern) return false;
+        if (a.colors === null || b.colors === null) return a.colors === b.colors;
+        if (a.colors.length !== b.colors.length) return false;
+        for (let i = 0; i < a.colors.length; i++)
+        {
+            const x = a.colors[i], y = b.colors[i];
+            if (x.length !== y.length) return false;
+            for (let j = 0; j < x.length; j++) if (x[j] !== y[j]) return false;
+        }
+        return true;
+    }
+
+    /**
+     * @param {CjsAvatarPlanRead[]} a A slot's reads.
+     * @param {CjsAvatarPlanRead[]} b Another's.
      * @returns {boolean} Whether a slot that read `a` builds as one that read `b`.
      */
     static readsEqual(a, b)
     {
-        return a.part === b.part && a.partType === b.partType && a.pattern === b.pattern;
+        if (a.length !== b.length) return false;
+        for (let i = 0; i < a.length; i++) if (!CjsAvatarPlan.readEqual(a[i], b[i])) return false;
+        return true;
     }
 
     /**
      * The slots whose builds differ between two plans: each slot one plan fills and the other does not, and each slot
      * both fill whose reads differ.
+     *
      * Ours: Carbon rebuilds a whole object from its DNA. The register gains the per-slot reads at the switch.
      * @param {CjsAvatarPlan} from The plan built.
      * @param {CjsAvatarPlan} to The plan to build.

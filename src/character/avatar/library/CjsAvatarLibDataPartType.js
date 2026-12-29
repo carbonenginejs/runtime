@@ -14,7 +14,8 @@ import { IRoot } from "#blue";
   inherit: [ IRoot ],
   members: [
     [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
-    [ meta.ATTR, "buildKind", meta.READWRITE | meta.PERSIST ]
+    [ meta.ATTR, "buildKind", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "bake", meta.READWRITE | meta.PERSIST ]
   ]
 })
 export class CjsAvatarLibDataPartType extends IRoot
@@ -27,5 +28,12 @@ export class CjsAvatarLibDataPartType extends IRoot
     /** The build kind whose Setup builds a part of this type (`skinnedMesh`, `hair`). */
     @type.string
     buildKind = "";
+
+    /**
+     * The bake its parts' maps and colours are composited into (`skin`), which names the bake's slot in the plan;
+     * empty for a part type whose colours feed shader inputs.
+     */
+    @type.string
+    bake = "";
 
 }
