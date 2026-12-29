@@ -95,6 +95,9 @@ export class TnyThermalHelper extends ITr2RenderNode
      */
     _context = null;
 
+    /** Owned scratch the heat values pass through to the palette, which copies them. */
+    _heatValues = vec4.create();
+
     /** Owned reference the heat target is published through. */
     _reference = new Tr2TextureReference();
 
@@ -242,7 +245,7 @@ export class TnyThermalHelper extends ITr2RenderNode
         palette.effectFilePath = PALETTE;
         palette.Initialize();
         const heat = this.heat;
-        palette.SetParameter__Vector4("ThermalHeatValues", vec4.fromValues(heat.skin, heat.garment, heat.hair, heat.emitter));
+        palette.SetParameter__Vector4("ThermalHeatValues", vec4.set(this._heatValues, heat.skin, heat.garment, heat.hair, heat.emitter));
 
         const generic = new Tr2PPGenericEffect();
         generic.effect = palette;
