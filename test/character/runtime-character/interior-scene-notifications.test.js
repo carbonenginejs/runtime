@@ -197,3 +197,11 @@ test('RenderShadows draws a map for each spotlight, binds it and keeps the light
   assert.deepEqual(Array.from(wide.viewProjection),[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
   assert.equal(context.GetEffectStateManager().IsDepthTestInverted(),false,'the depth test is restored');
 });
+
+// Carbon's OnModified reloads the cube map and marks the shadow maps dirty, nothing else (Tr2InteriorScene.cpp:209-222):
+// a visualizeMethod edit reaches no cell, which has no SetVisualizeMethod.
+test('a visualizeMethod edit with a cell held notifies and forwards nothing to the cell',async t=>{
+  const {CjsSpaceInteriorCell}=await import('../../../npm/dist/character/space/CjsSpaceInteriorCell.js');
+  const {scene}=setup(t),s=scene();s.cells.Append(new CjsSpaceInteriorCell());s.Initialize();
+  s.visualizeMethod=1;assert.doesNotThrow(()=>s.OnModified(['visualizeMethod']));
+});

@@ -1726,8 +1726,6 @@ export class Tr2InteriorScene extends IInitialize
   {
     if (IsMatch(name, "backgroundCubemapPath")) this.SetBackgroundCubemapResPath();
     if (IsMatch(name, "backgroundCubemapVariableNames")) this._RegisterBackgroundCubeMapVariables();
-    // Incarna's scene passed the visualize method to its cells (Interior/Tr2InteriorScene.cpp:244-250 at trinity 24d033fa~1).
-    if (IsMatch(name, "visualizeMethod")) for (const cell of this.cells) cell.SetVisualizeMethod(this.visualizeMethod);
     if (IsMatch(name, "shadowSize") || IsMatch(name, "shadowCount")) this._shadowMapsDirty = true;
     return true;
   }
