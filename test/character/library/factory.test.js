@@ -204,7 +204,7 @@ test("the factory builds both sexes on real content, setting up every area from 
 
         // The rules: DecalClip on the torso's decal and transparent DoubleLinear areas, none on the boots' opaque area.
         const torso = model.meshes.filter(mesh => /^Torso\d*Shape$/u.test(mesh.name));
-        const clipped = torso.flatMap(mesh => Areas(mesh)).filter(({ batchType, area }) => batchType !== TriBatchType.TRIBATCHTYPE_OPAQUE && /doublelinear\.fx$/iu.test(area.effect.effectFilePath));
+        const clipped = torso.flatMap(mesh => Areas(mesh)).filter(({ batchType, area }) => batchType !== TriBatchType.TRIBATCHTYPE_OPAQUE && /(doublelinear|singlepassskin_double)\.fx$/iu.test(area.effect.effectFilePath));
         assert.ok(clipped.length > 0, sex + ": the torso has decal or transparent DoubleLinear areas");
         for (const { area } of clipped) assert.deepEqual(Vector(area.effect, "DecalClip"), [ 1, 0, 0, 0 ], sex + ": " + area.effect.name + " clips");
         for (const { area } of Areas(model.meshes.find(mesh => mesh.name === boots.meshes[0].name))) assert.equal(Vector(area.effect, "DecalClip"), null, sex + ": the boots do not clip");
@@ -255,6 +255,24 @@ test("the factory builds both sexes on real content, setting up every area from 
         }
         for (const mesh of torso) for (const effect of effectsOf(mesh)) assert.notEqual(effect.resources.find(entry => entry.name === "CutMaskMap").resourcePath, "dynamic:/color/1,1,1,1");
 
+        // The baked effects: no body area (the head's, a carrier's) draws an effect the body table swaps, nor any other
+        // part's one the garment table swaps; a swapped area holds its setup's textures and values.
+        let swapped = 0;
+        for (const mesh of model.meshes)
+        {
+            const body = mesh.name === "meshShape" || torso.includes(mesh) || sources.find(part => part.category === "archetype").model.meshes.some(own => own.name === mesh.name);
+            for (const { area } of Areas(mesh))
+            {
+                const file = area.effect.effectFilePath.toLowerCase();
+                assert.equal((body ? generic.bodyEffects : generic.garmentEffects).some(row => row.name === file), false, sex + ": " + mesh.name + " draws a swapped effect");
+                const setup = generic.swapEffectSetups.find(row => row.effect === file);
+                if (setup === undefined) continue;
+                for (const texture of setup.textures) assert.equal(area.effect.resources.find(entry => entry.name === texture.name).resourcePath, texture.resFilePath);
+                swapped++;
+            }
+        }
+        assert.ok(swapped > 0, sex + ": areas draw the baked effects");
+
         // Default textures: every BRDF area holds its shader's default lookup maps, unless it authors its own; one it takes
         // from the generic is requested, held by a doll slot.
         const slots = [ ...plan.slots.keys() ].map(name => doll.GetSlot(name)).filter(slot => slot !== null);
@@ -265,6 +283,7 @@ test("the factory builds both sexes on real content, setting up every area from 
             {
                 const file = area.effect.effectFilePath.slice(area.effect.effectFilePath.lastIndexOf("/") + 1).toLowerCase();
                 const shader = generic.areaShaders.find(row => row.shader === file);
+                if (shader === undefined) continue; // a swapped effect takes its swap setup instead
                 for (const texture of shader.defaultTextures)
                 {
                     const parameter = area.effect.resources.find(entry => entry.name === texture.name);

@@ -49,6 +49,17 @@ export class CjsAvatarLibFactory
      */
     static HEAD_CONSUMERS = { skin: "headSkinMeshes", eyes: "headEyeMeshes", lashes: "headLashMeshes", head: "headMeshes" };
 
+    /**
+     * Whether a body or part area draws the effect the client's baked characters draw it with, where the generic's
+     * `bodyEffects` or `garmentEffects` name one, with that effect's setup (`swapEffect`); off, every area draws the
+     * effect it authors.
+     *
+     * Ours (non-carbon-extensions, the character baked effects). The old build registers the setting of this name
+     * (`CjsAvatarBuildLayer.characterBakedEffects`); it becomes the registered setting here when the library replaces
+     * the old build.
+     */
+    static characterBakedEffects = true;
+
     /** The consumer group of the nude body carriers, whose areas take the foundation's body maps. */
     static CARRIER_CONSUMER = "bodyCarriers";
 
@@ -220,6 +231,7 @@ export class CjsAvatarLibFactory
                         CjsAvatarLibFactory.setupEffect(area.effect, values.parameters);
                         dollSlot.SetEffectTextures(area.effect, values.textures);
                     }
+                    if (CjsAvatarLibFactory.characterBakedEffects) CjsAvatarLibFactory.swapEffect(generic, CjsAvatarLibFactory.getSwapEffects(generic, partType), area.effect, dollSlot);
 
                     const drawBatchType = CjsAvatarLibFactory.getDrawBatchType(partType.areaBatches, area.effect.name, batchType);
                     if (drawBatchType !== batchType) moves.push({ mesh, area, batchType, drawBatchType });
@@ -244,6 +256,46 @@ export class CjsAvatarLibFactory
         }
         if (plan.sceneInputs === CjsAvatar.SceneInputs.SCENE_INPUTS_V5) CjsAvatarLibFactory.pickSceneEntries(generic, meshes);
         if (consumers.size > 0) doll.AddConsumers(consumers);
+    }
+
+    /**
+     * The swap table an area's part type draws its areas by: the body's (`bodyEffects`) for the archetype's head and
+     * the carriers, the garments' (`garmentEffects`) for any other part.
+     *
+     * Ours: the old build's per-class tables (`CjsAvatarBuildBody`, `CjsAvatarFactory._ReadPartSource`).
+     * @param {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibGenericData} generic The plan's generic.
+     * @param {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibPartTypeData} partType The area's part type.
+     * @returns {Array<{ name: string, value: string }>} Each authored effect path (`name`) and the path drawn instead.
+     */
+    static getSwapEffects(generic, partType)
+    {
+        return partType.archetype || partType.consumer === CjsAvatarLibFactory.CARRIER_CONSUMER ? generic.bodyEffects : generic.garmentEffects;
+    }
+
+    /**
+     * Draws an area with the effect a swap table names for the one it authors, compared in the catalogue's form
+     * (`normalizeResPath`), and gives it the generic's setup for that effect (`swapEffectSetups`): its textures through
+     * the doll slot that holds them, and its Vector4 parameters. An area the table names nothing for keeps its effect.
+     *
+     * Ours: the old build's (`CjsAvatarBuildLayer.swapEffects`).
+     * @param {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibGenericData} generic The plan's generic.
+     * @param {Array<{ name: string, value: string }>} replacements The swap table.
+     * @param {import("../../../trinity/shader/Tr2Effect.js").Tr2Effect} effect The area's effect.
+     * @param {CjsAvatarDollSlot} dollSlot The doll slot that holds the area's textures.
+     * @returns {void}
+     */
+    static swapEffect(generic, replacements, effect, dollSlot)
+    {
+        const path = normalizeResPath(effect.effectFilePath), replacement = replacements.find(entry => entry.name === path);
+        if (replacement === undefined) return;
+        effect.SetEffectPathName(replacement.value);
+
+        const setup = generic.swapEffectSetups.find(entry => entry.effect === replacement.value);
+        if (setup === undefined) return;
+        const textures = {};
+        for (let i = 0; i < setup.textures.length; i++) textures[setup.textures[i].name] = setup.textures[i].resFilePath;
+        dollSlot.SetEffectTextures(effect, textures);
+        for (let i = 0; i < setup.parameters.length; i++) effect.SetParameter__Vector4(setup.parameters[i].name, setup.parameters[i].value);
     }
 
     /**
