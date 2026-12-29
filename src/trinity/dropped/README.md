@@ -226,7 +226,7 @@ pointer lookup. The JavaScript CMF format already parses, bounds section access,
 decompresses meshoptimizer data, decodes channels and writes with plain
 typed-array data; separate pointer-shaped classes would duplicate it and expose
 native lifetime concepts that do not apply in JavaScript. Replacement:
-`src/resource/formats/cmf` (`CjsCmfFormat.js`, `core/schema.js`,
+`@carbonenginejs/resources/src/formats/cmf` (`CjsCmfFormat.js`, `core/schema.js`,
 `core/buffers.js`, `core/writer.js`).
 
 ## Do not

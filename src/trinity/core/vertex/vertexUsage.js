@@ -1,5 +1,5 @@
 // Source: trinity/trinityal/Tr2VertexDefinition.h:17-30 (Carbon UsageCode)
-//   against runtime/src/resource/formats/cmf/core/constants.js (CMF Usage).
+//   against @carbonenginejs/resources/src/formats/cmf/core/constants.js (CMF Usage).
 //
 // Two vocabularies name the same semantics and agree on almost nothing.
 //
@@ -161,7 +161,7 @@ export function CarbonVertexElements(elements)
 /**
  * Decoded channel names to Carbon's `UsageCode` and semantic index.
  *
- * Both geometry readers emit these names (`runtime/src/resource/formats/gr2/core/shared.js`
+ * Both geometry readers emit these names (`@carbonenginejs/resources/src/formats/gr2/core/shared.js`
  * `VERTEX_CHANNELS` and the CMF equivalent), so one table serves both. The
  * trailing digit on a texture-coordinate or colour channel is the SEMANTIC
  * INDEX, which is why the mapping yields a pair rather than a code: `texcoord1`

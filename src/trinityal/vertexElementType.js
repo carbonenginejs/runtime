@@ -1,7 +1,7 @@
 // The geometry payload's element types, decomposed into the facts a backend
 // needs to name a vertex format.
 //
-// Source: runtime/src/resource/formats/cmf/core/constants.js (ElementType) and
+// Source: @carbonenginejs/resources/src/formats/cmf/core/constants.js (ElementType) and
 // core/utils/vertex.js (readElementComponent), which is where the normalized
 // divisors are decided.
 //

@@ -44,7 +44,7 @@ The application's SFX and music sliders are separate category gains
 Bus Volume States never move them.
 
 Owned elsewhere:
-- WEM, BNK, Ogg parsing and CPU conversion: `runtime/resource`;
+- WEM, BNK, Ogg parsing and CPU conversion: `@carbonenginejs/resources`;
 - exact-build acquisition, caches, prefetch, CLI and HTTP routes: tools-core,
   which calls `library-builder` with its own byte source;
 - user-gesture timing, credentials, endpoints, whether to build or download

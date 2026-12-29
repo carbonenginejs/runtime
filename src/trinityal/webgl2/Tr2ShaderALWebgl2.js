@@ -6,7 +6,7 @@
 //
 // BYTECODE HERE IS GLSL TEXT, NOT DXBC. Carbon hands its backends compiled
 // bytecode because its shaders are compiled offline for one API. Ours arrive
-// translated by the WebGL format (`resource/formats/webgl`), so the "bytecode"
+// translated by the WebGL format (`@carbonenginejs/resources/formats/webgl`), so the "bytecode"
 // a shader carries is GLSL source. The AL contract stores bytes and a
 // signature either way; WebGPU makes the same divergence with WGSL
 // (`webgpu/CjsWebgpuShaderAL.js`).

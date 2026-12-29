@@ -15,16 +15,16 @@ format belong to the resource layer.
 - dirty/rebuild state and "used by current effect/technique" bookkeeping;
 - `Tr2ShaderBuffer` as device-free authored byte data.
 
-`@carbonenginejs/runtime/resource` owns:
+`@carbonenginejs/resources` owns:
 
 - the reflection records a `Tr2Shader` holds: effect description, technique,
   pass, stage input, constant, resource, annotation, library, define, and
-  sampler setup (`resource/shader`);
-- `CjsCarbonEffectFormat` (`resource/formats/carbonEffect`), which reads a
+  sampler setup (`@carbonenginejs/resources/shader`);
+- `CjsCarbonEffectFormat` (`@carbonenginejs/resources/formats/carbonEffect`), which reads a
   compiled effect container, and the reflection helpers it shares with the
-  translators (`resource/formats/hlsl`);
-- the WebGPU and WebGL translators (`resource/formats/webgpu`,
-  `resource/formats/webgl`), which turn a shipped container into its backend's.
+  translators (`@carbonenginejs/resources/formats/hlsl`);
+- the WebGPU and WebGL translators (`@carbonenginejs/resources/formats/webgpu`,
+  `@carbonenginejs/resources/formats/webgl`), which turn a shipped container into its backend's.
 
 The TrinityAL WebGPU and WebGL2 backends own program and module creation,
 layouts, bindings, uploads, pipelines, draws, and device recovery.

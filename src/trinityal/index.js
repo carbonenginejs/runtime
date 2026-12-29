@@ -15,7 +15,7 @@
 // all since removed. The directory is named after the thing now.
 export * from "./ALResult.js";
 // Tr2BitmapDimensions is Carbon's AL alias of ImageIO::BitmapDimensions
-// (Tr2RenderContextEnum.h:435); the class lives in resource/imageio.
+// (Tr2RenderContextEnum.h:435); the class lives in @carbonenginejs/resources/imageio.
 export { BitmapDimensions as Tr2BitmapDimensions } from "#imageio";
 export * from "./BcDecompress.js";
 export * from "./Tr2BufferAL/index.js";

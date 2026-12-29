@@ -3,7 +3,7 @@
 //
 // Carbon's `BcDecompress`, kept at the AL root where Carbon keeps it, as a door.
 //
-// The decoding lives in resource/codecs/bcn - the runtime's one home of BC
+// The decoding lives in @carbonenginejs/resources/codecs/bcn - the runtime's one home of BC
 // decoding - as `bcDecompress`, which reproduces Carbon's
 // output exactly, quirks included (CE-36, CE-37). Carbon calls it only from its
 // Metal backend; EVE on PC decodes BC in D3D11 hardware, and the WebGL2 backend

@@ -65,7 +65,7 @@ const NO_HEAP_INDEX = 0xffffffff;
 
 /**
  * Texels to a data-texture row. The emitter's `dataTextureWidth`
- * (`resource/formats/webgl/core/glsl/DxbcGlslEmitter.js`); the two must agree.
+ * (`@carbonenginejs/resources/src/formats/webgl/core/glsl/DxbcGlslEmitter.js`); the two must agree.
  */
 export const DATA_TEXTURE_WIDTH = 2048;
 
