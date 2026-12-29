@@ -100,7 +100,7 @@ test("every src file a test imports as raw source parses without decorator synta
             if (resolved && resolved.startsWith(srcRoot)) entries.add(resolved);
         }
     }
-    assert.ok(entries.size > 100, "the scan must find the tests' raw src imports");
+    assert.ok(entries.size > 40, "the scan must find the tests' raw src imports");
 
     const seen = new Set();
     const failures = [];

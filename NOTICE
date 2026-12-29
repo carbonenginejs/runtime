@@ -147,53 +147,21 @@ The rest is original CarbonEngineJS work. No index files or game data are includ
 Resource capability
 -------------------
 
-The resource capability owns resource lifecycle, format selection, canonical
-GPU-free shader/reflection models, and the format readers under
-`src/resource/formats`. Copied format implementations retain their original
-license and notice files under `format-notices/<format>/`, including notices
-for meshoptimizer, yaml and black-reader-js; the ww2ogg-translated Wwise Vorbis
-repacker and codebook data (BSD 3-clause); and the stb_vorbis-derived Huffman
-setup. See THIRD-PARTY-NOTICES.md. The WEM reader's PTADPCM decoder was
-removed on 2026-10-11 until its provenance can be confirmed; PTADPCM media is
-identified but not decoded. The per-table FSD schemas were removed on
-2026-10-12 until their provenance can be confirmed; the format reads nothing
-without a caller-supplied schema.
-
-The GR2/GSF reader was migrated after its EUPL-derived decoder was replaced by
-a validated clean-room implementation and the donor was relicensed MIT. The
-modern cFSD decoder decodes caller-supplied bytes against caller-supplied
-schemas and ships none; it includes no acquired game data, decoded tables, or
-native loader modules.
-The legacy 32-bit FSD loader under `src/resource/formats/fsd/32` ports
-CarbonEngine's open-source `fsd` library (MIT); it reads caller-supplied bytes
-against a caller-supplied schema and ships no schemas. See
-`format-notices/fsd`.
+The formats, codecs, ImageIO and the HLSL effect compiler are the
+`@carbonenginejs/resources` package, a peer dependency with its own LICENSE,
+NOTICE, THIRD-PARTY-NOTICES.md and format-notices/. This package keeps resource
+lifecycle and loading, the resource classes of its layers, and Blue's object
+readers under `src/blue/formats`; the notices of the Black and Red readers are
+retained under `format-notices/black` and `format-notices/red`, the
+black-reader-js reference notice among them. See THIRD-PARTY-NOTICES.md.
 
 Shader and effect pipeline
 --------------------------
 
-The runtime reads compiled EVE effect files and translates their shaders for
-WebGPU and WebGL2. Each part rests on published material:
-
-- Effect container: CarbonEngine's compiled-effect format, published by
-  Fenris Creations (CCP Games) as open source under the MIT License. The codec
-  in `src/resource/format/carbonEffect` ports `Tr2EffectRes.cpp` and the
-  shader compiler's file assembly. The layout was already known from ccpwgl.
-  See `format-notices/hlsl`.
-- Shader compiler: `src/resource/shader/compiler` ports CarbonEngine's
-  `trinity/shadercompiler` (MIT); see THIRD-PARTY-NOTICES.md.
-- Compiled shader bytecode: Microsoft's DXBC format, which Microsoft publishes
-  in DirectX-Headers (MIT) and the DirectX Shader Compiler. See
-  `format-notices/dxbc`.
-- Translation: the WGSL and GLSL emitters re-express what a shader computes so
-  a browser can run the same effect. Game shaders' HLSL source is not used. The
-  emitters are original CarbonEngineJS code, with Unity's HLSLcc (MIT) used as a
-  behavioral reference.
-- Character effects for space scenes: the effects under
-  `src/resource/shader/compiler/shaders/custom/interior` reproduce the shipped
-  character effects' interface and behaviour. They were written independently,
-  not from CCP's source; EVE content is subject to CCP's Content Creation Terms
-  (see Game files below, and the folder's NOTICE.md).
+The runtime loads compiled EVE effect files and draws with their shaders, which
+`@carbonenginejs/resources` reads and translates for WebGPU and WebGL2. That
+package's NOTICE describes the effect container, the shader compiler, the DXBC
+bytecode and the translation. Game shaders' HLSL source is not used.
 
 Game files
 ----------

@@ -195,26 +195,6 @@ num.fromHalfFloat = function (a)
 num.floor = Math.floor;
 
 /**
- * Gets long word order
- * @author Babylon
- * @param {number} a
- * @returns {number}
- */
-num.getLongWordOrder = function (a)
-{
-    let value = a >>> 0,
-        order = 0;
-
-    while (order < 3 && value !== 0 && (value & 0xff) === 0)
-    {
-        value >>>= 8;
-        order++;
-    }
-
-    return order;
-};
-
-/**
  *
  *
  * @param {number} a
@@ -872,7 +852,6 @@ export const {
     fromHalfFloat,
     fromHalfFloatIEEE,
     floor,
-    getLongWordOrder,
     greaterThan,
     greaterThanEqual,
     greaterThanExactEqual,

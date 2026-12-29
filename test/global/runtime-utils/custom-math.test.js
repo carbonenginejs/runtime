@@ -63,10 +63,6 @@ test("scalar comparisons, wrapping, bit reinterpretation, and masks are correct"
     assert.equal(num.dwordToFloat(1), 2 ** -149);
     assert.equal(num.dwordToFloat(0xbf800000), -1);
     assert.ok(Object.is(num.dwordToFloat(0x80000000), -0));
-    assert.deepEqual(
-        [ 0x000000ff, 0x0000ff00, 0x00ff0000, -16777216 ].map(num.getLongWordOrder),
-        [ 0, 1, 2, 3 ]
-    );
     assert.equal(num.isPowerOfTwo(1024), true);
     assert.equal(num.isPowerOfTwo(-2147483648), false);
     assert.equal(num.isPowerOfTwo(4294967298), false);

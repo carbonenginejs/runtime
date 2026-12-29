@@ -23,7 +23,9 @@ package allow-list excludes them from npm artifacts.
 
 ## Later additions
 
-- 2026-10-08: tools-shader (the shader compiler port, now
-  `src/shadercompiler`) was copied in without its Git history: it was days old,
-  never pushed, and its history was not worth importing. Its last revision before
-  the copy was tools-shader `8e4e524`.
+- 2026-10-08: tools-shader (the shader compiler port) was copied in without its
+  Git history: it was days old, never pushed, and its history was not worth
+  importing. Its last revision before the copy was tools-shader `8e4e524`.
+- 2026-12-29: `src/resource`, the shader compiler with it, left for the
+  `@carbonenginejs/resources` repository with its Git history. The runtime
+  depends on that package.

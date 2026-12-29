@@ -15,7 +15,7 @@ Summary: Explains the consolidated private runtime and routes readers to its cur
 
 `@carbonenginejs/runtime` consolidates the browser-safe runtime, its executable
 layer contract, and migration metadata. Maintained domains include the global
-foundation, resource/formats, Trinity/EVE graphs, standalone SOF,
+foundation, Blue and its resource manager, Trinity/EVE graphs, standalone SOF,
 headless-by-default audio, character (the avatar, its catalogue data, the
 character file formats and the native interior and skinned classes), browser
 platform snapshots, and host-window/input adapters.
@@ -27,7 +27,7 @@ browser-safe file-index helpers; demo UI and the realtime client moved to
 
 ## Use this package when
 
-Use its focused subpaths for math, schemas, resources and formats, Trinity
+Use its focused subpaths for math, schemas, resources, Trinity
 graphs, SOF, audio, character behavior, input, an explicitly selected renderer
 backend, or the file-index tools.
 
@@ -88,7 +88,7 @@ core, and tools.
 ## Documentation map
 
 - [Architecture and layer ownership](architecture.md)
-- [Resource formats: map, import rule, writers](resource/formats/README.md)
+- Resource formats: the `@carbonenginejs/resources` package and its `docs/formats/README.md`
 - [SOF builder and data model](sof/README.md)
 - [Audio: browser playback](audio/guides/browser-playback.md)
 - [Character: runtime usage](character/guides/runtime-usage.md)

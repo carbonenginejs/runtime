@@ -2,39 +2,21 @@
 
 **Coming Soon™.** Pre-alpha, published under the `alpha` tag; the API will change without notice.
 
-JavaScript ports of CarbonEngine, the engine behind EVE Online, with readers for the files it uses. The format
-readers are the part to build on today; the object graph, the renderer and the character layer are a port in
-progress.
+JavaScript ports of CarbonEngine, the engine behind EVE Online: the object graph, the renderer, audio and the
+character layer, a port in progress. The readers for the files it uses are
+[`@carbonenginejs/resources`](https://github.com/carbonenginejs/resources), which works without this package.
 
 ## Install
 
 ```sh
-npm install @carbonenginejs/runtime@alpha
+npm install @carbonenginejs/runtime@alpha @carbonenginejs/resources@alpha @carbonenginejs/math@alpha
 ```
 
-## Quick start
+## Formats
 
-Each format is its own subpath, so importing one brings that reader and the shared code it needs, not the
-renderer or a GPU. Read a Granny mesh file (GR2):
-
-```js
-import { readFile } from "node:fs/promises";
-import { CjsGr2Format } from "@carbonenginejs/runtime/resource/formats/gr2";
-
-const bytes = new Uint8Array(await readFile("ship.gr2"));
-
-// The file as plain objects: { grannyFileFormatRevision, grannyFileSource, meshes, models, animations }.
-// Each level of detail is its own mesh here, as the file stores it ("Hull LOD 320").
-const granny = CjsGr2Format.read(bytes);
-
-for (const mesh of granny.meshes)
-{
-  console.log(mesh.name, mesh.vertex.position.length / 3, "vertices");
-}
-```
-
-The other readers are the `./resource/formats/*` subpaths in `package.json`, and `./blue/formats/*` for EVE's
-object files (`.black`, `.red`); [the format map](docs/resource/formats/README.md) lists them all.
+The format readers and writers, the codecs, ImageIO and the shader compiler are the subpaths of
+`@carbonenginejs/resources`, such as `@carbonenginejs/resources/formats/gr2`. This package keeps the readers of
+EVE's object files (`.black`, `.red`), which build its classes: `./blue/formats/black` in `package.json`.
 
 ## Documentation
 
@@ -66,17 +48,12 @@ its notices say "CCP Games" or "CCP", read it as also meaning Fenris Creations.
 ## License
 
 MIT, with some third-party portions under their own permissive licences. The
-package's SPDX expression is
-`MIT AND BSD-3-Clause AND BSL-1.0 AND FTL AND blessing AND LicenseRef-Brumme-MD5`:
-
-| Licence | Covers |
-|---|---|
-| MIT | CarbonEngineJS's own code, CarbonEngine ports, and other MIT material |
-| BSD-3-Clause | the Wwise Vorbis repacker and codebook data, from ww2ogg |
-| BSL-1.0 | the GR2 Oodle1 section decompressor, from nwn2mdk |
-| FTL | the CFF glyph hinter and font metrics in the OpenType reader, from FreeType |
-| blessing | the LEMON parser driver in the shader compiler |
-| LicenseRef-Brumme-MD5 | the shader compiler's MD5, after Stephan Brumme |
+format readers, codecs and shader compiler, and the BSD-3-Clause, BSL-1.0, FTL,
+blessing and LicenseRef-Brumme-MD5 portions among them, are in
+`@carbonenginejs/resources` under that package's notices. `package.json` still
+declares the expression
+`MIT AND BSD-3-Clause AND BSL-1.0 AND FTL AND blessing AND LicenseRef-Brumme-MD5`,
+which covered them while they were part of this package.
 
 Each file names its origin, and the full terms are in
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and `format-notices/`. If you
