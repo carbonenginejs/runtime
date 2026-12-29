@@ -48,6 +48,9 @@ export class CjsAvatarLibFactory
      */
     static HEAD_CONSUMERS = { skin: "headSkinMeshes", eyes: "headEyeMeshes", lashes: "headLashMeshes", head: "headMeshes" };
 
+    /** The consumer group of the nude body carriers, whose areas take the foundation's body maps. */
+    static CARRIER_CONSUMER = "bodyCarriers";
+
     /** `TriBatchType` names by value, as the generic's area shader rules name batches. */
     static batchNames = Object.fromEntries(Object.entries(TriBatchType).map(entry => [ entry[1], entry[0] ]));
 
@@ -159,9 +162,9 @@ export class CjsAvatarLibFactory
     {
         const source = slot.part.model.meshes, meshes = [];
         for (let i = 0; i < source.length; i++) meshes.push(blue.classes.CloneTo(source[i]));
-        this.SetupShaders(plan, slot, meshes, doll);
 
         const dollSlot = new CjsAvatarDollSlot();
+        this.SetupShaders(plan, slot, meshes, doll, dollSlot);
         doll.AddMeshes(dollSlot, meshes);
         doll.SetSlot(slot.name, dollSlot);
         return dollSlot;
@@ -172,7 +175,10 @@ export class CjsAvatarLibFactory
      * shader (`getAreaValues`, `setupEffect`), an area its part type's batch rows pick is drawn in their batch type
      * (`getDrawBatchType`; hair's row draws its `^hairshader_` areas transparent), and each effect joins the consumer
      * group the binding table binds composed outputs to (`getConsumer`, `CjsAvatarDoll.AddConsumers`); an area its part
-     * type routes to no group is not drawn.
+     * type routes to no group is not drawn. Each effect also takes the foundation's maps by path, held in the doll slot
+     * (`CjsAvatarDollSlot.SetEffectTextures`): the archetype's head meshes their head group's, the carriers the body's,
+     * any other part the garments' (`getSupportMaps`), less each parameter an output binds for the group its part type
+     * names (`unboundMaps`), as the old build handed them (`CjsAvatarBuildLayer.addModel`).
      *
      * Modelled on: EveSOF::SetupShaders (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:2364-2389)
      * Carbon fills each batch's areas with new effects from the hull's data (`FillMeshAreaVector`, EveSOF.cpp:816-883);
@@ -181,11 +187,13 @@ export class CjsAvatarLibFactory
      * @param {import("./CjsAvatarPlan.js").CjsAvatarPlanSlot} slot The slot.
      * @param {import("../../../trinity/core/mesh/Tr2Mesh.js").Tr2Mesh[]} meshes Its copied meshes.
      * @param {CjsAvatarDoll} doll The doll, whose consumer groups the areas' effects join.
+     * @param {CjsAvatarDollSlot} dollSlot The doll slot the meshes join, which holds the maps they take.
      * @returns {void}
      */
-    SetupShaders(plan, slot, meshes, doll)
+    SetupShaders(plan, slot, meshes, doll, dollSlot)
     {
         const generic = plan.genericData, partType = slot.reads[0].partType, moves = [], consumers = new Map();
+        const support = CjsAvatarLibFactory.getPlanSupportMaps(plan);
         for (let i = 0; i < meshes.length; i++)
         {
             const mesh = meshes[i];
@@ -206,6 +214,7 @@ export class CjsAvatarLibFactory
                     if (drawBatchType !== batchType) moves.push({ mesh, area, batchType, drawBatchType });
 
                     const consumer = CjsAvatarLibFactory.getConsumer(plan.sexData, partType, mesh.name, values === null ? null : values.region, drawBatchType);
+                    if (support !== null) dollSlot.SetEffectTextures(area.effect, CjsAvatarLibFactory.getAreaMaps(generic, support, partType, consumer));
                     if (consumer === null) area.display = false;
                     else if (consumer !== "")
                     {
@@ -223,6 +232,73 @@ export class CjsAvatarLibFactory
             move.mesh.AddArea(move.drawBatchType, move.area);
         }
         if (consumers.size > 0) doll.AddConsumers(consumers);
+    }
+
+    /**
+     * The foundation's maps for a plan (`getSupportMaps`), from its archetype's part at the character texture quality;
+     * null for a plan with no archetype.
+     *
+     * @param {CjsAvatarPlan} plan The plan.
+     * @returns {{ supportMaps: Object<string, string>, head: Object<string, string>, eye: Object<string, string>,
+     *   rest: Object<string, string>, lash: Object<string, string>, body: Object<string, string> }|null}
+     */
+    static getPlanSupportMaps(plan)
+    {
+        for (const slot of plan.slots.values())
+        {
+            if (slot.part !== null && slot.reads[0].partType.archetype)
+            {
+                return CjsAvatarLibFactory.getSupportMaps(plan.genericData, slot.part, CjsAvatarLibFactory.characterTextureQuality);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The foundation's maps an area takes by path, by parameter: an archetype head mesh's by its head group (skin, eyes,
+     * lashes, the rest), a carrier's the body's, any other part's the garments'; less each parameter an output binds for
+     * the group the maps were handed for (the head group, or the part type's own `consumer`), so an area routed by
+     * region afterwards takes them all.
+     *
+     * Ours: the old build's per-class maps (`CjsAvatarBuildBody.headMaps`, `setupCarrier`, `CjsAvatarBuildGarment`).
+     * @param {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibGenericData} generic The plan's generic.
+     * @param {object} support The plan's foundation maps (`getPlanSupportMaps`).
+     * @param {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibPartTypeData} partType The area's part type.
+     * @param {string|null} consumer The group the area joined (`getConsumer`).
+     * @returns {Object<string, string>} Each map's res path, by parameter.
+     */
+    static getAreaMaps(generic, support, partType, consumer)
+    {
+        const head = CjsAvatarLibFactory.HEAD_CONSUMERS;
+        if (partType.archetype)
+        {
+            const maps = consumer === head.skin ? support.head : consumer === head.eyes ? support.eye : consumer === head.lashes ? support.lash : support.rest;
+            return CjsAvatarLibFactory.unboundMaps(generic, consumer, maps);
+        }
+        if (partType.consumer === CjsAvatarLibFactory.CARRIER_CONSUMER) return CjsAvatarLibFactory.unboundMaps(generic, partType.consumer, support.body);
+        return CjsAvatarLibFactory.unboundMaps(generic, partType.consumer, support.supportMaps);
+    }
+
+    /**
+     * The maps a consumer group's effects take by path: those handed, less each parameter a row of the generic's binding
+     * table binds a composed output to for that group, so no slot requests or keeps alive a map nothing samples. All of
+     * them for no group ("").
+     *
+     * The old build's (`CjsAvatarBuildLayer.unboundMaps`).
+     * @param {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibGenericData} generic The plan's generic: its `outputBindings`.
+     * @param {string} consumer The group's name, or "".
+     * @param {Object<string, string>} maps Each map's res path, by parameter.
+     * @returns {Object<string, string>} The maps handed, or a new object without the bound ones.
+     */
+    static unboundMaps(generic, consumer, maps)
+    {
+        if (consumer === "") return maps;
+        const named = {};
+        for (const name in maps)
+        {
+            if (!generic.outputBindings.some(row => row.consumer === consumer && row.parameter === name)) named[name] = maps[name];
+        }
+        return named;
     }
 
     /**

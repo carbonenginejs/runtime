@@ -6,7 +6,8 @@
 // takes from its carrier), and each area's effect set up from the generic (its placement moved into its atlas region,
 // the rules' `DecalClip`, the default textures), its batch (a hair style's hair-shader areas drawn transparent) and
 // the consumer group it joins on the doll (the head's by the sex's mesh lists, a carrier's, a garment's, hair's by
-// region), and the composed outputs bound to each group by the binding table.
+// region), the composed outputs bound to each group by the binding table, and the foundation's maps each area takes
+// by path less those its group binds.
 //
 // Headless and GPU-free. Game files are never committed (org rule): the test reads through tools-core's service and
 // skips when it is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510); the build is the one the service
@@ -241,6 +242,18 @@ test("the factory builds both sexes on real content, setting up every area from 
             }
         }
         assert.ok(bound > 0, sex + ": outputs are bound");
+
+        // The foundation's maps by path: an eye takes the generic's eye maps, held in the head's doll slot; a carrier takes
+        // none its group has bound (the body's cut mask is a composed output there).
+        for (const row of generic.eyeMaps)
+        {
+            for (const effect of effectsOf(model.meshes.find(mesh => mesh.name === "Eyeball_Left_GeoShape")))
+            {
+                assert.equal(effect.resources.find(entry => entry.name === row.name).resourcePath, row.value, sex + ": an eye samples " + row.name);
+            }
+            assert.notEqual(doll.GetSlot("archetype").GetTextureByPath(row.value), null, sex + ": the head's slot holds " + row.value);
+        }
+        for (const mesh of torso) for (const effect of effectsOf(mesh)) assert.notEqual(effect.resources.find(entry => entry.name === "CutMaskMap").resourcePath, "dynamic:/color/1,1,1,1");
 
         // Default textures: every BRDF area holds its shader's default lookup maps, unless it authors its own.
         for (const mesh of model.meshes)
