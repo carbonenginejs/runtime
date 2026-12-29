@@ -316,6 +316,50 @@ test("the brow carrier shows while a drawn part dresses it and none occludes it"
     assert.equal(plan([ base, thin, paint ]).GetSlot("accessories/browbase"), null, "a face paint occludes it");
 });
 
+test("a mesh dependant draws in the version its owner's tuck picks, while its owner lists it and nothing hides it", () =>
+{
+    const mgr = new CjsAvatarLibDataMgr();
+    assert.equal(mgr.SetData(CjsAvatarLibData.from({
+        female: {
+            name: "female",
+            partTypes: [
+                { name: "topMiddle", buildKind: "skinnedMesh", partCategory: "topmiddle" },
+                { name: "outer", buildKind: "skinnedMesh", partCategory: "outer" },
+                { name: "dependants/drape", buildKind: "skinnedMesh", partCategory: "dependants/drape", consumer: "dependants/drape/standard" }
+            ],
+            parts: [
+                { name: "shirt", category: "topMiddle", partPath: "topmiddle/shirt01", modifierDependants: [ "dependants/drape/standard" ] },
+                { name: "plain", category: "topMiddle", partPath: "topmiddle/plain01" },
+                { name: "coat", category: "outer", partPath: "outer/coat01", meshOccludes: [ "dependants/drape" ] },
+                { name: "drape", category: "dependants/drape", partPath: "dependants/drape/standard", version: 0 },
+                { name: "drape_tuck", category: "dependants/drape", partPath: "dependants/drape/standard", version: 1 }
+            ]
+        },
+        generic: { meshDependants: [ { path: "dependants/drape/standard", owner: "topMiddle", diffuseOwner: "", state: "tuck" } ] }
+    }, { source: "json" })), true);
+    const parts = CjsAvatarPartData.from({ sex: "female", parts: [ { category: "topMiddle", name: "shirt" } ] }, { source: "json" });
+    const plan = () =>
+    {
+        const resolved = new CjsAvatarPlan();
+        resolved.Setup(parts, mgr);
+        return resolved;
+    };
+    const path = "dependants/drape/standard";
+
+    const standard = plan();
+    assert.equal(standard.GetSlot(path).part.name, "drape");
+    parts.GetPart("topMiddle").tuck = 1;
+    const tucked = plan();
+    assert.equal(tucked.GetSlot(path).part.name, "drape_tuck");
+    assert.deepEqual(CjsAvatarPlan.compare(standard, tucked), [ path ], "a tuck edit rebuilds the drape alone");
+
+    parts.parts.push(CjsAvatarPartDataEntry.from({ category: "outer", name: "coat" }, { source: "json" }));
+    assert.equal(plan().GetSlot(path), null, "a coat's meshOccludes hide it");
+    parts.parts.Remove(1);
+    parts.GetPart("topMiddle").name = "plain";
+    assert.equal(plan().GetSlot(path), null, "an owner that does not list it draws none");
+});
+
 test("an unknown worn part leaves its slot for the carrier", () =>
 {
     const parts = recipe();

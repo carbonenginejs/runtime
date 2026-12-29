@@ -36,6 +36,8 @@ import { CjsAvatar } from "../CjsAvatar.js";
  * @property {number} weight Its part's weight (`CjsAvatarPartDataEntry.weight`); 1 for a bake and the morph.
  * @property {number} strength Its part's strength; 1 for a bake and the morph.
  * @property {Array<{ name: string, value: number }>} sculpt Its part's sculpt, copied; empty for a bake and the morph.
+ * @property {number} tuck Its part's tuck state (`CjsAvatarPartDataEntry.tuck`), which picks the version of a mesh
+ *   dependant it owns; 0 for a dependant's or a carrier's slot, a bake and the morph.
  * @property {CjsAvatarPlanRead[]} reads What it read: a part slot, its part; a bake, each part composited into it; the
  *   morph, each part with utility shapes and the archetype.
  * @property {Map<string, number>|null} weights The morph's fitting weights by lower-case morph target name; null for
@@ -58,7 +60,9 @@ import { CjsAvatar } from "../CjsAvatar.js";
  * and baking nothing; a garment body piece shows only while a drawn part lists it; a part's dependants (an archetype's
  * nude body carriers) fill the slots of their own part types where no drawn part fills, occludes, copies or replaces
  * them (`carrierShown`, `carrierCopied`, `carrierReplaced`); and the archetype's head shows unless a drawn part
- * occludes it (`foundationShown`), as the brow carrier (the archetype's dependant of the generic's `browCarrier` part
+ * occludes it (`foundationShown`); a mesh dependant (the generic's `meshDependants`: the drape, the tuck) is drawn, in
+ * the version its owner's state picks, while its owner lists it and it and its diffuse owner are drawn and no drawn
+ * part's `meshOccludes` cover it (`meshDependantShown`), as the brow carrier (the archetype's dependant of the generic's `browCarrier` part
  * type) does while a drawn part's part type dresses it (`carrier`). A part whose part type names a bake is also read by that
  * bake's slot, with its colour set and colours: a colour a bake consumes is a read of the bake, so changing it rebuilds
  * the bake alone. A colour that feeds a shader input is a value: it is in no read, and changing it builds nothing.
@@ -141,7 +145,7 @@ export class CjsAvatarPlan
         {
             const partType = slot.reads[0].partType, part = slot.part;
             if (partType.archetype) continue;
-            worn.push({ name: slot.name, category: partType.partCategory, path: part.partPath, occludes: part.occludes, dependants: part.modifierDependants, carrier: partType.carrier });
+            worn.push({ name: slot.name, category: partType.partCategory, path: part.partPath, occludes: part.occludes, dependants: part.modifierDependants, carrier: partType.carrier, meshOccludes: part.meshOccludes });
             for (let i = 0; i < part.meshCopies.length; i++) copies.push({ owner: slot.name, carrier: part.meshCopies[i].carrier, share: part.meshCopies[i].share });
         }
         const suppressed = CjsAvatarPlan.suppress(worn), drawn = worn.filter(item => !suppressed.has(item.name));
@@ -186,6 +190,19 @@ export class CjsAvatarPlan
             if (slot.reads[0].partType.archetype) slot.reads[0].shown = CjsAvatarPlan.foundationShown(this.sexData.genericHead, drawn);
         }
 
+        // Each mesh dependant drawn takes a slot named by its path, holding the version its owner's state picks.
+        for (let i = 0; i < generic.meshDependants.length; i++)
+        {
+            const entry = generic.meshDependants[i];
+            if (!CjsAvatarPlan.meshDependantShown(entry, drawn)) continue;
+
+            const version = entry.state === "" ? 0 : this.slots.get(entry.owner)[entry.state];
+            let found = null;
+            for (const part of this.sexData.parts.values()) if (part.partPath === entry.path && part.version === version) found = part;
+            if (found === null) CcpLog.CCP_LOGERR("Couldn't find version %d of the mesh dependant %s", version, entry.path);
+            else this._AddSlot(found.category, found.name, null, dataMgr, entry.path);
+        }
+
         // The fitting: the part list's own utility shapes first, then each slot's part's, its own and its listed
         // dependants', the worn parts' before the carriers'. The morph reads every part with shapes and the archetype,
         // whose target and foundation it bakes onto, so a part list with no archetype has no morph.
@@ -223,7 +240,7 @@ export class CjsAvatarPlan
             let bake = this.slots.get(read.partType.bake);
             if (bake === undefined)
             {
-                bake = { name: read.partType.bake, buildKind: CjsAvatarPlan.BAKE, part: null, colorSet: null, colors: [], weight: 1, strength: 1, sculpt: [], weights: null, reads: [] };
+                bake = { name: read.partType.bake, buildKind: CjsAvatarPlan.BAKE, part: null, colorSet: null, colors: [], weight: 1, strength: 1, sculpt: [], tuck: 0, weights: null, reads: [] };
                 this.slots.set(bake.name, bake);
             }
             bake.reads.push({ part: read.part, partType: read.partType, colorSet: slot.colorSet, pattern: read.pattern, colors: slot.colors, weight: slot.weight, strength: null, sculpt: null, sceneInputs: null, shown: null });
@@ -233,7 +250,7 @@ export class CjsAvatarPlan
         {
             const weights = new Map(), shapes = CjsAvatarPlan.resolveUtilityShapes(requests, occlusions);
             for (let i = 0; i < shapes.length; i++) weights.set(shapes[i].targetName, shapes[i].weight);
-            this.slots.set(CjsAvatarPlan.MORPH, { name: CjsAvatarPlan.MORPH, buildKind: CjsAvatarPlan.MORPH, part: null, colorSet: null, colors: [], weight: 1, strength: 1, sculpt: [], weights, reads: fitted });
+            this.slots.set(CjsAvatarPlan.MORPH, { name: CjsAvatarPlan.MORPH, buildKind: CjsAvatarPlan.MORPH, part: null, colorSet: null, colors: [], weight: 1, strength: 1, sculpt: [], tuck: 0, weights, reads: fitted });
         }
     }
 
@@ -261,8 +278,9 @@ export class CjsAvatarPlan
      * @param {import("./CjsAvatarPartDataEntry.js").CjsAvatarPartDataEntry|null} entry Its part list entry: its colour
      *   set, pattern, colours and values; null for a dependant, which takes the part's first colour set and no values.
      * @param {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibDataMgr} dataMgr The installed library.
+     * @param {string} [slotName] The slot's name; the part type's by default (a mesh dependant's is its path).
      */
-    _AddSlot(category, name, entry, dataMgr)
+    _AddSlot(category, name, entry, dataMgr, slotName = category)
     {
         const colorSetName = entry === null ? "" : entry.colorSet, patternName = entry === null ? "" : entry.pattern;
         const colors = entry === null ? [] : entry.colors;
@@ -287,8 +305,8 @@ export class CjsAvatarPlan
         const pattern = patternName === "" ? null : dataMgr.GetPatternData(patternName);
         if (patternName !== "" && pattern === null) CcpLog.CCP_LOGERR("Couldn't find the requested pattern: %s", patternName);
 
-        this.slots.set(category, {
-            name: category,
+        this.slots.set(slotName, {
+            name: slotName,
             buildKind: partType.buildKind,
             part,
             colorSet,
@@ -296,6 +314,7 @@ export class CjsAvatarPlan
             weight: entry === null ? 1 : entry.weight,
             strength: entry === null ? 1 : entry.strength,
             sculpt: entry === null ? [] : CjsAvatarPlan.sculptOf(entry.sculpt),
+            tuck: entry === null ? 0 : entry.tuck,
             weights: null,
             reads: [ { part, partType, colorSet: null, pattern, colors: null, weight: null, strength: null, sculpt: null, sceneInputs: partType.buildKind === "" ? null : this.sceneInputs, shown: null } ]
         });
@@ -532,6 +551,24 @@ export class CjsAvatarPlan
     {
         if (carrier.garment) return false;
         return copies.some(copy => copy.carrier === carrier.path && copy.share >= share && pieces.includes(copy.owner));
+    }
+
+    /**
+     * Whether a mesh dependant is drawn: its owner is drawn and lists it among its dependants, its diffuse owner (the
+     * owner where it names none) is drawn, and no drawn part's own occludes with its dependants' own folders'
+     * (`meshOccludes`) cover it.
+     *
+     * Moved from `CjsAvatarRules.meshDependantStates` and `dependantMeshShown` unchanged: a drawn part is worn with an
+     * option and not suppressed.
+     * @param {{ path: string, owner: string, diffuseOwner: string }} entry The generic's mesh dependant.
+     * @param {Array<{ name: string, dependants: string[], meshOccludes: string[] }>} drawn The drawn parts.
+     * @returns {boolean}
+     */
+    static meshDependantShown(entry, drawn)
+    {
+        const owner = drawn.find(item => item.name === entry.owner), diffuseOwner = entry.diffuseOwner || entry.owner;
+        return owner !== undefined && owner.dependants.includes(entry.path) && drawn.some(item => item.name === diffuseOwner)
+            && !drawn.some(item => CjsAvatarPlan.occludes(item.meshOccludes, entry.path));
     }
 
     /**

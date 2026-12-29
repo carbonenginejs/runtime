@@ -279,7 +279,8 @@ export class CjsAvatarLibFactory
 
     /**
      * The swap table an area's part type draws its areas by: the body's (`bodyEffects`) for the archetype's head, the
-     * carriers and the brow carrier, the garments' (`garmentEffects`) for any other part.
+     * carriers and the brow carrier, the mesh dependants' (`meshDependantEffects`) for a mesh dependant (a part type whose
+     * consumer group is a dependant's path), the garments' (`garmentEffects`) for any other part.
      *
      * Ours: the old build's per-class tables (`CjsAvatarBuildBody`, `CjsAvatarFactory._ReadPartSource`).
      * @param {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibGenericData} generic The plan's generic.
@@ -289,7 +290,8 @@ export class CjsAvatarLibFactory
     static getSwapEffects(generic, partType)
     {
         const body = partType.archetype || partType.consumer === CjsAvatarLibFactory.CARRIER_CONSUMER || partType.consumer === CjsAvatarLibFactory.BROW_CONSUMER;
-        return body ? generic.bodyEffects : generic.garmentEffects;
+        if (body) return generic.bodyEffects;
+        return generic.meshDependants.some(entry => entry.path === partType.consumer) ? generic.meshDependantEffects : generic.garmentEffects;
     }
 
     /**

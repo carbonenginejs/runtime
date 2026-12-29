@@ -20,7 +20,8 @@ import { CjsDataFloat } from "../../../global/data/CjsDataFloat.js";
     [ meta.ATTR, "colors", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "weight", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "strength", meta.READWRITE | meta.PERSIST ],
-    [ meta.ATTR, "sculpt", meta.READ | meta.PERSIST ]
+    [ meta.ATTR, "sculpt", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "tuck", meta.READWRITE | meta.PERSIST ]
   ]
 })
 export class CjsAvatarPartDataEntry extends IRoot
@@ -60,5 +61,9 @@ export class CjsAvatarPartDataEntry extends IRoot
      */
     @type.list("CjsDataFloat")
     sculpt = new BlueList();
+
+    /** Its tuck state: the version of a mesh dependant it owns that is drawn (the generic's `meshDependants` `state`). */
+    @type.uint32
+    tuck = 0;
 
 }
