@@ -677,6 +677,38 @@ export class CjsAvatarLibBuilder
     }
 
     /**
+     * Read one sex's own facts: the default document's sex with its part types and no parts, and the skeleton, skin
+     * scale and eye-wet effect its content authors.
+     * @param {string} sex The sex.
+     * @returns {Promise<import("./CjsAvatarLibDataSex.js").CjsAvatarLibDataSex>} The sex.
+     */
+    async BuildSex(sex)
+    {
+        const row = CjsAvatarLibData.from(structuredClone(defaults), { source: "json", skipInitialize: true })[sex];
+        if (Object.hasOwn(bodyModels, sex)) await this._ReadSex(row, sex);
+        return row;
+    }
+
+    /**
+     * Fill a sex's skeleton name and skin scale from its body model, and its eye-wet effect from its generic head.
+     * @param {import("./CjsAvatarLibDataSex.js").CjsAvatarLibDataSex} row The sex.
+     * @param {string} sex Its name.
+     * @returns {Promise<void>}
+     */
+    async _ReadSex(row, sex)
+    {
+        const base = root(sex);
+        const body = await load(base + bodyModels[sex]);
+        if (body)
+        {
+            row.skeletonName = body.skeletonName;
+            row.skinScale.set(body.skinScale);
+        }
+        const head = await load(base + row.genericHead + "/" + leaf(row.genericHead) + ".black");
+        if (head) row.eyeWetEffect = await eyeWet(row, head);
+    }
+
+    /**
      * Copy the single default document for each build. Both sexes carry their body and eye reference
      * facts. Female sources also supply the first slice of parts and palettes.
      * @param {string} sex The requested sex.
@@ -687,14 +719,7 @@ export class CjsAvatarLibBuilder
         const data = CjsAvatarLibData.from(structuredClone(defaults), { source: "json", skipInitialize: true });
         if (!Object.hasOwn(bodyModels, sex)) return data;
         const row = data[sex], base = root(sex);
-        const body = await load(base + bodyModels[sex]);
-        if (body)
-        {
-            row.skeletonName = body.skeletonName;
-            row.skinScale.set(body.skinScale);
-        }
-        const head = await load(base + row.genericHead + "/" + leaf(row.genericHead) + ".black");
-        if (head) row.eyeWetEffect = await eyeWet(row, head);
+        await this._ReadSex(row, sex);
         if (sex !== "female") return data;
         const heads = this._LoadHeads(base);
         for (const category of row.partTypes)
