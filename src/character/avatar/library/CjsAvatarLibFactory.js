@@ -155,7 +155,6 @@ export class CjsAvatarLibFactory
         this.SetupSole(plan, doll);
 
         const avatar = new CjsAvatar();
-        avatar.plan = plan;
         avatar.sceneInputs = plan.sceneInputs;
         this.SetupAnimation(plan, avatar);
         avatar.SetFrontDoll(doll);

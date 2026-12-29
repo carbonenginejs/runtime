@@ -155,17 +155,18 @@ async function Check(door, lazy)
     const avatar = await door.BuildFromPartData(recipe);
     assert.notEqual(avatar, null, "the part list builds");
     assert.equal(avatar.partData, recipe);
-    assert.notEqual(avatar.plan, null);
+    const plan = door.factory.CreatePlan(recipe);
+    assert.notEqual(plan, null);
     for (const slot of [ "archetype", "feet", "hair", "topinner", "bottominner", "hands" ])
     {
-        assert.ok(avatar.plan.slots.has(slot), slot + " is planned");
+        assert.ok(plan.slots.has(slot), slot + " is planned");
     }
-    assert.equal(avatar.plan.slots.get("feet").part.name, "bootsaf01_amarr", "the boots take the feet slot");
+    assert.equal(plan.slots.get("feet").part.name, "bootsaf01_amarr", "the boots take the feet slot");
 
     // The doll draws the debug rows of the generic it was built from, and its sole bones are the rows the avatar's
     // sole reads.
     const doll = avatar.GetFrontDoll();
-    assert.equal(doll._debugGeneric, avatar.plan.genericData);
+    assert.equal(doll._debugGeneric, door.factory.dataMgr.GetGenericData());
     assert.deepEqual(doll.soleBones.map(row => row.name), [ "Hips", "LeftFoot", "RightFoot", "LeftToeBase", "RightToeBase" ]);
     doll.soleLift = 0.02;
     doll.solePitch = 10;
