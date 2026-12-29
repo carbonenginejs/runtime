@@ -62,6 +62,10 @@ import * as CcpLog from "#logging";
  * @property {string[]} dependants The parts it brings with it, by name.
  * @property {string} morphTarget The blend shape it shows at full weight; empty for none.
  * @property {object|null} projectedDecal Its projection's values (`CjsProjectedDecal`), or null for none.
+ * @property {CjsAvatarLibUtilityShapeData[]} utilityRequests The utility shapes it requests, in order.
+ * @property {CjsAvatarLibUtilityShapeData[]} utilityOcclusions The utility shapes it occludes.
+ * @property {CjsAvatarLibUtilityShapeData[]} dependantUtilityRequests The utility shapes its dependants request.
+ * @property {CjsAvatarLibUtilityShapeData[]} dependantUtilityOcclusions The utility shapes its dependants occlude.
  * @property {CjsAvatarLibMapRole[]} roles Its maps decoded against the generic's texture roles, in the order of its
  *   maps; empty before a generic is installed.
  * @property {number} soleLift How far a sole lifts the foot, in metres.
@@ -78,8 +82,14 @@ import * as CcpLog from "#logging";
  * @property {string[]} headSkinMeshes The generic head's face-skin meshes, by name.
  * @property {string[]} headEyeMeshes The generic head's meshes that take the composed iris material, by name.
  * @property {string[]} headLashMeshes The generic head's meshes that take the composed lash material, by name.
+ * @property {CjsAvatarLibNamedValue[]} defaultMorphs The morph weights every character of the sex starts from.
  * @property {Map<string, CjsAvatarLibPartTypeData>} partTypes Its part types by name.
  * @property {Map<string, CjsAvatarLibPartData>} parts Its parts by name.
+ */
+
+/**
+ * A utility shape a part requests or occludes: the modifier's path, the morph target it drives and its weight.
+ * @typedef {{ modifierPath: string, targetName: string, weight: number }} CjsAvatarLibUtilityShapeData
  */
 
 /**
@@ -507,6 +517,7 @@ export class CjsAvatarLibDataMgr extends IRoot
             headSkinMeshes: sexData.headSkinMeshes.slice(),
             headEyeMeshes: sexData.headEyeMeshes.slice(),
             headLashMeshes: sexData.headLashMeshes.slice(),
+            defaultMorphs: CjsAvatarLibDataMgr.namedValues(sexData.defaultMorphs),
             partTypes,
             parts
         });
@@ -714,6 +725,19 @@ export class CjsAvatarLibDataMgr extends IRoot
     }
 
     /**
+     * Copies a list of utility shape rows (`CjsAvatarLibDataUtilityShape`) into plain rows.
+     *
+     * @param {Array<{ modifierPath: string, targetName: string, weight: number }>} list The rows.
+     * @returns {CjsAvatarLibUtilityShapeData[]} The plain rows.
+     */
+    static utilityShapes(list)
+    {
+        const out = [];
+        for (let i = 0; i < list.length; i++) out.push({ modifierPath: list[i].modifierPath, targetName: list[i].targetName, weight: list[i].weight });
+        return out;
+    }
+
+    /**
      * Copies a list of named rows (`CjsDataString`, `CjsDataFloat`, `CjsDataVector4`) into plain rows; a vector value
      * is copied.
      *
@@ -758,6 +782,10 @@ export class CjsAvatarLibDataMgr extends IRoot
             dependants: part.dependants.slice(),
             morphTarget: part.morphTarget,
             projectedDecal: part.projectedDecal === null ? null : part.projectedDecal.GetValues({ skipGUIDs: true }),
+            utilityRequests: CjsAvatarLibDataMgr.utilityShapes(part.utilityRequests),
+            utilityOcclusions: CjsAvatarLibDataMgr.utilityShapes(part.utilityOcclusions),
+            dependantUtilityRequests: CjsAvatarLibDataMgr.utilityShapes(part.dependantUtilityRequests),
+            dependantUtilityOcclusions: CjsAvatarLibDataMgr.utilityShapes(part.dependantUtilityOcclusions),
             roles: [],
             soleLift: part.soleLift,
             solePitch: part.solePitch

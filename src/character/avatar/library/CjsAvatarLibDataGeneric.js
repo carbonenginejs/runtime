@@ -9,6 +9,8 @@ import { CjsAvatarLibDataBinding } from "./CjsAvatarLibDataBinding.js";
 import { CjsAvatarLibDataAreaShader } from "./CjsAvatarLibDataAreaShader.js";
 import { CjsAvatarLibDataSceneEffect } from "./CjsAvatarLibDataSceneEffect.js";
 import { CjsAvatarLibDataTextureRole } from "./CjsAvatarLibDataTextureRole.js";
+import { CjsAvatarLibDataMorphCorrection } from "./CjsAvatarLibDataMorphCorrection.js";
+import { CjsAvatarLibDataWeightCorrection } from "./CjsAvatarLibDataWeightCorrection.js";
 
 /**
  * The library's generic: the rows both sexes share for composition and for each area's effect. Compose and the doll
@@ -53,7 +55,11 @@ import { CjsAvatarLibDataTextureRole } from "./CjsAvatarLibDataTextureRole.js";
     [ meta.ATTR, "textureRoles", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "textureRegions", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "textureGarmentRoles", meta.READ | meta.PERSIST ],
-    [ meta.ATTR, "textureGarmentMaps", meta.READ | meta.PERSIST ]
+    [ meta.ATTR, "textureGarmentMaps", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "archetypeMorphPattern", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "morphNameSuffix", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "morphCorrections", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "weightCorrections", meta.READ | meta.PERSIST ]
   ]
 })
 export class CjsAvatarLibDataGeneric extends IRoot
@@ -192,5 +198,24 @@ export class CjsAvatarLibDataGeneric extends IRoot
      */
     @type.list("CjsDataString")
     textureGarmentMaps = new BlueList();
+
+    /**
+     * The pattern, case-insensitive, a geometry's morph target name matches to be an archetype's target, `{name}`
+     * standing for the archetype's morph target (`CDShape`, `CDShape1`).
+     */
+    @type.string
+    archetypeMorphPattern = "";
+
+    /** The pattern a morph target's name loses to give the name it is weighted by (`fatShape2` is `fatShape`). */
+    @type.string
+    morphNameSuffix = "";
+
+    /** The morph corrections the morph Setup applies over shipped morph data, keyed by name. */
+    @type.list("CjsAvatarLibDataMorphCorrection")
+    morphCorrections = new BlueList();
+
+    /** The skin weight corrections the morph Setup applies over shipped skin weights, keyed by name. */
+    @type.list("CjsAvatarLibDataWeightCorrection")
+    weightCorrections = new BlueList();
 
 }

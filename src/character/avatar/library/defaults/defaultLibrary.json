@@ -21,6 +21,13 @@
     "headLashMeshes": [
       "Eyelashes_GeoShape"
     ],
+    "defaultMorphs": [
+      {
+        "_type": "CjsDataFloat",
+        "name": "BothEyeMissingShape",
+        "value": 0.20000000298023224
+      }
+    ],
     "partTypes": [
       {
         "_type": "CjsAvatarLibDataPartType",
@@ -2432,6 +2439,18 @@
     ],
     "headLashMeshes": [
       "Eyelashes_GeoShape"
+    ],
+    "defaultMorphs": [
+      {
+        "_type": "CjsDataFloat",
+        "name": "LeftEyeMissingShape",
+        "value": 0.05000000074505806
+      },
+      {
+        "_type": "CjsDataFloat",
+        "name": "RightEyeMissingShape",
+        "value": 0.05000000074505806
+      }
     ],
     "partTypes": [
       {
@@ -11171,6 +11190,163 @@
         "_type": "CjsDataString",
         "name": "cutMask",
         "value": "comp_body_m"
+      }
+    ],
+    "archetypeMorphPattern": "^{name}\\d*$",
+    "morphNameSuffix": "\\d+$",
+    "morphCorrections": [
+      {
+        "_type": "CjsAvatarLibDataMorphCorrection",
+        "name": "male-head-weight-face",
+        "model": "res:/graphics/character/male/paperdoll/head/head_generic/head_generic.gr2",
+        "morph": "^fatShape",
+        "meshes": [
+          {
+            "_type": "CjsAvatarLibDataMorphCorrectionMesh",
+            "name": "meshShape",
+            "carry": "",
+            "mirror": [
+              {
+                "_type": "CjsAvatarLibDataMirrorRegion",
+                "name": "right nostril",
+                "right": false,
+                "center": [
+                  -0.01600000075995922,
+                  1.7280000448226929,
+                  0.12999999523162842
+                ],
+                "inner": 0.012000000104308128,
+                "outer": 0.02199999988079071
+              },
+              {
+                "_type": "CjsAvatarLibDataMirrorRegion",
+                "name": "left upper lid",
+                "right": false,
+                "center": [
+                  0.03750000149011612,
+                  1.7710000276565552,
+                  0.11999999731779099
+                ],
+                "inner": 0.006000000052154064,
+                "outer": 0.014000000432133675
+              }
+            ]
+          },
+          {
+            "_type": "CjsAvatarLibDataMorphCorrectionMesh",
+            "name": "Eyelashes_GeoShape",
+            "carry": "meshShape",
+            "mirror": []
+          },
+          {
+            "_type": "CjsAvatarLibDataMorphCorrectionMesh",
+            "name": "EyeWet_GeoShape",
+            "carry": "meshShape",
+            "mirror": []
+          },
+          {
+            "_type": "CjsAvatarLibDataMorphCorrectionMesh",
+            "name": "EyeShadow_GeoShape",
+            "carry": "meshShape",
+            "mirror": []
+          },
+          {
+            "_type": "CjsAvatarLibDataMorphCorrectionMesh",
+            "name": "Tearducts_GeoShape",
+            "carry": "meshShape",
+            "mirror": []
+          }
+        ],
+        "mirrorTolerance": 0.0005000000237487257,
+        "seamPrecision": 1000000,
+        "cell": 0.0005000000237487257,
+        "carrySmoothing": 0.004999999888241291
+      },
+      {
+        "_type": "CjsAvatarLibDataMorphCorrection",
+        "name": "male-head-weight-mouth",
+        "model": "res:/graphics/character/male/paperdoll/head/head_generic/head_generic.gr2",
+        "morph": "^fatShape",
+        "meshes": [
+          {
+            "_type": "CjsAvatarLibDataMorphCorrectionMesh",
+            "name": "TeethLower_GeoShape",
+            "carry": "",
+            "mirror": [
+              {
+                "_type": "CjsAvatarLibDataMirrorRegion",
+                "name": "right half of the mouth",
+                "right": true,
+                "center": [
+                  0,
+                  0,
+                  0
+                ],
+                "inner": 0.004000000189989805,
+                "outer": 0.0005000000237487257
+              }
+            ]
+          },
+          {
+            "_type": "CjsAvatarLibDataMorphCorrectionMesh",
+            "name": "Tongue_GeoShape",
+            "carry": "",
+            "mirror": [
+              {
+                "_type": "CjsAvatarLibDataMirrorRegion",
+                "name": "right half of the mouth",
+                "right": true,
+                "center": [
+                  0,
+                  0,
+                  0
+                ],
+                "inner": 0.004000000189989805,
+                "outer": 0.0005000000237487257
+              }
+            ]
+          },
+          {
+            "_type": "CjsAvatarLibDataMorphCorrectionMesh",
+            "name": "TeethUpper_GeoShape",
+            "carry": "",
+            "mirror": [
+              {
+                "_type": "CjsAvatarLibDataMirrorRegion",
+                "name": "right half of the mouth",
+                "right": true,
+                "center": [
+                  0,
+                  0,
+                  0
+                ],
+                "inner": 0.004000000189989805,
+                "outer": 0.0005000000237487257
+              }
+            ]
+          }
+        ],
+        "mirrorTolerance": 0.0005000000237487257,
+        "seamPrecision": 1000000,
+        "cell": 0.0005000000237487257,
+        "carrySmoothing": 0.004999999888241291
+      }
+    ],
+    "weightCorrections": [
+      {
+        "_type": "CjsAvatarLibDataWeightCorrection",
+        "name": "female-body-weight-hip",
+        "model": "res:/graphics/character/female/paperdoll/basenude/basenude.gr2",
+        "mesh": "BasenudeShape",
+        "vertices": [
+          194,
+          196,
+          197,
+          883,
+          884
+        ],
+        "mirrorTolerance": 0.0005000000237487257,
+        "cell": 0.0005000000237487257
       }
     ]
   },

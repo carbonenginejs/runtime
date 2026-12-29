@@ -3,6 +3,7 @@ import { vec3 } from "#math/vec3";
 import { IRoot, BlueList } from "#blue";
 import { CjsAvatarLibDataPartType } from "./CjsAvatarLibDataPartType.js";
 import { CjsAvatarLibDataPart } from "./CjsAvatarLibDataPart.js";
+import { CjsDataFloat } from "../../../global/data/CjsDataFloat.js";
 
 /**
  * One sex's library: the skeleton it is skinned to, its part types and its parts. The library holds one per sex
@@ -24,6 +25,7 @@ import { CjsAvatarLibDataPart } from "./CjsAvatarLibDataPart.js";
     [ meta.ATTR, "headSkinMeshes", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "headEyeMeshes", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "headLashMeshes", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "defaultMorphs", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "partTypes", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "parts", meta.READ | meta.PERSIST ]
   ]
@@ -62,6 +64,10 @@ export class CjsAvatarLibDataSex extends IRoot
     /** The generic head's meshes that take the composed lash material, by name. */
     @type.string.array()
     headLashMeshes = [];
+
+    /** The morph weights (`value`) every character of the sex starts from, by morph target (`name`), under any fitting. */
+    @type.list("CjsDataFloat")
+    defaultMorphs = new BlueList();
 
     /** Its part types, keyed by name. */
     @type.list("CjsAvatarLibDataPartType")

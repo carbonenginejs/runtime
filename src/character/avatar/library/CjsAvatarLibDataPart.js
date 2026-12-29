@@ -2,6 +2,7 @@ import { meta, type } from "#schema";
 import { IRoot, BlueList } from "#blue";
 import { CjsAvatarLibDataMap } from "./CjsAvatarLibDataMap.js";
 import { CjsProjectedDecal } from "../../model/catalog/CjsProjectedDecal.js";
+import { CjsAvatarLibDataUtilityShape } from "./CjsAvatarLibDataUtilityShape.js";
 import { Tr2SkinnedModel } from "../../trinity/trinityCore/Tr2SkinnedModel.js";
 
 /**
@@ -30,6 +31,10 @@ import { Tr2SkinnedModel } from "../../trinity/trinityCore/Tr2SkinnedModel.js";
     [ meta.ATTR, "dependants", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "morphTarget", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "projectedDecal", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "utilityRequests", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "utilityOcclusions", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "dependantUtilityRequests", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "dependantUtilityOcclusions", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "soleLift", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "solePitch", meta.READWRITE | meta.PERSIST ]
   ]
@@ -91,6 +96,22 @@ export class CjsAvatarLibDataPart extends IRoot
     /** Its projection (its `.proj` record, `CjsProjectedDecal`), which a projected part type bakes; null for none. */
     @type.object.ref("paperDoll.ProjectedDecal")
     projectedDecal = null;
+
+    /** The utility shapes it requests (its metadata's utility-shape `dependantModifiers`), in order. */
+    @type.list("CjsAvatarLibDataUtilityShape")
+    utilityRequests = new BlueList();
+
+    /** The utility shapes it occludes (its metadata's utility-shape `occludesModifiers`). */
+    @type.list("CjsAvatarLibDataUtilityShape")
+    utilityOcclusions = new BlueList();
+
+    /** The utility shapes its dependants request, by the tuck rule (every `dependantModifiers` entry of each). */
+    @type.list("CjsAvatarLibDataUtilityShape")
+    dependantUtilityRequests = new BlueList();
+
+    /** The utility shapes its dependants occlude. */
+    @type.list("CjsAvatarLibDataUtilityShape")
+    dependantUtilityOcclusions = new BlueList();
 
     /** How far a sole lifts the foot, in metres; zero for a flat part. */
     @type.float32

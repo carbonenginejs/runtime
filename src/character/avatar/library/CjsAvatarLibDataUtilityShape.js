@@ -1,0 +1,37 @@
+import { meta, type } from "#schema";
+import { IRoot } from "#blue";
+
+/**
+ * One utility shape a part requests or occludes, decoded from its metadata by the library builder: the modifier's
+ * path below the utility-shape folder, the morph target it drives, and its weight. A part lists its own requests and
+ * occlusions and its dependants' (`CjsAvatarLibDataPart.utilityRequests` and the others); the plan resolves every
+ * worn part's into the morph slot's weights.
+ *
+ * Modelled on: EveSOFDataGenericString (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:63-74)
+ * A plain record of the data.
+ */
+@meta.define({
+  name: "CjsAvatarLibDataUtilityShape",
+  inherit: [ IRoot ],
+  members: [
+    [ meta.ATTR, "modifierPath", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "targetName", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "weight", meta.READWRITE | meta.PERSIST ]
+  ]
+})
+export class CjsAvatarLibDataUtilityShape extends IRoot
+{
+
+    /** The modifier's path below the utility-shape folder. */
+    @type.string
+    modifierPath = "";
+
+    /** The morph target it drives. */
+    @type.string
+    targetName = "";
+
+    /** Its weight, a double, as the metadata gives it. */
+    @type.float64
+    weight = 0;
+
+}
