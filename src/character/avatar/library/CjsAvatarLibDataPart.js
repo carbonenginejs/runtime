@@ -1,6 +1,7 @@
 import { meta, type } from "#schema";
 import { IRoot, BlueList } from "#blue";
 import { CjsAvatarLibDataMap } from "./CjsAvatarLibDataMap.js";
+import { CjsProjectedDecal } from "../../model/catalog/CjsProjectedDecal.js";
 import { Tr2SkinnedModel } from "../../trinity/trinityCore/Tr2SkinnedModel.js";
 
 /**
@@ -28,6 +29,7 @@ import { Tr2SkinnedModel } from "../../trinity/trinityCore/Tr2SkinnedModel.js";
     [ meta.ATTR, "numColorAreas", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "dependants", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "morphTarget", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "projectedDecal", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "soleLift", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "solePitch", meta.READWRITE | meta.PERSIST ]
   ]
@@ -85,6 +87,10 @@ export class CjsAvatarLibDataPart extends IRoot
     /** The blend shape of its geometry it shows at full weight (an archetype's head shape); empty for none. */
     @type.string
     morphTarget = "";
+
+    /** Its projection (its `.proj` record, `CjsProjectedDecal`), which a projected part type bakes; null for none. */
+    @type.object.ref("paperDoll.ProjectedDecal")
+    projectedDecal = null;
 
     /** How far a sole lifts the foot, in metres; zero for a flat part. */
     @type.float32

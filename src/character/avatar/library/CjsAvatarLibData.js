@@ -3,9 +3,10 @@ import { IRoot, BlueList } from "#blue";
 import { CjsAvatarLibDataSex } from "./CjsAvatarLibDataSex.js";
 import { CjsAvatarLibDataColorSet } from "./CjsAvatarLibDataColorSet.js";
 import { CjsAvatarLibDataGeneric } from "./CjsAvatarLibDataGeneric.js";
+import { CjsAvatarLibDataPattern } from "./CjsAvatarLibDataPattern.js";
 
 /**
- * The character library: one record per sex, and the generic and the colour sets both share. Inert; the data manager installs it
+ * The character library: one record per sex, and the generic, the colour sets and the patterns both share. Inert; the data manager installs it
  * (`CjsAvatarLibDataMgr.SetData`), and its `GetValues()` JSON is the ready-made supply mode's document.
  *
  * Modelled on: EveSOFData (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:2398-2420)
@@ -18,7 +19,8 @@ import { CjsAvatarLibDataGeneric } from "./CjsAvatarLibDataGeneric.js";
     [ meta.ATTR, "female", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "male", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "generic", meta.READWRITE | meta.PERSIST ],
-    [ meta.ATTR, "colorSets", meta.READ | meta.PERSIST ]
+    [ meta.ATTR, "colorSets", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "patterns", meta.READ | meta.PERSIST ]
   ]
 })
 export class CjsAvatarLibData extends IRoot
@@ -39,5 +41,9 @@ export class CjsAvatarLibData extends IRoot
     /** The colour sets, keyed by name. */
     @type.list("CjsAvatarLibDataColorSet")
     colorSets = new BlueList();
+
+    /** The patterns, keyed by name. */
+    @type.list("CjsAvatarLibDataPattern")
+    patterns = new BlueList();
 
 }

@@ -4,6 +4,7 @@ export { CjsAvatarLibDataPartType } from "./CjsAvatarLibDataPartType.js";
 export { CjsAvatarLibDataPart } from "./CjsAvatarLibDataPart.js";
 export { CjsAvatarLibDataMap } from "./CjsAvatarLibDataMap.js";
 export { CjsAvatarLibDataColorSet } from "./CjsAvatarLibDataColorSet.js";
+export { CjsAvatarLibDataPattern } from "./CjsAvatarLibDataPattern.js";
 export { CjsAvatarLibDataGeneric } from "./CjsAvatarLibDataGeneric.js";
 export { CjsAvatarLibDataTarget } from "./CjsAvatarLibDataTarget.js";
 export { CjsAvatarLibDataOutput } from "./CjsAvatarLibDataOutput.js";

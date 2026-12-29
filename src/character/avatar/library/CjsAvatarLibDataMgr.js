@@ -60,6 +60,7 @@ import * as CcpLog from "#logging";
  * @property {number} numColorAreas How many colour areas its maps carry.
  * @property {string[]} dependants The parts it brings with it, by name.
  * @property {string} morphTarget The blend shape it shows at full weight; empty for none.
+ * @property {object|null} projectedDecal Its projection's values (`CjsProjectedDecal`), or null for none.
  * @property {number} soleLift How far a sole lifts the foot, in metres.
  * @property {number} solePitch How far a sole pitches the foot, in degrees.
  */
@@ -76,6 +77,16 @@ import * as CcpLog from "#logging";
  * @property {string[]} headLashMeshes The generic head's meshes that take the composed lash material, by name.
  * @property {Map<string, CjsAvatarLibPartTypeData>} partTypes Its part types by name.
  * @property {Map<string, CjsAvatarLibPartData>} parts Its parts by name.
+ */
+
+/**
+ * @typedef {object} CjsAvatarLibPatternData
+ * @property {string} name The pattern's name.
+ * @property {string} resFilePath The pattern texture's res path.
+ * @property {Float32Array[]} colors The three colours the texture's R, G and B select.
+ * @property {Float32Array[]} areaColors The colours of areas 2 and 3 under it.
+ * @property {Float32Array} transform Its placement: offset x, y; repeat x, y.
+ * @property {number} rotation Its rotation, in degrees.
  */
 
 /**
@@ -113,11 +124,13 @@ import * as CcpLog from "#logging";
     [ meta.METHOD, "UpdatePartType", meta.WRAP ],
     [ meta.METHOD, "UpdatePart", meta.WRAP ],
     [ meta.METHOD, "UpdateColorSet", meta.WRAP ],
+    [ meta.METHOD, "UpdatePattern", meta.WRAP ],
     [ meta.METHOD, "UpdateGeneric", meta.WRAP ],
     [ meta.METHOD, "HasSexData", meta.WRAP ],
     [ meta.METHOD, "HasPartTypeData", meta.WRAP ],
     [ meta.METHOD, "HasPartData", meta.WRAP ],
-    [ meta.METHOD, "HasColorSetData", meta.WRAP ]
+    [ meta.METHOD, "HasColorSetData", meta.WRAP ],
+    [ meta.METHOD, "HasPatternData", meta.WRAP ]
   ]
 })
 export class CjsAvatarLibDataMgr extends IRoot
@@ -134,6 +147,12 @@ export class CjsAvatarLibDataMgr extends IRoot
      * @type {Map<string, CjsAvatarLibColorSetData>}
      */
     _colorSetData = new Map();
+
+    /**
+     * Each installed pattern's record by name.
+     * @type {Map<string, CjsAvatarLibPatternData>}
+     */
+    _patternData = new Map();
 
     /**
      * The installed generic's record, or null before one is installed.
@@ -153,6 +172,7 @@ export class CjsAvatarLibDataMgr extends IRoot
     {
         this._sexData.clear();
         this._colorSetData.clear();
+        this._patternData.clear();
         this._genericData = null;
 
         if (data.female !== null && !this._LoadSexData(data.female)) return false;
@@ -169,6 +189,8 @@ export class CjsAvatarLibDataMgr extends IRoot
             this._colorSetData.set(colorSet.name, CjsAvatarLibDataMgr.generateColorSetData(colorSet));
         }
         CcpLog.CCP_LOGNOTICE("Character library: loaded %d colour sets", this._colorSetData.size);
+
+        if (!this._LoadPatternData(data)) return false;
 
         if (!this._LoadGenericData(data))
         {
@@ -252,6 +274,24 @@ export class CjsAvatarLibDataMgr extends IRoot
             CcpLog.CCP_LOGWARN("Colour set '%s' does not exist, by doing this you will not add it to the library data just to this instance of CjsAvatarLibDataMgr", name);
         }
         this._colorSetData.set(name, CjsAvatarLibDataMgr.generateColorSetData(colorSetData));
+        return true;
+    }
+
+    /**
+     * Installs one pattern.
+     *
+     * Modelled on: EveSOFDataMgr::UpdatePattern (EveSOFDataMgr.cpp:449)
+     * @param {string} name The pattern's name.
+     * @param {import("./CjsAvatarLibDataPattern.js").CjsAvatarLibDataPattern} patternData The pattern.
+     * @returns {boolean} True.
+     */
+    UpdatePattern(name, patternData)
+    {
+        if (!this._patternData.has(name))
+        {
+            CcpLog.CCP_LOGWARN("Pattern '%s' does not exist, by doing this you will not add it to the library data just to this instance of CjsAvatarLibDataMgr", name);
+        }
+        this._patternData.set(name, CjsAvatarLibDataMgr.generatePatternData(patternData));
         return true;
     }
 
@@ -355,6 +395,48 @@ export class CjsAvatarLibDataMgr extends IRoot
     GetColorSetData(name)
     {
         return this._colorSetData.get(name) ?? null;
+    }
+
+    /**
+     * @param {string} name The pattern's name.
+     * @returns {boolean} Whether the pattern is installed.
+     */
+    HasPatternData(name)
+    {
+        return this._patternData.has(name);
+    }
+
+    /**
+     * Modelled on: EveSOFDataMgr::GetPatternData (EveSOFDataMgr.cpp:297)
+     * @param {string} name The pattern's name.
+     * @returns {CjsAvatarLibPatternData|null} Its record, or null when it is not installed.
+     */
+    GetPatternData(name)
+    {
+        return this._patternData.get(name) ?? null;
+    }
+
+    /**
+     * Installs every pattern of a library.
+     *
+     * Modelled on: EveSOFDataMgr::LoadPatternData (EveSOFDataMgr.cpp:1798)
+     * @param {import("./CjsAvatarLibData.js").CjsAvatarLibData} data The library.
+     * @returns {boolean} False when a pattern repeats a name.
+     */
+    _LoadPatternData(data)
+    {
+        for (let i = 0; i < data.patterns.length; i++)
+        {
+            const pattern = data.patterns[i];
+            if (this._patternData.has(pattern.name))
+            {
+                CcpLog.CCP_LOGERR("Found a duplicate pattern name: %s", pattern.name);
+                return false;
+            }
+            this._patternData.set(pattern.name, CjsAvatarLibDataMgr.generatePatternData(pattern));
+        }
+        CcpLog.CCP_LOGNOTICE("Character library: loaded %d patterns", this._patternData.size);
+        return true;
     }
 
     /**
@@ -527,8 +609,27 @@ export class CjsAvatarLibDataMgr extends IRoot
             numColorAreas: part.numColorAreas,
             dependants: part.dependants.slice(),
             morphTarget: part.morphTarget,
+            projectedDecal: part.projectedDecal === null ? null : part.projectedDecal.GetValues({ skipGUIDs: true }),
             soleLift: part.soleLift,
             solePitch: part.solePitch
+        };
+    }
+
+    /**
+     * Generates a pattern's record.
+     *
+     * Modelled on: EveSOFDataMgr::GeneratePatternData (EveSOFDataMgr.cpp:1552)
+     * @param {import("./CjsAvatarLibDataPattern.js").CjsAvatarLibDataPattern} pattern The pattern.
+     * @returns {CjsAvatarLibPatternData} Its record.
+     */
+    static generatePatternData(pattern)
+    {
+        const colors = [], areaColors = [];
+        for (let i = 0; i < pattern.colors.length; i++) colors.push(Float32Array.from(pattern.colors[i]));
+        for (let i = 0; i < pattern.areaColors.length; i++) areaColors.push(Float32Array.from(pattern.areaColors[i]));
+        return {
+            name: pattern.name, resFilePath: pattern.resFilePath, colors, areaColors,
+            transform: Float32Array.from(pattern.transform), rotation: pattern.rotation
         };
     }
 
