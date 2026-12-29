@@ -36,13 +36,14 @@ function volume(context, width, height, depth)
  * A compute-only program as the WebGL2 translator lowers it: one UAV output at location 0, the dispatch origin, and
  * optionally the per-layer target uniform and a read-back of the same UAV.
  */
-function computeProgram(context, { threadGroup, targetLayer = false, readBack = false })
+function computeProgram(context, { threadGroup, targetLayer = false, readBack = false, dispatchSize = false })
 {
     const bindings = [
         { kind: "dispatchUniform", name: "cjsDispatchOrigin" },
         { kind: "uavTexture", registerIndex: 0, name: "cjsUav0", slice: null, location: 0, returnTypes: null }
     ];
     if (targetLayer) bindings.push({ kind: "targetLayerUniform", name: "cjsTargetLayer" });
+    if (dispatchSize) bindings.push({ kind: "dispatchSizeUniform", name: "cjsDispatchSize" });
     if (readBack) bindings.push({ kind: "uavRead", registerIndex: 0, name: "cjsUavRead0", samplerType: "sampler3D", dimensionName: "texture3d" });
     const source = [
         "#version 300 es",
@@ -50,6 +51,7 @@ function computeProgram(context, { threadGroup, targetLayer = false, readBack = 
         "layout(location = 0) out highp vec4 cjsUav0;",
         "uniform ivec3 cjsDispatchOrigin;",
         targetLayer ? "uniform int cjsTargetLayer;" : "",
+        dispatchSize ? "uniform ivec3 cjsDispatchSize;" : "",
         readBack ? "uniform highp sampler3D cjsUavRead0;" : "",
         "void main() { cjsUav0 = vec4(1.0); }"
     ].join("\n");
@@ -100,6 +102,24 @@ test("a dispatch draws one layer per thread-z, at the thread's origin, over the 
     // The caller's target, depth and viewport come back.
     assert.equal(context.GetRenderTarget(0).Equals(context.GetDefaultBackBuffer()), true);
     assert.deepEqual(context.GetViewport(), { x: 0, y: 0, width: 64, height: 32, minZ: 0, maxZ: 1 });
+});
+
+test("a stage whose stores offset the thread id draws over the whole UAV and is told the dispatch size", () =>
+{
+    const { calls, context } = device();
+    const uav = volume(context, 16, 8, 2);
+    // EveChildCloud2's GenerateLightmap: 1x8x8 groups, a band of 3 slices stored from lightmapDirtyOffset on.
+    const program = computeProgram(context, { threadGroup: [ 1, 8, 8 ], dispatchSize: true });
+    context.SetShaderProgram(program);
+    context.SetUav__TextureAL(ShaderType.COMPUTE_SHADER, 0, uav);
+    calls.length = 0;
+
+    assert.equal(context.RunComputeShader(3, 1, 1), ALResult.S_OK);
+
+    assert.ok(calledWith(calls, "viewport").some(([ x, y, width, height ]) => x === 0 && y === 0 && width === 16 && height === 8));
+    const sizes = calledWith(calls, "uniform3i").filter(([ location ]) => location.name === "cjsDispatchSize");
+    assert.equal(sizes.length, 2, "one per layer");
+    assert.ok(sizes.every(([ , x, y, z ]) => x === 3 && y === 8 && z === 8));
 });
 
 test("a store one layer per loop iteration draws every layer of its UAV with that layer as the target", () =>

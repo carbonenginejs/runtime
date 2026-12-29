@@ -148,6 +148,9 @@ export class Tr2ShaderProgramALWebgl2 extends Tr2DeviceResourceAL
   /** Ours: a compute stage's target-layer uniform (`cjsTargetLayer`), for a store one layer per draw, or null. */
   _targetLayerLocation = null;
 
+  /** Ours: a compute stage's dispatch-size uniform (`cjsDispatchSize`), where its stores offset the thread id, or null. */
+  _dispatchSizeLocation = null;
+
   /** The linker's info log from the last failed link. */
   _log = "";
 
@@ -527,6 +530,12 @@ export class Tr2ShaderProgramALWebgl2 extends Tr2DeviceResourceAL
           continue;
         }
 
+        if (binding.kind === "dispatchSizeUniform")
+        {
+          this._dispatchSizeLocation = gl.getUniformLocation(program, binding.name);
+          continue;
+        }
+
         if (!TEXTURE_KINDS.has(binding.kind)) continue;
 
         // One unit per uniform name: a uniform both stages declare is one uniform.
@@ -596,6 +605,7 @@ export class Tr2ShaderProgramALWebgl2 extends Tr2DeviceResourceAL
     this._fragmentOutputMask = 0;
     this._dispatchOriginLocation = null;
     this._targetLayerLocation = null;
+    this._dispatchSizeLocation = null;
     this._linkState = LINK_NONE;
     this._parallel = null;
     this._fragmentStage = null;
@@ -722,6 +732,16 @@ export class Tr2ShaderProgramALWebgl2 extends Tr2DeviceResourceAL
   GetTargetLayerLocation()
   {
     return this._targetLayerLocation;
+  }
+
+  /**
+   * Ours: the compute stage's dispatch-size uniform location, or null where its stores are at the thread id itself.
+   *
+   * @returns {WebGLUniformLocation|null} The location.
+   */
+  GetDispatchSizeLocation()
+  {
+    return this._dispatchSizeLocation;
   }
 
   /**

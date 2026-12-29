@@ -2923,8 +2923,10 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
    * one full-target triangle per layer: each output's UAV texture is attached
    * at its slice, or at the layer the draw covers, and the viewport covers the
    * dispatched threads clipped to the UAV, so a thread outside it stores
-   * nothing, as D3D discards an out-of-range store. A stage whose store runs
-   * once per layer in a loop (`cjsTargetLayer`) draws every layer of its UAV
+   * nothing, as D3D discards an out-of-range store. A stage whose stores add a
+   * uniform to the thread id draws over the whole UAV and is told the dispatch
+   * size (`cjsDispatchSize`), so it can leave texels no thread lands on. A
+   * stage whose store runs once per layer in a loop (`cjsTargetLayer`) draws every layer of its UAV
    * with that layer as the target. A UAV the stage reads back is copied before
    * the first draw and read through the copy.
    *
@@ -2950,8 +2952,10 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
 
     const texture = first.texture;
     const [ threadsX, threadsY, threadsZ ] = recipe.threadGroup;
-    const width = Math.min(groupDimX * threadsX, texture.GetWidth());
-    const height = Math.min(groupDimY * threadsY, texture.GetHeight());
+    // Threads stored away from the origin by a uniform cover texels past the dispatch: the stage discards the rest.
+    const dispatchSize = program.GetDispatchSizeLocation();
+    const width = dispatchSize !== null ? texture.GetWidth() : Math.min(groupDimX * threadsX, texture.GetWidth());
+    const height = dispatchSize !== null ? texture.GetHeight() : Math.min(groupDimY * threadsY, texture.GetHeight());
     const layers = texture.GetType() === TextureType.TEX_TYPE_3D ? texture.GetDepth() : texture.GetArraySize();
     const targetLayer = program.GetTargetLayerLocation();
     const draws = targetLayer !== null ? layers : Math.min(groupDimZ * threadsZ, layers);
@@ -3012,6 +3016,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
         break;
       }
       gl.uniform3i(program.GetDispatchOriginLocation(), 0, 0, targetLayer !== null ? 0 : layer);
+      if (dispatchSize !== null) gl.uniform3i(dispatchSize, groupDimX * threadsX, groupDimY * threadsY, groupDimZ * threadsZ);
       if (targetLayer !== null) gl.uniform1i(targetLayer, layer);
       // The draw bindings left these units empty: they read the copies.
       for (let i = 0; i < textures.length; i++)
