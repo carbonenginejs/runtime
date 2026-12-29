@@ -2245,6 +2245,21 @@ export class CjsAvatarDataMgr extends IRoot
     }
 
     /**
+     * The skin weight corrections, by name, as `CjsAvatarBuildMorph` reads them: each correction's model, normalised
+     * as Carbon normalises a res path (`normalizeResPath`), its mesh, its vertices and its tuning under `parameters`.
+     * A new object per call.
+     *
+     * Ours: read from the catalogue's generic.
+     * @returns {Object<string, { model: string, mesh: string, vertices: number[],
+     *   parameters: { mirrorTolerance: number, cell: number } }>}
+     * @throws {Error} For a correction with a tuning number not above 0, or with no vertices.
+     */
+    GetWeightCorrectionData()
+    {
+        return CjsAvatarModelData.weightCorrections(this._genericData);
+    }
+
+    /**
      * The model an item draws: in the first of its folders (its variation's, then its part's) that holds a model directly
      * in it that is not a lower LOD, the one named as that folder, else the first by path; "" for an item with none (a
      * baked-only hair style).
@@ -4525,6 +4540,7 @@ export class CjsAvatarDataMgr extends IRoot
                 textureAtlas: genericDefaults.textureAtlas, textureAtlasTolerance: genericDefaults.textureAtlasTolerance,
                 textureGarmentMaps: genericDefaults.textureGarmentMaps,
                 areaShaders: genericDefaults.areaShaders, morphCorrections: genericDefaults.morphCorrections,
+                weightCorrections: genericDefaults.weightCorrections,
                 foundationMaps: genericDefaults.foundationMaps, foundationRequiredMaps: genericDefaults.foundationRequiredMaps,
                 foundationHeadModel: genericDefaults.foundationHeadModel, browSupportPrefix: genericDefaults.browSupportPrefix,
                 garmentRegion: genericDefaults.garmentRegion, garmentDiffuseMap: genericDefaults.garmentDiffuseMap,

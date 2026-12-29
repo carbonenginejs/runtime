@@ -15,7 +15,7 @@ import { TriGrannyRes } from "../../npm/dist/trinity/resources/index.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/index.js";
 import { BlueResFileSystemForm, BluePaths, IBlueResFileSystem, BlueResMan, blue } from "../../npm/dist/blue/index.js";
 import { Tr2Mesh, Tr2RenderContext_GetMainThreadRenderContext, Tr2Renderer } from "../../npm/dist/trinity/index.js";
-import { CjsAvatarBuildMorph, CjsAvatarDoll } from "../../npm/dist/character/index.js";
+import { CjsAvatarBuildMorph, CjsAvatarDataMgr, CjsAvatarDoll } from "../../npm/dist/character/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { Tr2SuballocatedBufferAllocation } from "../../npm/dist/trinity/core/device/Tr2SuballocatedBuffer/Tr2SuballocatedBufferAllocation.js";
 import { CreateLodAllocations, CreateLodWireframeIndices } from "../../npm/dist/trinity/core/mesh/TriGeometryResAllocations.js";
@@ -27,6 +27,7 @@ const client = await clientResources();
 
 const HEAD = "res:/graphics/character/male/paperdoll/head/head_generic/head_generic.gr2";
 const HULL = "res:/dx9/model/ship/amarr/frigate/af1/af1_t1.gr2";
+const BODY = "res:/graphics/character/female/paperdoll/basenude/basenude.gr2";
 
 /**
  * Loads one client gr2 as a TriGrannyRes, through a resMan reading the bytes from tools-core.
@@ -279,6 +280,39 @@ test("an avatar head: two geometries bake different weights independently, and t
 
   assert.ok(Digest(a.GetCMFData()) === dataBefore, "no setup, bake or reader wrote the shared CMF data");
   assert.ok(Digest(granny.GetGrannyFile()) === sourceBefore, "no bake or reader wrote the resource's Granny projection");
+});
+
+test("the female body: the avatar's bake uploads the weight correction's influences with corrections on, the shipped ones off", { skip: client.skip ?? false, timeout: 600000 }, async t =>
+{
+  const context = Device(t), uploads = Uploads(t);
+  const granny = await Load(t, BODY);
+  const shared = TriGeometryRes.canonicalMorphSource(granny.GetGrannyFile()), dataBefore = Digest(shared);
+  const geometry = granny.CreateGeometryRes(), mesh = new Tr2Mesh();
+  mesh.meshIndex = 0;
+  mesh.geometryResPath = BODY;
+  mesh.SetGeometryRes(geometry);
+  mesh.InitializeMorphTargets();
+  const mgr = new CjsAvatarDataMgr();
+  assert.equal(mgr.SetData(CjsAvatarDataMgr.shippedData()), true);
+
+  // No morph weighted, so the bake uploads the shipped vertices with whatever influences it is given.
+  const weights = { archetype: "", strength: 0, named: new Map(), archetypePattern: /(?!)/u, nameSuffix: /(?!)/u, corrections: [], weightCorrections: mgr.GetWeightCorrectionData() };
+  const morphs = { slot: null, meshes: [ mesh ], weights, corrections: new Map(), found: new Map(), indices: new Map(), skinWeights: new Map() };
+  const doll = new CjsAvatarDoll(), source = shared.meshes[0], base = source.lods[0].vertex;
+  const Packed = vertex => createHash("sha256").update(TriGeometryRes.packLodGeometry({ ...source, lods: [ { ...source.lods[0], vertex } ] }, 0).vertex.bytes).digest("hex");
+
+  CjsAvatarBuildMorph.bakeMesh(doll, granny, geometry, mesh, morphs, context);
+  const corrected = morphs.skinWeights.get(0), lod = geometry.GetMeshLod__LodIndex(0, 0);
+  assert.notEqual(corrected, null, "the body mesh is corrected");
+  const correctedBytes = Packed({ ...base, blendIndice: corrected.blendIndice, blendWeight: corrected.blendWeight });
+  assert.notEqual(correctedBytes, Packed(base));
+  assert.equal(uploads.get(lod.vertexAllocation), correctedBytes, "corrections on: the corrected influences");
+
+  // Off, the source holds no override from the bake before: the shipped influences.
+  doll.morphCorrection = false;
+  CjsAvatarBuildMorph.bakeMesh(doll, granny, geometry, mesh, morphs, context);
+  assert.equal(uploads.get(lod.vertexAllocation), Packed(base), "corrections off: the shipped influences");
+  assert.ok(Digest(shared) === dataBefore, "no bake wrote the shared CMF data");
 });
 
 test("a ship hull: two geometries allocate, draw-prepare and answer CPU queries without changing the shared data", { skip: client.skip ?? false, timeout: 600000 }, async t =>

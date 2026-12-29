@@ -212,6 +212,7 @@ import { CjsAvatarDataSectionField } from "./data/CjsAvatarDataSectionField.js";
  * @property {Array<{ name: string, value: number }>} defaultMorphs The sex's default morphs, in the bake's spelling
  *   (`GetDefaultMorphData`).
  * @property {Object<string, object>} morphCorrections The morph corrections, by name (`GetMorphCorrectionData`).
+ * @property {Object<string, object>} weightCorrections The skin weight corrections, by name (`GetWeightCorrectionData`).
  * @property {{ maps: Object<string, string>, colors: Array<?Float32Array> }} lashes The sex's eyelash maps by use
  *   (`GetEyelashData`) and colours (`GetEyelashColorData`).
  * @property {Map<string, Tr2Effect[]>} consumers Each consumer group's effects, by the group's name, which the build
@@ -2402,6 +2403,7 @@ export class CjsAvatarFactory
             morphTarget: this._dataMgr.GetArchetypeMorphName(sex.name, archetypePath),
             defaultMorphs: this._dataMgr.GetDefaultMorphData(sex.name),
             morphCorrections: this._dataMgr.GetMorphCorrectionData(),
+            weightCorrections: this._dataMgr.GetWeightCorrectionData(),
             lashes: { maps: this._dataMgr.GetEyelashData(sex.name).maps, colors: this._dataMgr.GetEyelashColorData(sex.name) },
             consumers: new Map()
         };

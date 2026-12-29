@@ -708,6 +708,24 @@ export const genericDefaults = {
         }
     ],
 
+    // Corrections of shipped skin weights, applied in memory at the bake: a correction is a setting with a default, and
+    // the shipped files are never changed. Each entry: the model (resource path, compared without case), the mesh, and
+    // the vertices, by index in the mesh, that take their mirror partners' influences, each bone mirrored Left to Right.
+    // Tuning: mirrorTolerance (metres a mirror partner may sit from the mirrored position), cell (metres, the mirror
+    // search grid). Evidence: on the female basenude.gr2, five vertices on the left at the top of the cleft carry Hips
+    // and a little RightUpLeg where their partners on the right carry 13 to 20% RightUpLeg; with the hips flexed they
+    // stand out of the skin by up to 18 mm while their partners sink by up to 5 mm (2026-12-30).
+
+    weightCorrections: [
+        {
+            name: "female-body-weight-hip",
+            model: "res:/graphics/character/female/paperdoll/basenude/basenude.gr2",
+            mesh: "BasenudeShape",
+            vertices: [ 194, 196, 197, 883, 884 ],
+            mirrorTolerance: 0.0005, cell: 0.0005
+        }
+    ],
+
     // The dependant meshes the paper doll draws with their owner's diffuse. Ours: no content states which dependant
     // meshes draw, with whose diffuse or with which overrides, and the client's paper doll is Python. Each entry: path,
     // the dependant's modifier path; owner, the definition member whose worn garment lists it; state, the owner's field

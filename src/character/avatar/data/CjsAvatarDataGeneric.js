@@ -6,6 +6,7 @@ import { vec4 } from "#math/vec4";
 import { CjsCharacterDataSex } from "./CjsCharacterDataSex.js";
 import { CjsCharacterDataShader } from "./CjsCharacterDataShader.js";
 import { CjsCharacterDataMorphCorrection } from "./CjsCharacterDataMorphCorrection.js";
+import { CjsCharacterDataWeightCorrection } from "./CjsCharacterDataWeightCorrection.js";
 import { CjsAvatarDataBuildStep } from "./CjsAvatarDataBuildStep.js";
 import "./CjsAvatarDataOutput.js";
 import { CjsCharacterDataPartGroup } from "./CjsCharacterDataPartGroup.js";
@@ -47,6 +48,7 @@ import { CjsAvatarDataEffectSetup } from "./CjsAvatarDataEffectSetup.js";
  * @typedef {import("./CjsAvatarDataSculptZoneMap.js").CjsAvatarDataSculptZoneMap} CjsAvatarDataSculptZoneMap
  * @typedef {import("./CjsCharacterDataShader.js").CjsCharacterDataShader} CjsCharacterDataShader
  * @typedef {import("./CjsCharacterDataMorphCorrection.js").CjsCharacterDataMorphCorrection} CjsCharacterDataMorphCorrection
+ * @typedef {import("./CjsCharacterDataWeightCorrection.js").CjsCharacterDataWeightCorrection} CjsCharacterDataWeightCorrection
  * @typedef {import("./CjsCharacterDataPartGroup.js").CjsCharacterDataPartGroup} CjsCharacterDataPartGroup
  * @typedef {import("./CjsCharacterDataMeshDependant.js").CjsCharacterDataMeshDependant} CjsCharacterDataMeshDependant
  * @typedef {import("./CjsCharacterDataBodyCarrier.js").CjsCharacterDataBodyCarrier} CjsCharacterDataBodyCarrier
@@ -130,6 +132,7 @@ import { CjsAvatarDataEffectSetup } from "./CjsAvatarDataEffectSetup.js";
         [ meta.ATTR, "archetypeMorphPattern", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "morphNameSuffix", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "morphCorrections", meta.READWRITE | meta.PERSIST ],
+        [ meta.ATTR, "weightCorrections", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "meshDependantVersionPattern", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "headSupportMaps", meta.READWRITE | meta.PERSIST ],
         [ meta.ATTR, "bodyMaps", meta.READWRITE | meta.PERSIST ],
@@ -627,6 +630,14 @@ export class CjsAvatarDataGeneric extends IRoot
      */
     @type.list("CjsCharacterDataMorphCorrection")
     morphCorrections = new BlueList();
+
+    /**
+     * The skin weight corrections, keyed by `name`: the model and mesh each corrects and its vertices. Today's
+     * generic's (`CjsCharacterGeneric.weightCorrections`), read in place.
+     * @type {CjsCharacterDataWeightCorrection[]}
+     */
+    @type.list("CjsCharacterDataWeightCorrection")
+    weightCorrections = new BlueList();
 
     /**
      * The pattern whose first group in a dependant model's path, below its folder, is its version (`v1/tuck.black` is 1);

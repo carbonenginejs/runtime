@@ -18,9 +18,9 @@ import { CreateLodAllocations } from "../../../trinity/core/mesh/TriGeometryResA
  * case (`CjsAvatarDataMgr.GetArchetypeMorphName`), and its strength; every other target's weight by its lower-case name without the generic's `morphNameSuffix` (the sex's
  * default morphs, the fitting over them, the archetype's sculpt over both); the generic's `archetypeMorphPattern`, its
  * `{name}` the archetype's morph target, and `morphNameSuffix`, compiled once; and each morph correction with its
- * `morph` pattern compiled.
+ * `morph` pattern compiled; and the skin weight corrections by name (`CjsAvatarDataMgr.GetWeightCorrectionData`).
  * @typedef {{ archetype: string, strength: number, named: Map<string, number>, archetypePattern: RegExp,
- *   nameSuffix: RegExp, corrections: CjsAvatarMorphCorrectionRule[] }} CjsAvatarMorphWeights
+ *   nameSuffix: RegExp, corrections: CjsAvatarMorphCorrectionRule[], weightCorrections: Object<string, object> }} CjsAvatarMorphWeights
  */
 
 /**
@@ -49,14 +49,20 @@ import { CreateLodAllocations } from "../../../trinity/core/mesh/TriGeometryResA
  */
 
 /**
+ * A mesh's corrected skin influences (`CjsAvatarBuildMorph.skinWeightsFor`), whole channels as the bake packs them.
+ * @typedef {{ blendIndice: Float32Array, blendWeight: Float32Array }} CjsAvatarSkinWeights
+ */
+
+/**
  * What a doll bakes from one source (`CjsAvatarDoll.SetMorphBake`): the source's slot, whose `built` holds the geometry
  * baked for this doll; the doll's meshes that draw the source; the doll's weights; each mesh's correction by mesh
  * index, found at its first bake with corrections on (null for none); what each correction found once for the meshes
- * it covers (`CjsAvatarMorphFound`), by correction; and each mesh's target indices by mesh index, found at their first
- * use, as a weight edit does not change the targets.
+ * it covers (`CjsAvatarMorphFound`), by correction; each mesh's target indices by mesh index, found at their first
+ * use, as a weight edit does not change the targets; and each mesh's corrected skin influences by mesh index, found
+ * at its first bake with corrections on (null for none).
  * @typedef {{ slot: CjsAvatarDollSlot, meshes: Tr2Mesh[], weights: CjsAvatarMorphWeights,
  *   corrections: Map<number, ?CjsAvatarMorphCorrection>, found: Map<object, CjsAvatarMorphFound>,
- *   indices: Map<number, CjsAvatarMorphTargetIndices> }} CjsAvatarMorphBake
+ *   indices: Map<number, CjsAvatarMorphTargetIndices>, skinWeights: Map<number, ?CjsAvatarSkinWeights> }} CjsAvatarMorphBake
  */
 
 
@@ -224,7 +230,8 @@ export class CjsAvatarBuildMorph
             named: CjsAvatarBuildMorph.namedWeights(data.defaultMorphs, data.rules.fitting.weights, archetype.sculpt),
             archetypePattern: new RegExp(generic.archetypeMorphPattern.replace("{name}", data.morphTarget), "iu"),
             nameSuffix: new RegExp(generic.morphNameSuffix, "u"),
-            corrections
+            corrections,
+            weightCorrections: data.weightCorrections
         };
     }
 
@@ -329,7 +336,7 @@ export class CjsAvatarBuildMorph
     {
         const held = doll.GetSlot(path), slot = held ?? new CjsAvatarDollSlot();
         if (held === null) slot.SetGeometry(path, CjsAvatarBuildMorph.sourceEx);
-        doll.SetMorphBake(path, { slot, meshes, weights, corrections: new Map(), found: new Map(), indices: new Map() }, CjsAvatarBuildMorph.sourceEx);
+        doll.SetMorphBake(path, { slot, meshes, weights, corrections: new Map(), found: new Map(), indices: new Map(), skinWeights: new Map() }, CjsAvatarBuildMorph.sourceEx);
         if (held === null)
         {
             doll.SetSlot(path, slot);
@@ -365,8 +372,9 @@ export class CjsAvatarBuildMorph
      * target its weight; the source bakes those weights into the doll's geometry (`TriGrannyRes::BakeBlendshape`,
      * `TriGrannyRes.cpp:1754-1798`); and each weighted target is set on the mesh and marked baked
      * (`Tr2Mesh::SetMorphTargetWeight`, `SetBakedMorphTarget`, `Tr2Mesh.cpp:261-312`).
-     * @adapted the doll's correction, where its switch is on, is set on the shared source for this bake only and cleared
-     *   after it: the source's offset overrides are the bake's only input for them (`TriGrannyRes.SetMorphTargetOffsets`).
+     * @adapted the doll's corrections, where its switch is on, are set on the shared source for this bake only and cleared
+     *   after it: the source's offset and weight overrides are the bake's only input for them
+     *   (`TriGrannyRes.SetMorphTargetOffsets`, `SetVertexWeightOverrides`).
      * @param {CjsAvatarDoll} doll The doll.
      * @param {TriGrannyRes} source The good source.
      * @param {TriGeometryRes} geometry The doll's geometry for the source.
@@ -414,7 +422,13 @@ export class CjsAvatarBuildMorph
             morphs.corrections.set(meshIndex, CjsAvatarBuildMorph.correctionFor(source, mesh, targets.length, weights.corrections, morphs.found));
         }
         const correction = doll.morphCorrection ? morphs.corrections.get(meshIndex) : null;
+        if (doll.morphCorrection && !morphs.skinWeights.has(meshIndex))
+        {
+            morphs.skinWeights.set(meshIndex, CjsAvatarBuildMorph.skinWeightsFor(source, normalizeResPath(mesh.geometryResPath), meshIndex, weights.weightCorrections));
+        }
+        const skinWeights = doll.morphCorrection ? morphs.skinWeights.get(meshIndex) : null;
         if (correction !== null) source.SetMorphTargetOffsets(meshIndex, correction.index, correction.position, correction.normal);
+        if (skinWeights !== null) source.SetVertexWeightOverrides(meshIndex, skinWeights.blendIndice, skinWeights.blendWeight);
         try
         {
             source.BakeBlendshapeFromScript(meshIndex, values, geometry);
@@ -422,6 +436,7 @@ export class CjsAvatarBuildMorph
         finally
         {
             if (correction !== null) source.ClearMorphTargetOffsets(meshIndex, correction.index);
+            if (skinWeights !== null) source.ClearVertexWeightOverrides(meshIndex);
         }
 
         for (const index of baked)
@@ -573,6 +588,62 @@ export class CjsAvatarBuildMorph
             return CjsAvatarBuildMorph.carryOffsets(carried.skin, carried.position, own, parameters);
         }
         return null;
+    }
+
+    /**
+     * One mesh's corrected skin influences, when a weight correction covers it: a correction names a model (resource
+     * path, normalised, `normalizeResPath`), a mesh and its vertices, each of which takes its mirror partner's
+     * influences (`mirrorWeights`). The shipped data is never changed.
+     *
+     * Ours: Carbon skins with shipped weights as they are.
+     * @param {TriGrannyRes} source The source (mesh names, `GetVertexWeights`).
+     * @param {string} path The model's resource path, normalised (`normalizeResPath`).
+     * @param {number} meshIndex The mesh.
+     * @param {Object<string, object>} corrections The skin weight corrections, by name (`CjsAvatarMorphWeights`).
+     * @returns {?CjsAvatarSkinWeights} New channels, or null when none applies.
+     */
+    static skinWeightsFor(source, path, meshIndex, corrections)
+    {
+        const name = source.GetMeshName(meshIndex);
+        for (const correction of Object.values(corrections))
+        {
+            if (path !== correction.model || name !== correction.mesh) continue;
+            const own = source.GetVertexWeights(meshIndex);
+            return CjsAvatarBuildMorph.mirrorWeights(own, correction.vertices, CjsAvatarBuildMorph.findMirrorPartners(own.base, correction.parameters));
+        }
+        return null;
+    }
+
+    /**
+     * A mesh's influences with each listed vertex taking its mirror partner's, each bone named Left taking the bone named
+     * Right and the reverse (`fj_leftCheek` too, in either case).
+     * @param {{blendIndice: Float32Array, blendWeight: Float32Array, bones: string[]}} weights The shipped influences.
+     * @param {number[]} vertices The vertices that take their partners'.
+     * @param {Int32Array} partners Each vertex's mirror partner (`findMirrorPartners`).
+     * @returns {CjsAvatarSkinWeights} New arrays; the input is not written.
+     * @throws {Error} For a vertex the mesh does not hold, one with no partner within tolerance, or a mirrored bone the
+     *   mesh does not bind.
+     */
+    static mirrorWeights({ blendIndice, blendWeight, bones }, vertices, partners)
+    {
+        const width = blendIndice.length / partners.length;
+        const indices = blendIndice.slice(), weights = blendWeight.slice();
+        const side = { Left: "Right", Right: "Left", left: "right", right: "left" };
+        for (const vertex of vertices)
+        {
+            if (vertex >= partners.length) throw new Error("Weight correction names vertex " + vertex + " of a mesh with " + partners.length);
+            const partner = partners[vertex];
+            if (partner === -1) throw new Error("Weight correction finds no mirror partner for vertex " + vertex);
+            for (let k = 0; k < width; k++)
+            {
+                const mirrored = bones[blendIndice[partner * width + k]].replace(/Left|Right|left|right/gu, word => side[word]);
+                const bone = bones.indexOf(mirrored);
+                if (bone === -1) throw new Error("Weight correction mirrors to a bone the mesh does not bind: " + mirrored);
+                indices[vertex * width + k] = bone;
+                weights[vertex * width + k] = blendWeight[partner * width + k];
+            }
+        }
+        return { blendIndice: indices, blendWeight: weights };
     }
 
     /**

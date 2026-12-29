@@ -1340,7 +1340,7 @@ export class TriGrannyRes extends BlueAsyncRes
   {
     if (!geom.IsUsingCMF())
     {
-      if (this._morphOffsetOverrides.size) throw new Error("Morph offset overrides require CMF geometry");
+      if (this._morphOffsetOverrides.size || this._vertexWeightOverrides.size) throw new Error("Morph offset and vertex weight overrides require CMF geometry");
       return this._BakeBlendshape__GrannyFile(meshIx, weights, geom);
     }
     const source = TriGeometryRes.canonicalMorphSource(this.GetGrannyFile()).meshes[meshIx];
@@ -1354,6 +1354,12 @@ export class TriGrannyRes extends BlueAsyncRes
     const destinationVertex = destinationLod ? destinationLod.vertex : null;
     if (!base.position || !destinationVertex || destinationVertex.position.length !== base.position.length) throw new Error("Blendshape destination layout mismatch");
     const vertex = Object.fromEntries(Object.entries(base).map(([key, value]) => [key, value.slice()]));
+    const weightOverride = this._vertexWeightOverrides.get(meshIx);
+    if (weightOverride)
+    {
+      vertex.blendIndice = weightOverride.blendIndice;
+      vertex.blendWeight = weightOverride.blendWeight;
+    }
 
     for (let index = 0; index < weights.length; index++)
     {
@@ -1419,6 +1425,56 @@ export class TriGrannyRes extends BlueAsyncRes
     const lod = TriGeometryRes.canonicalMorphSource(this.GetGrannyFile()).meshes[meshIx].lods[0];
     if (position.length !== lod.vertex.position.length) throw new RangeError("Morph offset override does not match the mesh");
     this._morphOffsetOverrides.set(`${meshIx}:${morphIx}`, normal ? { position, normal } : { position });
+  }
+
+  /**
+   * A mesh's base positions, skin influences and the names of the bones its influences index, read from the data the
+   * bake uses.
+   *
+   * Carbon bakes shipped skin weights and has no way to replace them.
+   *
+   * @param {number} meshIx Mesh index.
+   * @returns {{base: Float32Array, blendIndice: Float32Array, blendWeight: Float32Array, bones: string[]}} Fresh copies.
+   */
+  GetVertexWeights(meshIx)
+  {
+    const mesh = TriGeometryRes.canonicalMorphSource(this.GetGrannyFile()).meshes[meshIx], vertex = mesh.lods[0].vertex;
+    return {
+      base: Float32Array.from(vertex.position),
+      blendIndice: Float32Array.from(vertex.blendIndice),
+      blendWeight: Float32Array.from(vertex.blendWeight),
+      bones: mesh.boneBindings.map(binding => binding.name)
+    };
+  }
+
+  /**
+   * Replaces one mesh's skin influences for later bakes, in memory only.
+   *
+   * The shipped data stays untouched.
+   *
+   * @param {number} meshIx Mesh index.
+   * @param {Float32Array} blendIndice Replacement bone indices, as `GetVertexWeights` gives them.
+   * @param {Float32Array} blendWeight Replacement weights.
+   * @returns {void}
+   */
+  SetVertexWeightOverrides(meshIx, blendIndice, blendWeight)
+  {
+    const vertex = TriGeometryRes.canonicalMorphSource(this.GetGrannyFile()).meshes[meshIx].lods[0].vertex;
+    if (blendIndice.length !== vertex.blendIndice.length || blendWeight.length !== vertex.blendWeight.length) throw new RangeError("Vertex weight override does not match the mesh");
+    this._vertexWeightOverrides.set(meshIx, { blendIndice, blendWeight });
+  }
+
+  /**
+   * Restores a mesh's shipped skin influences for later bakes.
+   *
+   * Pair of `SetVertexWeightOverrides`.
+   *
+   * @param {number} meshIx Mesh index.
+   * @returns {void}
+   */
+  ClearVertexWeightOverrides(meshIx)
+  {
+    this._vertexWeightOverrides.delete(meshIx);
   }
 
   /**
@@ -1505,6 +1561,9 @@ export class TriGrannyRes extends BlueAsyncRes
   /** Morph offsets replaced in memory, by `meshIx:morphIx`. Ours; see `SetMorphTargetOffsets`. */
   _morphOffsetOverrides = new Map();
 
+  /** Skin influences replaced in memory, by mesh index. Ours; see `SetVertexWeightOverrides`. */
+  _vertexWeightOverrides = new Map();
+
 
   /**
    * Drop the graph owned by Carbon's resource destructor.
@@ -1516,6 +1575,7 @@ export class TriGrannyRes extends BlueAsyncRes
   {
     this._grannyFile = null;
     this._morphOffsetOverrides.clear();
+    this._vertexWeightOverrides.clear();
     this._memoryUsage = 0;
   }
 }

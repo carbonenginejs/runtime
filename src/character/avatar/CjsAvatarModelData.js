@@ -245,6 +245,24 @@ export class CjsAvatarModelData
         }
         return corrections;
     }
+
+    /**
+     * Reads and validates the skin weight corrections for the body builder.
+     * @param {object} generic Shared weight-correction declarations.
+     * @returns {Object<string,object>} Corrections keyed by name.
+     */
+    static weightCorrections(generic)
+    {
+        const corrections = {};
+        for (const correction of generic.weightCorrections)
+        {
+            const { mirrorTolerance, cell } = correction;
+            if (!(mirrorTolerance > 0 && cell > 0)) throw new Error("Weight correction " + correction.name + " needs every tuning number above 0");
+            if (correction.vertices.length === 0) throw new Error("Weight correction " + correction.name + " lists no vertices");
+            corrections[correction.name] = { model: normalizeResPath(correction.model), mesh: correction.mesh, vertices: Array.from(correction.vertices), parameters: { mirrorTolerance, cell } };
+        }
+        return corrections;
+    }
     /**
      * Measures the largest named-mesh overlap using the caller's raw geometry acquisition.
      * Unreadable resources and absent mesh indices contribute zero, preserving the existing avatar calculation.

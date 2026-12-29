@@ -49,6 +49,7 @@ export { CjsCharacterDataMeshDependant } from "./data/CjsCharacterDataMeshDepend
 export { CjsCharacterDataMirrorRegion } from "./data/CjsCharacterDataMirrorRegion.js";
 export { CjsCharacterDataMorphCorrection } from "./data/CjsCharacterDataMorphCorrection.js";
 export { CjsCharacterDataMorphCorrectionMesh } from "./data/CjsCharacterDataMorphCorrectionMesh.js";
+export { CjsCharacterDataWeightCorrection } from "./data/CjsCharacterDataWeightCorrection.js";
 export { CjsCharacterDataPartGroup } from "./data/CjsCharacterDataPartGroup.js";
 export { CjsCharacterDataSex } from "./data/CjsCharacterDataSex.js";
 export { CjsCharacterDataShader } from "./data/CjsCharacterDataShader.js";

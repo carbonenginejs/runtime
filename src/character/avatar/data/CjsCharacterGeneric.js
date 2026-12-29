@@ -10,6 +10,7 @@ import { CjsCharacterDataString } from "./CjsCharacterDataString.js";
 import { CjsDataString } from "../../../global/data/CjsDataString.js";
 import { CjsDataVector4 } from "../../../global/data/CjsDataVector4.js";
 import { CjsCharacterDataMorphCorrection } from "./CjsCharacterDataMorphCorrection.js";
+import { CjsCharacterDataWeightCorrection } from "./CjsCharacterDataWeightCorrection.js";
 import { CjsCharacterDataMeshDependant } from "./CjsCharacterDataMeshDependant.js";
 import { CjsCharacterDataPartGroup } from "./CjsCharacterDataPartGroup.js";
 import { CjsCharacterDataBodyCarrier } from "./CjsCharacterDataBodyCarrier.js";
@@ -81,6 +82,7 @@ import { CjsCharacterFieldSet } from "../../model/source/CjsCharacterFieldSet.js
     [ meta.ATTR, "textureAtlasTolerance", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "textureGarmentMaps", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "morphCorrections", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "weightCorrections", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "meshDependants", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "exclusiveParts", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "coverExcept", meta.READWRITE | meta.PERSIST ],
@@ -294,6 +296,13 @@ export class CjsCharacterGeneric extends ICjsGraphRoot
      */
     @type.list("CjsCharacterDataMorphCorrection")
     morphCorrections = new BlueList();
+
+    /**
+     * Skin weight corrections, one per `name`, each replacing the shipped default of that name
+     * (`avatar/data/defaults/generic.js`). Empty: the defaults are in force.
+     */
+    @type.list("CjsCharacterDataWeightCorrection")
+    weightCorrections = new BlueList();
 
     /**
      * The dependant meshes the paper doll draws, one per `path`, each replacing the shipped default of that path
