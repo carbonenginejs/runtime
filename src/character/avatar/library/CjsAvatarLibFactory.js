@@ -243,6 +243,7 @@ export class CjsAvatarLibFactory
                     {
                         if (!consumers.has(consumer)) consumers.set(consumer, []);
                         consumers.get(consumer).push(area.effect);
+                        if (plan.sceneInputs === CjsAvatar.SceneInputs.SCENE_INPUTS_V5) CjsAvatarLibFactory.setSpaceReflection(generic, consumer, area.effect);
                     }
                 }
             }
@@ -296,6 +297,22 @@ export class CjsAvatarLibFactory
         for (let i = 0; i < setup.textures.length; i++) textures[setup.textures[i].name] = setup.textures[i].resFilePath;
         dollSlot.SetEffectTextures(effect, textures);
         for (let i = 0; i < setup.parameters.length; i++) effect.SetParameter__Vector4(setup.parameters[i].name, setup.parameters[i].value);
+    }
+
+    /**
+     * Under V5 scene inputs, gives an effect its consumer group's environment reflection response
+     * (`MaterialSpaceReflection`, the generic's `spaceReflections`); a group no row keys sets none.
+     *
+     * Ours (the V5 character entries), as `CjsAvatarBuildLayer.addConsumers` set it.
+     * @param {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibGenericData} generic The plan's generic.
+     * @param {string} consumer The effect's consumer group.
+     * @param {import("../../../trinity/shader/Tr2Effect.js").Tr2Effect} effect The effect.
+     * @returns {void}
+     */
+    static setSpaceReflection(generic, consumer, effect)
+    {
+        const row = generic.spaceReflections.find(entry => entry.name === consumer);
+        if (row !== undefined) effect.SetParameter__Vector4("MaterialSpaceReflection", row.value);
     }
 
     /**

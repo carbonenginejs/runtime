@@ -313,6 +313,14 @@ test("the factory builds both sexes on real content, setting up every area from 
             }
         }
         assert.ok(entries > 0, sex + ": areas draw V5 entries");
+
+        // Each group the generic gives a space reflection holds it on every effect.
+        for (const row of generic.spaceReflections)
+        {
+            const effects = avatar._front.consumers.get(row.name) ?? [];
+            assert.ok(effects.length > 0, sex + ": " + row.name + " has effects");
+            for (const effect of effects) assert.deepEqual(Array.from(effect.parameters.find(entry => entry.name === "MaterialSpaceReflection").value), Array.from(row.value).map(Math.fround), sex + ": " + row.name);
+        }
     }
 
     // The female hair's head-shell BRDF area lies in the body region, where the hair rule clips it.
