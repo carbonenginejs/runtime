@@ -1,5 +1,6 @@
 // The per-file Rollup build remains the package's default. This second entry
-// bundles that already-transformed ESM graph, including its dependency code.
+// bundles that already-transformed ESM graph, including its dependency code. The
+// organization's packages are peers and stay bare imports.
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,7 +19,7 @@ await build({
     entryPoints: [path.join(dist, "index.js")],
     outfile,
     bundle: true,
-    external: ["node:*"],
+    external: ["node:*", "@carbonenginejs/*"],
     plugins: [{
         name: "module-urls-relative-to-bundle",
         setup(build)

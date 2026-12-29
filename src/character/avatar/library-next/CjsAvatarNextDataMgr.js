@@ -4,7 +4,7 @@ import { LOADOBJECT_INIT_FLAG } from "#consts/blue";
 import { CjsCharacterObjectBuilder } from "../../formats/CjsCharacterObjectBuilder.js";
 import { CjsAvatarNextLibraryBuilder } from "./CjsAvatarNextLibraryBuilder.js";
 import { libraryFromValues, partSets, validateLibraryComplete } from "./copyItem.js";
-import { CjsYamlFormat } from "../../../resource/formats/yaml/CjsYamlFormat.js";
+import { CjsYamlFormat } from "#resource/formats/yaml";
 
 /** Ownership of this class's loader functions; cleared registrations are skipped when restoring a displaced loader. */
 const sourceLoaders = new WeakMap();

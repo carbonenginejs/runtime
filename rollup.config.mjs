@@ -23,9 +23,7 @@ const privateInputs = [ "src/trinityal/webgpu/internal.js", "src/blue/blue.js", 
     // isAbstractMethod, which tests read and no module imports since the method table stopped recording statuses.
     "src/blue/exposure/abstract.js",
     // The graph barrel, which tests and Graphene's bundle import and no module has since CjsLibrary stopped loading SOF documents itself.
-    "src/blue/exposure/graph/index.js",
-    // The audio demo reads bounded HIRC bodies without acquiring bank DATA.
-    "src/resource/formats/bnk/core/helpers.js" ];
+    "src/blue/exposure/graph/index.js" ];
 
 function collectTargets(value, out = [])
 {
@@ -77,17 +75,37 @@ function packageName(id)
     return id.startsWith("@") ? parts.slice(0, 2).join("/") : parts[0];
 }
 
-// Package `#` imports and the dependencies resolve to files, so dist holds only relative paths. A browser
-// does not read package.json `imports` or find bare names without an import map, and a module worker does
-// not inherit the page's import map: either left in dist fails there (resource.worker.bundle.js importing a
-// per-file format module). The dependencies' used ESM files are emitted under dist/node_modules with
-// their licences.
+/** The package a `#` import maps to, with the subpath asked for, or null where it maps to a file of this package. */
+function importTarget(source)
+{
+    let target = manifest.imports[source];
+    if (target === undefined)
+    {
+        let length = -1;
+        for (const key of Object.keys(manifest.imports))
+        {
+            if (!key.endsWith("/*") || key.length <= length || !source.startsWith(key.slice(0, -1))) continue;
+            length = key.length;
+            target = manifest.imports[key].replace("*", source.slice(key.length - 1));
+        }
+    }
+    return target.startsWith("./") ? null : target;
+}
+
+// Package `#` imports and the dependencies resolve to files: a browser does not read package.json
+// `imports`. The dependencies' used ESM files are emitted under dist/node_modules with their licences.
+// The organization's packages are peers and stay bare imports, which a page maps: `#` imports that name
+// one are written as its specifier, and none of its files is copied into dist.
 const sourceRequire = createRequire(path.join(root, "package.json"));
 const packageImports = {
     name: "cjs-package-imports-relative",
     resolveId(source)
     {
-        if (source.startsWith("#")) return sourceRequire.resolve(source);
+        if (source.startsWith("#"))
+        {
+            const target = importTarget(source);
+            return target === null ? sourceRequire.resolve(source) : { id: target, external: true };
+        }
         if (dependencies.has(packageName(source))) return resolveBrowserModule(source);
         return null;
     },
@@ -105,7 +123,7 @@ const packageImports = {
 
 export default {
     input,
-    external: id => id.startsWith("node:"),
+    external: id => id.startsWith("node:") || id.startsWith("@carbonenginejs/"),
     output: {
         // npm/dist, or the staging directory build-npm-staged.js swaps in at the end.
         dir: `${process.env.CJS_NPM_OUT || "npm"}/dist`,

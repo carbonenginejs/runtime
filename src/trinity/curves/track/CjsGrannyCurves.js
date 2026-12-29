@@ -1,7 +1,7 @@
 import { num } from "#math/num";
 import { quat } from "#math/quat";
 import { meta } from "#schema";
-import { curves } from "../../../resource/formats/gr2/core/curves.js";
+import { curves } from "#resource/formats/gr2/curves";
 import { CjsCmfFormat } from "#resource/formats/cmf";
 
 const { decodeCurve, sampleDecodedCurve, sampleDecodedCurveAtKnot, findKnotIndexFrom } = curves;
