@@ -153,12 +153,70 @@ export class CjsAvatarLibFactory
         this.SetupBindings(plan, doll);
         doll.MoveMeshesFirst(first);
         this.SetupSole(plan, doll);
+        // What the doll draws was built from, which a later difference compares with (`BuildDifference`).
+        doll.build = plan;
 
         const avatar = new CjsAvatar();
         avatar.sceneInputs = plan.sceneInputs;
         this.SetupAnimation(plan, avatar);
         avatar.SetFrontDoll(doll);
         return avatar;
+    }
+
+    /**
+     * Builds the difference between what an avatar's doll was built from and a new plan into the doll, beside what it
+     * draws: each slot the plans differ in (`CjsAvatarPlan.compare`, against the doll's update build, `GetUpdateBuild`)
+     * is set up again by its build kind between `CjsAvatarDoll.StartUpdate` and `EndUpdate`, each slot the new plan no
+     * longer has is taken out, the morph sets up a source for each new Granny file (`CjsAvatarLibMorph.update`), and the
+     * outputs are bound again (`SetupBindings`). The new slots replace the drawn ones once they are good
+     * (`CjsAvatar.SetLOD`, `CjsAvatarDoll.CommitUpdate`), at once where the update holds none; then the commit runs: the
+     * morph bakes where the change reaches it (`CjsAvatarLibMorph.commit`), and the avatar keeps the new plan. A slot the
+     * plans agree on is the same object after.
+     *
+     * The old build's update (`CjsAvatarFactory.UpdateSlots`, `commitUpdate`), reading the plans.
+     * Modelled on: EveModularObjectModifier::AddHull (trinity/trinity/Eve/SpaceObject/Children/EveModularObjectModifier.cpp:94-99)
+     * A built object's part built again into it through the factory (`EveSOF::BuildChild`).
+     * @param {CjsAvatar} avatar The avatar, built by this factory.
+     * @param {CjsAvatarPlan} plan The new plan.
+     * @returns {void}
+     */
+    BuildDifference(avatar, plan)
+    {
+        const doll = avatar.GetFrontDoll(), changed = CjsAvatarPlan.compare(doll.GetUpdateBuild(), plan);
+        doll.StartUpdate();
+
+        const first = [], morph = plan.slots.get(CjsAvatarPlan.MORPH);
+        for (const [ name, slot ] of plan.slots)
+        {
+            if (!changed.includes(name) || slot.buildKind === "" || slot === morph) continue;
+            this[CjsAvatarLibFactory.SETUP[slot.buildKind]](plan, slot, doll, []);
+        }
+        for (let i = 0; i < changed.length; i++) if (!plan.slots.has(changed[i])) doll.RemoveSlot(changed[i]);
+        if (morph !== undefined) CjsAvatarLibMorph.update(plan, morph, doll);
+        this.SetupBindings(plan, doll);
+        this.SetupSole(plan, doll);
+
+        // The update's meshes join the model with the first slots' (hair) ahead of the rest, as a build orders them.
+        for (const [ name, slot ] of plan.slots) if (slot.buildKind === "hair") first.push(name);
+        const order = [ ...first ];
+        for (const name of plan.slots.keys()) if (!first.includes(name)) order.push(name);
+        doll.EndUpdate(CjsAvatarLibFactory.commitDifference, { avatar, plan }, plan, order);
+    }
+
+    /**
+     * What runs once a difference's slots are in the doll (`CjsAvatarDoll.CommitUpdate`): the morph bakes the sources the
+     * change reaches (`CjsAvatarLibMorph.commit`), and the avatar keeps the plan the doll now draws.
+     *
+     * The old build's commit (`CjsAvatarFactory.commitUpdate`).
+     * @param {CjsAvatarDoll} doll The doll, its update in.
+     * @param {{ avatar: CjsAvatar, plan: CjsAvatarPlan }} data The avatar and the plan built.
+     * @returns {void}
+     */
+    static commitDifference(doll, data)
+    {
+        const morph = data.plan.slots.get(CjsAvatarPlan.MORPH);
+        if (morph !== undefined) CjsAvatarLibMorph.commit(data.plan, morph, doll);
+        data.avatar.plan = data.plan;
     }
 
     /**
@@ -826,7 +884,8 @@ export class CjsAvatarLibFactory
      * first, then each slot's in the generic's `bakeOrder`, then the layers of each output whose base is a part type
      * (`CjsAvatarSources.getPartBaseLayers`), then the neutral layer of each sampled output marked `neutral` that no layer
      * draws into (`CjsAvatarSources.getNeutralLayers`); these last two go into a slot named by their output, so the doll
-     * holds every layer it composes in a slot. A tattoo bake draws the sex's `headSkinMeshes`. The compositor composes the
+     * holds every layer it composes in a slot, and an output's slot whose output none draws into now is taken out. A tattoo
+     * bake draws the sex's `headSkinMeshes`. The compositor composes the
      * outputs an area of the doll samples: each output a binding row names for a consumer group the doll holds an effect
      * of (`CjsAvatarDoll.consumers`).
      *
@@ -866,6 +925,12 @@ export class CjsAvatarLibFactory
         };
         for (const layer of CjsAvatarSources.getPartBaseLayers(generic.targetOrder, parts)) follow(layer);
         for (const layer of CjsAvatarSources.getNeutralLayers(generic.targetOrder, generic.neutralLayers, generic.neutralOperation, layers, sampled)) follow(layer);
+        // An output's slot whose output no layer draws into now is taken out (an update's, as the old compose did).
+        for (let i = 0; i < generic.targetOrder.length; i++)
+        {
+            const outputs = generic.targetOrder[i].outputs;
+            for (let j = 0; j < outputs.length; j++) if (!following.has(outputs[j].name) && doll.GetUpdateSlot(outputs[j].name) !== null) doll.RemoveSlot(outputs[j].name);
+        }
         for (const [ name, drawn ] of following)
         {
             if (doll.GetUpdateSlot(name) !== null) doll.SetSlotLayers(name, drawn);

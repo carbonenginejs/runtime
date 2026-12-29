@@ -77,7 +77,7 @@ import { CreateLodAllocations } from "../../../trinity/core/mesh/TriGeometryResA
  * The old build's morph step (`CjsAvatarBuildMorph`), reading the plan's records.
  * Modelled on: EveSOF (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:524-4326)
  * One `Setup*` section, split into its own class. No Carbon class selects paper doll morph weights; the client's is
- * Python.
+ * Python. A difference built into a shown doll updates the step (`update`, `commit`).
  */
 @meta.define("CjsAvatarLibMorph")
 export class CjsAvatarLibMorph
@@ -103,6 +103,149 @@ export class CjsAvatarLibMorph
         // The hook and the keys first: a source already good bakes as soon as its slot is set.
         doll.morphBake = CjsAvatarLibMorph.bake;
         for (const [ path, meshes ] of CjsAvatarLibMorph.getSources(doll.model.GetMeshes())) CjsAvatarLibMorph.setupSource(doll, path, meshes, weights);
+    }
+
+    /**
+     * Updates the doll's morph step while a difference builds (`CjsAvatarLibFactory.BuildDifference`): each Granny file
+     * the model's meshes draw once the update is in (`CjsAvatarDoll.GetUpdatedMeshes`) that the doll has no source slot
+     * for gets one, pending, requested raw, so the update waits for it (`CjsAvatarDoll.IsUpdateGood`) and a new mesh is
+     * baked the frame it is first drawn. Everything else waits for the update to be put in (`commit`): until then the
+     * drawn meshes keep their baked geometry and weights.
+     *
+     * The old build's morph update (`CjsAvatarBuildMorph.update`).
+     * @param {CjsAvatarPlan} plan The new plan.
+     * @param {CjsAvatarPlanSlot} slot The morph slot.
+     * @param {CjsAvatarDoll} doll The doll, in its update.
+     * @returns {void}
+     */
+    static update(plan, slot, doll)
+    {
+        for (const path of CjsAvatarLibMorph.getSources(doll.GetUpdatedMeshes()).keys())
+        {
+            if (doll.GetMorphBake(path) !== null || doll.GetUpdateSlot(path) !== null) continue;
+            const source = new CjsAvatarDollSlot();
+            source.SetGeometry(path, CjsAvatarLibMorph.sourceEx);
+            doll.SetSlot(path, source);
+        }
+    }
+
+    /**
+     * Applies a difference to the doll's morph step once its slots are in (`CjsAvatarDoll.CommitUpdate`), before the
+     * first frame that draws them, as `SetLOD` poses a model it swaps at once (`Tr2SkinnedObject.cpp:795-805`). The doll's
+     * shared weights take the new plan's (`updateWeights`, compared by value: the fitting, the archetype's morph target,
+     * its strength and sculpt). A source no mesh draws any more is taken out; a new source takes the slot the update set
+     * for it (`update`) and what the doll bakes from it, and bakes now if it is good (`setupSource`); a source whose
+     * meshes changed keeps its slot and its baked geometry, takes the meshes and bakes again into it. A source whose
+     * meshes stayed bakes again where a weight that changed reaches it (`carriesChange`), as hearing it is good again
+     * does (`CjsAvatarDoll.RebuildCachedData`).
+     *
+     * The old build's morph commit (`CjsAvatarBuildMorph.commit`, `slotNames`).
+     * Ours: a source no changed weight reaches would bake the same vertices.
+     * @param {CjsAvatarPlan} plan The plan the doll now draws.
+     * @param {CjsAvatarPlanSlot} slot The morph slot.
+     * @param {CjsAvatarDoll} doll The doll, its update in.
+     * @returns {void}
+     */
+    static commit(plan, slot, doll)
+    {
+        const sources = CjsAvatarLibMorph.getSources(doll.GetUpdatedMeshes()), paths = doll.GetMorphBakePaths();
+        const next = CjsAvatarLibMorph.getWeights(plan, slot);
+        const weights = paths.length > 0 ? doll.GetMorphBake(paths[0]).weights : next;
+        const changed = CjsAvatarLibMorph.updateWeights(weights, next);
+
+        // A source no mesh draws any more goes, with what the doll bakes from it.
+        for (let i = 0; i < paths.length; i++) if (!sources.has(paths[i])) doll.RemoveSlot(paths[i]);
+
+        // A new archetype target re-keys every mesh: each source that carried the old one bakes again too.
+        const carried = new Set();
+        if (changed !== null && changed.archetype)
+        {
+            for (const path of doll.GetMorphBakePaths())
+            {
+                const morphs = doll.GetMorphBake(path);
+                for (const indices of morphs.indices.values()) if (indices.archetype !== -1) carried.add(path);
+                morphs.indices.clear();
+            }
+        }
+
+        // Sources new or drawn by other meshes.
+        const fresh = new Set();
+        for (const [ path, meshes ] of sources)
+        {
+            const bake = doll.GetMorphBake(path);
+            if (bake !== null && bake.meshes.length === meshes.length && meshes.every(mesh => bake.meshes.includes(mesh))) continue;
+            fresh.add(path);
+            if (bake === null)
+            {
+                CjsAvatarLibMorph.setupSource(doll, path, meshes, weights);
+                continue;
+            }
+            bake.meshes = meshes;
+            const source = bake.slot.GetGeometryByPath(path).resource;
+            if (source !== null && source.IsGood()) doll.RebuildCachedData(source);
+        }
+
+        // The sources kept bake again where a changed weight reaches them.
+        if (changed === null) return;
+        for (const path of doll.GetMorphBakePaths())
+        {
+            if (fresh.has(path)) continue;
+            const morphs = doll.GetMorphBake(path), source = morphs.slot.GetGeometryByPath(path).resource;
+            if (source === null || !source.IsGood()) continue;
+            if (!carried.has(path) && !CjsAvatarLibMorph.carriesChange(morphs, changed.named, changed.strength)) continue;
+            doll.RebuildCachedData(source);
+        }
+    }
+
+    /**
+     * Lays a build's weights (`getWeights`) over the doll's shared record, which every source's bake reads, so a source
+     * not good yet bakes with them when it is: the named weights, the strength, and the archetype's morph target with its
+     * pattern (another foundation of the sex drives another target).
+     *
+     * The old build's (`CjsAvatarBuildMorph.updateWeights`).
+     * @param {CjsAvatarMorphWeights} weights The doll's shared weights, written.
+     * @param {CjsAvatarMorphWeights} next The weights the new plan reads.
+     * @returns {?{ named: Set<string>, strength: boolean, archetype: boolean }} The names whose weight changed, as the
+     *   weights key them, whether the strength changed (true too for another archetype target), and whether the
+     *   archetype's target did; null when nothing did.
+     */
+    static updateWeights(weights, next)
+    {
+        if (weights === next) return null;
+        const named = new Set();
+        for (const name of new Set([ ...weights.named.keys(), ...next.named.keys() ])) if (weights.named.get(name) !== next.named.get(name)) named.add(name);
+        const archetype = weights.archetype !== next.archetype, strength = archetype || weights.strength !== next.strength;
+        weights.strength = next.strength;
+        weights.named = next.named;
+        weights.archetype = next.archetype;
+        weights.archetypePattern = next.archetypePattern;
+        return named.size === 0 && !strength ? null : { named, strength, archetype };
+    }
+
+    /**
+     * Whether a source's bake reaches a changed weight: a mesh of it carries a target a changed name weights, or the
+     * archetype's target when the strength changed. A source the doll has not baked yet bakes whole.
+     *
+     * The old build's (`CjsAvatarBuildMorph.carriesChange`).
+     * @param {CjsAvatarMorphBake} morphs What the doll bakes from the source.
+     * @param {Set<string>} changed The changed weights' names, as the weights key them.
+     * @param {boolean} strength Whether the strength changed.
+     * @returns {boolean}
+     */
+    static carriesChange(morphs, changed, strength)
+    {
+        if (morphs.slot.built.length === 0) return true;
+        const geometry = morphs.slot.built[0];
+        for (const mesh of morphs.meshes)
+        {
+            if (geometry.GetMeshData(mesh.meshIndex) === null) continue;
+            const targets = geometry.GetCMFData().meshes[mesh.meshIndex].morphTargets.targets;
+            if (targets.length === 0) continue;
+            const indices = CjsAvatarLibMorph.getTargetIndices(morphs, targets, mesh);
+            if (strength && indices.archetype !== -1) return true;
+            for (const name of indices.named.keys()) if (changed.has(name)) return true;
+        }
+        return false;
     }
 
     /**
@@ -227,7 +370,10 @@ export class CjsAvatarLibMorph
 
     /**
      * Sets one source up: a slot named by its path holding it raw, and what the doll bakes from it, keyed by that path.
-     * The key is set first, so a source already good bakes as soon as the slot is set (the doll hears it is good).
+     * The key is set first, so a source already good bakes as soon as a new slot is set (the doll hears it is good). A
+     * slot an update set for the path (`update`), now in, is taken as the source's: the doll already holds its link and
+     * hears nothing new, so a good source is baked into it at once, as hearing it is good again would
+     * (`CjsAvatarDoll.RebuildCachedData`).
      * @param {CjsAvatarDoll} doll The doll.
      * @param {string} path The source's path.
      * @param {Tr2Mesh[]} meshes The model's meshes that draw it.
@@ -236,10 +382,17 @@ export class CjsAvatarLibMorph
      */
     static setupSource(doll, path, meshes, weights)
     {
-        const slot = new CjsAvatarDollSlot();
-        slot.SetGeometry(path, CjsAvatarLibMorph.sourceEx);
+        const held = doll.GetSlot(path), slot = held ?? new CjsAvatarDollSlot();
+        if (held === null) slot.SetGeometry(path, CjsAvatarLibMorph.sourceEx);
         doll.SetMorphBake(path, { slot, meshes, weights, corrections: new Map(), found: new Map(), indices: new Map(), skinWeights: new Map() }, CjsAvatarLibMorph.sourceEx);
-        doll.SetSlot(path, slot);
+        if (held === null)
+        {
+            doll.SetSlot(path, slot);
+            return;
+        }
+
+        const source = slot.GetGeometryByPath(path).resource;
+        if (source !== null && source.IsGood()) doll.RebuildCachedData(source);
     }
 
     /**
