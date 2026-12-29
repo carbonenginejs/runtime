@@ -1,5 +1,3 @@
-export { clonePlain } from "#resource/format/object";
-
 /**
  * Invokes handlers for keys explicitly owned by a source object.
  *

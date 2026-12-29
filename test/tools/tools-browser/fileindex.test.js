@@ -8,7 +8,8 @@ import {
     CjsFileIndexOverlay,
     CjsFileIndexSource
 } from "@carbonenginejs/runtime/tools/fileindex";
-import { encodeUtf8 } from "@carbonenginejs/runtime/utils/text";
+
+const encodeUtf8 = text => new TextEncoder().encode(text);
 
 const fullRow = "res:/Graphics/Foo.red,AA/source,0123456789abcdef0123456789abcdef,42,21,1";
 const provider = Object.freeze({

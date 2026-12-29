@@ -6,7 +6,7 @@
  * What it imports and re-exports:
  * - `math/`, `logging/` and `statistics/` import nothing outside `global/`
  *   except focused browser-safe third-party primitives such as `gl-matrix`,
- *   and `utils/` re-exports the helpers resources owns (`#resource/format`);
+ *   and `utils/` imports nothing outside `global/`;
  * - `data/` builds on Blue's exposure (`#schema`, `#exposure/*`), and
  *   `consts/` imports Blue's enum registry and `#resource/consts`;
  * - this aggregate also re-exports `blue/index.js`, Blue's path service and
@@ -15,8 +15,7 @@
  * Rules for everything under `global/`:
  * - no import of another `@carbonenginejs/*` package;
  * - no Node built-ins or Node-only globals; a helper that needs a platform API
- *   (DecompressionStream and Response, TextEncoder and TextDecoder) throws an
- *   unsupported-environment error when it is missing, never a Node fallback;
+ *   (DecompressionStream and Response) uses the web one, never a Node fallback;
  * - every public subpath stays importable on its own, and module evaluation
  *   does no environment-specific work.
  *
@@ -38,8 +37,6 @@ export * as bytes from "#utils/bytes";
 export * from "#utils/bytes";
 export * as compression from "#utils/compression";
 export * from "#utils/compression";
-export * as json from "#utils/json";
-export * from "#utils/json";
 export * as lookup from "#utils/lookup";
 export * from "#utils/lookup";
 export * as object from "#utils/object";

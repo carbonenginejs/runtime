@@ -1,11 +1,77 @@
 
 import { equals } from "../math/num.js";
-import { isArray, isArrayLike, isObject, isObjectObject, isPlain, isTag, isTyped } from "#resource/format/is";
-
-export { isArray, isArrayLike, isObject, isObjectObject, isPlain, isTag, isTyped, isPlainObject } from "#resource/format/is";
-
 
 const toString = Object.prototype.toString;
+
+/**
+ * Checks if a value is an object and not null
+ * @param {*} a
+ * @returns {boolean}
+ */
+export function isObject(a)
+{
+    const type = typeof a;
+    return a !== null && (type === "object" || type === "function");
+}
+
+/**
+ * Is Object object
+ * @param {*} a
+ * @returns {boolean}
+ */
+export function isObjectObject(a)
+{
+    return a !== null && isTag(a, "[object Object]");
+}
+
+/**
+ * Checks if a value is a plain object
+ * @author lodash
+ * @param {*} a
+ * @returns {boolean}
+ */
+export function isPlainObject(a)
+{
+    if (!isObject(a) || !isObjectObject(a))
+    {
+        return false;
+    }
+
+    if (Object.getPrototypeOf(a) === null)
+    {
+        return true;
+    }
+
+    let proto = a;
+
+    while (Object.getPrototypeOf(proto) !== null)
+    {
+        proto = Object.getPrototypeOf(proto);
+    }
+
+    return Object.getPrototypeOf(a) === proto;
+}
+
+/**
+ * Checks if a value has a given tag
+ * @param {*} a
+ * @param {string} tag
+ * @returns {boolean}
+ */
+export function isTag(a, tag)
+{
+    return toString.call(a) === tag;
+}
+
+/**
+ * Checks if a value is a typed array
+ * @param {*} a
+ * @returns {boolean}
+ */
+export function isTyped(a)
+{
+    return a ? !!(a.buffer instanceof ArrayBuffer && a.BYTES_PER_ELEMENT) : false;
+}
 
 /**
  * Checks if a value is a date
@@ -330,7 +396,7 @@ export function isVector(a, len)
             return len === undefined ? true : a.length === len;
         }
 
-        if (isArray(a))
+        if (Array.isArray(a))
         {
             if (len !== undefined && a.length !== len)
             {

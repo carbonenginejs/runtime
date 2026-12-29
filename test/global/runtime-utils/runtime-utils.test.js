@@ -3,10 +3,14 @@ import { gzipSync } from "node:zlib";
 import test from "node:test";
 
 import { copyArrayLike, fillArrayLike, toArray } from "@carbonenginejs/runtime/utils/arrays";
-import { asUint8Array, copyBytes, hasBytePrefix, toArrayBuffer } from "@carbonenginejs/runtime/utils/bytes";
-import { decompressGzip, decompressGzipIfNeeded, isGzip } from "@carbonenginejs/runtime/utils/compression";
+import { hasBytePrefix, toArrayBuffer } from "@carbonenginejs/runtime/utils/bytes";
+import { decompressGzipIfNeeded, isGzip } from "@carbonenginejs/runtime/utils/compression";
+import { asUint8Array, copyBytes } from "../../../src/resource/format/bytes.js";
+import { decompressGzip } from "../../../src/resource/format/compression.js";
+import { isArrayLike } from "../../../src/resource/format/is.js";
+import { decodeJson, encodeJson } from "../../../src/resource/format/json.js";
+import { decodeUtf8, encodeUtf8 } from "../../../src/resource/format/text.js";
 import {
-    isArrayLike,
     isFunction,
     isNullish,
     isObject,
@@ -15,7 +19,6 @@ import {
     isPromiseLike,
     isTypedArray
 } from "@carbonenginejs/runtime/utils/is";
-import { decodeJson, encodeJson } from "@carbonenginejs/runtime/utils/json";
 import { compareCodeUnits, indexBy, sortStrings } from "@carbonenginejs/runtime/utils/lookup";
 import {
     approximatelyEqual,
@@ -37,7 +40,6 @@ import {
     normalizeResourceExtension,
     normalizeResourcePath
 } from "@carbonenginejs/runtime/blue/path";
-import { decodeUtf8, encodeUtf8 } from "@carbonenginejs/runtime/utils/text";
 import {
     assertNonEmptyString,
     assertPlainObject,
@@ -196,6 +198,10 @@ test("gzip helpers use the shared Web DecompressionStream behavior in Node", asy
 
     assert.equal(isGzip(compressed), true);
     assert.deepEqual(decodeJson(await decompressGzip(compressed)), {
+        schema: "test.library",
+        schemaVersion: 1
+    });
+    assert.deepEqual(decodeJson(await decompressGzipIfNeeded(compressed)), {
         schema: "test.library",
         schemaVersion: 1
     });

@@ -1,5 +1,3 @@
-export { decodeUtf8, encodeUtf8, parseUint64Prefix } from "#resource/format/text";
-
 /**
  * Parses comma-separated name/number pairs ("xs = 1, s = 2") into choices.
  *

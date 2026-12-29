@@ -26,7 +26,7 @@ import {
 } from "../../npm/dist/trinity/postProcess/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { PixelFormat, TextureType, Tr2GpuUsage } from "../../npm/dist/trinityal/consts/index.js";
-import { float32ToBits } from "../../npm/dist/global/utils/bytes.js";
+import { float32ToBits } from "../../npm/dist/resource/format/bytes.js";
 import { Tr2GeometryBufferParameter } from "../../npm/dist/trinity/shader/index.js";
 import { withMethods } from "../support/withMethods.js";
 

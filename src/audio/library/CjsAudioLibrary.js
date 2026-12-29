@@ -135,7 +135,6 @@ export class CjsAudioLibrary
      * @param {object} [options={}] Reader options.
      * @param {Function|object} [options.source] Injected reader used for a path instead of blue.resMan.
      * @param {AbortSignal|null} [options.signal] Signal passed to the reader.
-     * @param {object} [options.compression] Options passed to decompressGzipIfNeeded.
      * @returns {Promise<CjsAudioLibrary>} New library built from the parsed document.
      */
     static async load(source, options = {})
@@ -146,10 +145,7 @@ export class CjsAudioLibrary
                 signal: options.signal ?? null,
             })
             : await normalizeAudioResourceBytes(source, "audio library");
-        const jsonBytes = await decompressGzipIfNeeded(
-            bytes,
-            options.compression ?? {},
-        );
+        const jsonBytes = await decompressGzipIfNeeded(bytes);
         let values;
 
         try

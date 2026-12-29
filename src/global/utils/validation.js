@@ -1,7 +1,6 @@
 import { isPlainObject } from "./is.js";
 
 export { isPlainObject } from "./is.js";
-export { assertFiniteNumber, assertPositiveInteger, finiteNumberOr } from "#resource/format/validation";
 
 /**
  * Returns a plain object or throws a labelled TypeError.

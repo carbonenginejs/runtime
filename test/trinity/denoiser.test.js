@@ -7,7 +7,7 @@ import { Tr2Denoiser, Tr2GpuResourcePool, Tr2RenderContext, Tr2RenderContext_Get
 import { Tr2RenderContextALStub, Tr2TextureAL } from "../../npm/dist/trinityal/index.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { Tr2Effect } from "../../npm/dist/trinity/shader/index.js";
-import { float32ToBits } from "../../npm/dist/global/utils/bytes.js";
+import { float32ToBits } from "../../npm/dist/resource/format/bytes.js";
 import { PixelFormat, TextureType, Tr2GpuUsage } from "../../npm/dist/trinityal/consts/index.js";
 
 /** A context with the stub backend, which is the device without webgpu or webgl. */

@@ -4,7 +4,7 @@ import path from "node:path";
 import { readFile, readdir } from "node:fs/promises";
 import { CjsCarbonEffectReader } from "../../../../../src/resource/format/carbonEffect/CjsCarbonEffectReader.js";
 import { CjsCarbonEffectFormat } from "../../../../../src/resource/formats/carbonEffect/index.js";
-import { float32ToBits } from "../../../../../src/global/utils/bytes.js";
+import { float32ToBits } from "../../../../../src/resource/format/bytes.js";
 
 const directory = process.env.CARBON_EFFECT_CORPUS_DIR;
 const extensions = new Set([ ".sm_hi", ".sm_lo", ".sm_depth" ]);

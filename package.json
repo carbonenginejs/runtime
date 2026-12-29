@@ -39,7 +39,6 @@
     "./utils/compression": "./src/global/utils/compression.js",
     "./utils/errors": "./src/global/utils/errors/index.js",
     "./utils/is": "./src/global/utils/is.js",
-    "./utils/json": "./src/global/utils/json.js",
     "./utils/lookup": "./src/global/utils/lookup.js",
     "./utils/object": "./src/global/utils/object.js",
     "./utils/resfile": "./src/global/utils/resFile.js",

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.js";
 import { CjsFormat } from "../../npm/dist/resource/format/CjsFormat.js";
-import { getArrayBufferViewName } from "../../npm/dist/global/utils/bytes.js";
+import { getArrayBufferViewName } from "../../npm/dist/resource/format/bytes.js";
 import { TriStepRenderTexture } from "../../npm/dist/trinity/renderJob/step/TriStepRenderTexture.js";
 import { Tr2RenderTarget } from "../../npm/dist/trinity/core/device/Tr2RenderTarget.js";
 import { Tr2DepthStencil } from "../../npm/dist/trinity/core/device/Tr2DepthStencil.js";

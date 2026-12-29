@@ -1,34 +1,25 @@
-import { asUint8Array } from "#resource/format/bytes";
-
-export { asUint8Array, copyBytes, float32ToBits, getArrayBufferViewName, readFourCc, readU16BE, readU16LE, readU24BE,
-  readU24LE, readU32BE, readU32LE } from "#resource/format/bytes";
-
 /**
  * Copies exactly the visible byte range into a standalone ArrayBuffer.
  *
- * @param {Uint8Array|ArrayBuffer|ArrayBufferView} value The bytes.
- * @param {string} [label="value"] Name used in the error message.
+ * @param {ArrayBuffer|ArrayBufferView} value The bytes.
  * @returns {ArrayBuffer} A new buffer holding a copy of the visible bytes.
  */
-export function toArrayBuffer(value, label = "value")
+export function toArrayBuffer(value)
 {
-    const bytes = asUint8Array(value, label);
-
-    return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+    return value instanceof ArrayBuffer
+        ? value.slice(0)
+        : value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength);
 }
 
 /**
  * Tests whether byte input starts with the complete supplied prefix.
  *
- * @param {Uint8Array|ArrayBuffer|ArrayBufferView} value The bytes.
- * @param {Uint8Array|ArrayBuffer|ArrayBufferView} prefix The expected leading bytes.
- * @returns {boolean} True when `value` is at least as long as `prefix` and begins with it.
+ * @param {Uint8Array} bytes The bytes.
+ * @param {Uint8Array} expected The expected leading bytes.
+ * @returns {boolean} True when `bytes` is at least as long as `expected` and begins with it.
  */
-export function hasBytePrefix(value, prefix)
+export function hasBytePrefix(bytes, expected)
 {
-    const bytes = asUint8Array(value, "value");
-    const expected = asUint8Array(prefix, "prefix");
-
     if (bytes.byteLength < expected.byteLength)
     {
         return false;
