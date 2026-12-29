@@ -13,11 +13,14 @@ import * as CcpLog from "#logging";
  * @property {string} name The part's name.
  * @property {string} category Its part type.
  * @property {string} geometryResFilePath The res path of its geometry; empty for none.
+ * @property {string} partPath Its source folder below the sex root, as a recipe names it.
  * @property {string} variation The variation it was built from; empty for the base.
+ * @property {string} colorVariant The colour variant it was built with; empty for none.
  * @property {Map<string, string>} maps By role, the res path of each map it offers.
  * @property {string[]} colorSets The colour sets it takes, by name.
  * @property {number} numColorAreas How many colour areas its maps carry.
  * @property {string[]} dependants The parts it brings with it, by name.
+ * @property {string} morphTarget The blend shape it shows at full weight; empty for none.
  * @property {number} soleLift How far a sole lifts the foot, in metres.
  * @property {number} solePitch How far a sole pitches the foot, in degrees.
  */
@@ -346,11 +349,14 @@ export class CjsAvatarLibDataMgr extends IRoot
             name: part.name,
             category: part.category,
             geometryResFilePath: part.geometryResFilePath,
+            partPath: part.partPath,
             variation: part.variation,
+            colorVariant: part.colorVariant,
             maps,
             colorSets: part.colorSets.slice(),
             numColorAreas: part.numColorAreas,
             dependants: part.dependants.slice(),
+            morphTarget: part.morphTarget,
             soleLift: part.soleLift,
             solePitch: part.solePitch
         };

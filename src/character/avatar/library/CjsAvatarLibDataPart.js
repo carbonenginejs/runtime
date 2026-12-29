@@ -18,11 +18,14 @@ import { CjsAvatarLibDataMap } from "./CjsAvatarLibDataMap.js";
     [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "category", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "geometryResFilePath", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "partPath", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "variation", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "colorVariant", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "maps", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "colorSets", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "numColorAreas", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "dependants", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "morphTarget", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "soleLift", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "solePitch", meta.READWRITE | meta.PERSIST ]
   ]
@@ -42,9 +45,17 @@ export class CjsAvatarLibDataPart extends IRoot
     @type.string
     geometryResFilePath = "";
 
+    /** Its source folder below the sex root, as a recipe names it (`feet/bootsaf01`). */
+    @type.string
+    partPath = "";
+
     /** The variation of its source part it was built from; empty for the base. */
     @type.string
     variation = "";
+
+    /** The colour variant it was built with, as a recipe names it; empty for none. */
+    @type.string
+    colorVariant = "";
 
     /** The maps it offers, by role. */
     @type.list("CjsAvatarLibDataMap")
@@ -61,6 +72,10 @@ export class CjsAvatarLibDataPart extends IRoot
     /** The parts it brings with it, by name in the same sex (an archetype's nude body carriers). */
     @type.string.array()
     dependants = [];
+
+    /** The blend shape of its geometry it shows at full weight (an archetype's head shape); empty for none. */
+    @type.string
+    morphTarget = "";
 
     /** How far a sole lifts the foot, in metres; zero for a flat part. */
     @type.float32
