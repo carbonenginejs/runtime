@@ -32,9 +32,10 @@ import * as CcpLog from "#logging";
  * A worn part fills the slot named by its part type. A part's dependants (an archetype's nude body carriers) fill the
  * slots of their own part types where no worn part does.
  *
- * Modelled on: EveSOFDNA (trinity/trinity/Eve/SpaceObjectFactory/EveSOFDNA.h:44, 176-182)
- * `Setup(dna, dataMgr)` resolves the DNA's names into the manager's records and keeps them; `IsValid` says whether it
- * found what a build needs (EveSOFDNA.cpp:71-80, 216-332). The per-slot reads are ours (`compare`).
+ * Modelled on: EveSOFDNA (trinity/trinity/Eve/SpaceObjectFactory/EveSOFDNA.h:44-182)
+ * `Setup(dna, dataMgr)` (:44) resolves the DNA's names into the manager's records and keeps them (:176-182);
+ * `IsValid` says whether it found what a build needs (EveSOFDNA.cpp:71-80, 216-332). The per-slot reads are ours
+ * (`compare`).
  */
 export class CjsAvatarPlan
 {
