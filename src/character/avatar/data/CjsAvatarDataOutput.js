@@ -2,6 +2,7 @@ import { meta, type } from "#schema";
 import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
 import { vec2 } from "#math/vec2";
 import { vec4 } from "#math/vec4";
+import { OutputBaseType } from "../compose/composeVocabulary.js";
 
 /**
  * One composed map of a target, as data: its name (the doll keys its composed texture by it), the region and channel
@@ -51,7 +52,7 @@ export class CjsAvatarDataOutput extends ICjsGraphRoot
      * What an output's base is (`baseType`): the foundation's map of its region and channel, the texture path `base`
      * names, the output `base` names, the part type `base` names, or none.
      */
-    static BaseType = { foundation: "foundation", path: "path", output: "output", partType: "partType", none: "none" };
+    static BaseType = OutputBaseType;
 
     /** The output's name, by which the doll holds its composed texture. */
     @type.string

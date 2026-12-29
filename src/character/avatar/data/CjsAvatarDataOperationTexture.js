@@ -1,5 +1,6 @@
 import { meta, type } from "#schema";
 import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
+import { OperationTextureRole, OperationTextureValueType } from "../compose/composeVocabulary.js";
 
 /**
  * One texture binding of a compositing operation, as data: the effect's texture parameter, what it binds, and which of
@@ -22,14 +23,14 @@ export class CjsAvatarDataOperationTexture extends ICjsGraphRoot
 {
 
     /** What a binding's `value` is (`valueType`): a layer texture role, or a texture path. */
-    static ValueType = { role: "role", path: "path" };
+    static ValueType = OperationTextureValueType;
 
     /**
      * The layer texture roles a `role` binding names (`value`), each a key of the layer's textures the sources write
      * (`CjsAvatarLayer.textures`): `texture`, the layer's own map, which the output it reads (`CjsAvatarLayer.reads`)
      * or its bake replaces (`CjsAvatarCompositor.getLayer`, `getBake`); `zone`, `coverage`, `mask` and `pattern`.
      */
-    static Role = { texture: "texture", zone: "zone", coverage: "coverage", mask: "mask", pattern: "pattern" };
+    static Role = OperationTextureRole;
 
     /** The effect's texture parameter (`DetailMap`). */
     @type.string

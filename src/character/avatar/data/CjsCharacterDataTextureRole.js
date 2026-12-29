@@ -3,6 +3,7 @@ import { BlueList } from "#blue";
 import { ICjsGraphRoot } from "#exposure/graph/ICjsGraphRoot";
 import { CjsCharacterDataString } from "./CjsCharacterDataString.js";
 import { CjsDataString } from "../../../global/data/CjsDataString.js";
+import { TextureRolePlan } from "../compose/composeVocabulary.js";
 
 /**
  * One paper doll texture role: what a map whose name ends in a suffix is (`CjsCharacterTextureRoles.lookup`). The
@@ -33,7 +34,7 @@ export class CjsCharacterDataTextureRole extends ICjsGraphRoot
      * How a role's layer meets what is under it (`plan`; `CjsAvatarSources.getLayers` orders a region's layers by it):
      * `replace`, drawn over it; `add`, added to it, after the region's replacements.
      */
-    static Plan = { replace: "replace", add: "add" };
+    static Plan = TextureRolePlan;
 
     /** The suffix (`d`, `n`), or `<family>_<suffix>` for a role of that family alone (`comp_z`). */
     @type.string

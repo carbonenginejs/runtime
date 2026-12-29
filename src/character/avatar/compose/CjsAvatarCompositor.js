@@ -19,8 +19,7 @@ import { TriStepGenerateMipMaps } from "../../../trinity/renderJob/step/TriStepG
 import { CjsAvatarTattooBake } from "./CjsAvatarTattooBake.js";
 import { CjsAvatarStepComposeInputs } from "./CjsAvatarStepComposeInputs.js";
 import { CjsAvatarSources } from "./CjsAvatarSources.js";
-import { CjsAvatarDataOutput } from "../data/CjsAvatarDataOutput.js";
-import { CjsAvatarDataOperationTexture } from "../data/CjsAvatarDataOperationTexture.js";
+import { OutputBaseType, OperationTextureRole, OperationTextureValueType } from "./composeVocabulary.js";
 import { CjsAvatarDollLayer } from "../CjsAvatarDollLayer.js";
 
 /**
@@ -97,7 +96,7 @@ export class CjsAvatarCompositor
         for (let i = outputs.length - 1; i >= 0; i--)
         {
             const { output } = outputs[i];
-            if (composed.has(output.name) && output.baseType === CjsAvatarDataOutput.BaseType.output) composed.add(output.base);
+            if (composed.has(output.name) && output.baseType === OutputBaseType.output) composed.add(output.base);
         }
         for (const { output } of outputs)
         {
@@ -125,7 +124,7 @@ export class CjsAvatarCompositor
             }
 
             const old = previous.get(output.name);
-            const reads = output.baseType === CjsAvatarDataOutput.BaseType.output && rows.has(output.base) ? output.base : "";
+            const reads = output.baseType === OutputBaseType.output && rows.has(output.base) ? output.base : "";
             const kept = doll.GetComposedOutput(output.name) !== null && !changed.has(reads);
             if (kept && CjsAvatarCompositor.sameLayers(old, drawn))
             {
@@ -279,13 +278,13 @@ export class CjsAvatarCompositor
      */
     static expand(doll, generic, texture)
     {
-        const path = texture.GetPath(), output = new CjsAvatarDataOutput();
-        output.name = path;
-        output.size[0] = texture.width;
-        output.size[1] = texture.height;
-        output.base = path;
-        output.baseType = CjsAvatarDataOutput.BaseType.path;
-        output.baseOperation = generic.materialOperation;
+        const path = texture.GetPath();
+        // An output row as plain data, with the catalogue row's fields and defaults (CjsAvatarDataOutput).
+        const output = {
+            name: path, region: "", channel: "", size: [ texture.width, texture.height ], mips: false,
+            clearColor: [ 0, 0, 0, 0 ], base: path, baseType: OutputBaseType.path, baseOperation: generic.materialOperation,
+            alphaFrom: "", laterParts: false, renderingMode: "", neutral: false, compressRole: ""
+        };
         if (doll.GetTarget(path) === null) doll.SetTarget(path, CjsAvatarCompositor.createTarget(texture.width, texture.height, false));
 
         const layer = CjsAvatarSources.layer("", "", "", output.baseOperation, { texture: path }, null, 1);
@@ -380,18 +379,18 @@ export class CjsAvatarCompositor
         for (const entry of operation.textures)
         {
             if (inputs.some(input => input.parameter === entry.name)) continue;
-            if (entry.valueType === CjsAvatarDataOperationTexture.ValueType.path)
+            if (entry.valueType === OperationTextureValueType.path)
             {
                 effect.SetResourceTexture2D(entry.name, entry.value);
                 inputs.push({ parameter: entry.name, role: entry.value, provider: null });
             }
-            else if (entry.value === CjsAvatarDataOperationTexture.Role.texture && layer.reads !== "")
+            else if (entry.value === OperationTextureRole.texture && layer.reads !== "")
             {
                 const provider = doll.GetTarget(layer.reads);
                 effect.SetParameter__TextureProvider(entry.name, provider);
                 inputs.push({ parameter: entry.name, role: entry.value, provider });
             }
-            else if (entry.value === CjsAvatarDataOperationTexture.Role.texture && layer.bake !== null)
+            else if (entry.value === OperationTextureRole.texture && layer.bake !== null)
             {
                 // The bake's output, handed in by getBake.
                 inputs.push({ parameter: entry.name, role: entry.value, provider: null });
@@ -473,7 +472,7 @@ export class CjsAvatarCompositor
         entry.bakeTarget = CjsAvatarCompositor.createTarget(bake.size[0], bake.size[1], false);
         entry.bake = CjsAvatarTattooBake.bake(doll, entry.layer, bakeMeshes);
 
-        const input = entry.inputs.find(value => value.role === CjsAvatarDataOperationTexture.Role.texture);
+        const input = entry.inputs.find(value => value.role === OperationTextureRole.texture);
         entry.effect.SetParameter__TextureProvider(input.parameter, entry.bakeTarget);
         input.provider = entry.bakeTarget;
     }

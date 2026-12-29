@@ -8,6 +8,7 @@ import { CjsDataFloat } from "../../../global/data/CjsDataFloat.js";
 import { CjsAvatarDataBakeValue } from "./CjsAvatarDataBakeValue.js";
 import { CjsAvatarDataAreaConsumer } from "./CjsAvatarDataAreaConsumer.js";
 import { CjsAvatarDataAreaBatch } from "./CjsAvatarDataAreaBatch.js";
+import { PartBlend } from "../compose/composeVocabulary.js";
 
 /**
  * @typedef {import("../../../global/data/CjsDataString.js").CjsDataString} CjsDataString
@@ -167,7 +168,7 @@ export class CjsAvatarDataPartType extends IRoot
      * `Blend` name as the data writes it: `PROJECTION`, a projection's layer; `DECAL`, `COLORIZE`, `MATERIAL`
      * and `MESH`, the layers of its maps.
      */
-    static Blend = { DECAL: "DECAL", COLORIZE: "COLORIZE", MATERIAL: "MATERIAL", PROJECTION: "PROJECTION", MESH: "MESH" };
+    static Blend = PartBlend;
 
     /** The part type's name: the paper doll part it serves (`hair`, `topMiddle`), as part records name it. */
     @type.string

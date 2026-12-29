@@ -1,7 +1,5 @@
 import * as CcpLog from "#logging";
-import { CjsAvatarDataOutput } from "../data/CjsAvatarDataOutput.js";
-import { CjsAvatarDataPartType } from "../data/CjsAvatarDataPartType.js";
-import { CjsCharacterDataTextureRole } from "../data/CjsCharacterDataTextureRole.js";
+import { OutputBaseType, PartBlend, TextureRolePlan } from "./composeVocabulary.js";
 
 /**
  * @typedef {import("../CjsAvatarPart.js").CjsAvatarPart} CjsAvatarPart
@@ -83,13 +81,13 @@ export class CjsAvatarSources
 
         switch (partType.blend)
         {
-            case CjsAvatarDataPartType.Blend.PROJECTION:
+            case PartBlend.PROJECTION:
                 return CjsAvatarSources.getProjectedLayers(partData, partType, mapData);
 
-            case CjsAvatarDataPartType.Blend.DECAL:
-            case CjsAvatarDataPartType.Blend.COLORIZE:
-            case CjsAvatarDataPartType.Blend.MATERIAL:
-            case CjsAvatarDataPartType.Blend.MESH:
+            case PartBlend.DECAL:
+            case PartBlend.COLORIZE:
+            case PartBlend.MATERIAL:
+            case PartBlend.MESH:
                 return CjsAvatarSources.getMapLayers(partData, partType, mapData);
 
             default:
@@ -144,7 +142,7 @@ export class CjsAvatarSources
             }
 
             // Replacements before additions; a stable sort keeps the roles' order.
-            const add = CjsCharacterDataTextureRole.Plan.add;
+            const add = TextureRolePlan.add;
             const ordered = inRegion.filter(role => role.operation !== "").sort((a, b) => (a.plan === add) - (b.plan === add));
             for (const role of ordered)
             {
@@ -211,7 +209,7 @@ export class CjsAvatarSources
             {
                 if (!CjsAvatarSources.hasBaseLayer(output)) continue;
                 const layer = CjsAvatarSources.layer(target.target, output.region, output.channel, output.baseOperation, {}, null, 1);
-                if (output.baseType === CjsAvatarDataOutput.BaseType.foundation)
+                if (output.baseType === OutputBaseType.foundation)
                 {
                     const maps = mapData.foundation[output.region];
                     const path = maps === undefined ? undefined : maps[output.channel];
@@ -222,7 +220,7 @@ export class CjsAvatarSources
                     }
                     layer.textures.texture = path;
                 }
-                else if (output.baseType === CjsAvatarDataOutput.BaseType.output) layer.reads = output.base;
+                else if (output.baseType === OutputBaseType.output) layer.reads = output.base;
                 else layer.textures.texture = output.base;
                 layers.push(layer);
             }
@@ -238,8 +236,8 @@ export class CjsAvatarSources
      */
     static hasBaseLayer(output)
     {
-        const { BaseType } = CjsAvatarDataOutput;
-        return output.baseType === BaseType.foundation || output.baseType === BaseType.output || output.baseType === BaseType.path;
+        const type = output.baseType;
+        return type === OutputBaseType.foundation || type === OutputBaseType.output || type === OutputBaseType.path;
     }
 
     /**
@@ -259,7 +257,7 @@ export class CjsAvatarSources
         {
             for (const output of target.outputs)
             {
-                if (output.baseType !== CjsAvatarDataOutput.BaseType.partType) continue;
+                if (output.baseType !== OutputBaseType.partType) continue;
                 const drawn = layer => layer.target === target.target && layer.region === output.region && layer.channel === output.channel;
 
                 let after = parts.findIndex(part => part.name === output.base);
