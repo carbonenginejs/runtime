@@ -237,7 +237,10 @@ export class Tr2RenderContextBase extends IRoot
 
       this._esm.ApplyStandardStates(batch.renderingMode);
 
-      const passCount = overrideShader.GetPassCount(technique);
+      // Fix (Tr2RenderContext.cpp:848; Carbon known defect CE-515): Carbon takes the override's pass count for the batch's
+      // technique index, past the end of an override with fewer techniques; we take its technique 0's, which
+      // ApplyShaderOverride (Tr2Shader.cpp:176), ApplyRenderStates and GetShaderTypeMask use.
+      const passCount = overrideShader.GetPassCount(0);
       for (let passIndex = 0; passIndex < passCount; passIndex++)
       {
         const program = batch.shader.ApplyShaderOverride(technique, 0, overrideShader, passIndex, this);

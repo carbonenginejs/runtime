@@ -117,6 +117,27 @@ test("an override replaces only the pixel shader: the batch keeps its pass-0 pro
   assert.equal(al.GetDrawCount() - before, 4);
 });
 
+test("an override drawn under a batch technique past index 0 takes its own technique 0's passes", () =>
+{
+  // Fix (Tr2RenderContext.cpp:848; Carbon known defect CE-515): Carbon asks the override for the pass count of the
+  // batch's technique index. Here the batch's Depth is technique 1 and the override has one technique.
+  const { context, al, accumulator } = contextWith(1);
+  const batchShader = accumulator.GetBatches()[0].shader;
+  batchShader.GetTechniqueIndex = name => (name === "Main" ? 0 : name === "Depth" ? 1 : -1);
+  const overrideShader = shaderStub(1);
+  overrideShader.GetPassCount = technique =>
+  {
+    if (technique !== 0) throw new Error(`no technique ${technique}`);
+    return 1;
+  };
+  const before = al.GetDrawCount();
+
+  assert.equal(context.RenderBatchesWithOverride(accumulator, materialStub(overrideShader), "Depth"), true);
+  assert.deepEqual(batchShader.overrides, [ "1:0:0" ], "the batch's Depth pass 0, with the override's pass 0");
+  assert.deepEqual(overrideShader.renderStates, [ "0:0" ], "the override's technique 0 states");
+  assert.equal(al.GetDrawCount() - before, 1);
+});
+
 test("the whole-program override draws every batch with the override material", () =>
 {
   const { context, al, material, accumulator } = contextWith(2);
