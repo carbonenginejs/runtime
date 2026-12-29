@@ -256,6 +256,27 @@ test("the factory builds both sexes on real content, setting up every area from 
         }
         for (const mesh of torso) for (const effect of effectsOf(mesh)) assert.notEqual(effect.resources.find(entry => entry.name === "CutMaskMap").resourcePath, "dynamic:/color/1,1,1,1");
 
+        // The nude carriers: no backing area keeps a cutout weight, every cut-mask area clips, and the shells are hidden.
+        let clipped2 = 0;
+        for (const mesh of torso)
+        {
+            for (const { batchType, area } of Areas(mesh))
+            {
+                const cutout = area.effect.parameters.find(entry => entry.name === generic.backingCutoutParameter);
+                if (cutout !== undefined && (batchType === TriBatchType.TRIBATCHTYPE_OPAQUE || batchType === TriBatchType.TRIBATCHTYPE_DECAL)) assert.ok(cutout.value[3] <= generic.backingCutoutAlpha, sex + ": " + mesh.name + " " + area.effect.name + " cutout weight");
+                const influence = area.effect.parameters.find(entry => entry.name === generic.cutMaskClipInfluence);
+                if (influence === undefined || influence.GetValue() <= generic.cutMaskClipAbove || area.effect.resources.find(entry => entry.name === generic.cutMaskClipResource) === undefined) continue;
+                assert.deepEqual(Vector(area.effect, generic.cutMaskClipParameter), Array.from(generic.cutMaskClipValue), sex + ": " + mesh.name + " " + area.effect.name + " clips by the cut mask");
+                clipped2++;
+            }
+        }
+        assert.ok(clipped2 > 0, sex + ": the cut mask clips carrier areas");
+        if (sex === "female")
+        {
+            for (const name of [ "Torso4Shape", "Torso5Shape", "BridgeShape" ]) assert.equal(model.meshes.find(mesh => mesh.name === name).display, false, name + " is a hidden shell");
+            assert.equal(model.meshes.find(mesh => mesh.name === "TorsoShape").display, true);
+        }
+
         // The baked effects: no body area (the head's, a carrier's) draws an effect the body table swaps, nor any other
         // part's one the garment table swaps; a swapped area holds its setup's textures and values.
         let swapped = 0;

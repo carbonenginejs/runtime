@@ -1,5 +1,6 @@
 import { blue } from "#blue";
 import { vec3 } from "#math/vec3";
+import { vec4 } from "#math/vec4";
 import * as CcpLog from "#logging";
 import { normalizeResPath } from "#utils/path";
 import { TriBatchType } from "#consts/graphics";
@@ -73,7 +74,7 @@ export class CjsAvatarLibFactory
     static batchNames = Object.fromEntries(Object.entries(TriBatchType).map(entry => [ entry[1], entry[0] ]));
 
     /** Scratch for a scale write. */
-    static scratch = { vec3_0: vec3.create() };
+    static scratch = { vec3_0: vec3.create(), vec4_0: vec4.create() };
 
     /** The map sizes, largest first, as `[ quality, file suffix ]`; the unsuffixed file is the 2k. */
     static TEXTURE_TIERS = [ [ "4k", "_4k" ], [ "2k", "" ], [ "512", "_512" ], [ "256", "_256" ] ];
@@ -220,6 +221,8 @@ export class CjsAvatarLibFactory
     {
         const generic = plan.genericData, partType = slot.reads[0].partType, moves = [], consumers = new Map();
         const support = CjsAvatarLibFactory.getPlanSupportMaps(plan);
+        const carrier = partType.consumer === CjsAvatarLibFactory.CARRIER_CONSUMER, nude = carrier && !generic.bodyCarrierGarmentDependants.includes(partType.name);
+        if (carrier) CjsAvatarLibFactory.clearBackingCutout(generic, meshes);
         for (let i = 0; i < meshes.length; i++)
         {
             const mesh = meshes[i];
@@ -264,6 +267,7 @@ export class CjsAvatarLibFactory
             move.mesh.RemoveArea(move.batchType, move.area);
             move.mesh.AddArea(move.drawBatchType, move.area);
         }
+        if (nude) CjsAvatarLibFactory.setupNudeCarrier(generic, meshes);
         if (plan.sceneInputs === CjsAvatar.SceneInputs.SCENE_INPUTS_V5) CjsAvatarLibFactory.pickSceneEntries(generic, meshes);
         if (consumers.size > 0) doll.AddConsumers(consumers);
     }
@@ -349,6 +353,73 @@ export class CjsAvatarLibFactory
                 const file = normalizeResPath(area.effect.effectFilePath), row = rows.find(entry => entry.effect === file);
                 if (row !== undefined) area.effect.SetEffectPathName(transparent.includes(area) ? row.transparentEntry : row.entry);
             }
+        }
+    }
+
+    /**
+     * Sets a body carrier's backing areas' cutout weight by the generic's rule: each opaque and decal area whose cutout
+     * colour parameter (`backingCutoutParameter`) has a weight above `backingCutoutAlpha` keeps its colour with that
+     * weight, so the backing draws the composite instead of darkening towards its cutout colour.
+     *
+     * Ours: the old build's (`CjsAvatarBuildBody.clearBackingCutout`), run on every carrier before its areas swap.
+     * @param {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibGenericData} generic The plan's generic.
+     * @param {import("../../../trinity/core/mesh/Tr2Mesh.js").Tr2Mesh[]} meshes The carrier's copied meshes.
+     * @returns {void}
+     */
+    static clearBackingCutout(generic, meshes)
+    {
+        const { vec4_0 } = CjsAvatarLibFactory.scratch;
+        for (let i = 0; i < meshes.length; i++)
+        {
+            const lists = [ meshes[i].opaqueAreas, meshes[i].decalAreas ];
+            for (let j = 0; j < lists.length; j++)
+            {
+                for (let k = 0; k < lists[j].length; k++)
+                {
+                    const effect = lists[j][k].effect;
+                    if (effect === null) continue;
+                    const cutout = effect.FindParameterByName(generic.backingCutoutParameter);
+                    if (cutout === null || cutout.value[3] <= generic.backingCutoutAlpha) continue;
+                    cutout.SetValue(vec4.set(vec4_0, cutout.value[0], cutout.value[1], cutout.value[2], generic.backingCutoutAlpha));
+                }
+            }
+        }
+    }
+
+    /**
+     * A nude carrier's cut-mask rules: each effect holding the generic's mask resource (`cutMaskClipResource`) whose
+     * influence parameter (`cutMaskClipInfluence`) is above its threshold (`cutMaskClipAbove`) takes the clip value
+     * (`cutMaskClipParameter`, `cutMaskClipValue`), so the composed cut mask clips it; and each of its cut-mask shells,
+     * a mesh whose every area is transparent with the influence above the threshold, draws only where `shellsDraw`
+     * says. A garment's own body piece takes neither.
+     *
+     * Ours: the old build's (`CjsAvatarBuildBody.cutMaskClipEffects`, `carrierShells`, `showCarrier`).
+     * @param {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibGenericData} generic The plan's generic.
+     * @param {import("../../../trinity/core/mesh/Tr2Mesh.js").Tr2Mesh[]} meshes The carrier's copied meshes.
+     * @returns {void}
+     */
+    static setupNudeCarrier(generic, meshes)
+    {
+        const influenced = effect =>
+        {
+            const influence = effect.FindParameterByName(generic.cutMaskClipInfluence);
+            return influence !== null && influence.GetValue() > generic.cutMaskClipAbove;
+        };
+        for (let i = 0; i < meshes.length; i++)
+        {
+            const mesh = meshes[i], areas = mesh.GetAllAreas();
+            for (let j = 0; j < areas.length; j++)
+            {
+                const effect = areas[j].effect;
+                if (effect !== null && effect.GetResourceByName(generic.cutMaskClipResource) !== null && influenced(effect))
+                {
+                    effect.SetParameter__Vector4(generic.cutMaskClipParameter, generic.cutMaskClipValue);
+                }
+            }
+
+            const shell = mesh.opaqueAreas.length === 0 && mesh.decalAreas.length === 0 && mesh.transparentAreas.length > 0
+                && mesh.transparentAreas.every(area => area.effect !== null && influenced(area.effect));
+            if (shell && !generic.shellsDraw) mesh.display = false;
         }
     }
 
