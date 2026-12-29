@@ -1,0 +1,48 @@
+import { meta, type } from "#schema";
+import { IRoot, BlueList } from "#blue";
+import { CjsAvatarLibDataPartType } from "./CjsAvatarLibDataPartType.js";
+import { CjsAvatarLibDataPart } from "./CjsAvatarLibDataPart.js";
+
+/**
+ * One sex's library: the skeleton it is skinned to, its part types and its parts. The library holds one per sex
+ * (`CjsAvatarLibData.female`, `.male`); the split is the plan's, so each sex owns its part types and items while the
+ * colour sets are shared at the root.
+ *
+ * Modelled on: EveSOFDataRace (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:1864-1884)
+ * A named record the factory resolves a build against. Carbon's races share every hull; a sex's parts are its own.
+ */
+@meta.define({
+  name: "CjsAvatarLibDataSex",
+  inherit: [ IRoot ],
+  members: [
+    [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "skeletonResFilePath", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "soleBones", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "partTypes", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "parts", meta.READ | meta.PERSIST ]
+  ]
+})
+export class CjsAvatarLibDataSex extends IRoot
+{
+
+    /** The sex's name (`female`, `male`). */
+    @type.string
+    name = "";
+
+    /** The res path of the master skeleton its parts are skinned to. */
+    @type.string
+    skeletonResFilePath = "";
+
+    /** The bones a sole lifts and pitches, by name. */
+    @type.string.array()
+    soleBones = [];
+
+    /** Its part types, keyed by name. */
+    @type.list("CjsAvatarLibDataPartType")
+    partTypes = new BlueList();
+
+    /** Its parts, keyed by name. */
+    @type.list("CjsAvatarLibDataPart")
+    parts = new BlueList();
+
+}

@@ -105,6 +105,7 @@
     "./character": "./src/character/index.js",
     "./character/generated": "./src/character/generated/index.js",
     "./character/generated/*": "./src/character/generated/*/index.js",
+    "./character/avatar/library": "./src/character/avatar/library/index.js",
     "./input": "./src/input/index.js",
     "./trinityal": "./src/trinityal/index.js",
     "./trinityal/stub": "./src/trinityal/stub/index.js",

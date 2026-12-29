@@ -1,0 +1,374 @@
+import { meta } from "#schema";
+import { IRoot } from "#blue";
+import * as CcpLog from "#logging";
+
+/**
+ * @typedef {object} CjsAvatarLibPartTypeData
+ * @property {string} name The part type's name.
+ * @property {string} buildKind The build kind whose Setup builds its parts.
+ */
+
+/**
+ * @typedef {object} CjsAvatarLibPartData
+ * @property {string} name The part's name.
+ * @property {string} category Its part type.
+ * @property {string} geometryResFilePath The res path of its geometry; empty for none.
+ * @property {string} variation The variation it was built from; empty for the base.
+ * @property {Map<string, string>} maps By role, the res path of each map it offers.
+ * @property {string[]} colorSets The colour sets it takes, by name.
+ * @property {number} numColorAreas How many colour areas its maps carry.
+ * @property {string[]} dependants The parts it brings with it, by name.
+ * @property {number} soleLift How far a sole lifts the foot, in metres.
+ * @property {number} solePitch How far a sole pitches the foot, in degrees.
+ */
+
+/**
+ * @typedef {object} CjsAvatarLibSexData
+ * @property {string} name The sex's name.
+ * @property {string} skeletonResFilePath The res path of its master skeleton.
+ * @property {string[]} soleBones The bones a sole lifts and pitches.
+ * @property {Map<string, CjsAvatarLibPartTypeData>} partTypes Its part types by name.
+ * @property {Map<string, CjsAvatarLibPartData>} parts Its parts by name.
+ */
+
+/**
+ * @typedef {object} CjsAvatarLibColorSetData
+ * @property {string} name The colour set's name.
+ * @property {Float32Array[]} colors The colours of areas 1 to 3.
+ * @property {Float32Array[]} specularColors The specular colours of areas 1 to 3.
+ */
+
+/**
+ * Holds the installed character library: one derived record per item, generated once when the item is installed and
+ * kept by name, which the plan and the factory read. Synchronous; the async door fetches and builds library data and
+ * installs it here with `SetData` or the `Update*` methods.
+ *
+ * As Carbon's manager, an `Update*` keys the record by the caller's name and installs it whether or not one was
+ * there, warning when none was (EveSOFDataMgr.cpp:365-379). A later edit to an installed item counts once it is
+ * installed again.
+ *
+ * Modelled on: EveSOFDataMgr (trinity/trinity/Eve/SpaceObjectFactory/EveSOFDataMgr.h:839-901)
+ * `SetData`, `Update*`, `Has*Data`, `Get*Data`, and the records it generates per item (`LoadHullData`,
+ * `GenerateHullData`, EveSOFDataMgr.cpp:645-668, 674). The per-sex tables are ours: Carbon's races share every hull.
+ */
+@meta.define({
+  name: "CjsAvatarLibDataMgr",
+  inherit: [ IRoot ],
+  members: [
+    [ meta.METHOD, "SetData", meta.WRAP ],
+    [ meta.METHOD, "UpdateSex", meta.WRAP ],
+    [ meta.METHOD, "UpdatePartType", meta.WRAP ],
+    [ meta.METHOD, "UpdatePart", meta.WRAP ],
+    [ meta.METHOD, "UpdateColorSet", meta.WRAP ],
+    [ meta.METHOD, "HasSexData", meta.WRAP ],
+    [ meta.METHOD, "HasPartTypeData", meta.WRAP ],
+    [ meta.METHOD, "HasPartData", meta.WRAP ],
+    [ meta.METHOD, "HasColorSetData", meta.WRAP ]
+  ]
+})
+export class CjsAvatarLibDataMgr extends IRoot
+{
+
+    /**
+     * Each installed sex's record by name.
+     * @type {Map<string, CjsAvatarLibSexData>}
+     */
+    _sexData = new Map();
+
+    /**
+     * Each installed colour set's record by name.
+     * @type {Map<string, CjsAvatarLibColorSetData>}
+     */
+    _colorSetData = new Map();
+
+    /**
+     * Installs a whole library, clearing what was installed.
+     *
+     * Modelled on: EveSOFDataMgr::SetData (EveSOFDataMgr.cpp:514-589)
+     * @param {import("./CjsAvatarLibData.js").CjsAvatarLibData} data The library.
+     * @returns {boolean} False when an item repeats a name already installed; what came before it stays installed.
+     */
+    SetData(data)
+    {
+        this._sexData.clear();
+        this._colorSetData.clear();
+
+        if (data.female !== null && !this._LoadSexData(data.female)) return false;
+        if (data.male !== null && !this._LoadSexData(data.male)) return false;
+
+        for (let i = 0; i < data.colorSets.length; i++)
+        {
+            const colorSet = data.colorSets[i];
+            if (this._colorSetData.has(colorSet.name))
+            {
+                CcpLog.CCP_LOGERR("Found a duplicate colour set name: %s", colorSet.name);
+                return false;
+            }
+            this._colorSetData.set(colorSet.name, CjsAvatarLibDataMgr.generateColorSetData(colorSet));
+        }
+        CcpLog.CCP_LOGNOTICE("Character library: loaded %d colour sets", this._colorSetData.size);
+        return true;
+    }
+
+    /**
+     * Installs one sex whole, replacing its part types and parts.
+     *
+     * Modelled on: EveSOFDataMgr::UpdateRace (EveSOFDataMgr.cpp:407-421)
+     * @param {string} name The sex's name.
+     * @param {import("./CjsAvatarLibDataSex.js").CjsAvatarLibDataSex} sexData The sex.
+     * @returns {boolean} False when an item repeats a name.
+     */
+    UpdateSex(name, sexData)
+    {
+        if (!this._sexData.has(name))
+        {
+            CcpLog.CCP_LOGWARN("Sex '%s' does not exist, by doing this you will not add it to the library data just to this instance of CjsAvatarLibDataMgr", name);
+        }
+        this._sexData.delete(name);
+        return this._LoadSexData(sexData, name);
+    }
+
+    /**
+     * Installs one part type of an installed sex.
+     *
+     * Modelled on: EveSOFDataMgr::UpdateHull (EveSOFDataMgr.cpp:365-379)
+     * @param {string} sex The sex's name.
+     * @param {string} name The part type's name.
+     * @param {import("./CjsAvatarLibDataPartType.js").CjsAvatarLibDataPartType} partTypeData The part type.
+     * @returns {boolean} True.
+     */
+    UpdatePartType(sex, name, partTypeData)
+    {
+        const partTypes = this._sexData.get(sex).partTypes;
+        if (!partTypes.has(name))
+        {
+            CcpLog.CCP_LOGWARN("Part type '%s' does not exist, by doing this you will not add it to the library data just to this instance of CjsAvatarLibDataMgr", name);
+        }
+        partTypes.set(name, CjsAvatarLibDataMgr.generatePartTypeData(partTypeData));
+        return true;
+    }
+
+    /**
+     * Installs one part of an installed sex.
+     *
+     * Modelled on: EveSOFDataMgr::UpdateHull (EveSOFDataMgr.cpp:365-379)
+     * @param {string} sex The sex's name.
+     * @param {string} name The part's name.
+     * @param {import("./CjsAvatarLibDataPart.js").CjsAvatarLibDataPart} partData The part.
+     * @returns {boolean} True.
+     */
+    UpdatePart(sex, name, partData)
+    {
+        const parts = this._sexData.get(sex).parts;
+        if (!parts.has(name))
+        {
+            CcpLog.CCP_LOGWARN("Part '%s' does not exist, by doing this you will not add it to the library data just to this instance of CjsAvatarLibDataMgr", name);
+        }
+        parts.set(name, CjsAvatarLibDataMgr.generatePartData(partData));
+        return true;
+    }
+
+    /**
+     * Installs one colour set.
+     *
+     * Modelled on: EveSOFDataMgr::UpdateHull (EveSOFDataMgr.cpp:365-379)
+     * @param {string} name The colour set's name.
+     * @param {import("./CjsAvatarLibDataColorSet.js").CjsAvatarLibDataColorSet} colorSetData The colour set.
+     * @returns {boolean} True.
+     */
+    UpdateColorSet(name, colorSetData)
+    {
+        if (!this._colorSetData.has(name))
+        {
+            CcpLog.CCP_LOGWARN("Colour set '%s' does not exist, by doing this you will not add it to the library data just to this instance of CjsAvatarLibDataMgr", name);
+        }
+        this._colorSetData.set(name, CjsAvatarLibDataMgr.generateColorSetData(colorSetData));
+        return true;
+    }
+
+    /**
+     * @param {string} name The sex's name.
+     * @returns {boolean} Whether the sex is installed.
+     */
+    HasSexData(name)
+    {
+        return this._sexData.has(name);
+    }
+
+    /**
+     * @param {string} name The sex's name.
+     * @returns {CjsAvatarLibSexData|null} Its record, or null when it is not installed.
+     */
+    GetSexData(name)
+    {
+        return this._sexData.get(name) ?? null;
+    }
+
+    /**
+     * @param {string} sex The sex's name.
+     * @param {string} name The part type's name.
+     * @returns {boolean} Whether the sex is installed with that part type.
+     */
+    HasPartTypeData(sex, name)
+    {
+        const sexData = this._sexData.get(sex);
+        return sexData !== undefined && sexData.partTypes.has(name);
+    }
+
+    /**
+     * @param {string} sex The sex's name.
+     * @param {string} name The part type's name.
+     * @returns {CjsAvatarLibPartTypeData|null} Its record, or null when it is not installed.
+     */
+    GetPartTypeData(sex, name)
+    {
+        const sexData = this._sexData.get(sex);
+        return sexData === undefined ? null : sexData.partTypes.get(name) ?? null;
+    }
+
+    /**
+     * @param {string} sex The sex's name.
+     * @param {string} name The part's name.
+     * @returns {boolean} Whether the sex is installed with that part.
+     */
+    HasPartData(sex, name)
+    {
+        const sexData = this._sexData.get(sex);
+        return sexData !== undefined && sexData.parts.has(name);
+    }
+
+    /**
+     * @param {string} sex The sex's name.
+     * @param {string} name The part's name.
+     * @returns {CjsAvatarLibPartData|null} Its record, or null when it is not installed.
+     */
+    GetPartData(sex, name)
+    {
+        const sexData = this._sexData.get(sex);
+        return sexData === undefined ? null : sexData.parts.get(name) ?? null;
+    }
+
+    /**
+     * @param {string} name The colour set's name.
+     * @returns {boolean} Whether the colour set is installed.
+     */
+    HasColorSetData(name)
+    {
+        return this._colorSetData.has(name);
+    }
+
+    /**
+     * @param {string} name The colour set's name.
+     * @returns {CjsAvatarLibColorSetData|null} Its record, or null when it is not installed.
+     */
+    GetColorSetData(name)
+    {
+        return this._colorSetData.get(name) ?? null;
+    }
+
+    /**
+     * Generates a sex's record, with its part types and parts, and installs it.
+     *
+     * Modelled on: EveSOFDataMgr::LoadHullData (EveSOFDataMgr.cpp:645-668)
+     * @param {import("./CjsAvatarLibDataSex.js").CjsAvatarLibDataSex} sexData The sex.
+     * @param {string} [name] The name to key it by; its own by default.
+     * @returns {boolean} False when it or an item repeats a name; nothing of the sex is installed then.
+     */
+    _LoadSexData(sexData, name = sexData.name)
+    {
+        if (this._sexData.has(name))
+        {
+            CcpLog.CCP_LOGERR("Found a duplicate sex name: %s", name);
+            return false;
+        }
+
+        const partTypes = new Map();
+        for (let i = 0; i < sexData.partTypes.length; i++)
+        {
+            const partType = sexData.partTypes[i];
+            if (partTypes.has(partType.name))
+            {
+                CcpLog.CCP_LOGERR("Found a duplicate part type name: %s", partType.name);
+                return false;
+            }
+            partTypes.set(partType.name, CjsAvatarLibDataMgr.generatePartTypeData(partType));
+        }
+
+        const parts = new Map();
+        for (let i = 0; i < sexData.parts.length; i++)
+        {
+            const part = sexData.parts[i];
+            if (parts.has(part.name))
+            {
+                CcpLog.CCP_LOGERR("Found a duplicate part name: %s", part.name);
+                return false;
+            }
+            parts.set(part.name, CjsAvatarLibDataMgr.generatePartData(part));
+        }
+
+        this._sexData.set(name, {
+            name,
+            skeletonResFilePath: sexData.skeletonResFilePath,
+            soleBones: sexData.soleBones.slice(),
+            partTypes,
+            parts
+        });
+        CcpLog.CCP_LOGNOTICE("Character library: loaded %s, %d part types, %d parts", name, partTypes.size, parts.size);
+        return true;
+    }
+
+    /**
+     * Generates a part type's record.
+     *
+     * Modelled on: EveSOFDataMgr::GenerateHullData (EveSOFDataMgr.cpp:674)
+     * @param {import("./CjsAvatarLibDataPartType.js").CjsAvatarLibDataPartType} partType The part type.
+     * @returns {CjsAvatarLibPartTypeData} Its record.
+     */
+    static generatePartTypeData(partType)
+    {
+        return { name: partType.name, buildKind: partType.buildKind };
+    }
+
+    /**
+     * Generates a part's record. Measured facts are fields the library builder wrote, copied here as Carbon copies
+     * `m_boundingSphere` (EveSOFDataMgr.cpp:679).
+     *
+     * Modelled on: EveSOFDataMgr::GenerateHullData (EveSOFDataMgr.cpp:674)
+     * @param {import("./CjsAvatarLibDataPart.js").CjsAvatarLibDataPart} part The part.
+     * @returns {CjsAvatarLibPartData} Its record.
+     */
+    static generatePartData(part)
+    {
+        const maps = new Map();
+        for (let i = 0; i < part.maps.length; i++) maps.set(part.maps[i].name, part.maps[i].resFilePath);
+
+        return {
+            name: part.name,
+            category: part.category,
+            geometryResFilePath: part.geometryResFilePath,
+            variation: part.variation,
+            maps,
+            colorSets: part.colorSets.slice(),
+            numColorAreas: part.numColorAreas,
+            dependants: part.dependants.slice(),
+            soleLift: part.soleLift,
+            solePitch: part.solePitch
+        };
+    }
+
+    /**
+     * Generates a colour set's record.
+     *
+     * Modelled on: EveSOFDataMgr::GenerateFactionData (EveSOFDataMgr.cpp:1266)
+     * @param {import("./CjsAvatarLibDataColorSet.js").CjsAvatarLibDataColorSet} colorSet The colour set.
+     * @returns {CjsAvatarLibColorSetData} Its record.
+     */
+    static generateColorSetData(colorSet)
+    {
+        const colors = [], specularColors = [];
+        for (let i = 0; i < colorSet.colors.length; i++) colors.push(Float32Array.from(colorSet.colors[i]));
+        for (let i = 0; i < colorSet.specularColors.length; i++) specularColors.push(Float32Array.from(colorSet.specularColors[i]));
+        return { name: colorSet.name, colors, specularColors };
+    }
+
+}
