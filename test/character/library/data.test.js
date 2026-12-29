@@ -1,0 +1,161 @@
+// A synthetic library supplied as data. No builder, resource reader or provider is installed.
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+    CjsAvatarLibData, CjsAvatarLibDataColorSet, CjsAvatarLibDataMap, CjsAvatarLibDataMgr,
+    CjsAvatarLibDataPart, CjsAvatarLibDataPartType, CjsAvatarLibDataSex
+} from "../../../npm/dist/character/avatar/library/index.js";
+
+/** A boot, its part type and a shared colour set. */
+function library()
+{
+    const data = new CjsAvatarLibData();
+    const female = new CjsAvatarLibDataSex();
+    female.name = "female";
+    female.skeletonResFilePath = "res:/example/skeleton.gr2";
+    female.soleBones = [ "LeftFoot", "RightFoot" ];
+    data.female = female;
+
+    const type = new CjsAvatarLibDataPartType();
+    type.name = "feet";
+    type.buildKind = "skinnedMesh";
+    female.partTypes.push(type);
+
+    const boot = new CjsAvatarLibDataPart();
+    boot.name = "boot";
+    boot.category = type.name;
+    boot.geometryResFilePath = "res:/example/boot.black";
+    boot.variation = "v01";
+    boot.numColorAreas = 2;
+    boot.colorSets = [ "brown" ];
+    boot.soleLift = 0.0625;
+    boot.solePitch = 8;
+    const map = new CjsAvatarLibDataMap();
+    map.name = "_d";
+    map.resFilePath = "res:/example/boot_d.png";
+    boot.maps.push(map);
+    female.parts.push(boot);
+
+    const brown = new CjsAvatarLibDataColorSet();
+    brown.name = "brown";
+    brown.colors = [ [ 0.2, 0.1, 0.05, 1 ], [ 0, 0, 0, 1 ], [ 1, 1, 1, 1 ] ];
+    brown.specularColors = [ [ 0.4, 0.3, 0.2, 0.5 ] ];
+    data.colorSets.push(brown);
+    return data;
+}
+
+test("SetData derives records by sex and shares colour sets at the root", () =>
+{
+    const mgr = new CjsAvatarLibDataMgr();
+    assert.equal(mgr.SetData(library()), true);
+    const female = mgr.GetSexData("female");
+    assert.equal(female.skeletonResFilePath, "res:/example/skeleton.gr2");
+    assert.deepEqual(female.soleBones, [ "LeftFoot", "RightFoot" ]);
+    assert.equal(mgr.GetPartTypeData("female", "feet").buildKind, "skinnedMesh");
+    assert.equal(mgr.HasPartData("female", "boot"), true);
+    assert.equal(mgr.GetPartData("male", "boot"), null);
+
+    const boot = mgr.GetPartData("female", "boot");
+    assert.equal(boot, female.parts.get("boot"));
+    assert.equal(boot.category, "feet");
+    assert.equal(boot.geometryResFilePath, "res:/example/boot.black");
+    assert.equal(boot.variation, "v01");
+    assert.equal(boot.soleLift, 0.0625);
+    assert.equal(boot.solePitch, 8);
+    assert.equal(boot.maps.get("_d"), "res:/example/boot_d.png");
+    const brown = mgr.GetColorSetData(boot.colorSets[0]);
+    assert.deepEqual(brown.colors[0], Float32Array.of(0.2, 0.1, 0.05, 1));
+    assert.deepEqual(brown.specularColors[0], Float32Array.of(0.4, 0.3, 0.2, 0.5));
+
+    assert.equal(mgr.SetData(new CjsAvatarLibData()), true);
+    assert.equal(mgr.HasSexData("female"), false);
+    assert.equal(mgr.HasColorSetData("brown"), false);
+});
+
+test("edits reach the derived records only when the corresponding item is installed again", () =>
+{
+    const data = library();
+    const mgr = new CjsAvatarLibDataMgr();
+    assert.equal(mgr.SetData(data), true);
+    const boot = data.female.parts[0];
+    const brown = data.colorSets[0];
+    const original = mgr.GetPartData("female", "boot");
+    boot.numColorAreas = 3;
+    boot.maps[0].resFilePath = "res:/example/new_d.png";
+    brown.colors[0][0] = 0.75;
+    assert.equal(mgr.GetPartData("female", "boot"), original);
+    assert.equal(original.numColorAreas, 2);
+    assert.equal(original.maps.get("_d"), "res:/example/boot_d.png");
+
+    assert.equal(mgr.UpdatePart("female", "boot", boot), true);
+    const edited = mgr.GetPartData("female", "boot");
+    assert.equal(edited.numColorAreas, 3);
+    assert.equal(edited.maps.get("_d"), "res:/example/new_d.png");
+    assert.equal(mgr.GetColorSetData("brown").colors[0][0], Math.fround(0.2));
+    assert.equal(mgr.UpdateColorSet("brown", brown), true);
+    assert.equal(mgr.GetColorSetData("brown").colors[0][0], 0.75);
+});
+
+test("a whole sex update replaces its parts and any individually installed types", () =>
+{
+    const data = library();
+    const mgr = new CjsAvatarLibDataMgr();
+    assert.equal(mgr.SetData(data), true);
+    const female = data.female;
+    const type = new CjsAvatarLibDataPartType();
+    type.name = "hair";
+    const boot = mgr.GetPartData("female", "boot");
+    type.buildKind = "hair";
+    female.soleBones.pop();
+    assert.equal(mgr.UpdatePartType("female", "hair", type), true);
+    assert.equal(mgr.GetPartTypeData("female", "hair").buildKind, "hair");
+    assert.equal(mgr.GetPartData("female", "boot"), boot);
+    assert.deepEqual(mgr.GetSexData("female").soleBones, [ "LeftFoot", "RightFoot" ]);
+
+    female.parts.pop();
+    assert.equal(mgr.UpdateSex("female", female), true);
+    assert.deepEqual(mgr.GetSexData("female").soleBones, [ "LeftFoot" ]);
+    assert.equal(mgr.HasPartData("female", "boot"), false);
+    assert.equal(mgr.HasPartTypeData("female", "hair"), false);
+    assert.equal(mgr.HasPartTypeData("female", "feet"), true);
+    assert.equal(mgr.HasColorSetData("brown"), true);
+});
+
+test("SetData rejects duplicate names in each table", () =>
+{
+    const mgr = new CjsAvatarLibDataMgr();
+    const data = library();
+    const other = library();
+    data.male = other.female;
+    assert.equal(mgr.SetData(data), false);
+    data.male.name = "male";
+    assert.equal(mgr.SetData(data), true);
+    assert.equal(mgr.HasPartData("male", "boot"), true);
+
+    for (const table of [ "parts", "partTypes" ])
+    {
+        const duplicate = library();
+        duplicate.female[table].push(other.female[table][0]);
+        assert.equal(mgr.SetData(duplicate), false, table);
+        assert.equal(mgr.HasSexData("female"), false);
+    }
+
+    data.colorSets.push(other.colorSets[0]);
+    assert.equal(mgr.SetData(data), false);
+    assert.equal(mgr.HasSexData("female"), true);
+});
+
+test("a ready-made GetValues JSON document installs the same records in a fresh manager", () =>
+{
+    const data = library();
+    const original = new CjsAvatarLibDataMgr();
+    assert.equal(original.SetData(data), true);
+
+    const json = JSON.parse(JSON.stringify(data.GetValues()));
+    const restored = CjsAvatarLibData.from(json, { source: "json" });
+    const mgr = new CjsAvatarLibDataMgr();
+    assert.equal(mgr.SetData(restored), true);
+    assert.deepEqual(mgr.GetSexData("female"), original.GetSexData("female"));
+    assert.deepEqual(mgr.GetColorSetData("brown"), original.GetColorSetData("brown"));
+    assert.equal(mgr.GetSexData("male"), null);
+});
