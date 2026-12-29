@@ -11,14 +11,15 @@ import { CjsAvatarLibDataSceneEffect } from "./CjsAvatarLibDataSceneEffect.js";
 import { CjsAvatarLibDataTextureRole } from "./CjsAvatarLibDataTextureRole.js";
 import { CjsAvatarLibDataMorphCorrection } from "./CjsAvatarLibDataMorphCorrection.js";
 import { CjsAvatarLibDataWeightCorrection } from "./CjsAvatarLibDataWeightCorrection.js";
+import { CjsAvatarLibDataEffectSetup } from "./CjsAvatarLibDataEffectSetup.js";
 
 /**
  * The library's generic: the rows both sexes share for composition and for each area's effect. Compose and the doll
  * read the composition rows as plain data (`CjsAvatarCompositor`, `CjsAvatarSources`, `CjsAvatarStepComposeInputs`,
  * `CjsAvatarDoll`, `CjsAvatarDollPublisher`): the targets and their outputs, the bake order, the operations, the
  * output bindings, the neutral and material layers, the texture encodings and the debug rows. The factory's area
- * effect setup reads the area shader rows, the atlas and the V5 entries; the bake and the areas read the foundation's
- * and the support maps' rows. Inert; our own default document supplies it
+ * effect setup reads the area shader rows, the atlas, the V5 entries, the effect swaps and the space reflections; the
+ * bake and the areas read the foundation's and the support maps' rows. Inert; our own default document supplies it
  * (`library/defaults/defaultLibrary.json`).
  *
  * Modelled on: EveSOFDataGeneric (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:2337-2393)
@@ -73,7 +74,12 @@ import { CjsAvatarLibDataWeightCorrection } from "./CjsAvatarLibDataWeightCorrec
     [ meta.ATTR, "lashMaps", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "eyelashOutput", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "eyelashColors", meta.READWRITE | meta.PERSIST ],
-    [ meta.ATTR, "eyelashNumColorAreas", meta.READWRITE | meta.PERSIST ]
+    [ meta.ATTR, "eyelashNumColorAreas", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "bodyEffects", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "garmentEffects", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "meshDependantEffects", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "swapEffectSetups", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "spaceReflections", meta.READ | meta.PERSIST ]
   ]
 })
 export class CjsAvatarLibDataGeneric extends IRoot
@@ -292,5 +298,35 @@ export class CjsAvatarLibDataGeneric extends IRoot
     /** The colour areas the eyelashes paint: areas 1 to this count, 0 for none. */
     @type.int32
     eyelashNumColorAreas = 0;
+
+    /**
+     * The effect path a body area (a carrier's, the generic head's) draws (`value`) in place of the one it authors
+     * (`name`), both normalised as a res path: the effects the client's baked characters draw those areas with.
+     */
+    @type.list("CjsDataString")
+    bodyEffects = new BlueList();
+
+    /** The effect path a meshed part's area draws (`value`) in place of the one it authors (`name`), as `bodyEffects`. */
+    @type.list("CjsDataString")
+    garmentEffects = new BlueList();
+
+    /** The effect path a mesh dependant's area draws (`value`) in place of the one it authors (`name`), as `bodyEffects`. */
+    @type.list("CjsDataString")
+    meshDependantEffects = new BlueList();
+
+    /**
+     * The textures and values an area takes for the effect it draws in place of its own, keyed by that effect's path:
+     * the lookups and values the effect samples that the area's own file, authored for another effect, does not hold.
+     */
+    @type.list("CjsAvatarLibDataEffectSetup")
+    swapEffectSetups = new BlueList();
+
+    /**
+     * Under V5 scene inputs, each consumer group's environment reflection response (`name`, the group): its effects'
+     * `MaterialSpaceReflection`, the garment weight, the roughness at full and at zero gloss, and the reflectance at
+     * normal incidence. A group no row keys takes none.
+     */
+    @type.list("CjsDataVector4")
+    spaceReflections = new BlueList();
 
 }

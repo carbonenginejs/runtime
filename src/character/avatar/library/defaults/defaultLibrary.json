@@ -11513,7 +11513,132 @@
         1
       ]
     ],
-    "eyelashNumColorAreas": 1
+    "eyelashNumColorAreas": 1,
+    "bodyEffects": [
+      {
+        "_type": "CjsDataString",
+        "name": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfdoublelinear.fx",
+        "value": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double.fx"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdflinear.fx",
+        "value": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_single.fx"
+      }
+    ],
+    "garmentEffects": [
+      {
+        "_type": "CjsDataString",
+        "name": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfdoublelinear.fx",
+        "value": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double.fx"
+      }
+    ],
+    "meshDependantEffects": [
+      {
+        "_type": "CjsDataString",
+        "name": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfdoublelinear.fx",
+        "value": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double.fx"
+      }
+    ],
+    "swapEffectSetups": [
+      {
+        "_type": "CjsAvatarLibDataEffectSetup",
+        "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double.fx",
+        "textures": [
+          {
+            "_type": "CjsDataPath",
+            "name": "FresnelLookupMap",
+            "resFilePath": "res:/texture/global/brdflibrary.dds"
+          }
+        ],
+        "parameters": [
+          {
+            "_type": "CjsDataVector4",
+            "name": "Material2SpecularFactors",
+            "value": [
+              3,
+              0,
+              1,
+              1
+            ]
+          },
+          {
+            "_type": "CjsDataVector4",
+            "name": "Material2SpecularCurve",
+            "value": [
+              50,
+              300,
+              0.20000000298023224,
+              10
+            ]
+          },
+          {
+            "_type": "CjsDataVector4",
+            "name": "Material2SpecularColor",
+            "value": [
+              3,
+              3,
+              3,
+              1
+            ]
+          },
+          {
+            "_type": "CjsDataVector4",
+            "name": "Material2LibraryID",
+            "value": [
+              10,
+              23,
+              26,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "_type": "CjsAvatarLibDataEffectSetup",
+        "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_single.fx",
+        "textures": [
+          {
+            "_type": "CjsDataPath",
+            "name": "BeckmannLookup",
+            "resFilePath": "res:/texture/global/beckmannspecular.dds"
+          }
+        ],
+        "parameters": []
+      }
+    ],
+    "spaceReflections": [
+      {
+        "_type": "CjsDataVector4",
+        "name": "headSkinMeshes",
+        "value": [
+          0,
+          0.11999999731779099,
+          0.5199999809265137,
+          0.02800000086426735
+        ]
+      },
+      {
+        "_type": "CjsDataVector4",
+        "name": "bodyCarriers",
+        "value": [
+          0,
+          0.11999999731779099,
+          0.5199999809265137,
+          0.02800000086426735
+        ]
+      },
+      {
+        "_type": "CjsDataVector4",
+        "name": "garment",
+        "value": [
+          1,
+          0.03500000014901161,
+          0.3400000035762787,
+          0.06499999761581421
+        ]
+      }
+    ]
   },
   "colorSets": [],
   "patterns": []

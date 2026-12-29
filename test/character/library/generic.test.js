@@ -44,7 +44,8 @@ test("every composition row the kept compose classes and the doll read is the ol
     contains(values.generic.targetOrder, g.targetOrder.map(target => ({ target: target.target, outputs: target.outputs })), "targetOrder");
     for (const key of [ "bakeOrder", "operations", "outputBindings", "coverageChannel", "coverageClears", "coverageClearOperation",
         "colorizedOperation", "colorizedPlainOperation", "patternOperation", "neutralLayers", "neutralOperation", "materialMaps", "materialOperation",
-        "textureEncodings", "medianAlphaStride", "debugTextures", "debugColors", "debugColorScales", "debugColorMap", "textureAtlasParameter", "v5Effects" ])
+        "textureEncodings", "medianAlphaStride", "debugTextures", "debugColors", "debugColorScales", "debugColorMap", "textureAtlasParameter", "v5Effects", "bodyEffects", "garmentEffects",
+        "meshDependantEffects", "swapEffectSetups", "spaceReflections" ])
     {
         contains(values.generic[key], g[key], key);
     }
