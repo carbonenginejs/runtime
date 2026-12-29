@@ -6,7 +6,7 @@
 // takes from its carrier), and each area's effect set up from the generic (its placement moved into its atlas region,
 // the rules' `DecalClip`, the default textures), its batch (a hair style's hair-shader areas drawn transparent) and
 // the consumer group it joins on the doll (the head's by the sex's mesh lists, a carrier's, a garment's, hair's by
-// region).
+// region), and the composed outputs bound to each group by the binding table.
 //
 // Headless and GPU-free. Game files are never committed (org rule): the test reads through tools-core's service and
 // skips when it is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510); the build is the one the service
@@ -226,6 +226,21 @@ test("the factory builds both sexes on real content, setting up every area from 
         }
         assert.ok(drawn > 0, sex + ": the hair draws");
         assert.equal(group("headSkinMeshes").includes(built.GetAreas(TriBatchType.TRIBATCHTYPE_TRANSPARENT)[0].effect), false);
+
+        // Bindings: each binding row's composed output is bound to its parameter on every effect of its group.
+        let bound = 0;
+        for (const row of generic.outputBindings)
+        {
+            const texture = doll.GetTarget(row.output);
+            if (texture === null) continue;
+            for (const effect of group(row.consumer))
+            {
+                const parameter = effect.resources.find(entry => entry.name === row.parameter);
+                assert.equal(parameter.resource, texture, sex + ": " + row.consumer + " " + row.parameter + " samples " + row.output);
+                bound++;
+            }
+        }
+        assert.ok(bound > 0, sex + ": outputs are bound");
 
         // Default textures: every BRDF area holds its shader's default lookup maps, unless it authors its own.
         for (const mesh of model.meshes)

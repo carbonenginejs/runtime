@@ -117,6 +117,7 @@ export class CjsAvatarLibFactory
             if (slot.buildKind === "") continue;
             this[CjsAvatarLibFactory.SETUP[slot.buildKind]](plan, slot, doll, first);
         }
+        this.SetupBindings(plan, doll);
         doll.MoveMeshesFirst(first);
         this.SetupSole(plan, doll);
 
@@ -677,6 +678,55 @@ export class CjsAvatarLibFactory
     SetupMorph(plan, slot, doll, first)
     {
         CcpLog.CCP_LOGWARN("Character library: the morph is not built yet");
+    }
+
+    /**
+     * Binds the composed outputs to the built areas that sample them, by the generic's binding table
+     * (`outputBindings`): each row's output to its parameter on every effect of its consumer group
+     * (`TriTextureParameter::SetResource`, `TriTextureParameter.cpp:247-269`), the texture parameter added where the
+     * effect authors none (`Tr2Effect::SetResourceTexture2D`, `Tr2Effect.cpp:2287-2298`). Then every other texture a
+     * consumer samples through one of the generic's `materialMaps` is handed to the doll to be sampled as full colour
+     * (`CjsAvatarDoll.SetMaterialExpansion`). A plan with no bake composes nothing, so its areas keep their own maps.
+     *
+     * Ours: the consumer groups and the binding table are data, as `CjsAvatarBuildLayer.bind` bound them.
+     * @adapted the outputs bind when the doll is built, before they are first composed, so an area samples its output's
+     *   cleared target until the output composes.
+     * @param {CjsAvatarPlan} plan The plan: the generic it was set up against.
+     * @param {CjsAvatarDoll} doll The doll, its slots built and composed, its areas in their consumer groups.
+     * @returns {void}
+     */
+    SetupBindings(plan, doll)
+    {
+        const generic = plan.genericData, bound = new Set();
+        for (let i = 0; i < generic.outputBindings.length; i++)
+        {
+            const row = generic.outputBindings[i], effects = doll.consumers.get(row.consumer), texture = doll.GetTarget(row.output);
+            if (effects === undefined || texture === null) continue;
+
+            for (let j = 0; j < effects.length; j++)
+            {
+                // An area that authors no slot of the name gets one, as Carbon's SetResourceTexture2D adds the texture
+                // parameter an effect lacks (Tr2Effect.cpp:2287-2298); a resource of the name that is no texture stays.
+                const effect = effects[j];
+                if (effect.GetResourceByName(row.parameter) === null) effect.SetResourceTexture2D(row.parameter);
+                const parameter = BeClasses.DynamicCast(effect.GetResourceByName(row.parameter), TriTextureParameter);
+                if (parameter === null) continue;
+                parameter.SetResource(texture);
+                bound.add(parameter);
+            }
+        }
+
+        for (const effects of doll.consumers.values())
+        {
+            for (let i = 0; i < effects.length; i++)
+            {
+                for (let j = 0; j < generic.materialMaps.length; j++)
+                {
+                    const parameter = BeClasses.DynamicCast(effects[i].GetResourceByName(generic.materialMaps[j]), TriTextureParameter);
+                    if (parameter !== null && !bound.has(parameter) && parameter.resourcePath !== "") doll.SetMaterialExpansion(parameter.resourcePath, parameter, generic);
+                }
+            }
+        }
     }
 
     /**
