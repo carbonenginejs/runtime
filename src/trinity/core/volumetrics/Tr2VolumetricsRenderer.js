@@ -56,10 +56,11 @@ const FOG_LIGHT_BITS = new Uint32Array(FOG_LIGHTS.buffer); // alloc: uint32 view
  * raymarch the froxels, then apply them over the scene with one alpha-blended screen quad. EveSpaceScene's
  * RenderVolumetrics calls RenderFog for the view the render driver draws.
  *
- * The froxel passes are Carbon's shipped compute effects on every backend. WebGPU translates them to WGSL; it cannot
- * store to R11G11B10, so the froxel volume is stored as rgba16float. The reflection set's in-place raymarch
- * (INPUT_SOURCE_OUTPUT_TEXTURE) reads back its own storage texture, which needs texture-formats-tier2; without it
- * that permutation is not selected and reflections take Carbon's empty fog texture (RenderFogIntoReflectionMap).
+ * The froxel passes are Carbon's shipped compute effects on every backend, and the froxel volume is RGBA16F, because
+ * those shaders keep the accumulated density in its alpha (see _RenderFog_Resources). WebGPU translates them to WGSL.
+ * The reflection set's in-place raymarch (INPUT_SOURCE_OUTPUT_TEXTURE) reads back its own storage texture, which
+ * needs texture-formats-tier2; without it that permutation is not selected and reflections take Carbon's empty fog
+ * texture (RenderFogIntoReflectionMap).
  * WebGL2 has no compute, so its render context runs each dispatch as fragment draws into the volume's layers.
  */
 @be.define({
@@ -864,7 +865,7 @@ export class Tr2VolumetricsRenderer extends IRoot
    * - advances a temporal view's golden-ratio jitter;
    * - uploads the fog constants (_UpdatePerObjectData) to the compute stage's per-object register (PER_OBJECT_VS, the
    *   value of Carbon's static GetPerObjectVSStartRegister);
-   * - calculates the froxels into an R11G11B10 3D volume;
+   * - calculates the froxels into an RGBA16F 3D volume;
    * - for a temporal view, filters them against last frame's, ping-ponging two persistent volumes cleared to
    *   (0, 0, 0, 1);
    * - raymarches them front to back;
@@ -875,6 +876,9 @@ export class Tr2VolumetricsRenderer extends IRoot
    *   - **Constants.** They are filled into a FogPerObjectData record and copied into the locked buffer as bytes, so
    *   the bit-field light words arrive intact.
    *   - **Pool handles.** They are released explicitly; the froxel handle is returned to the caller, who releases it.
+   * @adapted RGBA16F froxels where cpp:680 makes R11G11B10: the shipped .sm_depth Raymarch and Apply store and read w.
+   *   RaymarchFroxels stores the accumulated density in the froxel's alpha and ApplyFroxels takes its transmittance
+   *   from it; the checkout's R11G11B10, and its float3 RaymarchFroxels.fx and Volumetrics.fxh, drop it.
    * @renamed RenderFog
    * @param {Tr2VolumetricsRendererFogViewDependentResources} resources The view's froxel effects and temporal state.
    * @param {object} renderContext The context to draw through.
@@ -986,7 +990,8 @@ export class Tr2VolumetricsRenderer extends IRoot
       if (Failed(this._fogConstantBuffer.Unlock(renderContext))) return null;
       if (Failed(renderContext.SetConstants(this._fogConstantBuffer, ShaderType.COMPUTE_SHADER, PER_OBJECT_VS))) return null;
 
-      const dimensions = Tr2BitmapDimensions.create__AllFields(TextureType.TEX_TYPE_3D, PixelFormat.PIXEL_FORMAT_R11G11B10_FLOAT,
+      // Carbon creates R11G11B10 (cpp:680); the shipped shaders need the alpha: see the @adapted line above.
+      const dimensions = Tr2BitmapDimensions.create__AllFields(TextureType.TEX_TYPE_3D, PixelFormat.PIXEL_FORMAT_R16G16B16A16_FLOAT,
         width, height, depth, 1, 1);
       const froxelUsage = Tr2GpuUsage.UNORDERED_ACCESS | Tr2GpuUsage.SHADER_RESOURCE;
       const fogFroxels = gpuResourcePool.GetTempTexture("FogFroxels", dimensions, froxelUsage);
