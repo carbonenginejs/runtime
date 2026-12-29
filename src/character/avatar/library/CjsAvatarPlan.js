@@ -55,6 +55,13 @@ export class CjsAvatarPlan
     sexData = null;
 
     /**
+     * The generic's record the plan was set up against, which every slot's build reads (the factory's area setup and
+     * the bakes), or null when the plan is not set up.
+     * @type {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibGenericData|null}
+     */
+    genericData = null;
+
+    /**
      * The slots by name: the part list's, then the dependants', then the bakes in the order their parts name them.
      * @type {Map<string, CjsAvatarPlanSlot>}
      */
@@ -71,6 +78,7 @@ export class CjsAvatarPlan
     Setup(partData, dataMgr)
     {
         this.slots.clear();
+        this.genericData = dataMgr.GetGenericData();
         this.sexData = dataMgr.GetSexData(partData.sex);
         if (this.sexData === null)
         {
@@ -208,7 +216,8 @@ export class CjsAvatarPlan
 
     /**
      * The slots whose builds differ between two plans: each slot one plan fills and the other does not, and each slot
-     * both fill whose reads differ.
+     * both fill whose reads differ; every slot when the plans read different generics, since every slot's build
+     * reads it.
      *
      * Ours: Carbon rebuilds a whole object from its DNA. The register gains the per-slot reads at the switch.
      * @param {CjsAvatarPlan} from The plan built.
@@ -217,11 +226,11 @@ export class CjsAvatarPlan
      */
     static compare(from, to)
     {
-        const changed = [];
+        const changed = [], all = from.genericData !== to.genericData;
         for (const [ name, slot ] of to.slots)
         {
             const was = from.slots.get(name);
-            if (was === undefined || !CjsAvatarPlan.readsEqual(was.reads, slot.reads)) changed.push(name);
+            if (all || was === undefined || !CjsAvatarPlan.readsEqual(was.reads, slot.reads)) changed.push(name);
         }
         for (const name of from.slots.keys())
         {

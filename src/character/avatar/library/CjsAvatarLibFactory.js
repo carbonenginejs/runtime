@@ -136,7 +136,7 @@ export class CjsAvatarLibFactory
     {
         const source = slot.part.model.meshes, meshes = [];
         for (let i = 0; i < source.length; i++) meshes.push(blue.classes.CloneTo(source[i]));
-        this.SetupShaders(slot, meshes);
+        this.SetupShaders(plan, slot, meshes);
 
         const dollSlot = new CjsAvatarDollSlot();
         doll.AddMeshes(dollSlot, meshes);
@@ -152,13 +152,14 @@ export class CjsAvatarLibFactory
      * Modelled on: EveSOF::SetupShaders (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:2364-2389)
      * Carbon fills each batch's areas with new effects from the hull's data (`FillMeshAreaVector`, EveSOF.cpp:816-883);
      * a part's areas come authored in its model, so each copied area's effect is set up in place.
+     * @param {CjsAvatarPlan} plan The plan: the generic it was set up against.
      * @param {import("./CjsAvatarPlan.js").CjsAvatarPlanSlot} slot The slot.
      * @param {import("../../../trinity/core/mesh/Tr2Mesh.js").Tr2Mesh[]} meshes Its copied meshes.
      * @returns {void}
      */
-    SetupShaders(slot, meshes)
+    SetupShaders(plan, slot, meshes)
     {
-        const generic = this.dataMgr.GetGenericData(), partType = slot.reads[0].partType, moves = [];
+        const generic = plan.genericData, partType = slot.reads[0].partType, moves = [];
         for (let i = 0; i < meshes.length; i++)
         {
             const mesh = meshes[i];

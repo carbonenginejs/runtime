@@ -138,6 +138,20 @@ test("installing a pattern again rebuilds the slots that read it", () =>
     assert.deepEqual(CjsAvatarPlan.compare(before, plan(parts)), [ "tattoo", "skin" ]);
 });
 
+test("installing the generic again rebuilds every slot", () =>
+{
+    const mgr = new CjsAvatarLibDataMgr();
+    assert.equal(mgr.SetData(data), true);
+    const before = new CjsAvatarPlan(), after = new CjsAvatarPlan();
+    before.Setup(recipe(), mgr);
+    assert.equal(before.genericData, mgr.GetGenericData());
+
+    assert.equal(mgr.UpdateGeneric(data.generic), true);
+    after.Setup(recipe(), mgr);
+    assert.deepEqual(CjsAvatarPlan.compare(before, after), [ ...after.slots.keys() ]);
+    assert.equal(after.slots.size, 5);
+});
+
 test("an unknown worn part leaves its slot for the carrier", () =>
 {
     const parts = recipe();
