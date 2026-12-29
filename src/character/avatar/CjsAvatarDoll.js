@@ -68,7 +68,8 @@ import { CjsAvatar } from "./CjsAvatar.js";
  */
 
 /**
- * What the debug draw keeps for a parameter it binds (`CjsAvatarDoll._debugSaved`): what the parameter held before,
+ * What the debug draw keeps for a parameter it binds (`CjsAvatarDoll._debugSaved`, at the parameter's index in
+ * `CjsAvatarDoll._debugParameters`): what the parameter held before,
  * which it puts back, and the flat texture it last gave the parameter; either is null once resMan let go of it
  * (`CjsAvatarDoll.RemoveCachedData`).
  * @typedef {{ original: ITr2TextureProvider|null, flat: TriTextureRes|null }} CjsAvatarDollDebugSaved
@@ -326,12 +327,18 @@ export class CjsAvatarDoll extends IRoot
     _debugTextures = [];
 
     /**
-     * @type {Map<TriTextureParameter, CjsAvatarDollDebugSaved>} Each parameter the debug draw binds: what it held before,
-     *   which `_EndDebugMode` puts back, and the flat texture it was last given. Not a decorated member: it is keyed by
-     *   parameter. `IsGood` renews each original, `RemoveCachedData` lets go of one as of a slot entry, and
-     *   `RebuildCachedData` fills it again.
+     * @type {TriTextureParameter[]} Each parameter the debug draw binds; what is kept for it is at the same index in
+     *   `_debugSaved`. Not a decorated member: the two are plain lists, so the per-frame asks walk them by index.
      */
-    _debugSaved = new Map();
+    _debugParameters = [];
+
+    /**
+     * @type {CjsAvatarDollDebugSaved[]} What the debug draw keeps for each parameter in `_debugParameters`, at the same
+     *   index: what it held before, which `_EndDebugMode` puts back, and the flat texture it was last given. `IsGood`
+     *   renews each original, `RemoveCachedData` lets go of one as of a slot entry, and `RebuildCachedData` fills it
+     *   again.
+     */
+    _debugSaved = [];
 
     /**
      * @type {Map<string, ArrayLike<number>>} Each slot's colour in the debug draw (`debugColors`), by slot name, kept
@@ -817,7 +824,7 @@ export class CjsAvatarDoll extends IRoot
                     for (const parameter of area.effect.resources)
                     {
                         parameters.add(parameter);
-                        this._debugSaved.delete(parameter);
+                        this._DeleteDebugSaved(parameter);
                     }
                 }
 
@@ -835,7 +842,7 @@ export class CjsAvatarDoll extends IRoot
                 if (area.effect !== null)
                 {
                     effects.add(area.effect);
-                    if (!area.effect.IsDestructed()) for (const parameter of area.effect.resources) this._debugSaved.delete(parameter);
+                    if (!area.effect.IsDestructed()) for (const parameter of area.effect.resources) this._DeleteDebugSaved(parameter);
                 }
                 for (const owner of Array.from(area.GetOwnerMeshes()))
                 {
@@ -854,6 +861,19 @@ export class CjsAvatarDoll extends IRoot
             expansion.parameters = expansion.parameters.filter(parameter => !parameters.has(parameter));
             if (expansion.parameters.length === 0) this._ReleaseExpansion(path);
         }
+    }
+
+    /**
+     * Lets go of what the debug draw keeps for a parameter (`_debugSaved`), when it keeps anything (`_EndSlot`).
+     * @param {TriTextureParameter} parameter The parameter.
+     * @returns {void}
+     */
+    _DeleteDebugSaved(parameter)
+    {
+        const index = this._debugParameters.indexOf(parameter);
+        if (index === -1) return;
+        this._debugParameters.splice(index, 1);
+        this._debugSaved.splice(index, 1);
     }
 
     /**
@@ -1152,13 +1172,23 @@ export class CjsAvatarDoll extends IRoot
     {
         if (this._debugBinds === null) this._debugBinds = this._GetDebugBinds();
 
-        const binds = this._debugBinds, saved = this._debugSaved;
+        const binds = this._debugBinds, parameters = this._debugParameters, saved = this._debugSaved;
         for (let i = 0; i < binds.length; i++)
         {
             const parameter = binds[i].parameter, entry = binds[i].entry, bound = parameter.resource;
-            let kept = saved.get(parameter);
-            if (kept === undefined) saved.set(parameter, kept = { original: bound, flat: null });
-            else if (bound !== kept.flat) kept.original = bound;
+            const index = parameters.indexOf(parameter);
+            let kept;
+            if (index === -1)
+            {
+                kept = { original: bound, flat: null };
+                parameters.push(parameter);
+                saved.push(kept);
+            }
+            else
+            {
+                kept = saved[index];
+                if (bound !== kept.flat) kept.original = bound;
+            }
 
             const flat = entry.resource;
             if (flat === null) continue;
@@ -1276,8 +1306,10 @@ export class CjsAvatarDoll extends IRoot
     _EndDebugMode()
     {
         this._ResourcesChanged();
-        for (const [ parameter, kept ] of this._debugSaved) parameter.SetResource(kept.original);
-        this._debugSaved.clear();
+        const parameters = this._debugParameters, saved = this._debugSaved;
+        for (let i = 0; i < parameters.length; i++) parameters[i].SetResource(saved[i].original);
+        parameters.length = 0;
+        saved.length = 0;
         this._debugBinds = null;
 
         this._UnlinkEntries(this._debugTextures.splice(0));
@@ -1566,7 +1598,8 @@ export class CjsAvatarDoll extends IRoot
 
         const debugTextures = this._debugTextures;
         for (let i = 0; i < debugTextures.length; i++) this._UseResource(debugTextures[i]);
-        for (const kept of this._debugSaved.values()) if (kept.original !== null) kept.original.IsGood();
+        const saved = this._debugSaved;
+        for (let i = 0; i < saved.length; i++) if (saved[i].original !== null) saved[i].original.IsGood();
         this._publisher.RenewPublished();
         this.good = good;
         return good;
@@ -1664,8 +1697,10 @@ export class CjsAvatarDoll extends IRoot
      */
     GetBound(parameter)
     {
-        const kept = this._debugSaved.get(parameter);
-        return kept !== undefined && parameter.resource === kept.flat ? kept.original : parameter.resource;
+        const index = this._debugParameters.indexOf(parameter);
+        if (index === -1) return parameter.resource;
+        const kept = this._debugSaved[index];
+        return parameter.resource === kept.flat ? kept.original : parameter.resource;
     }
 
     /**
@@ -1679,8 +1714,8 @@ export class CjsAvatarDoll extends IRoot
     BindParameter(parameter, texture)
     {
         this._ResourcesChanged();
-        const kept = this._debugSaved.get(parameter);
-        if (kept !== undefined && parameter.resource === kept.flat) kept.original = texture;
+        const index = this._debugParameters.indexOf(parameter);
+        if (index !== -1 && parameter.resource === this._debugSaved[index].flat) this._debugSaved[index].original = texture;
         else parameter.SetResource(texture);
     }
 
@@ -1710,7 +1745,8 @@ export class CjsAvatarDoll extends IRoot
             resource.IsGood(this);
             set_0.add(resource);
         }
-        for (const kept of this._debugSaved.values()) if (kept.original !== null) kept.original.KeepAlive();
+        const saved = this._debugSaved;
+        for (let i = 0; i < saved.length; i++) if (saved[i].original !== null) saved[i].original.KeepAlive();
         this._publisher.RenewOwned(set_0);
 
         // IsGood already renewed what the slots own; the rest of what the members reach is renewed once each.
@@ -1795,7 +1831,8 @@ export class CjsAvatarDoll extends IRoot
         this._GetTextureParameters(array_0);
         for (const parameter of array_0) if (parameter.resource === null && parameter.resourcePath === path) parameter.Initialize();
         array_0.length = 0;
-        for (const [ parameter, kept ] of this._debugSaved) if (kept.original === null && parameter.resourcePath === path) kept.original = resource;
+        const parameters = this._debugParameters, saved = this._debugSaved;
+        for (let i = 0; i < parameters.length; i++) if (saved[i].original === null && parameters[i].resourcePath === path) saved[i].original = resource;
 
         const baked = this._MorphBake(resource);
         if (baked !== null) this._MarkBakesDrawing(baked);
@@ -1952,10 +1989,11 @@ export class CjsAvatarDoll extends IRoot
             }
         }
         for (const entry of this._debugTextures) if (entry.resource === resource) entry.resource = null;
-        for (const kept of this._debugSaved.values())
+        const saved = this._debugSaved;
+        for (let i = 0; i < saved.length; i++)
         {
-            if (kept.original === resource) kept.original = null;
-            if (kept.flat === resource) kept.flat = null;
+            if (saved[i].original === resource) saved[i].original = null;
+            if (saved[i].flat === resource) saved[i].flat = null;
         }
 
         const array_0 = CjsAvatarDoll.scratch.array_0;

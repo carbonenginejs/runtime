@@ -428,19 +428,20 @@ test("IsGood renews a copy's link, and the debug draw keeps the copy to put back
     assert.equal(blue.resMan.notify.GetByOwner(doll)[0].lastUsed, before + 5000);
 
     // A parameter the debug draw binds to a flat texture keeps it; the next copy is what it puts back.
-    doll._debugSaved.set(diffuse, { original: published, flat: doll.GetTarget("normal") });
+    doll._debugParameters.push(diffuse);
+    doll._debugSaved.push({ original: published, flat: doll.GetTarget("normal") });
     diffuse.SetResource(doll.GetTarget("normal"));
     doll.MarkOutput("colour");
     await Publish(doll, context, jobs);
     const next = doll._publisher.GetPublishedTarget("colour");
     assert.equal(diffuse.resource, doll.GetTarget("normal"));
-    assert.equal(doll._debugSaved.get(diffuse).original, next);
+    assert.equal(doll._debugSaved[0].original, next);
 
     // resMan let go of the flat texture (the parameter holds nothing), then of the copy: what is kept to put back is the
     // output's target again, never the released copy.
-    doll._debugSaved.get(diffuse).flat = null;
+    doll._debugSaved[0].flat = null;
     diffuse.SetResource(null);
     doll.RemoveCachedData(next);
     assert.equal(diffuse.resource, null);
-    assert.equal(doll._debugSaved.get(diffuse).original, doll.GetTarget("colour"));
+    assert.equal(doll._debugSaved[0].original, doll.GetTarget("colour"));
 });

@@ -361,14 +361,14 @@ test("the flat debug mode binds each drawn area's own effect to flat maps; an ed
     assert.ok(flat.scaled > 0, "flat: some areas draw with an effect whose colour is scaled");
     assert.ok(same(), "flat: no slot or effect was built again");
     assert.ok(!doll.IsUpdatePending(), "flat: no update pending");
-    assert.ok(Array.from(before.keys()).every(parameter => !doll._debugSaved.has(parameter) || doll._debugSaved.get(parameter).original === before.get(parameter)), "flat: what each parameter held is kept");
+    assert.ok(Array.from(before.keys()).every(parameter => !doll._debugParameters.includes(parameter) || doll._debugSaved[doll._debugParameters.indexOf(parameter)].original === before.get(parameter)), "flat: what each parameter held is kept");
     const shown = new Set(Array.from(Bindings(doll).values()));
 
     // Off: every parameter holds again what it held, and the mode keeps nothing.
     controller.SetDebugMode(name(CjsAvatar.DebugMode.DEBUG_NONE));
     await Frame(gpu, scene, ++frame);
     assert.ok(Array.from(before).every(([ parameter, texture ]) => parameter.resource === texture), "off: every parameter holds what it held before");
-    assert.ok(doll._debugSaved.size === 0 && doll._debugBinds === null && doll._debugColors.size === 0, "off: the mode keeps nothing");
+    assert.ok(doll._debugSaved.length === 0 && doll._debugParameters.length === 0 && doll._debugBinds === null && doll._debugColors.size === 0, "off: the mode keeps nothing");
     assert.ok(Array.from(Bindings(doll).values()).every(texture => !shown.has(texture) || Array.from(before.values()).includes(texture)), "off: no parameter holds a flat texture it did not hold before");
     assert.ok(same(), "off: no slot or effect was built again");
 
@@ -393,7 +393,7 @@ test("the flat debug mode binds each drawn area's own effect to flat maps; an ed
     assert.ok(doll.GetSlot("feet") !== null, "the feet are drawn");
     assert.ok(inColours, "edit: the frame the edit goes in draws every area in its slot's flat maps");
     const drawn = new Set(Bindings(doll).keys());
-    assert.ok(Array.from(doll._debugSaved.keys()).every(parameter => drawn.has(parameter)), "edit: the mode keeps nothing for an area that ended");
+    assert.ok(doll._debugParameters.every(parameter => drawn.has(parameter)), "edit: the mode keeps nothing for an area that ended");
     for (let i = 0; i < 3; i++) await Frame(gpu, scene, ++frame);
     assert.ok(DrawsFlat(doll, generic).good, "edit: the areas stay in their flat maps once their outputs are bound");
 
@@ -406,17 +406,17 @@ test("the flat debug mode binds each drawn area's own effect to flat maps; an ed
     await UntilGood(gpu.device, fresh);
     await ComposeUntilDone(fresh, gpu.context, gpu.jobs);
     assert.ok(SameBindings(doll, fresh), "off after the edit: every area binds what a fresh build binds");
-    assert.ok(doll._debugSaved.size === 0 && doll._debugBinds === null, "off after the edit: the mode keeps nothing");
+    assert.ok(doll._debugSaved.length === 0 && doll._debugParameters.length === 0 && doll._debugBinds === null, "off after the edit: the mode keeps nothing");
 
     // The mode carries to a sex switch, and ends with the avatar.
     controller.SetDebugMode(name(CjsAvatar.DebugMode.DEBUG_FLAT));
     await Frame(gpu, scene, ++frame);
-    assert.ok(doll._debugSaved.size > 0, "on again: the mode keeps what the parameters held");
+    assert.ok(doll._debugSaved.length > 0 && doll._debugParameters.length === doll._debugSaved.length, "on again: the mode keeps what the parameters held");
     scene.RemoveDynamic(avatar);
     avatar.Destruct();
     // The desMan ends at most 1 ms of its backlog a pass, oldest first: passes run until it reaches the doll.
     runDesManUntil(blue.desMan, () => doll.IsPendingDestruct());
-    assert.ok(doll._debugSaved.size === 0 && doll._debugBinds === null && doll._debugGeneric === null, "the mode ends with the avatar's doll");
+    assert.ok(doll._debugSaved.length === 0 && doll._debugParameters.length === 0 && doll._debugBinds === null && doll._debugGeneric === null, "the mode ends with the avatar's doll");
     const male = await controller.LoadDefault("male");
     t.after(() => male.Destruct());
     assert.ok(male.debugMode === CjsAvatar.DebugMode.DEBUG_FLAT, "a sex switch keeps the mode");
@@ -575,7 +575,7 @@ test("the flat debug mode's textures and what it keeps follow the doll's owner c
     const stale = kept.filter(([ parameter, texture ]) => texture !== null && !live(parameter, texture));
     assert.equal(stale.length, 0, "off: every area holds its live original: " + stale.slice(0, 4).map(([ parameter, texture ]) => parameter.name + " " + PathOf(texture)).join(" | "));
     assert.ok(Array.from(drawn.values()).every(texture => !flats.has(texture) && !again.has(texture) || Array.from(before.values()).includes(texture)), "off: no area holds a flat texture it did not hold before");
-    assert.ok(doll._debugSaved.size === 0 && doll._debugBinds === null, "off: the mode keeps nothing");
+    assert.ok(doll._debugSaved.length === 0 && doll._debugParameters.length === 0 && doll._debugBinds === null, "off: the mode keeps nothing");
 
     t.diagnostic(flats.size + " flat textures let go of and requested again; " + gone.length + " originals let go of while hidden; " + kept.length + " parameters kept across the edit");
     assert.ok(errors.filter(line => /^Avatar/u.test(line)).length === 0, "no avatar errors: " + errors.filter(line => /^Avatar/u.test(line)).join("; "));
