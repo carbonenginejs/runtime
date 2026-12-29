@@ -11,6 +11,7 @@
       1
     ],
     "soleBones": [],
+    "genericHead": "head/head_generic",
     "headSkinMeshes": [
       "meshShape"
     ],
@@ -2622,6 +2623,7 @@
       1
     ],
     "soleBones": [],
+    "genericHead": "head/head_generic",
     "headSkinMeshes": [
       "meshShape"
     ],

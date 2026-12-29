@@ -22,6 +22,7 @@ import { CjsDataFloat } from "../../../global/data/CjsDataFloat.js";
     [ meta.ATTR, "skeletonName", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "skinScale", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "soleBones", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "genericHead", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "headSkinMeshes", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "headEyeMeshes", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "headLashMeshes", meta.READWRITE | meta.PERSIST ],
@@ -52,6 +53,13 @@ export class CjsAvatarLibDataSex extends IRoot
     /** The bones a sole lifts and pitches, by name. */
     @type.string.array()
     soleBones = [];
+
+    /**
+     * The generic head's folder below the sex root, in lower case (`head/head_generic`): the archetype draws its head
+     * meshes, which a worn part covering this folder hides.
+     */
+    @type.string
+    genericHead = "";
 
     /** The generic head's face-skin meshes, by name, which carry the composed head maps and the sculpt-zone UVs. */
     @type.string.array()

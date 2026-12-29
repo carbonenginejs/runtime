@@ -20,6 +20,18 @@ test("the generic's mesh copy shares and garment body pieces are the old generic
     assert.deepEqual(generic.bodyCarrierGarmentDependants, pieces);
 });
 
+test("each sex names its generic head's folder, as the old sexes row does, and its record carries it", () =>
+{
+    const mgr = new CjsAvatarLibDataMgr();
+    assert.equal(mgr.SetData(CjsAvatarLibData.from(structuredClone(documentJson), { source: "json" })), true);
+    for (const sex of [ "female", "male" ])
+    {
+        const row = genericDefaults.sexes.find(entry => entry.name === sex);
+        assert.equal(documentJson[sex].genericHead, row.genericHead.toLowerCase());
+        assert.equal(mgr.GetSexData(sex).genericHead, row.genericHead.toLowerCase());
+    }
+});
+
 test("each part type names its category folder in lower case; each garment body piece is a body carrier part type", () =>
 {
     for (const sex of [ "female", "male" ])

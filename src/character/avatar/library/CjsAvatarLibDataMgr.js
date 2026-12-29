@@ -84,6 +84,7 @@ import * as CcpLog from "#logging";
  * @property {string} skeletonName The skeleton's name its body model authors.
  * @property {Float32Array} skinScale The skin scale its body model authors.
  * @property {string[]} soleBones The bones a sole lifts and pitches.
+ * @property {string} genericHead The generic head's folder below the sex root, in lower case.
  * @property {string[]} headSkinMeshes The generic head's face-skin meshes, by name.
  * @property {string[]} headEyeMeshes The generic head's meshes that take the composed iris material, by name.
  * @property {string[]} headLashMeshes The generic head's meshes that take the composed lash material, by name.
@@ -519,6 +520,7 @@ export class CjsAvatarLibDataMgr extends IRoot
             skeletonName: sexData.skeletonName,
             skinScale: Float32Array.from(sexData.skinScale),
             soleBones: sexData.soleBones.slice(),
+            genericHead: sexData.genericHead,
             headSkinMeshes: sexData.headSkinMeshes.slice(),
             headEyeMeshes: sexData.headEyeMeshes.slice(),
             headLashMeshes: sexData.headLashMeshes.slice(),
