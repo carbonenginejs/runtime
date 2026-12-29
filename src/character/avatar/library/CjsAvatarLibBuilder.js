@@ -104,25 +104,6 @@ function skip(path)
 }
 
 /**
- * Compare three diffuse and three specular RGBA tuples, including gloss.
- * @param {CjsAvatarLibDataColorSet} a The installed set.
- * @param {CjsAvatarLibDataColorSet} b The candidate.
- * @returns {boolean} Every channel differs by at most 1e-6.
- */
-function sameColors(a, b)
-{
-    for (let i = 0; i < 3; i++)
-    {
-        for (let j = 0; j < 4; j++)
-        {
-            if (Math.abs(a.colors[i].value[j] - b.colors[i].value[j]) > 1e-6 ||
-                Math.abs(a.specularColors[i].value[j] - b.specularColors[i].value[j]) > 1e-6) return false;
-        }
-    }
-    return true;
-}
-
-/**
  * A tier file cannot substitute for its absent base. A DDS beside a PNG tier family is a different format.
  * @param {string[]} files The folder entries.
  * @param {string} [dir] Folder for missing base diagnostics during preparation.
@@ -319,10 +300,10 @@ async function eyeWet(row, head)
 
 /**
  * Builds character library records from the paper doll folders. Listing asks the path service for names only.
- * Both a single request and a full document use the same record reader. Only the full document folds equivalent
- * palettes together, since a single request must be able to name a file without loading the others.
+ * Both a single request and a full document use the same record reader, so a part and its colour sets read alike in
+ * every supply mode.
  *
- * Modelled on: CjsLibrarySOF (runtime/src/sof/CjsLibrarySOF.js:30-56)
+ * Ours: Carbon has no character library builder. It serves the data supply modes as the SOF builder serves its data.
  */
 export class CjsAvatarLibBuilder
 {
@@ -736,19 +717,7 @@ export class CjsAvatarLibBuilder
         const names = new Set();
         for (const part of row.parts) for (const name of part.colorSets) names.add(name);
         const palettes = await Promise.all([ ...names ].sort().map(name => this.BuildColorSet(name)));
-        const canonical = new Map();
-        for (const palette of palettes)
-        {
-            if (!palette) continue;
-            const previous = data.colorSets.find(item => sameColors(item, palette));
-            if (!previous) data.colorSets.push(palette);
-            canonical.set(palette.name, previous ? previous.name : palette.name);
-        }
-        for (const part of row.parts)
-        {
-            const used = part.colorSets.filter(name => canonical.has(name)).map(name => canonical.get(name));
-            part.colorSets = [ ...new Set(used) ];
-        }
+        for (const palette of palettes) if (palette) data.colorSets.push(palette);
         return data;
     }
 }

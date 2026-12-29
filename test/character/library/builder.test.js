@@ -412,9 +412,8 @@ test("the female library installs the same records from local sources and from J
     assert.ok(Math.abs(weak.share - 5 / 59) < 1e-12);
     assert.equal(sex.parts.get("bootsgf01_gallente").meshCopies[0].share, 18 / 23);
     const bob = sex.parts.get("hair_bob_02");
-    assert.ok(bob.colorSets.length > 0 && bob.colorSets.length < hairColors.length);
-    assert.ok(bob.colorSets.includes("hair/colors/01_a"));
-    assert.ok(!bob.colorSets.includes("hair/colors/01_bc"));
+    assert.equal(bob.colorSets.length, hairColors.length, "a part keeps every colour set it names, by its own name");
+    assert.ok(bob.colorSets.includes("hair/colors/01_a") && bob.colorSets.includes("hair/colors/01_bc"));
 
     const json = JSON.parse(JSON.stringify(data.GetValues()));
     // CjsBlueClassesGraph.skipInitialize keeps meshes and effects inert while restoring the authored model.
