@@ -1,101 +1,95 @@
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { matchingImportEntry } from "../../scripts/layering.js";
 
-// A single format or codec is importable by anything, including external
-// parties apart from the rest of the runtime (layers.json "standalone"). A format may bring
-// the classes it needs. It may not reach the engine: trinity, SOF, audio,
-// character, input, core, tools, the abstraction layer, the resource manager,
-// or a library barrel. A caller that wants engine classes hydrated injects
-// them, through Blue's class registry or a plain object.
+// The formats, codecs, ImageIO and the shader compiler are the @carbonenginejs/resources package. The runtime
+// holds none of their source, and its modules reach them only through the "#" imports package.json maps to that
+// package's exported subpaths.
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const SOURCE = join(ROOT, "src");
-const { imports: ALIASES } = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
-
-const FORBIDDEN_TREES = [ "trinity", "trinityal", "sof", "audio", "character", "input", "core", "tools" ];
-const FORBIDDEN_FILES = [
-  "index.js",
-  "global/index.js",
-  "resource/index.js",
-  "blue/index.js",
-  "blue/blue.js",
-  "blue/resman/BlueResMan.js"
-];
+const PACKAGE = "@carbonenginejs/resources";
+const manifest = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
+const resources = JSON.parse(readFileSync(join(ROOT, "node_modules", PACKAGE, "package.json"), "utf8"));
 
 const IMPORT = /(?:^|\n)\s*(?:import|export)\s[^;]*?from\s*["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)|(?:^|\n)\s*import\s*["']([^"']+)["']/gu;
 
-function resolveAlias(specifier)
+/** Whether the package exports a specifier of its own, such as `@carbonenginejs/resources/formats/gr2`. */
+function isExported(specifier)
 {
-  if (ALIASES[specifier]) return ALIASES[specifier];
-  for (const [ key, value ] of Object.entries(ALIASES))
+  const subpath = `.${specifier.slice(PACKAGE.length)}`;
+  if (Object.hasOwn(resources.exports, subpath)) return true;
+  return Object.keys(resources.exports).some(key =>
   {
-    if (key.endsWith("/*") && specifier.startsWith(key.slice(0, -1))) return value.replace("*", specifier.slice(key.length - 1));
-  }
-  return null;
+    const star = key.indexOf("*");
+    return star !== -1 && subpath.startsWith(key.slice(0, star)) && subpath.endsWith(key.slice(star + 1))
+      && subpath.length > key.length - 1;
+  });
 }
 
-function resolveImport(from, specifier)
-{
-  let file;
-  if (specifier.startsWith("#"))
-  {
-    const aliased = resolveAlias(specifier);
-    if (!aliased) return null;
-    file = join(ROOT, aliased);
-  }
-  else if (specifier.startsWith(".")) file = resolve(dirname(from), specifier);
-  else return null;
-  if (existsSync(file) && statSync(file).isDirectory()) file = join(file, "index.js");
-  if (!existsSync(file) && !file.endsWith(".js")) file += ".js";
-  return file;
-}
+const isPackageSpecifier = specifier => specifier === PACKAGE || specifier.startsWith(`${PACKAGE}/`);
 
-/** Every source file a format's entry point reaches, with the file that first imported it. */
-function closure(entry)
+/** The imports of package.json that name the package. */
+const packageImports = Object.entries(manifest.imports).filter(([ , target ]) => isPackageSpecifier(target));
+
+test("the runtime holds no resource source and exports none", () =>
 {
-  const importedBy = new Map([ [ entry, null ] ]);
-  const stack = [ entry ];
-  while (stack.length)
+  assert.equal(existsSync(join(SOURCE, "resource")), false, "src/resource is gone");
+  for (const [ subpath, target ] of Object.entries(manifest.exports))
   {
-    const file = stack.pop();
-    if (!existsSync(file)) continue;
+    assert.ok(!/^\.\/(?:resource(?:\/|$)|imageio$|shadercompiler$)/u.test(subpath), `${subpath} is no export of the runtime`);
+    assert.ok(typeof target !== "string" || !target.startsWith("./src/resource/"), `${subpath} names no resource source`);
+  }
+});
+
+test("every resource import of package.json names an exported subpath of the package", () =>
+{
+  assert.equal(packageImports.length, 22);
+  for (const [ key, target ] of packageImports)
+  {
+    assert.match(key, /^#(?:resource|imageio|geometryio|audioio|fontio)(?:\/|$)/u);
+    if (!target.includes("*")) assert.ok(isExported(target), `${key} -> ${target} is exported`);
+  }
+  // No other import reaches into the package's files.
+  for (const [ key, target ] of Object.entries(manifest.imports))
+  {
+    if (!isPackageSpecifier(target)) assert.ok(target.startsWith("./src/") && !target.startsWith("./src/resource/"), `${key} -> ${target}`);
+  }
+});
+
+test("source reaches the package only through those imports", () =>
+{
+  const files = readdirSync(SOURCE, { recursive: true })
+    .filter(file => file.endsWith(".js"))
+    .map(file => join(SOURCE, file));
+  assert.ok(files.length > 1000, `${files.length} files`);
+
+  const failures = [];
+  let reached = 0;
+  for (const file of files)
+  {
+    const shown = relative(ROOT, file).split(sep).join("/");
     for (const match of readFileSync(file, "utf8").matchAll(IMPORT))
     {
-      const target = resolveImport(file, match[1] || match[2] || match[3]);
-      if (target === null || importedBy.has(target)) continue;
-      importedBy.set(target, file);
-      stack.push(target);
-    }
-  }
-  return importedBy;
-}
-
-const shown = file => relative(SOURCE, file).split(sep).join("/");
-
-// Blue's object readers and writers import Blue, so they are not standalone.
-const formats = [ "resource/formats", "resource/codecs" ].flatMap(folder =>
-  readdirSync(join(SOURCE, folder))
-    .filter(name => existsSync(join(SOURCE, folder, name, "index.js")))
-    .map(name => `${folder}/${name}`));
-
-test("every format and codec is importable without the engine or a library barrel", () =>
-{
-  assert.ok(formats.length > 30, `found only ${formats.length} formats`);
-  const failures = [];
-  for (const name of formats)
-  {
-    for (const [ file, parent ] of closure(join(SOURCE, name, "index.js")))
-    {
-      const path = shown(file);
-      const tree = path.split("/")[0];
-      if (FORBIDDEN_TREES.includes(tree) || FORBIDDEN_FILES.includes(path))
+      const specifier = match[1] || match[2] || match[3];
+      if (specifier.startsWith("#"))
       {
-        failures.push(`${name}: ${path} (imported by ${parent ? shown(parent) : "entry"})`);
+        const entry = matchingImportEntry(specifier, manifest.imports);
+        if (entry === null || !isPackageSpecifier(entry[1])) continue;
+        reached += 1;
+        const target = entry[1].replace("*", entry[2]);
+        if (!isExported(target)) failures.push(`${shown}: ${specifier} -> ${target} is not exported by the package`);
+      }
+      else if (isPackageSpecifier(specifier)) failures.push(`${shown}: imports ${specifier}; use its "#" import`);
+      else if (specifier.startsWith(".") && !resolve(dirname(file), specifier).startsWith(SOURCE + sep))
+      {
+        failures.push(`${shown}: ${specifier} leaves src`);
       }
     }
   }
   assert.deepEqual(failures, []);
+  assert.ok(reached > 150, `${reached} imports of the package`);
 });

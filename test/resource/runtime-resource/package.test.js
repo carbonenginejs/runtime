@@ -3,8 +3,6 @@ import { access, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import rollupConfig from "../../../rollup.config.mjs";
-
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const npmRoot = path.join(root, "npm");
@@ -102,48 +100,67 @@ test("published package includes every README document target", async () =>
   }
 });
 
-// Format discovery is hand-maintained in two lists that the filesystem does not
-// police: the rollup inputs decide what gets built, and the authored exports map
-// decides what a consumer can import. A format missing from either is not a
-// build error - it is silently unreachable, which is how `static` shipped with
-// neither. The root package manifest is authored; `npm/package.json` is the
-// generated publish mirror, so asserting against the copy would only prove the
-// build copied its own mistake.
-test("every source format is built and exported", async () =>
+const PACKAGE = "@carbonenginejs/resources";
+
+/** Whether the resources package exports a specifier of its own. */
+function isExported(resources, specifier)
 {
-  const formatsRoot = path.join(root, "src", "resource", "formats");
-  const entries = await readdir(formatsRoot, { withFileTypes: true });
-  const manifest = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
-  const inputs = new Set(rollupConfig.input);
-  const names = [];
-
-  for (const entry of entries)
+  const subpath = `.${specifier.slice(PACKAGE.length)}`;
+  if (Object.hasOwn(resources.exports, subpath)) return true;
+  return Object.keys(resources.exports).some(key =>
   {
-    if (!entry.isDirectory()) continue;
+    const star = key.indexOf("*");
+    return star !== -1 && subpath.startsWith(key.slice(0, star)) && subpath.endsWith(key.slice(star + 1))
+      && subpath.length > key.length - 1;
+  });
+}
 
-    try
-    {
-      await access(path.join(formatsRoot, entry.name, "index.js"));
-    }
-    catch
-    {
-      continue;
-    }
+// The formats, codecs, ImageIO and the shader compiler are the resources package, a peer. The built runtime holds
+// none of its files, and no file of the maths library either.
+test("published package holds no resource code and names its peers", async () =>
+{
+  const manifest = JSON.parse(await readFile(path.join(npmRoot, "package.json"), "utf8"));
+  const source = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
 
-    names.push(entry.name);
+  assert.equal(manifest.peerDependencies[PACKAGE], source.version, "the peer is the runtime's own version");
+  assert.ok(Object.hasOwn(manifest.peerDependencies, "@carbonenginejs/math"));
+  for (const [ name, range ] of Object.entries(manifest.dependencies))
+  {
+    assert.ok(!name.startsWith("@carbonenginejs/") && !range.startsWith("file:"), `${name}: ${range} is no dependency of the published package`);
+  }
+  for (const subpath of Object.keys(manifest.exports))
+  {
+    assert.ok(!/^\.\/(?:resource(?:\/|$)|imageio$|shadercompiler$)/u.test(subpath), `${subpath} is no export of the runtime`);
   }
 
-  assert.ok(names.length >= 20, `expected the full format tree, saw ${names.length}`);
+  const dist = path.join(npmRoot, "dist");
+  await assert.rejects(access(path.join(dist, "resource")), "dist has no resource folder");
+  await assert.rejects(access(path.join(dist, "node_modules", "@carbonenginejs")), "dist copies no organization package");
+  assert.deepEqual((await readdir(path.join(dist, "workers"))).sort(), [ "callback-man.worker.bundle.js", "resource.worker.bundle.js" ]);
+});
 
-  for (const name of names)
+test("built modules import the resources package by its exported subpaths", async () =>
+{
+  const resources = JSON.parse(await readFile(path.join(root, "node_modules", PACKAGE, "package.json"), "utf8"));
+  const dist = path.join(npmRoot, "dist");
+  const specifiers = new Map();
+
+  for (const file of await listFiles(dist))
   {
-    assert.ok(
-      inputs.has(`src/resource/formats/${name}/index.js`),
-      `src/resource/formats/${name}/index.js is not a rollup input, so it will not be built`
-    );
-    assert.ok(
-      Object.hasOwn(manifest.exports, `./resource/formats/${name}`),
-      `package.json declares no "./resource/formats/${name}" export, so consumers cannot import it`
-    );
+    if (!file.endsWith(".js")) continue;
+    const shown = path.relative(dist, file).replaceAll(path.sep, "/");
+    const code = await readFile(file, "utf8");
+    for (const match of code.matchAll(/["'](@carbonenginejs\/[^"']+)["']/gu))
+    {
+      if (shown.startsWith("workers/")) assert.fail(`${shown} names ${match[1]}; a worker bundle has no import map`);
+      if (match[1] !== PACKAGE && !match[1].startsWith(`${PACKAGE}/`)) continue;
+      if (!specifiers.has(match[1])) specifiers.set(match[1], shown);
+    }
+  }
+
+  assert.ok(specifiers.size > 30, `${specifiers.size} specifiers`);
+  for (const [ specifier, shown ] of specifiers)
+  {
+    assert.ok(isExported(resources, specifier), `${shown} imports ${specifier}, which the package does not export`);
   }
 });
