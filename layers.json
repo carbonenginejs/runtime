@@ -10,6 +10,17 @@
     "the ordering INSIDE global is enforced too -- math is not allowed to reach",
     "sideways into model just because both are global."
   ],
+  "resources": {
+    "package": "@carbonenginejs/resources",
+    "standalone": [ "formats", "format", "codecs", "imageio", "geometryio", "audioio", "fontio", "consts" ],
+    "why": [
+      "The resources library's standalone subpaths may be imported from any layer: a single format is importable by",
+      "anything, as are its helpers (format), the codecs, ImageIO, the geometry, audio and font IO and the constants.",
+      "Its other entries (the library's root, the shader compiler, storage, the generated classes) are imported only by",
+      "a layer or surface whose mayImport lists \"resources\". The #resource*, #imageio, #geometryio, #audioio and #fontio",
+      "imports map to its subpaths (package.json)."
+    ]
+  },
   "surfaces": {
     "index.js": {
       "mayImport": [
@@ -27,7 +38,8 @@
         "global/logging",
         "global/statistics",
         "trinityal",
-        "global/data"
+        "global/data",
+        "resources"
       ]
     },
     "global/index.js": {
@@ -182,13 +194,15 @@
       "mayImport": [
         "global",
         "blue",
-        "trinityal"
+        "trinityal",
+        "resources"
       ]
     },
     "sof": {
       "mayImport": [
         "global",
-        "blue"
+        "blue",
+        "resources"
       ],
       "why": [
         "SOF is standalone and trinity is NOT in its list, which is the whole",
@@ -201,7 +215,8 @@
     "audio": {
       "mayImport": [
         "global",
-        "blue"
+        "blue",
+        "resources"
       ]
     },
     "character": {
@@ -209,7 +224,8 @@
         "global",
         "blue",
         "trinity",
-        "trinityal"
+        "trinityal",
+        "resources"
       ],
       "why": [
         "Carbon's interior and skinned-object code uses abstraction-layer types directly, as trinity does:",
@@ -227,7 +243,8 @@
         "global",
         "blue",
         "trinity",
-        "trinityal"
+        "trinityal",
+        "resources"
       ],
       "why": [
         "The implemented abstraction-layer backend extends canonical dependency-floor,",
@@ -238,7 +255,8 @@
       "mayImport": [
         "global",
         "blue",
-        "trinityal"
+        "trinityal",
+        "resources"
       ],
       "why": [
         "A backend like trinityal/webgpu: it reads vertex elements through the shared",
@@ -253,7 +271,8 @@
         "trinity",
         "sof",
         "input",
-        "core"
+        "core",
+        "resources"
       ],
       "why": [
         "Tny: optional application wrappers (cameras, gizmos, outlines, input routing, storage).",
@@ -271,7 +290,8 @@
         "input",
         "trinityal",
         "trinityal/webgpu",
-        "trinityal/webgl2"
+        "trinityal/webgl2",
+        "resources"
       ],
       "why": [
         "Composition. It is allowed to know about everything below it, which is",

@@ -50,6 +50,7 @@ async function fixture(t, options = {})
     await put(root, "package.json", JSON.stringify(manifest));
     await put(root, "layers.json", JSON.stringify({
         surfaces,
+        resources: options.resources ?? { package: "@carbonenginejs/resources", standalone: [ "formats", "imageio" ] },
         externalImports: options.externalImports ?? [],
         externalDynamicImports: options.externalDynamicImports ?? [],
         layers
@@ -64,6 +65,36 @@ test("the checked-in runtime graph is valid", async () =>
 {
     const result = await validateLayering();
     assert.deepEqual(result.problems, []);
+});
+
+test("the resources library: standalone subpaths from any layer, its other entries only where mayImport lists it", async t =>
+{
+    const layers = structuredClone(BASE_LAYERS);
+    layers.trinity.mayImport.push("resources");
+    const root = await fixture(t, {
+        layers,
+        dependencies: { "@carbonenginejs/resources": "*" },
+        externalImports: [ "@carbonenginejs/resources" ],
+        imports: { "#resource": "@carbonenginejs/resources", "#resource/*": "@carbonenginejs/resources/*", "#imageio": "@carbonenginejs/resources/imageio" },
+        files: {
+            "global/utils/index.js": `
+                import "#resource/formats/gr2";
+                import "#imageio";
+                import "#resource/shader";
+                import "@carbonenginejs/resources";
+            `,
+            "trinity/index.js": `
+                import "#resource/shader";
+                import "#resource";
+            `
+        }
+    });
+    const problems = (await validateLayering({ root })).problems;
+
+    assert.deepEqual(problems, [
+        `src/global/utils/index.js: "global/utils" may not import "resources"`,
+        `src/global/utils/index.js: "global/utils" may not import "resources"`
+    ], "global/utils reaches the shader compiler and the root; formats and ImageIO pass; trinity lists resources");
 });
 
 test("nested backend layers use the longest configured prefix and alias", async t =>

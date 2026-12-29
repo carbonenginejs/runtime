@@ -15,6 +15,8 @@ import { UNSHIPPED_SOURCE_DIRS } from "./lib/unshipped-source.js";
 
 const DEFAULT_ROOT = fileURLToPath(new URL("..", import.meta.url));
 const NODE_BUILTINS = new Set(builtinModules.map(name => name.replace(/^node:/u, "")));
+/** The mayImport token for the resources library's non-standalone entries (layers.json `resources`). */
+const RESOURCES = "resources";
 
 function slash(value)
 {
@@ -145,6 +147,7 @@ function expandGlobalAlias(layers)
 function validateGraph(layers, sourceRoot, problems)
 {
     const names = Object.keys(layers);
+    const known = target => Object.hasOwn(layers, target) || target === RESOURCES;
     for (const name of names)
     {
         if (name !== slash(normalize(name)) || name.startsWith("../") || name.startsWith("/"))
@@ -167,7 +170,7 @@ function validateGraph(layers, sourceRoot, problems)
         for (const target of imports)
         {
             if (target === name) problems.push(`layers.json layer "${name}" imports itself`);
-            if (!Object.hasOwn(layers, target)) problems.push(`layers.json layer "${name}" names unknown layer "${target}"`);
+            if (!known(target)) problems.push(`layers.json layer "${name}" names unknown layer "${target}"`);
             if (seen.has(target)) problems.push(`layers.json layer "${name}" repeats "${target}"`);
             seen.add(target);
         }
@@ -303,6 +306,21 @@ export function matchingImportEntry(specifier, imports)
     return matches[0] ?? null;
 }
 
+/**
+ * The target an import of the resources library counts as (layers.json `resources`): none for a standalone subpath,
+ * which any layer may import, as a single format is importable by anything; otherwise `resources`, which a layer
+ * imports only where its mayImport lists it.
+ *
+ * @param {string} target The import's target, a package specifier.
+ * @param {{ package: string, standalone: string[] }} resources layers.json `resources`.
+ * @returns {string[]} `[ "resources" ]`, or none.
+ */
+function resourcesTargets(target, resources)
+{
+    const subpath = target.slice(resources.package.length + 1);
+    return resources.standalone.includes(subpath.split("/")[0]) ? [] : [ RESOURCES ];
+}
+
 function externalPackageName(specifier)
 {
     const parts = specifier.split("/");
@@ -311,7 +329,7 @@ function externalPackageName(specifier)
 
 function resolveSpecifierLayers(specifier, file, context)
 {
-    const { root, sourceRoot, layerNames, surfaces, imports, externalImports, problems, shown } = context;
+    const { root, sourceRoot, layerNames, surfaces, imports, externalImports, resources, problems, shown } = context;
 
     // An organization package layers.json names as external (the maths and resources libraries) is a dependency;
     // any other @carbonenginejs specifier names the runtime itself, which is reached through "#" imports.
@@ -364,6 +382,7 @@ function resolveSpecifierLayers(specifier, file, context)
             {
                 problems.push(`${shown}: external package "${packageName}" is not allowed by layers.json externalImports`);
             }
+            if (packageName === resources.package) return resourcesTargets(specifier, resources);
         }
         return [];
     }
@@ -371,6 +390,11 @@ function resolveSpecifierLayers(specifier, file, context)
     const result = [];
     for (const target of targets)
     {
+        if (externalPackageName(target) === resources.package)
+        {
+            result.push(...resourcesTargets(target, resources));
+            continue;
+        }
         if (!target.startsWith("./")) continue;
         const path = resolve(root, target);
         const surfacePath = slash(relative(sourceRoot, path));
@@ -407,6 +431,11 @@ export async function validateLayering(options = {})
     const layers = config.layers ?? {};
     expandGlobalAlias(config.layers ?? {});
     const surfaces = config.surfaces ?? {};
+    const resources = config.resources;
+    if (typeof resources?.package !== "string" || !Array.isArray(resources.standalone))
+    {
+        problems.push("layers.json resources needs a package name and a standalone array");
+    }
     const imports = manifest.imports ?? {};
     const externalImportValues = config.externalImports ?? [];
     const externalImports = new Set(Array.isArray(externalImportValues) ? externalImportValues : []);
@@ -463,7 +492,10 @@ export async function validateLayering(options = {})
         if (!Array.isArray(rule?.mayImport)) problems.push(`layers.json surface "${path}" requires a mayImport array`);
         for (const target of rule?.mayImport ?? [])
         {
-            if (!Object.hasOwn(layers, target)) problems.push(`layers.json surface "${path}" names unknown layer "${target}"`);
+            if (!Object.hasOwn(layers, target) && target !== RESOURCES)
+            {
+                problems.push(`layers.json surface "${path}" names unknown layer "${target}"`);
+            }
         }
     }
 
@@ -496,6 +528,7 @@ export async function validateLayering(options = {})
                 surfaces,
                 imports,
                 externalImports,
+                resources,
                 problems,
                 shown
             });
