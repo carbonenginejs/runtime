@@ -73,10 +73,6 @@ test("the plan's morph weights are the old rules' for shipped outfits", { skip: 
 
         // The items as library parts: a worn item under its part type, a carrier under its category.
         const data = CjsAvatarLibData.from(structuredClone(documentJson), { source: "json" }), sexData = data[definition.sex];
-        for (const name of [ "topinner", "bottominner", "hands" ])
-        {
-            sexData.partTypes.push(CjsAvatarLibData.from({ female: { name: "f", partTypes: [ { name, buildKind: "skinnedMesh" } ] } }, { source: "json" }).female.partTypes[0]);
-        }
         const worn = items.filter(item => item.dependants !== undefined), carriers = items.filter(item => item.dependants === undefined);
         const partValues = item => ({
             name: item.path, category: item.dependants !== undefined ? item.owner : item.category,

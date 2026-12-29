@@ -71,9 +71,6 @@ test("the plan's suppression, carriers and head are the old rules' for the chara
 
         // The library: the default document's part types, the carriers' own, and a part per worn part and carrier.
         const library = CjsAvatarLibData.from(structuredClone(documentJson), { source: "json" }), sexData = library[definition.sex];
-        const extra = [ "topinner", "bottominner", "hands" ].map(name => ({ name, buildKind: "skinnedMesh", partCategory: name, consumer: "bodyCarriers" }));
-        const partTypes = CjsAvatarLibData.from({ female: { name: "f", partTypes: extra } }, { source: "json" }).female.partTypes;
-        for (let i = 0; i < partTypes.length; i++) sexData.partTypes.push(partTypes[i]);
         const typeOf = category => sexData.partTypes.find(type => type.partCategory === category).name;
         const copiesOf = owner => data.copies.filter(copy => copy.owner === owner).map(copy => ({ carrier: copy.carrier, share: copy.share }));
 

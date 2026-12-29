@@ -1,8 +1,7 @@
 // The library factory on real content: our default document installed through the data manager, a female and a male
 // part list planned against it, and each avatar built from its plan (`CjsAvatarLibFactory.BuildFromPlan`). The parts
 // stand in for the library builder's: each is a shipped `.black` model read without initializing, under the part type
-// the default document gives it. The carriers' part types (`topinner`, `bottominner`, `hands`) are not in the document
-// yet, so the test adds them. Checked: the skinned-mesh and hair Setups (copied meshes, hair first, the slot a worn part
+// the default document gives it. Checked: the skinned-mesh and hair Setups (copied meshes, hair first, the slot a worn part
 // takes from its carrier), and each area's effect set up from the generic (its placement moved into its atlas region,
 // the rules' `DecalClip`, the default textures), its batch (a hair style's hair-shader areas drawn transparent) and
 // the consumer group it joins on the doll (the head's by the sex's mesh lists, a carrier's, a garment's, hair's by
@@ -16,7 +15,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-    CjsAvatarLibData, CjsAvatarLibDataPart, CjsAvatarLibDataPartType, CjsAvatarLibFactory, CjsAvatarPartData
+    CjsAvatarLibData, CjsAvatarLibDataPart, CjsAvatarLibFactory, CjsAvatarPartData
 } from "../../../npm/dist/character/avatar/library/index.js";
 import { blue, BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { LOADOBJECT_INIT_FLAG } from "../../../npm/dist/blue/exposure/consts/index.js";
@@ -104,17 +103,6 @@ async function Library()
         sexData.eyeWetEffect = new Tr2Effect();
         sexData.eyeWetEffect.name = "eyeWetBorrowed";
         sexData.eyeWetEffect.effectFilePath = "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdf.fx";
-
-        for (const name of [ "topinner", "bottominner", "hands" ])
-        {
-            const partType = new CjsAvatarLibDataPartType();
-            partType.name = name;
-            partType.buildKind = "skinnedMesh";
-            partType.bake = "composition";
-            partType.consumer = "bodyCarriers";
-            partType.partCategory = name;
-            sexData.partTypes.push(partType);
-        }
 
         const carriers = [];
         for (const [ category, path ] of Object.entries(content.carriers))

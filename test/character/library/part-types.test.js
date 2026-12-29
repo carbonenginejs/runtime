@@ -39,9 +39,17 @@ test("each part type holds its old row's compose rules and area routing, for bot
     for (const sex of [ "female", "male" ])
     {
         // The old rows, a body carrier part type per garment body piece the generic names, the brow carrier's, and one
-        // per mesh dependant.
+        // per mesh dependant, plus three nude carrier types.
         assert.equal(values[sex].partTypes.length, avatarData.partType.length + values.generic.bodyCarrierGarmentDependants.length + 1
-            + values.generic.meshDependants.length);
+            + values.generic.meshDependants.length + 3);
+        for (const name of [ "topinner", "bottominner", "hands" ])
+        {
+            const type = values[sex].partTypes.find(row => row.name === name);
+            assert.equal(type.partCategory, name);
+            assert.equal(type.buildKind, "skinnedMesh");
+            assert.equal(type.consumer, "bodyCarriers");
+            assert.equal(type.bake, "composition");
+        }
         for (const old of avatarData.partType)
         {
             const partType = values[sex].partTypes.find(row => row.name === old.name);

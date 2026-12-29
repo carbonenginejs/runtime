@@ -1,3 +1,4 @@
+export { CjsAvatarLibBuilder } from "./CjsAvatarLibBuilder.js";
 export { CjsAvatarLibData } from "./CjsAvatarLibData.js";
 export { CjsAvatarLibDataSex } from "./CjsAvatarLibDataSex.js";
 export { CjsAvatarLibDataPartType } from "./CjsAvatarLibDataPartType.js";
