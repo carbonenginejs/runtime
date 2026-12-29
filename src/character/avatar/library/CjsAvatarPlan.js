@@ -54,7 +54,7 @@ import * as CcpLog from "#logging";
  * the bake alone. A colour that feeds a shader input is a value: it is in no read, and changing it builds nothing.
  * The morph slot holds the fitting weights: the part list's own utility shapes, then every slot's part's, resolved
  * (`resolveUtilityShapes`); it reads each part with utility shapes and the archetype, so only a part that fits, or a
- * change of weights, rebuilds it.
+ * change of weights, rebuilds it. A part list with no archetype has no morph.
  *
  * Modelled on: EveSOFDNA (trinity/trinity/Eve/SpaceObjectFactory/EveSOFDNA.h:44-182)
  * `Setup(dna, dataMgr)` (:44) resolves the DNA's names into the manager's records and keeps them (:176-182);
@@ -131,8 +131,10 @@ export class CjsAvatarPlan
         }
 
         // The fitting: the part list's own utility shapes first, then each slot's part's, its own and its listed
-        // dependants', the worn parts' before the carriers'. The morph reads every part with shapes and the archetype.
+        // dependants', the worn parts' before the carriers'. The morph reads every part with shapes and the archetype,
+        // whose target and foundation it bakes onto, so a part list with no archetype has no morph.
         const requests = [], occlusions = [], fitted = [];
+        let archetyped = false;
         for (let i = 0; i < partData.utilityShapes.length; i++)
         {
             const entry = partData.utilityShapes[i];
@@ -148,6 +150,7 @@ export class CjsAvatarPlan
             for (let i = 0; i < part.utilityOcclusions.length; i++) occlusions.push(part.utilityOcclusions[i]);
             for (let i = 0; i < part.dependantUtilityOcclusions.length; i++) occlusions.push(part.dependantUtilityOcclusions[i]);
             const archetype = partType.archetype;
+            if (archetype) archetyped = true;
             fitted.push({ part, partType, colorSet: null, pattern: null, colors: null, weight: null, strength: archetype ? slot.strength : null, sculpt: archetype ? slot.sculpt : null });
         }
 
@@ -167,7 +170,7 @@ export class CjsAvatarPlan
             bake.reads.push({ part: read.part, partType: read.partType, colorSet: slot.colorSet, pattern: read.pattern, colors: slot.colors, weight: slot.weight, strength: null, sculpt: null });
         }
 
-        if (fitted.length > 0)
+        if (archetyped)
         {
             const weights = new Map(), shapes = CjsAvatarPlan.resolveUtilityShapes(requests, occlusions);
             for (let i = 0; i < shapes.length; i++) weights.set(shapes[i].targetName, shapes[i].weight);

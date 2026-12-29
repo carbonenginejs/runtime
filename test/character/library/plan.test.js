@@ -215,6 +215,10 @@ test("the morph holds the fitting weights, and only a change of weights or of a 
     const sculpted = plan();
     assert.deepEqual(sculpted.GetSlot(CjsAvatarPlan.MORPH).reads[0].sculpt, [ { name: "cheeksupper_rightshape", value: 0.25 } ]);
     assert.deepEqual(CjsAvatarPlan.compare(strong, sculpted), [ CjsAvatarPlan.MORPH ]);
+
+    // Without the archetype there is nothing to morph onto, though the shirt still fits.
+    parts.parts.Remove(0);
+    assert.equal(plan().GetSlot(CjsAvatarPlan.MORPH), null);
 });
 
 test("a part's weight is a read of its bake alone", () =>
