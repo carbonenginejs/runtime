@@ -8,11 +8,7 @@ import { Tr2Effect } from "../../trinity/shader/Tr2Effect.js";
 import { Tr2EffectStateManager } from "../../trinity/shader/Tr2EffectStateManager.js";
 import { Tr2VariableStore } from "../../trinity/core/variable/Tr2VariableStore.js";
 import { TriVariableContentType } from "../../trinity/generated/trinityCore/enums.js";
-import { Tr2PostProcess2 } from "../../trinity/postProcess/Tr2PostProcess2.js";
-import { Tr2PPGenericEffect } from "../../trinity/postProcess/effect/Tr2PPGenericEffect.js";
-import { Tr2PPBloomEffect } from "../../trinity/postProcess/effect/Tr2PPBloomEffect.js";
-import { Tr2PPFilmGrainEffect } from "../../trinity/postProcess/effect/Tr2PPFilmGrainEffect.js";
-import { Tr2PPVignetteEffect } from "../../trinity/postProcess/effect/Tr2PPVignetteEffect.js";
+import { TnyViewMode } from "../view/TnyViewMode.js";
 import { vec4 } from "#math/vec4";
 import { TnyThermalHeatStep } from "./TnyThermalHeatStep.js";
 import thermalRows from "./thermalRows.json" with { type: "json" };
@@ -25,9 +21,6 @@ const EFFECTS = [
     "res:/graphics/effect/cjs/thermal/thermalheat_alpha.fx",
     "res:/graphics/effect/cjs/thermal/thermaloccluder.fx"
 ];
-
-/** The thermal palette, the thermal post-process's generic effect. */
-const PALETTE = "res:/graphics/effect/cjs/thermal/thermalpalette.fx";
 
 /** The global the heat target is published as, for the thermal palette. */
 const HEAT_MAP = "ThermalHeatMap";
@@ -235,29 +228,16 @@ export class TnyThermalHelper extends ITr2RenderNode
     }
 
     /**
-     * The thermal view's post-process, for the scene while the view is on: the thermal palette as its generic effect,
-     * before upscaling, with this helper's heat values; then Carbon's own bloom, film grain and vignette, with their
-     * defaults, as the camera look. The pooled targets the renderer chains its effects through
+     * The thermal view's post-process, for the scene while the view is on (`TnyViewMode.createPostProcess`): the
+     * thermal palette as its generic effect, before upscaling, with this helper's heat values; then Carbon's own bloom,
+     * film grain and vignette, with their defaults, as the camera look. The pooled targets the renderer chains its effects through
      * (Tr2PostProcessRenderer.RenderGenericEffects) need nothing more. The caller owns what it returns.
      * @returns {Tr2PostProcess2} The post-process.
      */
     CreatePostProcess()
     {
-        const palette = new Tr2Effect();
-        palette.effectFilePath = PALETTE;
-        palette.Initialize();
-        const heat = this.heat;
-        palette.SetParameter__Vector4("ThermalHeatValues", vec4.set(this._heatValues, heat.skin, heat.garment, heat.hair, heat.emitter));
-
-        const generic = new Tr2PPGenericEffect();
-        generic.effect = palette;
-        generic.executionSlot = Tr2PPGenericEffect.ExecutionSlot.BEFORE_UPSCALING;
-
-        const post = new Tr2PostProcess2();
-        post.genericEffect = generic;
-        post.bloom = new Tr2PPBloomEffect();
-        post.filmGrain = new Tr2PPFilmGrainEffect();
-        post.vignette = new Tr2PPVignetteEffect();
+        const post = TnyViewMode.createPostProcess(TnyViewMode.ViewMode.VM_THERMAL), heat = this.heat;
+        post.genericEffect.effect.SetParameter__Vector4("ThermalHeatValues", vec4.set(this._heatValues, heat.skin, heat.garment, heat.hair, heat.emitter));
         return post;
     }
 

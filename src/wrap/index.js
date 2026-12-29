@@ -12,6 +12,7 @@ export * from "./gizmos/index.js";
 export * from "./outline/index.js";
 export * from "./thermal/index.js";
 export * from "./nightvision/index.js";
+export * from "./view/index.js";
 export * from "./services/index.js";
 export * from "./TnyScene.js";
 export * from "./TnyHangar.js";
