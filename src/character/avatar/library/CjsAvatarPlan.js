@@ -19,6 +19,8 @@ import { CjsAvatar } from "../CjsAvatar.js";
  *   the slot does not read it.
  * @property {number|null} sceneInputs The scene inputs a slot that draws meshes reads (`CjsAvatar.SceneInputs`), as
  *   its areas' effects depend on them; null where the slot does not read them.
+ * @property {boolean|null} shown Whether the archetype's head shows (`foundationShown`), in the archetype's read; null
+ *   in any other.
  */
 
 /**
@@ -51,8 +53,12 @@ import { CjsAvatar } from "../CjsAvatar.js";
  * resolved part, build kind, colour set and colours, and what the slot read; it answers what a part draws. The factory
  * builds an avatar from a plan and builds the difference between two plans (`CjsAvatarPlan.compare`).
  *
- * A worn part fills the slot named by its part type. A part's dependants (an archetype's nude body carriers) fill the
- * slots of their own part types where no worn part does. A part whose part type names a bake is also read by that
+ * A worn part fills the slot named by its part type. The rules, as the old paper doll's (`CjsAvatarRules`), then
+ * decide what is drawn: worn parts that another occludes are suppressed (`suppress`), their slots fitting but drawing
+ * and baking nothing; a garment body piece shows only while a drawn part lists it; a part's dependants (an archetype's
+ * nude body carriers) fill the slots of their own part types where no drawn part fills, occludes, copies or replaces
+ * them (`carrierShown`, `carrierCopied`, `carrierReplaced`); and the archetype's head shows unless a drawn part
+ * occludes it (`foundationShown`). A part whose part type names a bake is also read by that
  * bake's slot, with its colour set and colours: a colour a bake consumes is a read of the bake, so changing it rebuilds
  * the bake alone. A colour that feeds a shader input is a value: it is in no read, and changing it builds nothing.
  * The morph slot holds the fitting weights: the part list's own utility shapes, then every slot's part's, resolved
@@ -127,7 +133,31 @@ export class CjsAvatarPlan
             this._AddSlot(entry.category, entry.name, entry, dataMgr);
         }
 
-        // Each slot's dependants fill the slots no worn part fills; the slots added here add theirs in turn.
+        // The worn parts, the archetype aside, suppress one another where one occludes another; the drawn parts decide
+        // which carriers show. Every worn part's measured mesh copies and every garment body piece's count.
+        const generic = this.genericData, worn = [], copies = [], pieces = [];
+        for (const slot of this.slots.values())
+        {
+            const partType = slot.reads[0].partType, part = slot.part;
+            if (partType.archetype) continue;
+            worn.push({ name: slot.name, category: partType.partCategory, path: part.partPath, occludes: part.occludes, dependants: part.modifierDependants });
+            for (let i = 0; i < part.meshCopies.length; i++) copies.push({ owner: slot.name, carrier: part.meshCopies[i].carrier, share: part.meshCopies[i].share });
+        }
+        const suppressed = CjsAvatarPlan.suppress(worn), drawn = worn.filter(item => !suppressed.has(item.name));
+
+        // A garment body piece shows while a drawn part lists it and nothing drawn fills or occludes it.
+        for (const part of this.sexData.parts.values())
+        {
+            if (!generic.bodyCarrierGarmentDependants.includes(part.category)) continue;
+            for (let i = 0; i < part.meshCopies.length; i++) copies.push({ owner: part.partPath, carrier: part.meshCopies[i].carrier, share: part.meshCopies[i].share });
+            const carrier = { part: part.partPath, category: this.sexData.partTypes.get(part.category).partCategory, path: part.partPath, garment: true };
+            if (!CjsAvatarPlan.carrierShown(carrier, drawn)) continue;
+            pieces.push(part.partPath);
+            if (!this.slots.has(part.category)) this._AddSlot(part.category, part.name, null, dataMgr);
+        }
+
+        // Each slot's dependants fill the slots no drawn part fills, occludes, copies or a shown piece replaces; the slots
+        // added here add theirs in turn.
         for (const slot of this.slots.values())
         {
             const dependants = slot.part.dependants;
@@ -139,8 +169,12 @@ export class CjsAvatarPlan
                     CcpLog.CCP_LOGERR("Couldn't find the dependant part %s of %s", dependants[i], slot.part.name);
                     continue;
                 }
+                const carrier = { part: part.partPath, category: this.sexData.partTypes.get(part.category).partCategory, path: part.partPath, garment: false };
+                if (!CjsAvatarPlan.carrierShown(carrier, drawn) || CjsAvatarPlan.carrierCopied(carrier, drawn, copies, generic.meshCopyShare)
+                    || CjsAvatarPlan.carrierReplaced(carrier, pieces, copies, generic.meshReplaceShare)) continue;
                 if (!this.slots.has(part.category)) this._AddSlot(part.category, part.name, null, dataMgr);
             }
+            if (slot.reads[0].partType.archetype) slot.reads[0].shown = CjsAvatarPlan.foundationShown(this.sexData.genericHead, drawn);
         }
 
         // The fitting: the part list's own utility shapes first, then each slot's part's, its own and its listed
@@ -164,8 +198,11 @@ export class CjsAvatarPlan
             for (let i = 0; i < part.dependantUtilityOcclusions.length; i++) occlusions.push(part.dependantUtilityOcclusions[i]);
             const archetype = partType.archetype;
             if (archetype) archetyped = true;
-            fitted.push({ part, partType, colorSet: null, pattern: null, colors: null, weight: null, strength: archetype ? slot.strength : null, sculpt: archetype ? slot.sculpt : null, sceneInputs: null });
+            fitted.push({ part, partType, colorSet: null, pattern: null, colors: null, weight: null, strength: archetype ? slot.strength : null, sculpt: archetype ? slot.sculpt : null, sceneInputs: null, shown: null });
         }
+
+        // A suppressed part fits, but draws and bakes nothing.
+        for (const name of suppressed) this.slots.delete(name);
 
         // Each bake reads the parts composited into it, with the colours it consumes.
         const parts = Array.from(this.slots.values());
@@ -180,7 +217,7 @@ export class CjsAvatarPlan
                 bake = { name: read.partType.bake, buildKind: CjsAvatarPlan.BAKE, part: null, colorSet: null, colors: [], weight: 1, strength: 1, sculpt: [], weights: null, reads: [] };
                 this.slots.set(bake.name, bake);
             }
-            bake.reads.push({ part: read.part, partType: read.partType, colorSet: slot.colorSet, pattern: read.pattern, colors: slot.colors, weight: slot.weight, strength: null, sculpt: null, sceneInputs: null });
+            bake.reads.push({ part: read.part, partType: read.partType, colorSet: slot.colorSet, pattern: read.pattern, colors: slot.colors, weight: slot.weight, strength: null, sculpt: null, sceneInputs: null, shown: null });
         }
 
         if (archetyped)
@@ -251,7 +288,7 @@ export class CjsAvatarPlan
             strength: entry === null ? 1 : entry.strength,
             sculpt: entry === null ? [] : CjsAvatarPlan.sculptOf(entry.sculpt),
             weights: null,
-            reads: [ { part, partType, colorSet: null, pattern, colors: null, weight: null, strength: null, sculpt: null, sceneInputs: partType.buildKind === "" ? null : this.sceneInputs } ]
+            reads: [ { part, partType, colorSet: null, pattern, colors: null, weight: null, strength: null, sculpt: null, sceneInputs: partType.buildKind === "" ? null : this.sceneInputs, shown: null } ]
         });
     }
 
@@ -263,7 +300,7 @@ export class CjsAvatarPlan
     static readEqual(a, b)
     {
         if (a.part !== b.part || a.partType !== b.partType || a.colorSet !== b.colorSet || a.pattern !== b.pattern) return false;
-        if (a.weight !== b.weight || a.strength !== b.strength || a.sceneInputs !== b.sceneInputs) return false;
+        if (a.weight !== b.weight || a.strength !== b.strength || a.sceneInputs !== b.sceneInputs || a.shown !== b.shown) return false;
         if (a.sculpt === null || b.sculpt === null)
         {
             if (a.sculpt !== b.sculpt) return false;
@@ -305,6 +342,201 @@ export class CjsAvatarPlan
         if (a.length !== b.length) return false;
         for (let i = 0; i < a.length; i++) if (!CjsAvatarPlan.readEqual(a[i], b[i])) return false;
         return true;
+    }
+
+    /**
+     * Whether occlusion targets cover a modifier path: a target names the path itself or a folder above it
+     * (`accessories/browbase` covers `accessories/browbase/browbase_01`).
+     *
+     * Moved from `CjsAvatarRules.occludes` unchanged.
+     * @param {string[]} targets Occlusion targets.
+     * @param {string} path A modifier path below the paper doll root.
+     * @returns {boolean}
+     */
+    static occludes(targets, path)
+    {
+        return path !== "" && targets.some(target => target === path || path.startsWith(target + "/"));
+    }
+
+    /**
+     * Which worn parts are suppressed: the suppression walk (`resolveSuppressions`) over the worn parts, an edge where
+     * one's occludes names another's category or path, or a folder above it. Suppression runs from the roots; a cycle
+     * stays active. A suppressed part fits, but draws and bakes nothing.
+     *
+     * Moved from `CjsAvatarRules.suppress` unchanged; the failed parts it took are left out of the plan already.
+     * @param {Array<{ name: string, category: string, path: string, occludes: string[] }>} worn The worn parts.
+     * @returns {Set<string>} The suppressed parts' names.
+     */
+    static suppress(worn)
+    {
+        const edges = new Map();
+        for (const target of worn)
+        {
+            for (const by of worn)
+            {
+                if (by === target || !CjsAvatarPlan.occludesItem(by, target)) continue;
+                if (!edges.has(target)) edges.set(target, []);
+                edges.get(target).push({ owner: by });
+            }
+        }
+        const suppressed = new Set();
+        for (const item of CjsAvatarPlan.resolveSuppressions(worn, edges).keys()) suppressed.add(item.name);
+        return suppressed;
+    }
+
+    /**
+     * Whether a worn part occludes another: one of its occludes names the other's category, or its path or a folder
+     * above.
+     *
+     * Moved from `CjsAvatarRules._Occludes` unchanged.
+     * @param {{ name: string, occludes: string[] }} by The occluding part.
+     * @param {{ name: string, category: string, path: string }} target The other part.
+     * @returns {boolean}
+     */
+    static occludesItem(by, target)
+    {
+        return by.name !== target.name && by.occludes.some(path => path === target.category || CjsAvatarPlan.occludes([ path ], target.path));
+    }
+
+    /**
+     * Walks the suppression graph: an edge says `owner` suppresses `target`. A part on a cycle stays active. Otherwise
+     * suppression runs from the roots (active parts no active part suppresses, outside a shared cycle), so a suppressed
+     * part's own edges stop applying: if A suppresses B and B suppresses C, C stays active.
+     *
+     * Moved from `CjsAvatarRules.resolveSuppressions` unchanged, less the cyclic list nothing reads.
+     * @param {object[]} nodes The parts, in order.
+     * @param {Map<object, Array<{ owner: object }>>} suppressions Edges by target.
+     * @returns {Map<object, Array<{ owner: object }>>} Each suppressed part with the edges that applied, in order.
+     */
+    static resolveSuppressions(nodes, suppressions)
+    {
+        const active = new Set(nodes), applied = new Map();
+        while (true)
+        {
+            const roots = [ ...active ].filter(target =>
+                !(suppressions.get(target) ?? []).some(value => active.has(value.owner) && !CjsAvatarPlan.shareSuppressionCycle(suppressions, value.owner, target)));
+            const next = new Map();
+            for (const owner of roots)
+            {
+                for (const [ target, owners ] of suppressions)
+                {
+                    if (!active.has(target) || CjsAvatarPlan.shareSuppressionCycle(suppressions, owner, target)) continue;
+                    const value = owners.find(candidate => candidate.owner === owner);
+                    if (value === undefined) continue;
+                    if (!next.has(target)) next.set(target, []);
+                    next.get(target).push(value);
+                }
+            }
+            if (next.size === 0) break;
+            for (const [ target, owners ] of next)
+            {
+                active.delete(target);
+                applied.set(target, owners);
+            }
+        }
+        return applied;
+    }
+
+    /**
+     * Whether the suppression graph holds a path from `owner` to `target`.
+     *
+     * Moved from `CjsAvatarRules`'s `HasSuppressionPath` unchanged.
+     * @param {Map<object, Array<{ owner: object }>>} suppressions Edges by target.
+     * @param {object} owner The start.
+     * @param {object} target The end.
+     * @param {Set<object>} [visited] The nodes walked.
+     * @returns {boolean}
+     */
+    static hasSuppressionPath(suppressions, owner, target, visited = new Set())
+    {
+        if (visited.has(owner)) return false;
+        visited.add(owner);
+        for (const [ candidate, owners ] of suppressions)
+        {
+            if (!owners.some(value => value.owner === owner)) continue;
+            if (candidate === target || CjsAvatarPlan.hasSuppressionPath(suppressions, candidate, target, visited)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Whether two parts lie on one suppression cycle.
+     *
+     * Moved from `CjsAvatarRules`'s `ShareSuppressionCycle` unchanged.
+     * @param {Map<object, Array<{ owner: object }>>} suppressions Edges by target.
+     * @param {object} left One part.
+     * @param {object} right The other.
+     * @returns {boolean}
+     */
+    static shareSuppressionCycle(suppressions, left, right)
+    {
+        return CjsAvatarPlan.hasSuppressionPath(suppressions, left, right) && CjsAvatarPlan.hasSuppressionPath(suppressions, right, left);
+    }
+
+    /**
+     * Whether a body carrier is shown: not while a drawn part fills its category or occludes its category or path; and
+     * a garment's own body piece only while a drawn part names it among its dependants.
+     *
+     * Moved from `CjsAvatarRules.carrierShown` unchanged.
+     * @param {{ part: string, category: string, path: string, garment: boolean }} carrier The carrier.
+     * @param {Array<{ category: string, occludes: string[], dependants: string[] }>} drawn The drawn parts.
+     * @returns {boolean}
+     */
+    static carrierShown(carrier, drawn)
+    {
+        if (carrier.garment && !drawn.some(item => item.dependants.includes(carrier.part))) return false;
+        return !drawn.some(item => item.category === carrier.category
+            || item.occludes.some(target => target === carrier.category || CjsAvatarPlan.occludes([ target ], carrier.path)));
+    }
+
+    /**
+     * Whether a nude body carrier is replaced by a drawn part that carries its own copy of the carrier's mesh, at least
+     * the generic's `meshCopyShare` of its bind-pose vertices. A garment's own body piece is never replaced.
+     *
+     * Moved from `CjsAvatarRules.carrierCopied` unchanged: its 24 clothed character-select bakes draw no `legs_nude`
+     * under any trousers.
+     * @param {{ path: string, garment: boolean }} carrier The carrier.
+     * @param {Array<{ name: string }>} drawn The drawn parts.
+     * @param {Array<{ owner: string, carrier: string, share: number }>} copies The measured copies.
+     * @param {number} share The generic's `meshCopyShare`.
+     * @returns {boolean}
+     */
+    static carrierCopied(carrier, drawn, copies, share)
+    {
+        if (carrier.garment) return false;
+        return copies.some(copy => copy.carrier === carrier.path && copy.share >= share && drawn.some(item => item.name === copy.owner));
+    }
+
+    /**
+     * Whether a nude body carrier is replaced whole by a shown garment body piece, at least the generic's
+     * `meshReplaceShare` of its bind-pose vertices on it (the female collar's `Torso4Shape` is `torso_nude`'s).
+     *
+     * Moved from `CjsAvatarRules.carrierReplaced` unchanged.
+     * @param {{ path: string, garment: boolean }} carrier The carrier.
+     * @param {string[]} pieces The shown body pieces' paths.
+     * @param {Array<{ owner: string, carrier: string, share: number }>} copies The measured copies; a piece's owner is
+     *   its path.
+     * @param {number} share The generic's `meshReplaceShare`.
+     * @returns {boolean}
+     */
+    static carrierReplaced(carrier, pieces, copies, share)
+    {
+        if (carrier.garment) return false;
+        return copies.some(copy => copy.carrier === carrier.path && copy.share >= share && pieces.includes(copy.owner));
+    }
+
+    /**
+     * Whether one of the foundation's own models shows: no drawn part occludes its folder or a folder above it
+     * (`outer/vanguardf01` occludes `head`, so its hood's face piece replaces the generic head).
+     *
+     * Moved from `CjsAvatarRules.foundationShown` unchanged.
+     * @param {string} path The model's folder below the sex root; "" is never occluded.
+     * @param {Array<{ occludes: string[] }>} drawn The drawn parts.
+     * @returns {boolean}
+     */
+    static foundationShown(path, drawn)
+    {
+        return !drawn.some(item => CjsAvatarPlan.occludes(item.occludes, path));
     }
 
     /**

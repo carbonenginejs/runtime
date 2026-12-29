@@ -108,6 +108,7 @@ async function Library()
             partType.buildKind = "skinnedMesh";
             partType.bake = "composition";
             partType.consumer = "bodyCarriers";
+            partType.partCategory = name;
             sexData.partTypes.push(partType);
         }
 

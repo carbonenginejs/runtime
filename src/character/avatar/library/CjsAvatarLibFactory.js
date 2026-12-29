@@ -189,6 +189,8 @@ export class CjsAvatarLibFactory
 
         const dollSlot = new CjsAvatarDollSlot();
         this.SetupShaders(plan, slot, meshes, doll, dollSlot);
+        // The archetype's head is drawn unless a drawn part occludes it (the plan's `foundationShown`); it still bakes.
+        if (slot.reads[0].shown === false) for (let i = 0; i < meshes.length; i++) meshes[i].display = false;
         doll.AddMeshes(dollSlot, meshes);
         doll.SetSlot(slot.name, dollSlot);
         return dollSlot;

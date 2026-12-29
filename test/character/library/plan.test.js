@@ -10,10 +10,10 @@ const data = CjsAvatarLibData.from({
     female: {
         name: "female",
         partTypes: [
-            { name: "archetype", buildKind: "skinnedMesh", bake: "skin" },
-            { name: "feet", buildKind: "skinnedMesh" },
-            { name: "hair", buildKind: "hair" },
-            { name: "tattoo", buildKind: "none", bake: "skin" }
+            { name: "archetype", buildKind: "skinnedMesh", bake: "skin", partCategory: "archetypes" },
+            { name: "feet", buildKind: "skinnedMesh", partCategory: "feet" },
+            { name: "hair", buildKind: "hair", partCategory: "hair" },
+            { name: "tattoo", buildKind: "none", bake: "skin", partCategory: "tattoo" }
         ],
         parts: [
             { name: "base", category: "archetype", dependants: [ "bare" ] },
@@ -242,6 +242,43 @@ test("a part's weight is a read of its bake alone", () =>
     const after = resolve(parts);
     assert.equal(after.GetSlot("skin").reads[1].weight, 0.5);
     assert.deepEqual(CjsAvatarPlan.compare(before, after), [ "skin" ]);
+});
+
+test("a hood suppresses the shirt it occludes and hides the generic head; the carrier still shows", () =>
+{
+    const mgr = new CjsAvatarLibDataMgr();
+    assert.equal(mgr.SetData(CjsAvatarLibData.from({
+        female: {
+            name: "female",
+            genericHead: "head/head_generic",
+            partTypes: [
+                { name: "archetype", buildKind: "skinnedMesh", archetype: true, partCategory: "archetypes" },
+                { name: "topinner", buildKind: "skinnedMesh", partCategory: "topinner" },
+                { name: "topMiddle", buildKind: "skinnedMesh", partCategory: "topmiddle" },
+                { name: "outer", buildKind: "skinnedMesh", partCategory: "outer" }
+            ],
+            parts: [
+                { name: "base", category: "archetype", partPath: "archetypes/cdshape", dependants: [ "torso" ] },
+                { name: "torso", category: "topinner", partPath: "topinner/torso_nude" },
+                { name: "shirt", category: "topMiddle", partPath: "topmiddle/shirt01" },
+                { name: "hood", category: "outer", partPath: "outer/hood01", occludes: [ "head", "topmiddle" ] }
+            ]
+        },
+        generic: {}
+    }, { source: "json" })), true);
+    const parts = CjsAvatarPartData.from({
+        sex: "female",
+        parts: [ { category: "archetype", name: "base" }, { category: "topMiddle", name: "shirt" }, { category: "outer", name: "hood" } ]
+    }, { source: "json" });
+    const plan = new CjsAvatarPlan();
+    plan.Setup(parts, mgr);
+    assert.deepEqual([ ...plan.slots.keys() ], [ "archetype", "outer", "topinner", CjsAvatarPlan.MORPH ]);
+    assert.equal(plan.GetSlot("archetype").reads[0].shown, false);
+
+    parts.parts.Remove(2);
+    plan.Setup(parts, mgr);
+    assert.deepEqual([ ...plan.slots.keys() ], [ "archetype", "topMiddle", "topinner", CjsAvatarPlan.MORPH ]);
+    assert.equal(plan.GetSlot("archetype").reads[0].shown, true);
 });
 
 test("an unknown worn part leaves its slot for the carrier", () =>
