@@ -6,6 +6,7 @@ import * as CcpLog from "#logging";
  * @typedef {object} CjsAvatarLibPartTypeData
  * @property {string} name The part type's name.
  * @property {string} partCategory The folder below the sex root its parts' items live in, in lower case.
+ * @property {boolean} carrier Whether a worn part of this type dresses the brow carrier.
  * @property {string} buildKind The build kind whose Setup builds its parts.
  * @property {string} bake The bake its parts are composited into; empty for none.
  * @property {CjsAvatarLibAreaBatchData[]} areaBatches The batch rules its parts' areas take, in order.
@@ -724,7 +725,7 @@ export class CjsAvatarLibDataMgr extends IRoot
             name: partType.name, partCategory: partType.partCategory, buildKind: partType.buildKind, bake: partType.bake, areaBatches,
             maps: partType.maps, consumer: partType.consumer, areaConsumers,
             targets: partType.targets.slice(), regions: named(partType.regions), channelOperations: named(partType.channelOperations),
-            blend: partType.blend, archetype: partType.archetype, weighted: partType.weighted, uncovered: partType.uncovered,
+            blend: partType.blend, archetype: partType.archetype, carrier: partType.carrier, weighted: partType.weighted, uncovered: partType.uncovered,
             coverageClear: partType.coverageClear, defaultColors: partType.defaultColors.map(color => Array.from(color)),
             paletteSpecular: partType.paletteSpecular, projectionMode: partType.projectionMode,
             bakeEffect: partType.bakeEffect, bakeSize: Array.from(partType.bakeSize), bakeClearColor: Array.from(partType.bakeClearColor),

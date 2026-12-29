@@ -958,6 +958,32 @@ export class CjsAvatarLibFactory
     }
 
     /**
+     * The brow carrier's maps, by parameter name, at the quality's size: the support maps a fitted part takes
+     * (`getSupportMaps` `supportMaps`), then the maps of the generic's `browMaps` channels from the worn part that dresses
+     * the brow carrier (its decoded roles' paths by property, `getTierPath`), where one is worn. Its areas take no map an
+     * output binds for its consumer group (the factory's area setup).
+     *
+     * The old build's (`CjsAvatarBuildBody.browMaps`, the brow carrier's support maps `GetBrowCarrierData`).
+     * @param {object} generic The plan's generic record.
+     * @param {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibPartData} archetype The archetype's part.
+     * @param {?import("./CjsAvatarLibDataMgr.js").CjsAvatarLibPartData} dresser The worn part whose part type dresses the
+     *   brow carrier (`CjsAvatarLibDataPartType.carrier`); null for none.
+     * @param {string} quality The map size (`characterTextureQuality`).
+     * @returns {Object<string, string>} Each map's path, by parameter name.
+     */
+    static getBrowMaps(generic, archetype, dresser, quality)
+    {
+        const maps = { ...CjsAvatarLibFactory.getSupportMaps(generic, archetype, quality).supportMaps };
+        if (dresser === null) return maps;
+        for (let i = 0; i < dresser.roles.length; i++)
+        {
+            const role = dresser.roles[i];
+            if (generic.browMaps.includes(role.property)) maps[role.property] = CjsAvatarLibFactory.getTierPath(role.path, role.tiers, quality);
+        }
+        return maps;
+    }
+
+    /**
      * The eye meshes' own maps by channel, for each channel of the generic's `eyeRegion` outputs: the base of the
      * composed eyes. Each is the map an eye mesh is handed for the channel (`getSupportMaps` `eye`), else the one the
      * first eye mesh of the archetype part's model (the first of the sex's `headEyeMeshes`) authors. Empty where the

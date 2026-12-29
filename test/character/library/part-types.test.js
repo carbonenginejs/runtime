@@ -38,8 +38,8 @@ test("each part type holds its old row's compose rules and area routing, for bot
     const values = library().GetValues({ skipGUIDs: true });
     for (const sex of [ "female", "male" ])
     {
-        // The old rows, then a body carrier part type per garment body piece the generic names.
-        assert.equal(values[sex].partTypes.length, avatarData.partType.length + values.generic.bodyCarrierGarmentDependants.length);
+        // The old rows, then a body carrier part type per garment body piece the generic names, then the brow carrier's.
+        assert.equal(values[sex].partTypes.length, avatarData.partType.length + values.generic.bodyCarrierGarmentDependants.length + 1);
         for (const old of avatarData.partType)
         {
             const partType = values[sex].partTypes.find(row => row.name === old.name);

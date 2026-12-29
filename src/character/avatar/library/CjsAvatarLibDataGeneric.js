@@ -91,7 +91,9 @@ import { CjsAvatarLibDataEffectSetup } from "./CjsAvatarLibDataEffectSetup.js";
     [ meta.ATTR, "cutMaskClipValue", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "shellsDraw", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "backingCutoutParameter", meta.READWRITE | meta.PERSIST ],
-    [ meta.ATTR, "backingCutoutAlpha", meta.READWRITE | meta.PERSIST ]
+    [ meta.ATTR, "backingCutoutAlpha", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "browCarrier", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "browMaps", meta.READWRITE | meta.PERSIST ]
   ]
 })
 export class CjsAvatarLibDataGeneric extends IRoot
@@ -390,5 +392,16 @@ export class CjsAvatarLibDataGeneric extends IRoot
     /** The cutout weight (its alpha) those areas take, where theirs is above it. */
     @type.float32
     backingCutoutAlpha = 0;
+
+    /**
+     * The brow carrier's part type, named by its folder (`accessories/browbase`): an archetype dependant of this type is
+     * the brow carrier, drawn while a worn part type that dresses it (`CjsAvatarLibDataPartType.carrier`) is drawn.
+     */
+    @type.string
+    browCarrier = "";
+
+    /** The channels the brow carrier takes from the worn part that dresses it (`NormalMap`, `SpecularMap`). */
+    @type.string.array()
+    browMaps = [];
 
 }

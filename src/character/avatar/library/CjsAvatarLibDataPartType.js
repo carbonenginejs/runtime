@@ -37,6 +37,7 @@ import { CjsAvatarLibDataAreaConsumer } from "./CjsAvatarLibDataAreaConsumer.js"
     [ meta.ATTR, "channelOperations", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "blend", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "archetype", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "carrier", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "weighted", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "uncovered", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "coverageClear", meta.READWRITE | meta.PERSIST ],
@@ -131,6 +132,13 @@ export class CjsAvatarLibDataPartType extends IRoot
     /** Whether this part type is the archetype, whose part supplies the foundation. */
     @type.boolean
     archetype = false;
+
+    /**
+     * Whether a worn part of this type dresses the brow carrier (the eyebrows): the brow carrier is drawn while one is
+     * worn, and takes the part's maps of the generic's `browMaps` channels.
+     */
+    @type.boolean
+    carrier = false;
 
     /** Whether it draws at a weight its part value sets (blush, eye shadow, eyeliner). */
     @type.boolean
