@@ -458,7 +458,8 @@ export class CjsAvatarLibFactory
 
     /**
      * A bake: each part its slot reads gives its bake layers (`CjsAvatarSources.getLayers`: the archetype its foundation's
-     * bases, any other part its maps' roles, colours, pattern and weight), held in the doll's slot of its part type
+     * bases, the eyes' own among them (`getEyeBase`), and the lashes' layer (`getLashLayer`); any other part its maps'
+     * roles, colours, pattern and weight), held in the doll's slot of its part type
      * (`CjsAvatarDoll.SetSlotLayers`), one made for a part type that draws no meshes of its own; then the doll composes
      * them (`composeBake`). The outputs bind
      * to the areas that sample them afterwards (the factory's bindings). Each map is taken at the size
@@ -499,7 +500,16 @@ export class CjsAvatarLibFactory
                 patternOperation: generic.patternOperation,
                 foundation: partType.archetype ? CjsAvatarLibFactory.getFoundationMaps(generic, part, quality) : null
             };
+
+            // The archetype's bases include the eyes' own maps; the lashes' layer follows them.
+            if (partType.archetype)
+            {
+                const eye = CjsAvatarLibFactory.getSupportMaps(generic, part, quality).eye;
+                mapData.foundation[generic.eyeRegion] = CjsAvatarLibFactory.getEyeBase(generic, plan.sexData, part, eye);
+            }
             const layers = CjsAvatarSources.getLayers(CjsAvatarLibFactory.getPartSettings(read), partType, mapData);
+            const lash = partType.archetype ? CjsAvatarLibFactory.getLashLayer(generic, part, quality) : null;
+            if (lash !== null) layers.push(lash);
 
             // The doll requests what a slot's layers read when it takes the slot or the layers.
             if (doll.GetUpdateSlot(partType.name) !== null) doll.SetSlotLayers(partType.name, layers);
@@ -616,9 +626,12 @@ export class CjsAvatarLibFactory
     }
 
     /**
-     * The foundation's maps by region, then channel, from the archetype part's maps the generic's `foundationMaps` name,
-     * each at the quality's size (`getTierPath`); a map the part does not hold is left out.
+     * The foundation's maps by region, then channel: for each of the generic's `foundationBindings`, the archetype part's
+     * map its `foundationMaps` row names for that region and channel, at the quality's size (`getMap`); a map the part
+     * does not hold is left out.
      *
+     * The old catalogue's foundation bindings (`CjsAvatarDataMgr._ResolveFoundation`), the builder having written the
+     * fallback parts' maps into the archetype part.
      * @param {object} generic The plan's generic record.
      * @param {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibPartData} part The archetype's part.
      * @param {string} quality The map size (`characterTextureQuality`).
@@ -627,16 +640,137 @@ export class CjsAvatarLibFactory
     static getFoundationMaps(generic, part, quality)
     {
         const foundation = {};
-        for (let i = 0; i < generic.foundationMaps.length; i++)
+        for (let i = 0; i < generic.foundationBindings.length; i++)
         {
-            const row = generic.foundationMaps[i], path = part.maps.get(row.value);
+            const region = generic.foundationBindings[i].name, channel = generic.foundationBindings[i].value;
+            const row = generic.foundationMaps.find(entry => entry.name === region + "." + channel);
+            const path = CjsAvatarLibFactory.getMap(part, row.value, quality);
             if (path === undefined) continue;
 
-            const dot = row.name.indexOf("."), region = row.name.slice(0, dot);
             if (foundation[region] === undefined) foundation[region] = {};
-            foundation[region][row.name.slice(dot + 1)] = CjsAvatarLibFactory.getTierPath(path, part.mapTiers.get(row.value), quality);
+            foundation[region][channel] = path;
         }
         return foundation;
+    }
+
+    /**
+     * The maps the foundation hands each kind of area, by parameter name, at the quality's size:
+     * - `supportMaps`: the generic head's support maps of the generic's `garmentSupportMaps` channels, which a fitted
+     *   part (a garment, a drape, hair) takes;
+     * - `head`: a head skin mesh's, the foundation's head maps (`getFoundationMaps`) and `supportMaps`;
+     * - `eye`: an eye mesh's, the support maps of the `headSupportMaps` channels with the generic's `eyeMaps` over them;
+     * - `rest`: another head mesh's, those support maps and `supportMaps`;
+     * - `lash`: a lash mesh's, `rest` with the generic's `lashMaps` over it, each the eyelash map of its use;
+     * - `body`: a body carrier's, the foundation's body maps with the generic's `bodyMaps` over them.
+     * The support maps are the archetype part's maps the generic's `foundationSupportMaps` name, the eyelash maps those
+     * its `eyelashMaps` name. A map the part does not hold is left out. Each area takes no map an output binds for its
+     * consumer group (the factory's area setup).
+     *
+     * The old build's (`CjsAvatarFactory` `supportMaps`, `CjsAvatarBuildBody.headMaps` and `setupCarrier`).
+     * @param {object} generic The plan's generic record.
+     * @param {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibPartData} part The archetype's part.
+     * @param {string} quality The map size (`characterTextureQuality`).
+     * @returns {{ supportMaps: Object<string, string>, head: Object<string, string>, eye: Object<string, string>,
+     *   rest: Object<string, string>, lash: Object<string, string>, body: Object<string, string> }} Each kind's maps.
+     */
+    static getSupportMaps(generic, part, quality)
+    {
+        const map = key => CjsAvatarLibFactory.getMap(part, key, quality);
+        const put = (maps, name, path) =>
+        {
+            if (path !== undefined) maps[name] = path;
+        };
+        const support = {}, supportMaps = {}, other = {};
+        for (let i = 0; i < generic.foundationSupportMaps.length; i++) put(support, generic.foundationSupportMaps[i].name, map(generic.foundationSupportMaps[i].value));
+        for (let i = 0; i < generic.garmentSupportMaps.length; i++) put(supportMaps, generic.garmentSupportMaps[i], support[generic.garmentSupportMaps[i]]);
+        for (let i = 0; i < generic.headSupportMaps.length; i++) put(other, generic.headSupportMaps[i], support[generic.headSupportMaps[i]]);
+
+        const foundation = CjsAvatarLibFactory.getFoundationMaps(generic, part, quality);
+        const head = { ...foundation.head, ...supportMaps }, eye = { ...other }, rest = { ...other, ...supportMaps }, lash = { ...rest };
+        const body = { ...foundation.body };
+        for (let i = 0; i < generic.eyeMaps.length; i++) eye[generic.eyeMaps[i].name] = generic.eyeMaps[i].value;
+        for (let i = 0; i < generic.lashMaps.length; i++)
+        {
+            const use = generic.eyelashMaps.find(entry => entry.name === generic.lashMaps[i].value);
+            put(lash, generic.lashMaps[i].name, map(use.value));
+        }
+        for (let i = 0; i < generic.bodyMaps.length; i++) body[generic.bodyMaps[i].name] = generic.bodyMaps[i].value;
+        return { supportMaps, head, eye, rest, lash, body };
+    }
+
+    /**
+     * The eye meshes' own maps by channel, for each channel of the generic's `eyeRegion` outputs: the base of the
+     * composed eyes. Each is the map an eye mesh is handed for the channel (`getSupportMaps` `eye`), else the one the
+     * first eye mesh of the archetype part's model (the first of the sex's `headEyeMeshes`) authors. Empty where the
+     * model has no such mesh with an area effect.
+     *
+     * The old build's (`CjsAvatarBuildBody.eyeMaps`), reading the library's model, not a built copy.
+     * @param {object} generic The plan's generic record.
+     * @param {object} sexData The plan's sex record.
+     * @param {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibPartData} part The archetype's part.
+     * @param {Object<string, string>} eye The maps an eye mesh is handed (`getSupportMaps`).
+     * @returns {Object<string, string>} Each map's path, by channel.
+     */
+    static getEyeBase(generic, sexData, part, eye)
+    {
+        const own = {};
+        let effect = null;
+        const meshes = part.model === null ? [] : part.model.meshes;
+        for (let i = 0; i < meshes.length && effect === null; i++)
+        {
+            if (!sexData.headEyeMeshes.includes(meshes[i].name)) continue;
+            const areas = meshes[i].GetAllAreas();
+            for (let j = 0; j < areas.length && effect === null; j++) effect = areas[j].effect;
+        }
+        if (effect === null) return own;
+
+        for (let i = 0; i < generic.targetOrder.length; i++)
+        {
+            const outputs = generic.targetOrder[i].outputs;
+            for (let j = 0; j < outputs.length; j++)
+            {
+                const output = outputs[j];
+                if (output.region === generic.eyeRegion) own[output.channel] = eye[output.channel] ?? effect.GetResourceByName(output.channel).resourcePath;
+            }
+        }
+        return own;
+    }
+
+    /**
+     * The lashes' layer: the eyelash detail colourised through its zone map in the generic's `eyelashColors` (for the
+     * areas `eyelashNumColorAreas` counts, null for the rest), the first layer of the generic's `eyelashOutput`, drawn
+     * with its `baseOperation` (`CjsAvatarSources.getOutputLayer`); null where the archetype part holds no eyelash detail.
+     *
+     * The old build's (`CjsAvatarBuildBody.lashLayer`, the colours `CjsAvatarDataMgr.GetEyelashColorData`'s fallback: the
+     * shipped eyelash folders take no palette).
+     * @param {object} generic The plan's generic record.
+     * @param {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibPartData} part The archetype's part.
+     * @param {string} quality The map size (`characterTextureQuality`).
+     * @returns {?import("../compose/CjsAvatarSources.js").CjsAvatarLayer} The layer, or null.
+     */
+    static getLashLayer(generic, part, quality)
+    {
+        const map = use => CjsAvatarLibFactory.getMap(part, generic.eyelashMaps.find(entry => entry.name === use).value, quality);
+        const detail = map("detail");
+        if (detail === undefined) return null;
+
+        const colours = [ null, null, null ];
+        for (let i = 0; i < generic.eyelashNumColorAreas; i++) colours[i] = Float32Array.from(generic.eyelashColors[i]);
+        return CjsAvatarSources.getOutputLayer(generic.targetOrder, generic.eyelashOutput, { texture: detail, zone: map("zones") }, colours);
+    }
+
+    /**
+     * One of a part's maps at a quality (`getTierPath`), or undefined where it holds no map of that key.
+     *
+     * @param {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibPartData} part The part.
+     * @param {string} key The map's key (`CjsAvatarLibDataMap.name`).
+     * @param {string} quality The map size (`characterTextureQuality`).
+     * @returns {string|undefined} The file to load.
+     */
+    static getMap(part, key, quality)
+    {
+        const path = part.maps.get(key);
+        return path === undefined ? undefined : CjsAvatarLibFactory.getTierPath(path, part.mapTiers.get(key), quality);
     }
 
     /**

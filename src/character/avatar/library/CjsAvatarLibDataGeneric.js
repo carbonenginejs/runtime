@@ -17,7 +17,8 @@ import { CjsAvatarLibDataWeightCorrection } from "./CjsAvatarLibDataWeightCorrec
  * read the composition rows as plain data (`CjsAvatarCompositor`, `CjsAvatarSources`, `CjsAvatarStepComposeInputs`,
  * `CjsAvatarDoll`, `CjsAvatarDollPublisher`): the targets and their outputs, the bake order, the operations, the
  * output bindings, the neutral and material layers, the texture encodings and the debug rows. The factory's area
- * effect setup reads the area shader rows, the atlas and the V5 entries. Inert; our own default document supplies it
+ * effect setup reads the area shader rows, the atlas and the V5 entries; the bake and the areas read the foundation's
+ * and the support maps' rows. Inert; our own default document supplies it
  * (`library/defaults/defaultLibrary.json`).
  *
  * Modelled on: EveSOFDataGeneric (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:2337-2393)
@@ -60,7 +61,19 @@ import { CjsAvatarLibDataWeightCorrection } from "./CjsAvatarLibDataWeightCorrec
     [ meta.ATTR, "morphNameSuffix", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "morphCorrections", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "weightCorrections", meta.READ | meta.PERSIST ],
-    [ meta.ATTR, "foundationMaps", meta.READ | meta.PERSIST ]
+    [ meta.ATTR, "foundationMaps", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "foundationBindings", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "foundationSupportMaps", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "garmentSupportMaps", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "headSupportMaps", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "bodyMaps", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "eyeMaps", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "eyeRegion", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "eyelashMaps", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "lashMaps", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "eyelashOutput", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "eyelashColors", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "eyelashNumColorAreas", meta.READWRITE | meta.PERSIST ]
   ]
 })
 export class CjsAvatarLibDataGeneric extends IRoot
@@ -225,5 +238,59 @@ export class CjsAvatarLibDataGeneric extends IRoot
      */
     @type.list("CjsDataString")
     foundationMaps = new BlueList();
+
+    /** The foundation maps the bake and the body take: each a region (`name`) and channel (`value`). */
+    @type.list("CjsDataString")
+    foundationBindings = new BlueList();
+
+    /**
+     * The generic head's maps the foundation hands on as support maps, each a channel (`name`) and the archetype part's
+     * map that holds it (`value`, `support_head_d`).
+     */
+    @type.list("CjsDataString")
+    foundationSupportMaps = new BlueList();
+
+    /** The support maps a part fitted to the head takes from the foundation (`foundationSupportMaps` channels). */
+    @type.string.array()
+    garmentSupportMaps = [];
+
+    /** The support maps a head mesh other than its skin takes (`foundationSupportMaps` channels). */
+    @type.string.array()
+    headSupportMaps = [];
+
+    /** Textures the body's areas take by parameter name (`name`), over the foundation's body maps. */
+    @type.list("CjsDataString")
+    bodyMaps = new BlueList();
+
+    /** Textures the head's eye meshes take by parameter name (`name`), over the support maps other head meshes take. */
+    @type.list("CjsDataString")
+    eyeMaps = new BlueList();
+
+    /** The output region whose base is the eye meshes' own maps: the base of the composed eyes. */
+    @type.string
+    eyeRegion = "";
+
+    /**
+     * The eyelash maps by use (`name`: `detail`, `zones`, `specular`), each the archetype part's map that holds it
+     * (`value`, `lash_detail`).
+     */
+    @type.list("CjsDataString")
+    eyelashMaps = new BlueList();
+
+    /** The textures the head's lash meshes take over the support maps, by parameter (`name`): an `eyelashMaps` use. */
+    @type.list("CjsDataString")
+    lashMaps = new BlueList();
+
+    /** The output the eyelash maps compose into, drawn with that output's `baseOperation`. */
+    @type.string
+    eyelashOutput = "";
+
+    /** The eyelashes' colours for areas 1 to 3, for the areas they paint (`eyelashNumColorAreas`). */
+    @type.array("vec4")
+    eyelashColors = [];
+
+    /** The colour areas the eyelashes paint: areas 1 to this count, 0 for none. */
+    @type.int32
+    eyelashNumColorAreas = 0;
 
 }

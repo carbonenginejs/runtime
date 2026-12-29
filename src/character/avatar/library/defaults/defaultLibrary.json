@@ -11390,7 +11390,130 @@
         "name": "body.CutMaskMap",
         "value": "body_m"
       }
-    ]
+    ],
+    "foundationBindings": [
+      {
+        "_type": "CjsDataString",
+        "name": "head",
+        "value": "DiffuseMap"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "head",
+        "value": "NormalMap"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "head",
+        "value": "SpecularMap"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "body",
+        "value": "DiffuseMap"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "body",
+        "value": "NormalMap"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "body",
+        "value": "SpecularMap"
+      }
+    ],
+    "foundationSupportMaps": [
+      {
+        "_type": "CjsDataString",
+        "name": "DiffuseMap",
+        "value": "support_head_d"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "NormalMap",
+        "value": "support_head_n"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "SpecularMap",
+        "value": "support_head_s"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "CutMaskMap",
+        "value": "support_head_m"
+      }
+    ],
+    "garmentSupportMaps": [
+      "CutMaskMap"
+    ],
+    "headSupportMaps": [
+      "DiffuseMap",
+      "NormalMap",
+      "SpecularMap"
+    ],
+    "bodyMaps": [
+      {
+        "_type": "CjsDataString",
+        "name": "CutMaskMap",
+        "value": "dynamic:/color/1,1,1,1"
+      }
+    ],
+    "eyeMaps": [
+      {
+        "_type": "CjsDataString",
+        "name": "EyeReflectionCube",
+        "value": "res:/texture/global/eyereflection_cube.dds"
+      }
+    ],
+    "eyeRegion": "eyes",
+    "eyelashMaps": [
+      {
+        "_type": "CjsDataString",
+        "name": "detail",
+        "value": "lash_detail"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "zones",
+        "value": "lash_zones"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "specular",
+        "value": "lash_specular"
+      }
+    ],
+    "lashMaps": [
+      {
+        "_type": "CjsDataString",
+        "name": "SpecularMap",
+        "value": "specular"
+      }
+    ],
+    "eyelashOutput": "lashesDiffuse",
+    "eyelashColors": [
+      [
+        0,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        1
+      ]
+    ],
+    "eyelashNumColorAreas": 1
   },
   "colorSets": [],
   "patterns": []
