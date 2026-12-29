@@ -109,10 +109,13 @@ export class CjsAvatarLibMorph
      * Updates the doll's morph step while a difference builds (`CjsAvatarLibFactory.BuildDifference`): each Granny file
      * the model's meshes draw once the update is in (`CjsAvatarDoll.GetUpdatedMeshes`) that the doll has no source slot
      * for gets one, pending, requested raw, so the update waits for it (`CjsAvatarDoll.IsUpdateGood`) and a new mesh is
-     * baked the frame it is first drawn. Everything else waits for the update to be put in (`commit`): until then the
-     * drawn meshes keep their baked geometry and weights.
+     * baked the frame it is first drawn. A source slot no mesh draws once the update is in, and that is no morph bake
+     * yet, goes at once: an update this one supersedes set it up, and its commit, which would have made it a bake, never
+     * runs (`CjsAvatarDoll.EndUpdate`). A source slot is one named after its own geometry's path. Everything else waits
+     * for the update to be put in (`commit`): until then the drawn meshes keep their baked geometry and weights.
      *
-     * The old build's morph update (`CjsAvatarBuildMorph.update`).
+     * The old build's morph update (`CjsAvatarBuildMorph.update`), with the old factory's rule for a source that a
+     * superseded update set up (`CjsAvatarFactory._TakeOutUnnamed`).
      * @param {CjsAvatarPlan} plan The new plan.
      * @param {CjsAvatarPlanSlot} slot The morph slot.
      * @param {CjsAvatarDoll} doll The doll, in its update.
@@ -120,7 +123,15 @@ export class CjsAvatarLibMorph
      */
     static update(plan, slot, doll)
     {
-        for (const path of CjsAvatarLibMorph.getSources(doll.GetUpdatedMeshes()).keys())
+        const sources = CjsAvatarLibMorph.getSources(doll.GetUpdatedMeshes()), names = doll.GetUpdateSlotNames();
+        for (let i = 0; i < names.length; i++)
+        {
+            const name = names[i];
+            if (sources.has(name) || doll.GetMorphBake(name) !== null) continue;
+            if (doll.GetUpdateSlot(name).GetGeometryByPath(name) !== null) doll.RemoveSlot(name);
+        }
+
+        for (const path of sources.keys())
         {
             if (doll.GetMorphBake(path) !== null || doll.GetUpdateSlot(path) !== null) continue;
             const source = new CjsAvatarDollSlot();

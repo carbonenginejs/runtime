@@ -170,8 +170,8 @@ export class CjsAvatarLibFactory
      * longer has is taken out, the morph sets up a source for each new Granny file (`CjsAvatarLibMorph.update`), and the
      * outputs are bound again (`SetupBindings`). The new slots replace the drawn ones once they are good
      * (`CjsAvatar.SetLOD`, `CjsAvatarDoll.CommitUpdate`), at once where the update holds none; then the commit runs: the
-     * morph bakes where the change reaches it (`CjsAvatarLibMorph.commit`), and the avatar keeps the new plan. A slot the
-     * plans agree on is the same object after.
+     * morph bakes where the change reaches it (`CjsAvatarLibMorph.commit`), and the doll keeps the new plan as what it
+     * was built from (`CjsAvatarDoll.build`). A slot the plans agree on is the same object after.
      *
      * The old build's update (`CjsAvatarFactory.UpdateSlots`, `commitUpdate`), reading the plans.
      * Modelled on: EveModularObjectModifier::AddHull (trinity/trinity/Eve/SpaceObject/Children/EveModularObjectModifier.cpp:94-99)
@@ -192,6 +192,7 @@ export class CjsAvatarLibFactory
             this[CjsAvatarLibFactory.SETUP[slot.buildKind]](plan, slot, doll, []);
         }
         for (let i = 0; i < changed.length; i++) if (!plan.slots.has(changed[i])) doll.RemoveSlot(changed[i]);
+        // A plan with no morph slot (no archetype) leaves the doll's sources and their baked geometry as they are.
         if (morph !== undefined) CjsAvatarLibMorph.update(plan, morph, doll);
         this.SetupBindings(plan, doll);
         this.SetupSole(plan, doll);
@@ -200,23 +201,22 @@ export class CjsAvatarLibFactory
         for (const [ name, slot ] of plan.slots) if (slot.buildKind === "hair") first.push(name);
         const order = [ ...first ];
         for (const name of plan.slots.keys()) if (!first.includes(name)) order.push(name);
-        doll.EndUpdate(CjsAvatarLibFactory.commitDifference, { avatar, plan }, plan, order);
+        doll.EndUpdate(CjsAvatarLibFactory.commitDifference, plan, plan, order);
     }
 
     /**
      * What runs once a difference's slots are in the doll (`CjsAvatarDoll.CommitUpdate`): the morph bakes the sources the
-     * change reaches (`CjsAvatarLibMorph.commit`), and the avatar keeps the plan the doll now draws.
+     * change reaches (`CjsAvatarLibMorph.commit`).
      *
      * The old build's commit (`CjsAvatarFactory.commitUpdate`).
      * @param {CjsAvatarDoll} doll The doll, its update in.
-     * @param {{ avatar: CjsAvatar, plan: CjsAvatarPlan }} data The avatar and the plan built.
+     * @param {CjsAvatarPlan} plan The plan built.
      * @returns {void}
      */
-    static commitDifference(doll, data)
+    static commitDifference(doll, plan)
     {
-        const morph = data.plan.slots.get(CjsAvatarPlan.MORPH);
-        if (morph !== undefined) CjsAvatarLibMorph.commit(data.plan, morph, doll);
-        data.avatar.plan = data.plan;
+        const morph = plan.slots.get(CjsAvatarPlan.MORPH);
+        if (morph !== undefined) CjsAvatarLibMorph.commit(plan, morph, doll);
     }
 
     /**

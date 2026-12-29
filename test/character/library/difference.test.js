@@ -1,7 +1,7 @@
 // The difference build on real content: an avatar built from a plan, then the plan changed by taking its hair off and
 // putting it back (`CjsAvatarLibFactory.BuildDifference`). Only the slots the plans differ in change: the drawn slot
 // stays until the update is in (`CjsAvatarDoll.CommitUpdate`), a slot the plans agree on is the same object after, a
-// slot the new plan lacks goes, and the avatar keeps the plan the doll draws. Headless and GPU-free; skipped without
+// slot the new plan lacks goes, and the doll keeps the plan it draws as its build. Headless and GPU-free; skipped without
 // tools-core's service, as the factory test is.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -136,7 +136,7 @@ function PutIn(doll)
     if (doll.IsUpdatePending()) doll.CommitUpdate();
 }
 
-test("a difference changes only the slots the plans differ in, behind the drawn ones, and the avatar keeps the new plan", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
+test("a difference changes only the slots the plans differ in, behind the drawn ones, and the doll keeps the new plan", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
 {
     await Content(t);
     const factory = new CjsAvatarLibFactory();
@@ -146,14 +146,14 @@ test("a difference changes only the slots the plans differ in, behind the drawn 
     const feet = doll.GetSlot("feet"), hair = doll.GetSlot("hair");
     assert.ok(hair !== null && feet !== null);
 
-    // Hair off: its slot goes; the boots' slot is the same object; the avatar keeps the plan.
+    // Hair off: its slot goes; the boots' slot is the same object; the doll keeps the plan.
     const bare = factory.CreatePlan(CjsAvatarPartData.from({ sex, parts: [ { category: "archetype", name: "cdshape" }, { category: "feet", name: SEXES[sex].boots[0] } ] }, { source: "json" }));
     assert.ok(CjsAvatarPlan.compare(full, bare).includes("hair"));
     factory.BuildDifference(avatar, bare);
     PutIn(doll);
     assert.equal(doll.GetSlot("hair"), null);
     assert.equal(doll.GetSlot("feet"), feet, "an unchanged slot is the same object");
-    assert.equal(avatar.plan, bare);
+    assert.equal(doll.build, bare);
     assert.equal(doll.model.GetMeshes().some(mesh => hair.built.includes(mesh)), false, "the hair's meshes left the model");
 
     // Hair back: a new slot built beside the drawn doll, put in once the update is in.
@@ -164,7 +164,35 @@ test("a difference changes only the slots the plans differ in, behind the drawn 
     assert.notEqual(doll.GetSlot("hair"), null);
     assert.notEqual(doll.GetSlot("hair"), hair, "a new slot, not the old one");
     assert.equal(doll.GetSlot("feet"), feet);
-    assert.equal(avatar.plan, full);
+    assert.equal(doll.build, full);
+});
+
+/** The doll's source slots that are no morph bake yet: each named after its own geometry's path, raw and pending. */
+function RawSources(doll)
+{
+    return doll.GetUpdateSlotNames().filter(name => doll.GetMorphBake(name) === null && doll.GetUpdateSlot(name).GetGeometryByPath(name) !== null);
+}
+
+test("a difference superseded before it is in leaves no source slot it set up", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
+{
+    await Content(t);
+    const factory = new CjsAvatarLibFactory();
+    assert.equal(factory.dataMgr.SetData(await Library()), true);
+    const sex = "female", full = factory.CreatePlan(Recipe(sex));
+    const bare = factory.CreatePlan(CjsAvatarPartData.from({ sex, parts: [ { category: "archetype", name: "cdshape" }, { category: "eyebrows", name: "eyebrows_01" }, { category: "feet", name: SEXES[sex].boots[0] } ] }, { source: "json" }));
+    const avatar = factory.BuildFromPlan(bare), doll = avatar._front;
+
+    // Hair on: its Granny file gets a raw source slot, pending with the update.
+    factory.BuildDifference(avatar, full);
+    const raw = RawSources(doll);
+    assert.ok(raw.length > 0, "the hair's source waits pending");
+
+    // Hair off again before that update is in: the first update's commit never runs, so its source goes now.
+    factory.BuildDifference(avatar, bare);
+    assert.deepEqual(RawSources(doll), [], "no source slot of the superseded update is left");
+    PutIn(doll);
+    for (let i = 0; i < raw.length; i++) assert.equal(doll.GetSlot(raw[i]), null, raw[i] + " is not drawn");
+    assert.equal(doll.build, bare);
 });
 
 test("a modifier edits the avatar's part data and builds each edit's difference; a scale is written with no build", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
@@ -190,7 +218,7 @@ test("a modifier edits the avatar's part data and builds each edit's difference;
     assert.equal(await modifier.SetPart(hair), true);
     PutIn(doll);
     assert.notEqual(doll.GetSlot("hair"), null);
-    assert.equal(avatar.plan.slots.get("hair").part.name, SEXES[sex].hair[0]);
+    assert.equal(doll.build.slots.get("hair").part.name, SEXES[sex].hair[0]);
 
     modifier.SetScale(1.25);
     assert.equal(partData.scale, 1.25);
