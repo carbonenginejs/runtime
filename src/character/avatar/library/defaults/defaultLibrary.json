@@ -10,7 +10,58 @@
       1,
       1
     ],
-    "soleBones": [],
+    "soleBones": [
+      {
+        "_type": "CjsDataVector4",
+        "name": "Hips",
+        "value": [
+          0,
+          1,
+          0,
+          0
+        ]
+      },
+      {
+        "_type": "CjsDataVector4",
+        "name": "LeftFoot",
+        "value": [
+          0,
+          0.09109999984502792,
+          -0.9958000183105469,
+          1
+        ]
+      },
+      {
+        "_type": "CjsDataVector4",
+        "name": "RightFoot",
+        "value": [
+          0,
+          0.09109999984502792,
+          -0.9958000183105469,
+          1
+        ]
+      },
+      {
+        "_type": "CjsDataVector4",
+        "name": "LeftToeBase",
+        "value": [
+          0.09109999984502792,
+          0,
+          -0.9958000183105469,
+          -1
+        ]
+      },
+      {
+        "_type": "CjsDataVector4",
+        "name": "RightToeBase",
+        "value": [
+          0.09109999984502792,
+          0,
+          -0.9958000183105469,
+          -1
+        ]
+      }
+    ],
     "genericHead": "head/head_generic",
     "headSkinMeshes": [
       "meshShape"
@@ -2904,7 +2955,58 @@
       1,
       1
     ],
-    "soleBones": [],
+    "soleBones": [
+      {
+        "_type": "CjsDataVector4",
+        "name": "Hips",
+        "value": [
+          0,
+          1,
+          0,
+          0
+        ]
+      },
+      {
+        "_type": "CjsDataVector4",
+        "name": "LeftFoot",
+        "value": [
+          0,
+          0.09109999984502792,
+          -0.9958000183105469,
+          1
+        ]
+      },
+      {
+        "_type": "CjsDataVector4",
+        "name": "RightFoot",
+        "value": [
+          0,
+          0.09109999984502792,
+          -0.9958000183105469,
+          1
+        ]
+      },
+      {
+        "_type": "CjsDataVector4",
+        "name": "LeftToeBase",
+        "value": [
+          0.09109999984502792,
+          0,
+          -0.9958000183105469,
+          -1
+        ]
+      },
+      {
+        "_type": "CjsDataVector4",
+        "name": "RightToeBase",
+        "value": [
+          0.09109999984502792,
+          0,
+          -0.9958000183105469,
+          -1
+        ]
+      }
+    ],
     "genericHead": "head/head_generic",
     "headSkinMeshes": [
       "meshShape"

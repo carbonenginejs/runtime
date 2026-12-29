@@ -86,7 +86,7 @@ import * as CcpLog from "#logging";
  * @property {string} skeletonResFilePath The res path of its master skeleton.
  * @property {string} skeletonName The skeleton's name its body model authors.
  * @property {Float32Array} skinScale The skin scale its body model authors.
- * @property {string[]} soleBones The bones a sole lifts and pitches.
+ * @property {CjsAvatarLibNamedValue[]} soleBones The bones a sole moves, each its name and [x, y, z, role].
  * @property {string} genericHead The generic head's folder below the sex root, in lower case.
  * @property {string[]} headSkinMeshes The generic head's face-skin meshes, by name.
  * @property {string[]} headEyeMeshes The generic head's meshes that take the composed iris material, by name.
@@ -206,6 +206,8 @@ export class CjsAvatarLibDataMgr extends IRoot
     {
         this._sexData.clear();
         this._colorSetData.clear();
+        // Fix (EveSOFDataMgr.cpp:522-526; Carbon known defect CE-353): Carbon clears the other tables and not the
+        // patterns, so a second SetData meets each pattern as a duplicate and fails; ours clears the patterns too.
         this._patternData.clear();
         this._genericData = null;
 
@@ -525,7 +527,7 @@ export class CjsAvatarLibDataMgr extends IRoot
             skeletonResFilePath: sexData.skeletonResFilePath,
             skeletonName: sexData.skeletonName,
             skinScale: Float32Array.from(sexData.skinScale),
-            soleBones: sexData.soleBones.slice(),
+            soleBones: CjsAvatarLibDataMgr.namedValues(sexData.soleBones),
             genericHead: sexData.genericHead,
             headSkinMeshes: sexData.headSkinMeshes.slice(),
             headEyeMeshes: sexData.headEyeMeshes.slice(),

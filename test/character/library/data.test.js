@@ -5,6 +5,16 @@ import {
     CjsAvatarLibData, CjsAvatarLibDataAreaBatch, CjsAvatarLibDataColorSet, CjsAvatarLibDataGeneric, CjsAvatarLibDataMap, CjsAvatarLibDataMgr,
     CjsAvatarLibDataPart, CjsAvatarLibDataPartType, CjsAvatarLibDataSex
 } from "../../../npm/dist/character/avatar/library/index.js";
+import { CjsDataVector4 } from "../../../npm/dist/global/data/CjsDataVector4.js";
+
+/** A sole bone row: its name and [x, y, z, role]. */
+function soleBone(name, value)
+{
+    const row = new CjsDataVector4();
+    row.name = name;
+    row.value.set(value);
+    return row;
+}
 
 /** A boot, its part type, a shared colour set and the generic. */
 function library()
@@ -15,7 +25,7 @@ function library()
     const female = new CjsAvatarLibDataSex();
     female.name = "female";
     female.skeletonResFilePath = "res:/example/skeleton.gr2";
-    female.soleBones = [ "LeftFoot", "RightFoot" ];
+    female.soleBones.push(soleBone("LeftFoot", [ 0, 0.0911, -0.9958, 1 ]), soleBone("RightFoot", [ 0, 0.0911, -0.9958, 1 ]));
     female.headSkinMeshes = [ "headshape" ];
     data.female = female;
 
@@ -55,7 +65,8 @@ test("SetData derives records by sex and shares colour sets at the root", () =>
     assert.equal(mgr.SetData(library()), true);
     const female = mgr.GetSexData("female");
     assert.equal(female.skeletonResFilePath, "res:/example/skeleton.gr2");
-    assert.deepEqual(female.soleBones, [ "LeftFoot", "RightFoot" ]);
+    assert.deepEqual(female.soleBones.map(row => row.name), [ "LeftFoot", "RightFoot" ]);
+    assert.deepEqual(female.soleBones[0].value, Array.from(Float32Array.from([ 0, 0.0911, -0.9958, 1 ])), "a row as the avatar's sole reads it");
     assert.equal(mgr.GetPartTypeData("female", "feet").buildKind, "skinnedMesh");
     assert.equal(mgr.HasPartData("female", "boot"), true);
     assert.equal(mgr.GetPartData("male", "boot"), null);
@@ -140,11 +151,11 @@ test("a whole sex update replaces its parts and any individually installed types
     assert.equal(mgr.UpdatePartType("female", "hair", type), true);
     assert.equal(mgr.GetPartTypeData("female", "hair").buildKind, "hair");
     assert.equal(mgr.GetPartData("female", "boot"), boot);
-    assert.deepEqual(mgr.GetSexData("female").soleBones, [ "LeftFoot", "RightFoot" ]);
+    assert.deepEqual(mgr.GetSexData("female").soleBones.map(row => row.name), [ "LeftFoot", "RightFoot" ]);
 
     female.parts.pop();
     assert.equal(mgr.UpdateSex("female", female), true);
-    assert.deepEqual(mgr.GetSexData("female").soleBones, [ "LeftFoot" ]);
+    assert.deepEqual(mgr.GetSexData("female").soleBones.map(row => row.name), [ "LeftFoot" ]);
     assert.equal(mgr.HasPartData("female", "boot"), false);
     assert.equal(mgr.HasPartTypeData("female", "hair"), false);
     assert.equal(mgr.HasPartTypeData("female", "feet"), true);

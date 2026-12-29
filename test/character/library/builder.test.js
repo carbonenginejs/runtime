@@ -350,7 +350,7 @@ test("the female library installs the same records from local sources and from J
     assert.equal(before.SetData(data), true);
     const sex = before.GetSexData("female");
     assert.equal(sex.skeletonResFilePath, "res:/graphics/character/female/skeleton/masterskeletonfemale.gr2");
-    assert.deepEqual(sex.soleBones, []);
+    assert.deepEqual(sex.soleBones.map(row => row.name), [ "Hips", "LeftFoot", "RightFoot", "LeftToeBase", "RightToeBase" ]);
     const body = await blue.resMan.LoadObjectWithoutInitialize(base + "basenude/basenude.black");
     assert.equal(sex.skeletonName, body.skeletonName);
     assert.deepEqual(sex.skinScale, body.skinScale);

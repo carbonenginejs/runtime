@@ -4,6 +4,7 @@ import { IRoot, BlueList } from "#blue";
 import { CjsAvatarLibDataPartType } from "./CjsAvatarLibDataPartType.js";
 import { CjsAvatarLibDataPart } from "./CjsAvatarLibDataPart.js";
 import { CjsDataFloat } from "../../../global/data/CjsDataFloat.js";
+import { CjsDataVector4 } from "../../../global/data/CjsDataVector4.js";
 import { Tr2Effect } from "../../../trinity/shader/Tr2Effect.js";
 
 /**
@@ -53,9 +54,13 @@ export class CjsAvatarLibDataSex extends IRoot
     @type.vec3
     skinScale = vec3.fromValues(1, 1, 1);
 
-    /** The bones a sole lifts and pitches, by name. */
-    @type.string.array()
-    soleBones = [];
+    /**
+     * The bones a sole moves (`CjsAvatar._ApplySole`), each its name and [x, y, z, role]: role 0, the bone the lift
+     * offsets, along the axis in its parent's space; role 1, a bone the pitch turns about the axis in its own space;
+     * role -1, a bone the pitch turns back by as much, so the toes stay flat.
+     */
+    @type.list("CjsDataVector4")
+    soleBones = new BlueList();
 
     /**
      * The generic head's folder below the sex root, in lower case (`head/head_generic`): the archetype draws its head

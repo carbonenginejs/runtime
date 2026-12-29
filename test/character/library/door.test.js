@@ -162,6 +162,16 @@ async function Check(door, lazy)
     }
     assert.equal(avatar.plan.slots.get("feet").part.name, "bootsaf01_amarr", "the boots take the feet slot");
 
+    // The doll draws the debug rows of the generic it was built from, and its sole bones are the rows the avatar's
+    // sole reads.
+    const doll = avatar.GetFrontDoll();
+    assert.equal(doll._debugGeneric, avatar.plan.genericData);
+    assert.deepEqual(doll.soleBones.map(row => row.name), [ "Hips", "LeftFoot", "RightFoot", "LeftToeBase", "RightToeBase" ]);
+    doll.soleLift = 0.02;
+    doll.solePitch = 10;
+    avatar._ApplySole(doll);
+    assert.equal(avatar._soleLift, 0.02);
+
     const parts = door.factory.dataMgr.GetSexData("female").parts;
     for (const name of INSTALLED) assert.ok(parts.has(name), name + " is installed");
     for (const path of [ "dependants/drape/standard", "dependants/tuck/basic" ])
