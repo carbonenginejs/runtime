@@ -128,11 +128,12 @@ for (const compositePlacement of ["afterPost", "beforePost"])
       }
       return clear(options);
     });
-    const override = context.RenderBatchesWithOverride.bind(context);
-    t.mock.method(context, "RenderBatchesWithOverride", (...args) =>
+    // The mask step draws through the whole-program override (RenderBatchesInOrder with the mask effect).
+    const override = context.RenderBatchesInOrder.bind(context);
+    t.mock.method(context, "RenderBatchesInOrder", (...args) =>
     {
-      // The scene's 3D UI pass also renders, over its own empty batches.
-      if (args[1] !== outline._effects.mask && args[1] !== outline._effects.skinnedMask) return override(...args);
+      // The scene's own passes also render here, without a mask effect.
+      if (args[2] !== outline._effects.mask && args[2] !== outline._effects.skinnedMask) return override(...args);
       const before = al.GetDrawCount();
       const result = override(...args);
       assert.equal(al.GetDrawCount() - before, 1, "real geometry and compiled override reach backend draw");
@@ -235,14 +236,15 @@ test("mask overrides follow skinned and unpacked-skinned area shader prefixes", 
   outline.selected.add(unpacked);
   outline.selected.add(hull("plain", []));
   const used = [];
-  const override = context.RenderBatchesWithOverride.bind(context);
-  t.mock.method(context, "RenderBatchesWithOverride", (batches, effect) =>
+  // The mask step draws through the whole-program override (RenderBatchesInOrder with the mask effect).
+  const override = context.RenderBatchesInOrder.bind(context);
+  t.mock.method(context, "RenderBatchesInOrder", (batches, technique, effect) =>
   {
-    // The scene's 3D UI pass also renders, over its own empty batches.
-    if (effect !== outline._effects.mask && effect !== outline._effects.skinnedMask) return override(batches, effect);
+    // The scene's own passes also render here, without a mask effect.
+    if (effect !== outline._effects.mask && effect !== outline._effects.skinnedMask) return override(batches, technique, effect);
     used.push(effect);
     const before = al.GetDrawCount();
-    const result = override(batches, effect);
+    const result = override(batches, technique, effect);
     assert.equal(al.GetDrawCount() - before, 1);
     return result;
   });

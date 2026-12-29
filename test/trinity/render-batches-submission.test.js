@@ -17,10 +17,18 @@ import { TriVariableContentType } from "../../npm/dist/trinity/generated/trinity
 function shaderStub(passCount = 1)
 {
   return {
+    overrides: [],
+    renderStates: [],
     GetTechniqueIndex: name => (name === "Main" || name === "Depth" ? 0 : -1),
     GetPassCount: () => passCount,
     GetShaderTypeMask: () => 0b11,
-    ApplyAllStateForPass() {}
+    ApplyAllStateForPass() {},
+    ApplyShaderOverride(technique, pass, overrideShader, overridePass)
+    {
+      this.overrides.push(`${technique}:${pass}:${overridePass}`);
+      return 100 + overridePass;
+    },
+    ApplyRenderStates(technique, pass) { this.renderStates.push(`${technique}:${pass}`); }
   };
 }
 
@@ -28,9 +36,11 @@ function materialStub(shader, applied = [])
 {
   return {
     applied,
+    withOverride: [],
     GetShaderStateInterface: () => shader,
     IsGood: () => shader !== null,
-    ApplyMaterialDataForPass: (technique, pass) => applied.push(`${technique}:${pass}`)
+    ApplyMaterialDataForPass: (technique, pass) => applied.push(`${technique}:${pass}`),
+    ApplyMaterialDataForPassWithOverride(technique, pass, program) { this.withOverride.push(`${technique}:${pass}:${program}`); }
   };
 }
 
@@ -52,7 +62,7 @@ function batchOf(shader, material)
   return batch;
 }
 
-const accumulatorOf = batches => ({ IsChainedByEffect: () => false, GetBatches: () => batches });
+const accumulatorOf = batches => ({ IsChainedByEffect: () => false, GetBatches: () => batches, GetGdprBatches: () => [] });
 
 function contextWith(batchCount = 2)
 {
@@ -89,13 +99,31 @@ test("a named technique the shader lacks draws nothing", () =>
   assert.equal(al.GetDrawCount(), before + 1);
 });
 
-test("an override material is applied in place of every batch's own", () =>
+test("an override replaces only the pixel shader: the batch keeps its pass-0 program and material data", () =>
+{
+  // Tr2RenderContext.cpp:837-870: per override pass, ApplyShaderOverride( technique, 0, override, pass ), the batch's
+  // material applies its pass-0 data to that program, then the override's pass render states.
+  const { context, al, material, accumulator } = contextWith(2);
+  const overrideShader = shaderStub(2);
+  const override = materialStub(overrideShader);
+  const before = al.GetDrawCount();
+
+  assert.equal(context.RenderBatchesWithOverride(accumulator, override), true);
+  const batchShader = accumulator.GetBatches()[0].shader;
+  assert.deepEqual(batchShader.overrides, [ "0:0:0", "0:0:1", "0:0:0", "0:0:1" ], "the override's passes, over the batch's pass 0");
+  assert.deepEqual(material.withOverride, [ "0:0:100", "0:0:101", "0:0:100", "0:0:101" ], "the batch's material, on the combined program");
+  assert.deepEqual(overrideShader.renderStates, [ "0:0", "0:1", "0:0", "0:1" ], "the override's render states");
+  assert.deepEqual(override.applied, [], "the override's own parameters are not applied");
+  assert.equal(al.GetDrawCount() - before, 4);
+});
+
+test("the whole-program override draws every batch with the override material", () =>
 {
   const { context, al, material, accumulator } = contextWith(2);
   const override = materialStub(shaderStub(2));
   const before = al.GetDrawCount();
 
-  assert.equal(context.RenderBatchesWithOverride(accumulator, override), true);
+  context.RenderBatchesInOrder(accumulator, "Main", override);
   assert.deepEqual(override.applied, [ "0:0", "0:1", "0:0", "0:1" ], "the override's shader decides the passes");
   assert.deepEqual(material.applied, [], "the batch's own material is not touched");
   assert.equal(al.GetDrawCount() - before, 4);

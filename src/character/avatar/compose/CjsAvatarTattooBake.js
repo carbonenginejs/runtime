@@ -111,7 +111,9 @@ export class CjsAvatarTattooBake extends TriStepRenderObject
      * meshes' batches in bind pose, then draws each enabled batch type under its paired standard rendering mode through
      * the override effect, and empties the accumulators.
      * @adapted collection is ours (`_CollectBatches`), drawing only the named head meshes of `model`, in bind pose;
-     *   Carbon calls GetBatchesFromRenderables on `renderable`, which a Tr2SkinnedModel cannot be.
+     *   Carbon calls GetBatchesFromRenderables on `renderable`, which a Tr2SkinnedModel cannot be. The override draws
+     *   with its whole program (`RenderBatchesInOrder` with the override), not Carbon's pixel-shader override
+     *   (`RenderBatchesWithOverride`), because the bake effect's own vertex stage unwraps the head into UV space.
      * @param {number} realTime Carbon's realTime.
      * @param {number} simTime Carbon's simTime.
      * @param {object} renderContext The render context.
@@ -133,7 +135,9 @@ export class CjsAvatarTattooBake extends TriStepRenderObject
         {
             if (!typeEnabled[i]) continue;
             esm.ApplyStandardStates(TriStepRenderObject.renderingModes[i]);
-            renderContext.RenderBatchesWithOverride(this._batches.GetAccumulator(TriStepRenderObject.allTypes[i]), this.effectOverride);
+            const batches = this._batches.GetAccumulator(TriStepRenderObject.allTypes[i]);
+            if (this.effectOverride) renderContext.RenderBatchesInOrder(batches, undefined, this.effectOverride);
+            else renderContext.RenderBatches(batches);
         }
 
         this._batches.Clear();

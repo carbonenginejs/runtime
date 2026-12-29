@@ -168,18 +168,21 @@ export class Tr2RenderContextBase extends IRoot
   }
 
   /**
-   * Records a submission drawn with a material substituted for every batch's
-   * own, which is how Carbon renders a depth or picking pass over geometry
-   * authored for colour (RenderBatchesWithOverride, Tr2RenderContext.cpp:806).
+   * Draws every batch with the override's pixel shader in place of its own: each batch keeps its own vertex stage, its
+   * material's constants and resources, and its per-object data; the override supplies the pixel shader and its pass's
+   * render states. This is how Carbon draws its visualizers and render-object steps over geometry authored for colour.
    *
-   * A null override is Carbon's own no-op: it falls straight through to
-   * RenderBatches (cpp:810-814), and a port that treated null as "no draw"
-   * would silently drop the default visualizer path.
+   * Carbon: Tr2RenderContextBase::RenderBatchesWithOverride (Tr2RenderContext.cpp:805-880). A null override falls through
+   * to RenderBatches (cpp:810-814). Per batch and per override pass: `Tr2Shader::ApplyShaderOverride` makes the batch's
+   * pass-0 program with the override's pixel shader (cpp:853), the batch's material applies its pass-0 data to that
+   * program (:854), the override's pass render states apply (:855), and the per-object data is set with the override's
+   * stage mask (:857-860). Carbon's UseTextures (cpp:828) acts only with heap views, which no backend here has.
    *
+   * @adapted returns whether there were batches to draw, where Carbon returns void; the per-object upload goes through the same dispatch as RenderBatchesInOrder.
    * @param {object} batches Finalized accumulator.
-   * @param {object|null} overrideMaterial Material to substitute, or null.
+   * @param {object|null} overrideMaterial The material whose pixel shader replaces each batch's, or null.
    * @param {string} [techniqueName] Carbon's DEFAULT_TECHNIQUE.
-   * @returns {boolean} Whether the submission was recorded.
+   * @returns {boolean} Whether there were batches.
    */
   RenderBatchesWithOverride(batches, overrideMaterial = null, techniqueName = DEFAULT_TECHNIQUE)
   {
@@ -187,9 +190,24 @@ export class Tr2RenderContextBase extends IRoot
     try
     {
       if (!batches) return false;
-      if (overrideMaterial) this.RenderBatchesInOrder(batches, techniqueName, overrideMaterial);
-      else this.RenderBatches(batches, techniqueName);
+      if (!overrideMaterial)
+      {
+        this.RenderBatches(batches, techniqueName);
+        return true;
+      }
 
+      Tr2RingBuffer.prepareInstances(this);
+      GPU_REGION(this, "Tr2RenderContextBase::RenderBatchesWithOverride");
+
+      // Ask before drawing: renews what the effect holds, and skips it while its resource is not good.
+      const overrideShader = overrideMaterial.IsGood() ? overrideMaterial.GetShaderStateInterface() : null;
+      if (overrideShader)
+      {
+        this._RenderBatchListWithOverride(batches.GetGdprBatches(), overrideShader, techniqueName);
+        this._RenderBatchListWithOverride(batches.GetBatches(), overrideShader, techniqueName);
+      }
+
+      GPU_REGION_END(this);
       return true;
     }
     finally
@@ -197,6 +215,52 @@ export class Tr2RenderContextBase extends IRoot
       TelemetryZone.end(zone);
     }
   }
+
+  /**
+   * Carbon's RenderBatch lambda in RenderBatchesWithOverride (Tr2RenderContext.cpp:837-870), over one batch vector.
+   *
+   * @param {Array<Tr2RenderBatch>} list The batches.
+   * @param {Tr2Shader} overrideShader The override material's shader.
+   * @param {string} techniqueName The technique each batch's shader draws.
+   * @returns {void}
+   * @carbon
+   */
+  _RenderBatchListWithOverride(list, overrideShader, techniqueName)
+  {
+    const buffers = this._perObjectConstantBuffers;
+    const overrideMask = overrideShader.GetShaderTypeMask(0);
+    for (let i = 0; i < list.length; i++)
+    {
+      const batch = list[i];
+      const technique = batch.shader.GetTechniqueIndex(techniqueName);
+      if (technique < 0) continue;
+
+      this._esm.ApplyStandardStates(batch.renderingMode);
+
+      const passCount = overrideShader.GetPassCount(technique);
+      for (let passIndex = 0; passIndex < passCount; passIndex++)
+      {
+        const program = batch.shader.ApplyShaderOverride(technique, 0, overrideShader, passIndex, this);
+        batch.material.ApplyMaterialDataForPassWithOverride(technique, 0, program, this);
+        overrideShader.ApplyRenderStates(0, passIndex, this);
+
+        if (batch.objectData)
+        {
+          const objectData = BeClasses.DynamicCast(batch.objectData, Tr2PerObjectData);
+          if (objectData) objectData.SetPerObjectDataToDevice(buffers, overrideMask, this);
+          else Tr2PerObjectData.setPerObjectDataToDevice(batch.objectData, buffers, overrideMask, this);
+          this._ApplyBoneBlock(batch.objectData);
+        }
+
+        Tr2GpuProfiler.GetProfiler().Begin(batch.material, Tr2RenderContextBase._GetPassName(passIndex), this);
+        this.SubmitGeometry(batch);
+        Tr2GpuProfiler.GetProfiler().End(this);
+
+        batchCount.Inc();
+      }
+    }
+  }
+
 
   /**
    * Our dispatcher between the two native single-pass picking frameworks.
@@ -354,7 +418,7 @@ export class Tr2RenderContextBase extends IRoot
    * each ring that exists - without it a skinned draw read a ring nothing ever
    * reached the GPU from.
    *
-   * @adapted Takes an override material, which RenderBatchesWithOverride walks through here instead of its own loop (cpp:805-880).
+   * @adapted Takes an override material whose whole program and parameters draw every batch: ours, for callers whose override needs its own vertex stage or parameters, which Carbon's RenderBatchesWithOverride (cpp:805-880) does not give.
    * @param {object} batches A finalized accumulator.
    * @param {string} [techniqueName] The technique to draw.
    * @param {object|null} [overrideMaterial] A material drawn in place of every batch's, or null.

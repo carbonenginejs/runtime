@@ -9,7 +9,7 @@ import { Tr2Effect } from "../../trinity/shader/Tr2Effect.js";
 import { Tr2EffectStateManager } from "../../trinity/shader/Tr2EffectStateManager.js";
 import { Tr2VariableStore } from "../../trinity/core/variable/Tr2VariableStore.js";
 import { Tr2Renderer } from "../../trinity/core/Tr2Renderer.js";
-import { TriStepRenderObject } from "../../trinity/renderJob/step/TriStepRenderObject.js";
+import { TnyOutlineMaskStep } from "./TnyOutlineMaskStep.js";
 import { TnyOutlineCompositeNode } from "./TnyOutlineCompositeNode.js";
 
 const EFFECTS = {
@@ -193,9 +193,9 @@ export class TnyOutlineHelper extends ITr2RenderNode
 
   /**
    * Owned override-render step reused for each outlined object.
-   * @type {TriStepRenderObject}
+   * @type {TnyOutlineMaskStep}
    */
-  _step = new TriStepRenderObject();
+  _step = new TnyOutlineMaskStep();
 
   /**
    * Starts resource-manager acquisition without installing input or changing a driver.
