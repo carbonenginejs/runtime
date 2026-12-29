@@ -24,7 +24,6 @@ import { PixelFormatFromCanonical } from "../../../trinityal/consts/formats.js";
 import { compressBitmapAsync } from "../../core/Tr2DxtCompressor.js";
 import { DECODE_BITMAP_CALLBACK, IMAGE_DECODE_FORMATS } from "#resource/imageio/decode-callbacks";
 import { BeCallbackMan, BlueCallbackMan } from "../../../blue/services/BlueCallbackMan.js";
-import { asUint8Array } from "#resource/format/bytes";
 import { getResourceExtension } from "#utils/path";
 import { exposure as be } from "#be";
 // Source: trinity/trinity/Resources/TriTextureRes.h
@@ -167,7 +166,7 @@ export class TriTextureRes extends BlueAsyncRes
     try
     {
       return await BeCallbackMan.Add__Name(DECODE_BITMAP_CALLBACK,
-        { format: Format.getID(), input: asUint8Array(bytes), source: context.path }, BlueCallbackMan.BCBF_NONE, id);
+        { format: Format.getID(), input: bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), source: context.path }, BlueCallbackMan.BCBF_NONE, id);
     }
     finally
     {

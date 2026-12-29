@@ -3,7 +3,6 @@ import { random as carbonRandom } from "#math/random";
 // Source: trinity/trinity/Curves/Tr2ScalarExprKeyCurve.h
 // Source: trinity/trinity/Curves/Tr2ScalarExprKeyCurve.cpp
 // Source: trinity/trinity/Curves/Tr2ScalarExprKeyCurve_Blue.cpp
-import { finiteNumberOr } from "#resource/format/validation";
 import { type } from "#schema";
 import { IInitialize, INotify } from "#blue";
 import { noise } from "#math/noise";
@@ -349,8 +348,8 @@ const CURVE_PI = Math.fround(3.1415926);
  */
 const SCALAR_EXPR_KEY_EXTERNALS = {
   functions: {
-    perlin_simple: (_ctx, x = 0) => (noise.perlin1DCarbon(finiteNumberOr(x, 0), 1.1, 2, 3) + 1) * 0.5,
-    perlin: (_ctx, x = 0, a = 1, b = 1, n = 1) => (noise.perlin1DCarbon(finiteNumberOr(x, 0), finiteNumberOr(a, 0), finiteNumberOr(b, 0), Math.trunc(finiteNumberOr(n, 0))) + 1) * 0.5,
+    perlin_simple: (_ctx, x = 0) => (noise.perlin1DCarbon(Number.isFinite(x) ? x : 0, 1.1, 2, 3) + 1) * 0.5,
+    perlin: (_ctx, x = 0, a = 1, b = 1, n = 1) => (noise.perlin1DCarbon(Number.isFinite(x) ? x : 0, Number.isFinite(a) ? a : 0, Number.isFinite(b) ? b : 0, Number.isFinite(n) ? Math.trunc(n) : 0) + 1) * 0.5,
     // frandom (cpp:45-48): ( b - a ) * ( rand() / RAND_MAX ) + a, in floats.
     random: (_ctx, a, b) => Math.fround(Math.fround(Math.fround(b - a) * Math.fround(carbonRandom.crtRand() / 32767)) + a)
   },

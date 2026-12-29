@@ -7,7 +7,6 @@ import { StreamType } from "#consts/media";
 // Source: blue/src/BlueResMan.h
 // Source: blue/src/BlueResMan.cpp
 // Consumer interface: blue/include/IBlueResMan.h (see IBlueResMan.js).
-import { assertPositiveInteger } from "#resource/format/validation";
 import { assertNonNegativeInteger, assertNonNegativeNumber } from "#utils/validation";
 import { MotherLode, getMotherLodeKey } from "./MotherLode.js";
 import { IMotherLode } from "../interfaces/IMotherLode.js";
@@ -707,7 +706,11 @@ export class BlueResMan extends IBlueResMan
       useWorkerLoading: this.UseWorkerLoading,
       maxConcurrentLoads: value =>
       {
-        assertPositiveInteger(value, "BlueResMan maxConcurrentLoads");
+        if (!Number.isSafeInteger(value) || value < 1)
+        {
+          throw new TypeError("BlueResMan maxConcurrentLoads must be a positive integer.");
+        }
+
         this.SetLoadingThreadCount(value);
       },
       maxPrepareTime: value =>

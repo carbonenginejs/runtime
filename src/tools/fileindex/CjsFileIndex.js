@@ -1,7 +1,9 @@
-import { decodeUtf8 } from "#resource/format/text";
 import { CjsFileIndexSource } from "./CjsFileIndexSource.js";
 import { CjsFileIndexEntry } from "./CjsFileIndexEntry.js";
 import { meta } from "#schema";
+
+/** Decodes index bytes; fatal, so malformed UTF-8 throws. */
+const utf8Decoder = new TextDecoder("utf-8", { fatal: true });
 
 /** An immutable file index with deterministic declaration-order lookup. */
 export class CjsFileIndex
@@ -172,7 +174,7 @@ export class CjsFileIndex
      */
     static decode(bytes, options = {})
     {
-        return CjsFileIndex.parse(decodeUtf8(bytes, { fatal: true }), options);
+        return CjsFileIndex.parse(utf8Decoder.decode(bytes), options);
     }
 
     /**

@@ -1,5 +1,3 @@
-import { finiteNumberOr } from "#resource/format/validation";
-
 // CarbonEngineJS original. Builds the AudStaticDataRepository input (the
 // "audioMetadata" shape: Events / SoundBanks / WemFileIDs) from publishable
 // sources, while optional caller-supplied enrichment remains separate from
@@ -61,12 +59,11 @@ export function audioMetadataFromSoundbanksInfo(soundbanksInfo, enrichment = nul
             {
                 continue;
             }
+            const attenuation = Number(entry.MaxAttenuation);
+            const maxAttenuation = Number.isFinite(attenuation) ? attenuation : 0;
             const record = events[name] ?? (events[name] = {
                 eventID: Number(entry.Id) >>> 0,
-                maxRadiusAttenuation: finiteNumberOr(
-                    entry.MaxAttenuation,
-                    0,
-                ),
+                maxRadiusAttenuation: maxAttenuation,
                 isLoop: 0,
                 is2D: 0,
                 isVital: 0,
@@ -75,10 +72,7 @@ export function audioMetadataFromSoundbanksInfo(soundbanksInfo, enrichment = nul
             });
             if (entry.MaxAttenuation !== undefined)
             {
-                record.maxRadiusAttenuation = Math.max(
-                    record.maxRadiusAttenuation,
-                    finiteNumberOr(entry.MaxAttenuation, 0),
-                );
+                record.maxRadiusAttenuation = Math.max(record.maxRadiusAttenuation, maxAttenuation);
             }
             if (bankName && !record.soundbanks.includes(bankName))
             {
