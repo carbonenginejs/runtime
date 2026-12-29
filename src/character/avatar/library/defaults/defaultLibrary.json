@@ -1,0 +1,5927 @@
+{
+  "_type": "CjsAvatarLibData",
+  "female": {
+    "_type": "CjsAvatarLibDataSex",
+    "name": "female",
+    "skeletonResFilePath": "",
+    "skeletonName": "",
+    "skinScale": [
+      1,
+      1,
+      1
+    ],
+    "soleBones": [],
+    "headSkinMeshes": [
+      "meshShape"
+    ],
+    "headEyeMeshes": [
+      "Eyeball_Right_GeoShape",
+      "Eyeball_Left_GeoShape"
+    ],
+    "headLashMeshes": [
+      "Eyelashes_GeoShape"
+    ],
+    "partTypes": [
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "hair",
+        "buildKind": "hair",
+        "bake": "",
+        "areaBatches": [
+          {
+            "_type": "CjsAvatarLibDataAreaBatch",
+            "effect": "^hairshader_",
+            "batchType": "",
+            "drawBatchType": "TRIBATCHTYPE_TRANSPARENT"
+          }
+        ]
+      }
+    ],
+    "parts": []
+  },
+  "male": {
+    "_type": "CjsAvatarLibDataSex",
+    "name": "male",
+    "skeletonResFilePath": "",
+    "skeletonName": "",
+    "skinScale": [
+      1,
+      1,
+      1
+    ],
+    "soleBones": [],
+    "headSkinMeshes": [
+      "meshShape"
+    ],
+    "headEyeMeshes": [
+      "Eyeball_Right_GeoShape",
+      "Eyeball_Left_GeoShape"
+    ],
+    "headLashMeshes": [
+      "Eyelashes_GeoShape"
+    ],
+    "partTypes": [
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "hair",
+        "buildKind": "hair",
+        "bake": "",
+        "areaBatches": [
+          {
+            "_type": "CjsAvatarLibDataAreaBatch",
+            "effect": "^hairshader_",
+            "batchType": "",
+            "drawBatchType": "TRIBATCHTYPE_TRANSPARENT"
+          }
+        ]
+      }
+    ],
+    "parts": []
+  },
+  "generic": {
+    "_type": "CjsAvatarLibDataGeneric",
+    "targetOrder": [
+      {
+        "_type": "CjsAvatarLibDataTarget",
+        "target": "SKIN",
+        "outputs": [
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "skinHead",
+            "region": "head",
+            "channel": "DiffuseMap",
+            "size": [
+              2048,
+              1024
+            ],
+            "mips": false,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "foundation",
+            "baseOperation": "Copy",
+            "alphaFrom": "texture",
+            "laterParts": false,
+            "renderingMode": "",
+            "neutral": false,
+            "compressRole": ""
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "skinBody",
+            "region": "body",
+            "channel": "DiffuseMap",
+            "size": [
+              2048,
+              2048
+            ],
+            "mips": false,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "foundation",
+            "baseOperation": "Copy",
+            "alphaFrom": "texture",
+            "laterParts": false,
+            "renderingMode": "",
+            "neutral": false,
+            "compressRole": ""
+          }
+        ]
+      },
+      {
+        "_type": "CjsAvatarLibDataTarget",
+        "target": "SURFACE",
+        "outputs": [
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "surfaceHeadNormal",
+            "region": "head",
+            "channel": "NormalMap",
+            "size": [
+              2048,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "foundation",
+            "baseOperation": "Copy",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "",
+            "neutral": false,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "surfaceHeadSpecular",
+            "region": "head",
+            "channel": "SpecularMap",
+            "size": [
+              2048,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "foundation",
+            "baseOperation": "Copy",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "",
+            "neutral": false,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "surfaceBodyNormal",
+            "region": "body",
+            "channel": "NormalMap",
+            "size": [
+              2048,
+              2048
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "foundation",
+            "baseOperation": "Copy",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "",
+            "neutral": false,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "surfaceBodySpecular",
+            "region": "body",
+            "channel": "SpecularMap",
+            "size": [
+              2048,
+              2048
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "foundation",
+            "baseOperation": "Copy",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "",
+            "neutral": false,
+            "compressRole": "pack"
+          }
+        ]
+      },
+      {
+        "_type": "CjsAvatarLibDataTarget",
+        "target": "EYES",
+        "outputs": [
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "eyesDiffuse",
+            "region": "eyes",
+            "channel": "DiffuseMap",
+            "size": [
+              2048,
+              1024
+            ],
+            "mips": false,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "foundation",
+            "baseOperation": "Copy",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "",
+            "neutral": false,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "eyesNormal",
+            "region": "eyes",
+            "channel": "NormalMap",
+            "size": [
+              2048,
+              1024
+            ],
+            "mips": false,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "foundation",
+            "baseOperation": "CopyNormal",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "",
+            "neutral": false,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "eyesSpecular",
+            "region": "eyes",
+            "channel": "SpecularMap",
+            "size": [
+              2048,
+              1024
+            ],
+            "mips": false,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "foundation",
+            "baseOperation": "Copy",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "",
+            "neutral": false,
+            "compressRole": "pack"
+          }
+        ]
+      },
+      {
+        "_type": "CjsAvatarLibDataTarget",
+        "target": "HEAD",
+        "outputs": [
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "headDiffuse",
+            "region": "head",
+            "channel": "DiffuseMap",
+            "size": [
+              2048,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "skinHead",
+            "baseType": "output",
+            "baseOperation": "Copy",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "",
+            "neutral": false,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "browDiffuse",
+            "region": "head",
+            "channel": "DiffuseMap",
+            "size": [
+              2048,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "eyebrows",
+            "baseType": "partType",
+            "baseOperation": "ColorizedCopy",
+            "alphaFrom": "",
+            "laterParts": true,
+            "renderingMode": "",
+            "neutral": false,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "lashesDiffuse",
+            "region": "head",
+            "channel": "DiffuseMap",
+            "size": [
+              2048,
+              1024
+            ],
+            "mips": false,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "ColorizedCopy",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "",
+            "neutral": false,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "hairDiffuse",
+            "region": "hair",
+            "channel": "DiffuseMap",
+            "size": [
+              1024,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "hairNormal",
+            "region": "hair",
+            "channel": "NormalMap",
+            "size": [
+              1024,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "hairSpecular",
+            "region": "hair",
+            "channel": "SpecularMap",
+            "size": [
+              1024,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "hairScalp",
+            "region": "head",
+            "channel": "DiffuseMap",
+            "size": [
+              2048,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "hair",
+            "baseType": "partType",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "beardLength",
+            "region": "head",
+            "channel": "DiffuseMap",
+            "size": [
+              2048,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "beard",
+            "baseType": "partType",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": false,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "glassesBodyDiffuse",
+            "region": "glassesBody",
+            "channel": "DiffuseMap",
+            "size": [
+              512,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "glassesBodyNormal",
+            "region": "glassesBody",
+            "channel": "NormalMap",
+            "size": [
+              512,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "glassesBodySpecular",
+            "region": "glassesBody",
+            "channel": "SpecularMap",
+            "size": [
+              512,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "glassesHeadDiffuse",
+            "region": "glassesHead",
+            "channel": "DiffuseMap",
+            "size": [
+              1024,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "glassesHeadNormal",
+            "region": "glassesHead",
+            "channel": "NormalMap",
+            "size": [
+              1024,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "glassesHeadSpecular",
+            "region": "glassesHead",
+            "channel": "SpecularMap",
+            "size": [
+              1024,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "glassesHairDiffuse",
+            "region": "glassesHair",
+            "channel": "DiffuseMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "glassesHairNormal",
+            "region": "glassesHair",
+            "channel": "NormalMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "glassesHairSpecular",
+            "region": "glassesHair",
+            "channel": "SpecularMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "glassesAccDiffuse",
+            "region": "glassesAcc",
+            "channel": "DiffuseMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "glassesAccNormal",
+            "region": "glassesAcc",
+            "channel": "NormalMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "glassesAccSpecular",
+            "region": "glassesAcc",
+            "channel": "SpecularMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsLowBodyDiffuse",
+            "region": "earsLowBody",
+            "channel": "DiffuseMap",
+            "size": [
+              512,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsLowBodyNormal",
+            "region": "earsLowBody",
+            "channel": "NormalMap",
+            "size": [
+              512,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsLowBodySpecular",
+            "region": "earsLowBody",
+            "channel": "SpecularMap",
+            "size": [
+              512,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsLowHeadDiffuse",
+            "region": "earsLowHead",
+            "channel": "DiffuseMap",
+            "size": [
+              1024,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsLowHeadNormal",
+            "region": "earsLowHead",
+            "channel": "NormalMap",
+            "size": [
+              1024,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsLowHeadSpecular",
+            "region": "earsLowHead",
+            "channel": "SpecularMap",
+            "size": [
+              1024,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsLowHairDiffuse",
+            "region": "earsLowHair",
+            "channel": "DiffuseMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsLowHairNormal",
+            "region": "earsLowHair",
+            "channel": "NormalMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsLowHairSpecular",
+            "region": "earsLowHair",
+            "channel": "SpecularMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsLowAccDiffuse",
+            "region": "earsLowAcc",
+            "channel": "DiffuseMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsLowAccNormal",
+            "region": "earsLowAcc",
+            "channel": "NormalMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsLowAccSpecular",
+            "region": "earsLowAcc",
+            "channel": "SpecularMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsHighBodyDiffuse",
+            "region": "earsHighBody",
+            "channel": "DiffuseMap",
+            "size": [
+              512,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsHighBodyNormal",
+            "region": "earsHighBody",
+            "channel": "NormalMap",
+            "size": [
+              512,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsHighBodySpecular",
+            "region": "earsHighBody",
+            "channel": "SpecularMap",
+            "size": [
+              512,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsHighHeadDiffuse",
+            "region": "earsHighHead",
+            "channel": "DiffuseMap",
+            "size": [
+              1024,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsHighHeadNormal",
+            "region": "earsHighHead",
+            "channel": "NormalMap",
+            "size": [
+              1024,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsHighHeadSpecular",
+            "region": "earsHighHead",
+            "channel": "SpecularMap",
+            "size": [
+              1024,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsHighHairDiffuse",
+            "region": "earsHighHair",
+            "channel": "DiffuseMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsHighHairNormal",
+            "region": "earsHighHair",
+            "channel": "NormalMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsHighHairSpecular",
+            "region": "earsHighHair",
+            "channel": "SpecularMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsHighAccDiffuse",
+            "region": "earsHighAcc",
+            "channel": "DiffuseMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsHighAccNormal",
+            "region": "earsHighAcc",
+            "channel": "NormalMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsHighAccSpecular",
+            "region": "earsHighAcc",
+            "channel": "SpecularMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsBodyDiffuse",
+            "region": "earsBody",
+            "channel": "DiffuseMap",
+            "size": [
+              512,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsBodyNormal",
+            "region": "earsBody",
+            "channel": "NormalMap",
+            "size": [
+              512,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsBodySpecular",
+            "region": "earsBody",
+            "channel": "SpecularMap",
+            "size": [
+              512,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsHeadDiffuse",
+            "region": "earsHead",
+            "channel": "DiffuseMap",
+            "size": [
+              1024,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsHeadNormal",
+            "region": "earsHead",
+            "channel": "NormalMap",
+            "size": [
+              1024,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsHeadSpecular",
+            "region": "earsHead",
+            "channel": "SpecularMap",
+            "size": [
+              1024,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsHairDiffuse",
+            "region": "earsHair",
+            "channel": "DiffuseMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsHairNormal",
+            "region": "earsHair",
+            "channel": "NormalMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsHairSpecular",
+            "region": "earsHair",
+            "channel": "SpecularMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsAccDiffuse",
+            "region": "earsAcc",
+            "channel": "DiffuseMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsAccNormal",
+            "region": "earsAcc",
+            "channel": "NormalMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "earsAccSpecular",
+            "region": "earsAcc",
+            "channel": "SpecularMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "noseBodyDiffuse",
+            "region": "noseBody",
+            "channel": "DiffuseMap",
+            "size": [
+              512,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "noseBodyNormal",
+            "region": "noseBody",
+            "channel": "NormalMap",
+            "size": [
+              512,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "noseBodySpecular",
+            "region": "noseBody",
+            "channel": "SpecularMap",
+            "size": [
+              512,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "noseHeadDiffuse",
+            "region": "noseHead",
+            "channel": "DiffuseMap",
+            "size": [
+              1024,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "noseHeadNormal",
+            "region": "noseHead",
+            "channel": "NormalMap",
+            "size": [
+              1024,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "noseHeadSpecular",
+            "region": "noseHead",
+            "channel": "SpecularMap",
+            "size": [
+              1024,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "noseHairDiffuse",
+            "region": "noseHair",
+            "channel": "DiffuseMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "noseHairNormal",
+            "region": "noseHair",
+            "channel": "NormalMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "noseHairSpecular",
+            "region": "noseHair",
+            "channel": "SpecularMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "noseAccDiffuse",
+            "region": "noseAcc",
+            "channel": "DiffuseMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "noseAccNormal",
+            "region": "noseAcc",
+            "channel": "NormalMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "noseAccSpecular",
+            "region": "noseAcc",
+            "channel": "SpecularMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "lipsBodyDiffuse",
+            "region": "lipsBody",
+            "channel": "DiffuseMap",
+            "size": [
+              512,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "lipsBodyNormal",
+            "region": "lipsBody",
+            "channel": "NormalMap",
+            "size": [
+              512,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "lipsBodySpecular",
+            "region": "lipsBody",
+            "channel": "SpecularMap",
+            "size": [
+              512,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "lipsHeadDiffuse",
+            "region": "lipsHead",
+            "channel": "DiffuseMap",
+            "size": [
+              1024,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "lipsHeadNormal",
+            "region": "lipsHead",
+            "channel": "NormalMap",
+            "size": [
+              1024,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "lipsHeadSpecular",
+            "region": "lipsHead",
+            "channel": "SpecularMap",
+            "size": [
+              1024,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "lipsHairDiffuse",
+            "region": "lipsHair",
+            "channel": "DiffuseMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "lipsHairNormal",
+            "region": "lipsHair",
+            "channel": "NormalMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "lipsHairSpecular",
+            "region": "lipsHair",
+            "channel": "SpecularMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "lipsAccDiffuse",
+            "region": "lipsAcc",
+            "channel": "DiffuseMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "lipsAccNormal",
+            "region": "lipsAcc",
+            "channel": "NormalMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "lipsAccSpecular",
+            "region": "lipsAcc",
+            "channel": "SpecularMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "chinBodyDiffuse",
+            "region": "chinBody",
+            "channel": "DiffuseMap",
+            "size": [
+              512,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "chinBodyNormal",
+            "region": "chinBody",
+            "channel": "NormalMap",
+            "size": [
+              512,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "chinBodySpecular",
+            "region": "chinBody",
+            "channel": "SpecularMap",
+            "size": [
+              512,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "chinHeadDiffuse",
+            "region": "chinHead",
+            "channel": "DiffuseMap",
+            "size": [
+              1024,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "chinHeadNormal",
+            "region": "chinHead",
+            "channel": "NormalMap",
+            "size": [
+              1024,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "chinHeadSpecular",
+            "region": "chinHead",
+            "channel": "SpecularMap",
+            "size": [
+              1024,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "chinHairDiffuse",
+            "region": "chinHair",
+            "channel": "DiffuseMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "chinHairNormal",
+            "region": "chinHair",
+            "channel": "NormalMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "chinHairSpecular",
+            "region": "chinHair",
+            "channel": "SpecularMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "chinAccDiffuse",
+            "region": "chinAcc",
+            "channel": "DiffuseMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "chinAccNormal",
+            "region": "chinAcc",
+            "channel": "NormalMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "chinAccSpecular",
+            "region": "chinAcc",
+            "channel": "SpecularMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "browBodyDiffuse",
+            "region": "browBody",
+            "channel": "DiffuseMap",
+            "size": [
+              512,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "browBodyNormal",
+            "region": "browBody",
+            "channel": "NormalMap",
+            "size": [
+              512,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "browBodySpecular",
+            "region": "browBody",
+            "channel": "SpecularMap",
+            "size": [
+              512,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "browHeadDiffuse",
+            "region": "browHead",
+            "channel": "DiffuseMap",
+            "size": [
+              1024,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "browHeadNormal",
+            "region": "browHead",
+            "channel": "NormalMap",
+            "size": [
+              1024,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "browHeadSpecular",
+            "region": "browHead",
+            "channel": "SpecularMap",
+            "size": [
+              1024,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "browHairDiffuse",
+            "region": "browHair",
+            "channel": "DiffuseMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "browHairNormal",
+            "region": "browHair",
+            "channel": "NormalMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "browHairSpecular",
+            "region": "browHair",
+            "channel": "SpecularMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "browAccDiffuse",
+            "region": "browAcc",
+            "channel": "DiffuseMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "browAccNormal",
+            "region": "browAcc",
+            "channel": "NormalMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "browAccSpecular",
+            "region": "browAcc",
+            "channel": "SpecularMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "maskBodyDiffuse",
+            "region": "maskBody",
+            "channel": "DiffuseMap",
+            "size": [
+              512,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "maskBodyNormal",
+            "region": "maskBody",
+            "channel": "NormalMap",
+            "size": [
+              512,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "maskBodySpecular",
+            "region": "maskBody",
+            "channel": "SpecularMap",
+            "size": [
+              512,
+              1024
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "maskHeadDiffuse",
+            "region": "maskHead",
+            "channel": "DiffuseMap",
+            "size": [
+              1024,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "maskHeadNormal",
+            "region": "maskHead",
+            "channel": "NormalMap",
+            "size": [
+              1024,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "maskHeadSpecular",
+            "region": "maskHead",
+            "channel": "SpecularMap",
+            "size": [
+              1024,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "maskHairDiffuse",
+            "region": "maskHair",
+            "channel": "DiffuseMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "maskHairNormal",
+            "region": "maskHair",
+            "channel": "NormalMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "maskHairSpecular",
+            "region": "maskHair",
+            "channel": "SpecularMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "maskAccDiffuse",
+            "region": "maskAcc",
+            "channel": "DiffuseMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "maskAccNormal",
+            "region": "maskAcc",
+            "channel": "NormalMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "maskAccSpecular",
+            "region": "maskAcc",
+            "channel": "SpecularMap",
+            "size": [
+              512,
+              512
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "",
+            "baseType": "none",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": true,
+            "compressRole": "pack"
+          }
+        ]
+      },
+      {
+        "_type": "CjsAvatarLibDataTarget",
+        "target": "BODY",
+        "outputs": [
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "bodyDiffuse",
+            "region": "body",
+            "channel": "DiffuseMap",
+            "size": [
+              2048,
+              2048
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "skinBody",
+            "baseType": "output",
+            "baseOperation": "Copy",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "",
+            "neutral": false,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "bodyCutMask",
+            "region": "body",
+            "channel": "CutMaskMap",
+            "size": [
+              2048,
+              2048
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "dynamic:/color/1,1,1,1",
+            "baseType": "path",
+            "baseOperation": "SimpleOpaque",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "",
+            "neutral": false,
+            "compressRole": "mask"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "drapeDiffuse",
+            "region": "body",
+            "channel": "DiffuseMap",
+            "size": [
+              2048,
+              2048
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "topMiddle",
+            "baseType": "partType",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": false,
+            "compressRole": "colour"
+          },
+          {
+            "_type": "CjsAvatarLibDataOutput",
+            "name": "tuckDiffuse",
+            "region": "body",
+            "channel": "DiffuseMap",
+            "size": [
+              2048,
+              2048
+            ],
+            "mips": true,
+            "clearColor": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "base": "topMiddle",
+            "baseType": "partType",
+            "baseOperation": "",
+            "alphaFrom": "",
+            "laterParts": false,
+            "renderingMode": "RM_OPAQUE",
+            "neutral": false,
+            "compressRole": "colour"
+          }
+        ]
+      }
+    ],
+    "bakeOrder": [
+      "eyes",
+      "skin",
+      "aging",
+      "tattoo",
+      "eyebrows",
+      "scarring",
+      "freckles",
+      "blush",
+      "eyeshadow",
+      "eyeliner",
+      "lipstick",
+      "augmentations",
+      "hair",
+      "bodyAugmentation",
+      "beard",
+      "armLeft",
+      "armRight",
+      "scars",
+      "glasses",
+      "earsLow",
+      "earsHigh",
+      "ears",
+      "nose",
+      "lips",
+      "chin",
+      "brow",
+      "mask",
+      "bottomUnderwear",
+      "topUnderwear",
+      "bottomMiddle",
+      "topMiddle",
+      "bottomOuter",
+      "feet",
+      "topOuter",
+      "outer"
+    ],
+    "operations": [
+      {
+        "_type": "CjsAvatarLibDataOperation",
+        "name": "Simple",
+        "effect": "res:/graphics/effect/utility/compositing/simpleblit.fx",
+        "renderingMode": "RM_ALPHA_ADDITIVE",
+        "regionRole": "texture",
+        "textures": [
+          {
+            "_type": "CjsAvatarLibDataOperationTexture",
+            "name": "Texture",
+            "value": "texture",
+            "valueType": "role"
+          },
+          {
+            "_type": "CjsAvatarLibDataOperationTexture",
+            "name": "MaskMap",
+            "value": "coverage",
+            "valueType": "role"
+          },
+          {
+            "_type": "CjsAvatarLibDataOperationTexture",
+            "name": "MaskMap",
+            "value": "texture",
+            "valueType": "role"
+          }
+        ],
+        "cutouts": [
+          {
+            "_type": "CjsDataString",
+            "name": "TextureReverseUV",
+            "value": "Texture"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "MaskReverseUV",
+            "value": "MaskMap"
+          }
+        ],
+        "bounds": [
+          {
+            "_type": "CjsDataString",
+            "name": "SourceUVs",
+            "value": "Texture"
+          }
+        ],
+        "encodings": [
+          {
+            "_type": "CjsDataString",
+            "name": "texture",
+            "value": "Texture"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "maskmap",
+            "value": "MaskMap"
+          }
+        ],
+        "floats": [
+          {
+            "_type": "CjsDataFloat",
+            "name": "Strength",
+            "value": 1
+          },
+          {
+            "_type": "CjsDataFloat",
+            "name": "MultAlpha",
+            "value": 0
+          },
+          {
+            "_type": "CjsDataFloat",
+            "name": "texture_blitAsNormal",
+            "value": 0
+          }
+        ],
+        "colours": [],
+        "gloss": "",
+        "weight": "",
+        "alpha": "",
+        "patternColours": [],
+        "patternAreas": [],
+        "patternTransform": "",
+        "patternRotation": ""
+      },
+      {
+        "_type": "CjsAvatarLibDataOperation",
+        "name": "CoverageClear",
+        "effect": "res:/graphics/effect/utility/compositing/simpleblit.fx",
+        "renderingMode": "RM_ALPHA_ADDITIVE",
+        "regionRole": "coverage",
+        "textures": [
+          {
+            "_type": "CjsAvatarLibDataOperationTexture",
+            "name": "Texture",
+            "value": "texture",
+            "valueType": "role"
+          },
+          {
+            "_type": "CjsAvatarLibDataOperationTexture",
+            "name": "MaskMap",
+            "value": "coverage",
+            "valueType": "role"
+          },
+          {
+            "_type": "CjsAvatarLibDataOperationTexture",
+            "name": "MaskMap",
+            "value": "texture",
+            "valueType": "role"
+          }
+        ],
+        "cutouts": [
+          {
+            "_type": "CjsDataString",
+            "name": "TextureReverseUV",
+            "value": "Texture"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "MaskReverseUV",
+            "value": "MaskMap"
+          }
+        ],
+        "bounds": [
+          {
+            "_type": "CjsDataString",
+            "name": "SourceUVs",
+            "value": "MaskMap"
+          }
+        ],
+        "encodings": [
+          {
+            "_type": "CjsDataString",
+            "name": "texture",
+            "value": "Texture"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "maskmap",
+            "value": "MaskMap"
+          }
+        ],
+        "floats": [
+          {
+            "_type": "CjsDataFloat",
+            "name": "Strength",
+            "value": 1
+          },
+          {
+            "_type": "CjsDataFloat",
+            "name": "MultAlpha",
+            "value": 0
+          },
+          {
+            "_type": "CjsDataFloat",
+            "name": "texture_blitAsNormal",
+            "value": 0
+          }
+        ],
+        "colours": [],
+        "gloss": "",
+        "weight": "",
+        "alpha": "",
+        "patternColours": [],
+        "patternAreas": [],
+        "patternTransform": "",
+        "patternRotation": ""
+      },
+      {
+        "_type": "CjsAvatarLibDataOperation",
+        "name": "SimpleOpaque",
+        "effect": "res:/graphics/effect/utility/compositing/simpleblit.fx",
+        "renderingMode": "RM_OPAQUE",
+        "regionRole": "texture",
+        "textures": [
+          {
+            "_type": "CjsAvatarLibDataOperationTexture",
+            "name": "Texture",
+            "value": "texture",
+            "valueType": "role"
+          },
+          {
+            "_type": "CjsAvatarLibDataOperationTexture",
+            "name": "MaskMap",
+            "value": "coverage",
+            "valueType": "role"
+          },
+          {
+            "_type": "CjsAvatarLibDataOperationTexture",
+            "name": "MaskMap",
+            "value": "texture",
+            "valueType": "role"
+          }
+        ],
+        "cutouts": [
+          {
+            "_type": "CjsDataString",
+            "name": "TextureReverseUV",
+            "value": "Texture"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "MaskReverseUV",
+            "value": "MaskMap"
+          }
+        ],
+        "bounds": [
+          {
+            "_type": "CjsDataString",
+            "name": "SourceUVs",
+            "value": "Texture"
+          }
+        ],
+        "encodings": [
+          {
+            "_type": "CjsDataString",
+            "name": "texture",
+            "value": "Texture"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "maskmap",
+            "value": "MaskMap"
+          }
+        ],
+        "floats": [
+          {
+            "_type": "CjsDataFloat",
+            "name": "Strength",
+            "value": 1
+          },
+          {
+            "_type": "CjsDataFloat",
+            "name": "MultAlpha",
+            "value": 0
+          },
+          {
+            "_type": "CjsDataFloat",
+            "name": "texture_blitAsNormal",
+            "value": 0
+          }
+        ],
+        "colours": [],
+        "gloss": "",
+        "weight": "",
+        "alpha": "",
+        "patternColours": [],
+        "patternAreas": [],
+        "patternTransform": "",
+        "patternRotation": ""
+      },
+      {
+        "_type": "CjsAvatarLibDataOperation",
+        "name": "Copy",
+        "effect": "res:/graphics/effect/utility/compositing/copyblit.fx",
+        "renderingMode": "RM_OPAQUE",
+        "regionRole": "texture",
+        "textures": [
+          {
+            "_type": "CjsAvatarLibDataOperationTexture",
+            "name": "Texture",
+            "value": "texture",
+            "valueType": "role"
+          }
+        ],
+        "cutouts": [
+          {
+            "_type": "CjsDataString",
+            "name": "TextureReverseUV",
+            "value": "Texture"
+          }
+        ],
+        "bounds": [
+          {
+            "_type": "CjsDataString",
+            "name": "SourceUVs",
+            "value": "Texture"
+          }
+        ],
+        "encodings": [
+          {
+            "_type": "CjsDataString",
+            "name": "texture",
+            "value": "Texture"
+          }
+        ],
+        "floats": [
+          {
+            "_type": "CjsDataFloat",
+            "name": "AlphaMultiplier",
+            "value": 1
+          },
+          {
+            "_type": "CjsDataFloat",
+            "name": "texture_blitAsNormal",
+            "value": 0
+          }
+        ],
+        "colours": [],
+        "gloss": "",
+        "weight": "",
+        "alpha": "AlphaMultiplier",
+        "patternColours": [],
+        "patternAreas": [],
+        "patternTransform": "",
+        "patternRotation": ""
+      },
+      {
+        "_type": "CjsAvatarLibDataOperation",
+        "name": "CopyNormal",
+        "effect": "res:/graphics/effect/utility/compositing/copyblit.fx",
+        "renderingMode": "RM_OPAQUE",
+        "regionRole": "texture",
+        "textures": [
+          {
+            "_type": "CjsAvatarLibDataOperationTexture",
+            "name": "Texture",
+            "value": "texture",
+            "valueType": "role"
+          }
+        ],
+        "cutouts": [
+          {
+            "_type": "CjsDataString",
+            "name": "TextureReverseUV",
+            "value": "Texture"
+          }
+        ],
+        "bounds": [
+          {
+            "_type": "CjsDataString",
+            "name": "SourceUVs",
+            "value": "Texture"
+          }
+        ],
+        "encodings": [
+          {
+            "_type": "CjsDataString",
+            "name": "texture",
+            "value": "Texture"
+          }
+        ],
+        "floats": [
+          {
+            "_type": "CjsDataFloat",
+            "name": "AlphaMultiplier",
+            "value": 1
+          },
+          {
+            "_type": "CjsDataFloat",
+            "name": "texture_blitAsNormal",
+            "value": 1
+          }
+        ],
+        "colours": [],
+        "gloss": "",
+        "weight": "",
+        "alpha": "AlphaMultiplier",
+        "patternColours": [],
+        "patternAreas": [],
+        "patternTransform": "",
+        "patternRotation": ""
+      },
+      {
+        "_type": "CjsAvatarLibDataOperation",
+        "name": "Colorized",
+        "effect": "res:/graphics/effect/utility/compositing/colorizedblit.fx",
+        "renderingMode": "RM_ALPHA_ADDITIVE",
+        "regionRole": "texture",
+        "textures": [
+          {
+            "_type": "CjsAvatarLibDataOperationTexture",
+            "name": "DetailMap",
+            "value": "texture",
+            "valueType": "role"
+          },
+          {
+            "_type": "CjsAvatarLibDataOperationTexture",
+            "name": "ZoneMap",
+            "value": "zone",
+            "valueType": "role"
+          },
+          {
+            "_type": "CjsAvatarLibDataOperationTexture",
+            "name": "OverlayMap",
+            "value": "dynamic:/color/0,0,0,0",
+            "valueType": "path"
+          },
+          {
+            "_type": "CjsAvatarLibDataOperationTexture",
+            "name": "MaskMap",
+            "value": "dynamic:/color/0,0,0,0",
+            "valueType": "path"
+          }
+        ],
+        "cutouts": [
+          {
+            "_type": "CjsDataString",
+            "name": "DetailReverseUV",
+            "value": "DetailMap"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "ZoneReverseUV",
+            "value": "ZoneMap"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "OverlayReverseUV",
+            "value": "OverlayMap"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "MaskReverseUV2",
+            "value": "MaskMap"
+          }
+        ],
+        "bounds": [
+          {
+            "_type": "CjsDataString",
+            "name": "SourceUVs",
+            "value": "DetailMap"
+          }
+        ],
+        "encodings": [
+          {
+            "_type": "CjsDataString",
+            "name": "zonemap",
+            "value": "ZoneMap"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "detailmap",
+            "value": "DetailMap"
+          }
+        ],
+        "floats": [
+          {
+            "_type": "CjsDataFloat",
+            "name": "Strength",
+            "value": 1
+          },
+          {
+            "_type": "CjsDataFloat",
+            "name": "UseMask",
+            "value": 0
+          },
+          {
+            "_type": "CjsDataFloat",
+            "name": "overlaymap_L8",
+            "value": 0
+          },
+          {
+            "_type": "CjsDataFloat",
+            "name": "overlaymap_L8A8",
+            "value": 0
+          },
+          {
+            "_type": "CjsDataFloat",
+            "name": "maskmap_L8",
+            "value": 0
+          },
+          {
+            "_type": "CjsDataFloat",
+            "name": "maskmap_L8A8",
+            "value": 0
+          }
+        ],
+        "colours": [
+          "Color1",
+          "Color2",
+          "Color3"
+        ],
+        "gloss": "",
+        "weight": "Strength",
+        "alpha": "",
+        "patternColours": [],
+        "patternAreas": [],
+        "patternTransform": "",
+        "patternRotation": ""
+      },
+      {
+        "_type": "CjsAvatarLibDataOperation",
+        "name": "ColorizedCopy",
+        "effect": "res:/graphics/effect/utility/compositing/colorizedcopyblit.fx",
+        "renderingMode": "RM_OPAQUE",
+        "regionRole": "texture",
+        "textures": [
+          {
+            "_type": "CjsAvatarLibDataOperationTexture",
+            "name": "DetailMap",
+            "value": "texture",
+            "valueType": "role"
+          },
+          {
+            "_type": "CjsAvatarLibDataOperationTexture",
+            "name": "ZoneMap",
+            "value": "zone",
+            "valueType": "role"
+          },
+          {
+            "_type": "CjsAvatarLibDataOperationTexture",
+            "name": "OverlayMap",
+            "value": "dynamic:/color/0,0,0,0",
+            "valueType": "path"
+          },
+          {
+            "_type": "CjsAvatarLibDataOperationTexture",
+            "name": "MaskMap",
+            "value": "dynamic:/color/0,0,0,0",
+            "valueType": "path"
+          }
+        ],
+        "cutouts": [
+          {
+            "_type": "CjsDataString",
+            "name": "DetailReverseUV",
+            "value": "DetailMap"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "ZoneReverseUV",
+            "value": "ZoneMap"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "OverlayReverseUV",
+            "value": "OverlayMap"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "MaskReverseUV2",
+            "value": "MaskMap"
+          }
+        ],
+        "bounds": [
+          {
+            "_type": "CjsDataString",
+            "name": "SourceUVs",
+            "value": "DetailMap"
+          }
+        ],
+        "encodings": [
+          {
+            "_type": "CjsDataString",
+            "name": "zonemap",
+            "value": "ZoneMap"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "detailmap",
+            "value": "DetailMap"
+          }
+        ],
+        "floats": [
+          {
+            "_type": "CjsDataFloat",
+            "name": "Strength",
+            "value": 1
+          },
+          {
+            "_type": "CjsDataFloat",
+            "name": "UseMask",
+            "value": 0
+          },
+          {
+            "_type": "CjsDataFloat",
+            "name": "overlaymap_L8",
+            "value": 0
+          },
+          {
+            "_type": "CjsDataFloat",
+            "name": "overlaymap_L8A8",
+            "value": 0
+          },
+          {
+            "_type": "CjsDataFloat",
+            "name": "maskmap_L8",
+            "value": 0
+          },
+          {
+            "_type": "CjsDataFloat",
+            "name": "maskmap_L8A8",
+            "value": 0
+          }
+        ],
+        "colours": [
+          "Color1",
+          "Color2",
+          "Color3"
+        ],
+        "gloss": "",
+        "weight": "",
+        "alpha": "",
+        "patternColours": [],
+        "patternAreas": [],
+        "patternTransform": "",
+        "patternRotation": ""
+      },
+      {
+        "_type": "CjsAvatarLibDataOperation",
+        "name": "ColorizedMasked",
+        "effect": "res:/graphics/effect/utility/compositing/colorizedblit.fx",
+        "renderingMode": "RM_ALPHA_ADDITIVE",
+        "regionRole": "mask",
+        "textures": [
+          {
+            "_type": "CjsAvatarLibDataOperationTexture",
+            "name": "DetailMap",
+            "value": "texture",
+            "valueType": "role"
+          },
+          {
+            "_type": "CjsAvatarLibDataOperationTexture",
+            "name": "ZoneMap",
+            "value": "zone",
+            "valueType": "role"
+          },
+          {
+            "_type": "CjsAvatarLibDataOperationTexture",
+            "name": "OverlayMap",
+            "value": "dynamic:/color/0,0,0,0",
+            "valueType": "path"
+          },
+          {
+            "_type": "CjsAvatarLibDataOperationTexture",
+            "name": "MaskMap",
+            "value": "mask",
+            "valueType": "role"
+          }
+        ],
+        "cutouts": [
+          {
+            "_type": "CjsDataString",
+            "name": "DetailReverseUV",
+            "value": "DetailMap"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "ZoneReverseUV",
+            "value": "ZoneMap"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "OverlayReverseUV",
+            "value": "OverlayMap"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "MaskReverseUV2",
+            "value": "MaskMap"
+          }
+        ],
+        "bounds": [
+          {
+            "_type": "CjsDataString",
+            "name": "SourceUVs",
+            "value": "DetailMap"
+          }
+        ],
+        "encodings": [
+          {
+            "_type": "CjsDataString",
+            "name": "zonemap",
+            "value": "ZoneMap"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "detailmap",
+            "value": "DetailMap"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "maskmap",
+            "value": "MaskMap"
+          }
+        ],
+        "floats": [
+          {
+            "_type": "CjsDataFloat",
+            "name": "Strength",
+            "value": 1
+          },
+          {
+            "_type": "CjsDataFloat",
+            "name": "UseMask",
+            "value": 1
+          },
+          {
+            "_type": "CjsDataFloat",
+            "name": "overlaymap_L8",
+            "value": 0
+          },
+          {
+            "_type": "CjsDataFloat",
+            "name": "overlaymap_L8A8",
+            "value": 0
+          }
+        ],
+        "colours": [
+          "Color1",
+          "Color2",
+          "Color3"
+        ],
+        "gloss": "",
+        "weight": "",
+        "alpha": "",
+        "patternColours": [],
+        "patternAreas": [],
+        "patternTransform": "",
+        "patternRotation": ""
+      },
+      {
+        "_type": "CjsAvatarLibDataOperation",
+        "name": "BlitIntoAlphaWithZones",
+        "effect": "res:/graphics/effect/utility/compositing/blitintoalphawithzones.fx",
+        "renderingMode": "RM_ALPHA_ADDITIVE",
+        "regionRole": "mask",
+        "textures": [
+          {
+            "_type": "CjsAvatarLibDataOperationTexture",
+            "name": "Texture",
+            "value": "texture",
+            "valueType": "role"
+          },
+          {
+            "_type": "CjsAvatarLibDataOperationTexture",
+            "name": "MaskMap",
+            "value": "mask",
+            "valueType": "role"
+          },
+          {
+            "_type": "CjsAvatarLibDataOperationTexture",
+            "name": "ZoneMap",
+            "value": "zone",
+            "valueType": "role"
+          }
+        ],
+        "cutouts": [
+          {
+            "_type": "CjsDataString",
+            "name": "TextureReverseUV",
+            "value": "Texture"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "MaskReverseUV",
+            "value": "MaskMap"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "ZoneReverseUV",
+            "value": "ZoneMap"
+          }
+        ],
+        "bounds": [
+          {
+            "_type": "CjsDataString",
+            "name": "SourceUVs",
+            "value": "Texture"
+          }
+        ],
+        "encodings": [
+          {
+            "_type": "CjsDataString",
+            "name": "texture",
+            "value": "Texture"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "maskmap",
+            "value": "MaskMap"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "zonemap",
+            "value": "ZoneMap"
+          }
+        ],
+        "floats": [],
+        "colours": [],
+        "gloss": "Color1",
+        "weight": "",
+        "alpha": "",
+        "patternColours": [],
+        "patternAreas": [],
+        "patternTransform": "",
+        "patternRotation": ""
+      },
+      {
+        "_type": "CjsAvatarLibDataOperation",
+        "name": "Twist",
+        "effect": "res:/graphics/effect/utility/compositing/twistnormalblit.fx",
+        "renderingMode": "RM_ALPHA_ADDITIVE",
+        "regionRole": "texture",
+        "textures": [
+          {
+            "_type": "CjsAvatarLibDataOperationTexture",
+            "name": "Texture",
+            "value": "texture",
+            "valueType": "role"
+          }
+        ],
+        "cutouts": [
+          {
+            "_type": "CjsDataString",
+            "name": "TextureReverseUV",
+            "value": "Texture"
+          }
+        ],
+        "bounds": [
+          {
+            "_type": "CjsDataString",
+            "name": "SourceUVs",
+            "value": "Texture"
+          }
+        ],
+        "encodings": [
+          {
+            "_type": "CjsDataString",
+            "name": "texture",
+            "value": "Texture"
+          }
+        ],
+        "floats": [
+          {
+            "_type": "CjsDataFloat",
+            "name": "Strength",
+            "value": 1
+          }
+        ],
+        "colours": [],
+        "gloss": "",
+        "weight": "",
+        "alpha": "",
+        "patternColours": [],
+        "patternAreas": [],
+        "patternTransform": "",
+        "patternRotation": ""
+      },
+      {
+        "_type": "CjsAvatarLibDataOperation",
+        "name": "MaskedNormal",
+        "effect": "res:/graphics/effect/utility/compositing/maskednormalblit.fx",
+        "renderingMode": "RM_ALPHA_ADDITIVE",
+        "regionRole": "texture",
+        "textures": [
+          {
+            "_type": "CjsAvatarLibDataOperationTexture",
+            "name": "Texture",
+            "value": "texture",
+            "valueType": "role"
+          }
+        ],
+        "cutouts": [
+          {
+            "_type": "CjsDataString",
+            "name": "TextureReverseUV",
+            "value": "Texture"
+          }
+        ],
+        "bounds": [
+          {
+            "_type": "CjsDataString",
+            "name": "SourceUVs",
+            "value": "Texture"
+          }
+        ],
+        "encodings": [
+          {
+            "_type": "CjsDataString",
+            "name": "texture",
+            "value": "Texture"
+          }
+        ],
+        "floats": [
+          {
+            "_type": "CjsDataFloat",
+            "name": "Strength",
+            "value": 1
+          }
+        ],
+        "colours": [],
+        "gloss": "",
+        "weight": "",
+        "alpha": "",
+        "patternColours": [],
+        "patternAreas": [],
+        "patternTransform": "",
+        "patternRotation": ""
+      },
+      {
+        "_type": "CjsAvatarLibDataOperation",
+        "name": "Patterned",
+        "effect": "res:/graphics/effect/utility/compositing/patternblit.fx",
+        "renderingMode": "RM_ALPHA_ADDITIVE",
+        "regionRole": "texture",
+        "textures": [
+          {
+            "_type": "CjsAvatarLibDataOperationTexture",
+            "name": "DetailMap",
+            "value": "texture",
+            "valueType": "role"
+          },
+          {
+            "_type": "CjsAvatarLibDataOperationTexture",
+            "name": "ZoneMap",
+            "value": "zone",
+            "valueType": "role"
+          },
+          {
+            "_type": "CjsAvatarLibDataOperationTexture",
+            "name": "OverlayMap",
+            "value": "dynamic:/color/0,0,0,0",
+            "valueType": "path"
+          },
+          {
+            "_type": "CjsAvatarLibDataOperationTexture",
+            "name": "PatternMap",
+            "value": "pattern",
+            "valueType": "role"
+          }
+        ],
+        "cutouts": [
+          {
+            "_type": "CjsDataString",
+            "name": "DetailReverseUV",
+            "value": "DetailMap"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "ZoneReverseUV",
+            "value": "ZoneMap"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "OverlayReverseUV",
+            "value": "OverlayMap"
+          }
+        ],
+        "bounds": [
+          {
+            "_type": "CjsDataString",
+            "name": "SourceUVs",
+            "value": "DetailMap"
+          }
+        ],
+        "encodings": [
+          {
+            "_type": "CjsDataString",
+            "name": "zonemap",
+            "value": "ZoneMap"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "detailmap",
+            "value": "DetailMap"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "patternmap",
+            "value": "PatternMap"
+          }
+        ],
+        "floats": [
+          {
+            "_type": "CjsDataFloat",
+            "name": "overlaymap_L8",
+            "value": 0
+          },
+          {
+            "_type": "CjsDataFloat",
+            "name": "overlaymap_L8A8",
+            "value": 0
+          }
+        ],
+        "colours": [],
+        "gloss": "",
+        "weight": "",
+        "alpha": "",
+        "patternColours": [
+          "PatternColor1",
+          "PatternColor2",
+          "PatternColor3"
+        ],
+        "patternAreas": [
+          "Color2",
+          "Color3"
+        ],
+        "patternTransform": "PatternTransform",
+        "patternRotation": "PatternRotation"
+      }
+    ],
+    "outputBindings": [
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "bodyCarriers",
+        "parameter": "DiffuseMap",
+        "output": "bodyDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "bodyCarriers",
+        "parameter": "NormalMap",
+        "output": "surfaceBodyNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "bodyCarriers",
+        "parameter": "SpecularMap",
+        "output": "surfaceBodySpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "bodyCarriers",
+        "parameter": "CutMaskMap",
+        "output": "bodyCutMask"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "headSkinMeshes",
+        "parameter": "DiffuseMap",
+        "output": "headDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "headSkinMeshes",
+        "parameter": "NormalMap",
+        "output": "surfaceHeadNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "headSkinMeshes",
+        "parameter": "SpecularMap",
+        "output": "surfaceHeadSpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "headEyeMeshes",
+        "parameter": "DiffuseMap",
+        "output": "eyesDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "headEyeMeshes",
+        "parameter": "NormalMap",
+        "output": "eyesNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "headEyeMeshes",
+        "parameter": "SpecularMap",
+        "output": "eyesSpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "headLashMeshes",
+        "parameter": "DiffuseMap",
+        "output": "lashesDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "browCarrier",
+        "parameter": "DiffuseMap",
+        "output": "browDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "garment",
+        "parameter": "DiffuseMap",
+        "output": "bodyDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "garment",
+        "parameter": "NormalMap",
+        "output": "surfaceBodyNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "garment",
+        "parameter": "SpecularMap",
+        "output": "surfaceBodySpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "dependants/drape/standard",
+        "parameter": "DiffuseMap",
+        "output": "drapeDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "dependants/drape/standard",
+        "parameter": "NormalMap",
+        "output": "surfaceBodyNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "dependants/drape/standard",
+        "parameter": "SpecularMap",
+        "output": "surfaceBodySpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "dependants/tuck/basic",
+        "parameter": "DiffuseMap",
+        "output": "tuckDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "dependants/tuck/basic",
+        "parameter": "NormalMap",
+        "output": "surfaceBodyNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "dependants/tuck/basic",
+        "parameter": "SpecularMap",
+        "output": "surfaceBodySpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "hair",
+        "parameter": "DiffuseMap",
+        "output": "hairDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "hair",
+        "parameter": "NormalMap",
+        "output": "hairNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "hair",
+        "parameter": "SpecularMap",
+        "output": "hairSpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "hairHead",
+        "parameter": "DiffuseMap",
+        "output": "headDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "hairHead",
+        "parameter": "NormalMap",
+        "output": "surfaceHeadNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "hairHead",
+        "parameter": "SpecularMap",
+        "output": "surfaceHeadSpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "hairScalp",
+        "parameter": "DiffuseMap",
+        "output": "hairScalp"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "hairScalp",
+        "parameter": "NormalMap",
+        "output": "surfaceHeadNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "hairScalp",
+        "parameter": "SpecularMap",
+        "output": "surfaceHeadSpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "beardFur",
+        "parameter": "LengthTexture",
+        "output": "beardLength"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "glassesBody",
+        "parameter": "DiffuseMap",
+        "output": "glassesBodyDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "glassesBody",
+        "parameter": "NormalMap",
+        "output": "glassesBodyNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "glassesBody",
+        "parameter": "SpecularMap",
+        "output": "glassesBodySpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "glassesHead",
+        "parameter": "DiffuseMap",
+        "output": "glassesHeadDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "glassesHead",
+        "parameter": "NormalMap",
+        "output": "glassesHeadNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "glassesHead",
+        "parameter": "SpecularMap",
+        "output": "glassesHeadSpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "glassesHair",
+        "parameter": "DiffuseMap",
+        "output": "glassesHairDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "glassesHair",
+        "parameter": "NormalMap",
+        "output": "glassesHairNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "glassesHair",
+        "parameter": "SpecularMap",
+        "output": "glassesHairSpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "glassesAcc",
+        "parameter": "DiffuseMap",
+        "output": "glassesAccDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "glassesAcc",
+        "parameter": "NormalMap",
+        "output": "glassesAccNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "glassesAcc",
+        "parameter": "SpecularMap",
+        "output": "glassesAccSpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsLowBody",
+        "parameter": "DiffuseMap",
+        "output": "earsLowBodyDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsLowBody",
+        "parameter": "NormalMap",
+        "output": "earsLowBodyNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsLowBody",
+        "parameter": "SpecularMap",
+        "output": "earsLowBodySpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsLowHead",
+        "parameter": "DiffuseMap",
+        "output": "earsLowHeadDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsLowHead",
+        "parameter": "NormalMap",
+        "output": "earsLowHeadNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsLowHead",
+        "parameter": "SpecularMap",
+        "output": "earsLowHeadSpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsLowHair",
+        "parameter": "DiffuseMap",
+        "output": "earsLowHairDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsLowHair",
+        "parameter": "NormalMap",
+        "output": "earsLowHairNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsLowHair",
+        "parameter": "SpecularMap",
+        "output": "earsLowHairSpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsLowAcc",
+        "parameter": "DiffuseMap",
+        "output": "earsLowAccDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsLowAcc",
+        "parameter": "NormalMap",
+        "output": "earsLowAccNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsLowAcc",
+        "parameter": "SpecularMap",
+        "output": "earsLowAccSpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsHighBody",
+        "parameter": "DiffuseMap",
+        "output": "earsHighBodyDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsHighBody",
+        "parameter": "NormalMap",
+        "output": "earsHighBodyNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsHighBody",
+        "parameter": "SpecularMap",
+        "output": "earsHighBodySpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsHighHead",
+        "parameter": "DiffuseMap",
+        "output": "earsHighHeadDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsHighHead",
+        "parameter": "NormalMap",
+        "output": "earsHighHeadNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsHighHead",
+        "parameter": "SpecularMap",
+        "output": "earsHighHeadSpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsHighHair",
+        "parameter": "DiffuseMap",
+        "output": "earsHighHairDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsHighHair",
+        "parameter": "NormalMap",
+        "output": "earsHighHairNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsHighHair",
+        "parameter": "SpecularMap",
+        "output": "earsHighHairSpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsHighAcc",
+        "parameter": "DiffuseMap",
+        "output": "earsHighAccDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsHighAcc",
+        "parameter": "NormalMap",
+        "output": "earsHighAccNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsHighAcc",
+        "parameter": "SpecularMap",
+        "output": "earsHighAccSpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsBody",
+        "parameter": "DiffuseMap",
+        "output": "earsBodyDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsBody",
+        "parameter": "NormalMap",
+        "output": "earsBodyNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsBody",
+        "parameter": "SpecularMap",
+        "output": "earsBodySpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsHead",
+        "parameter": "DiffuseMap",
+        "output": "earsHeadDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsHead",
+        "parameter": "NormalMap",
+        "output": "earsHeadNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsHead",
+        "parameter": "SpecularMap",
+        "output": "earsHeadSpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsHair",
+        "parameter": "DiffuseMap",
+        "output": "earsHairDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsHair",
+        "parameter": "NormalMap",
+        "output": "earsHairNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsHair",
+        "parameter": "SpecularMap",
+        "output": "earsHairSpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsAcc",
+        "parameter": "DiffuseMap",
+        "output": "earsAccDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsAcc",
+        "parameter": "NormalMap",
+        "output": "earsAccNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "earsAcc",
+        "parameter": "SpecularMap",
+        "output": "earsAccSpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "noseBody",
+        "parameter": "DiffuseMap",
+        "output": "noseBodyDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "noseBody",
+        "parameter": "NormalMap",
+        "output": "noseBodyNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "noseBody",
+        "parameter": "SpecularMap",
+        "output": "noseBodySpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "noseHead",
+        "parameter": "DiffuseMap",
+        "output": "noseHeadDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "noseHead",
+        "parameter": "NormalMap",
+        "output": "noseHeadNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "noseHead",
+        "parameter": "SpecularMap",
+        "output": "noseHeadSpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "noseHair",
+        "parameter": "DiffuseMap",
+        "output": "noseHairDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "noseHair",
+        "parameter": "NormalMap",
+        "output": "noseHairNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "noseHair",
+        "parameter": "SpecularMap",
+        "output": "noseHairSpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "noseAcc",
+        "parameter": "DiffuseMap",
+        "output": "noseAccDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "noseAcc",
+        "parameter": "NormalMap",
+        "output": "noseAccNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "noseAcc",
+        "parameter": "SpecularMap",
+        "output": "noseAccSpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "lipsBody",
+        "parameter": "DiffuseMap",
+        "output": "lipsBodyDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "lipsBody",
+        "parameter": "NormalMap",
+        "output": "lipsBodyNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "lipsBody",
+        "parameter": "SpecularMap",
+        "output": "lipsBodySpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "lipsHead",
+        "parameter": "DiffuseMap",
+        "output": "lipsHeadDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "lipsHead",
+        "parameter": "NormalMap",
+        "output": "lipsHeadNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "lipsHead",
+        "parameter": "SpecularMap",
+        "output": "lipsHeadSpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "lipsHair",
+        "parameter": "DiffuseMap",
+        "output": "lipsHairDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "lipsHair",
+        "parameter": "NormalMap",
+        "output": "lipsHairNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "lipsHair",
+        "parameter": "SpecularMap",
+        "output": "lipsHairSpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "lipsAcc",
+        "parameter": "DiffuseMap",
+        "output": "lipsAccDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "lipsAcc",
+        "parameter": "NormalMap",
+        "output": "lipsAccNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "lipsAcc",
+        "parameter": "SpecularMap",
+        "output": "lipsAccSpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "chinBody",
+        "parameter": "DiffuseMap",
+        "output": "chinBodyDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "chinBody",
+        "parameter": "NormalMap",
+        "output": "chinBodyNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "chinBody",
+        "parameter": "SpecularMap",
+        "output": "chinBodySpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "chinHead",
+        "parameter": "DiffuseMap",
+        "output": "chinHeadDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "chinHead",
+        "parameter": "NormalMap",
+        "output": "chinHeadNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "chinHead",
+        "parameter": "SpecularMap",
+        "output": "chinHeadSpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "chinHair",
+        "parameter": "DiffuseMap",
+        "output": "chinHairDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "chinHair",
+        "parameter": "NormalMap",
+        "output": "chinHairNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "chinHair",
+        "parameter": "SpecularMap",
+        "output": "chinHairSpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "chinAcc",
+        "parameter": "DiffuseMap",
+        "output": "chinAccDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "chinAcc",
+        "parameter": "NormalMap",
+        "output": "chinAccNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "chinAcc",
+        "parameter": "SpecularMap",
+        "output": "chinAccSpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "browBody",
+        "parameter": "DiffuseMap",
+        "output": "browBodyDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "browBody",
+        "parameter": "NormalMap",
+        "output": "browBodyNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "browBody",
+        "parameter": "SpecularMap",
+        "output": "browBodySpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "browHead",
+        "parameter": "DiffuseMap",
+        "output": "browHeadDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "browHead",
+        "parameter": "NormalMap",
+        "output": "browHeadNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "browHead",
+        "parameter": "SpecularMap",
+        "output": "browHeadSpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "browHair",
+        "parameter": "DiffuseMap",
+        "output": "browHairDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "browHair",
+        "parameter": "NormalMap",
+        "output": "browHairNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "browHair",
+        "parameter": "SpecularMap",
+        "output": "browHairSpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "browAcc",
+        "parameter": "DiffuseMap",
+        "output": "browAccDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "browAcc",
+        "parameter": "NormalMap",
+        "output": "browAccNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "browAcc",
+        "parameter": "SpecularMap",
+        "output": "browAccSpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "maskBody",
+        "parameter": "DiffuseMap",
+        "output": "maskBodyDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "maskBody",
+        "parameter": "NormalMap",
+        "output": "maskBodyNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "maskBody",
+        "parameter": "SpecularMap",
+        "output": "maskBodySpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "maskHead",
+        "parameter": "DiffuseMap",
+        "output": "maskHeadDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "maskHead",
+        "parameter": "NormalMap",
+        "output": "maskHeadNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "maskHead",
+        "parameter": "SpecularMap",
+        "output": "maskHeadSpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "maskHair",
+        "parameter": "DiffuseMap",
+        "output": "maskHairDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "maskHair",
+        "parameter": "NormalMap",
+        "output": "maskHairNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "maskHair",
+        "parameter": "SpecularMap",
+        "output": "maskHairSpecular"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "maskAcc",
+        "parameter": "DiffuseMap",
+        "output": "maskAccDiffuse"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "maskAcc",
+        "parameter": "NormalMap",
+        "output": "maskAccNormal"
+      },
+      {
+        "_type": "CjsAvatarLibDataBinding",
+        "consumer": "maskAcc",
+        "parameter": "SpecularMap",
+        "output": "maskAccSpecular"
+      }
+    ],
+    "neutralLayers": [
+      {
+        "_type": "CjsDataString",
+        "name": "DiffuseMap",
+        "value": "dynamic:/color/0,0,0,0"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "NormalMap",
+        "value": "dynamic:/color/0.5,0.5,0,1"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "SpecularMap",
+        "value": "dynamic:/color/0,0,0,0"
+      }
+    ],
+    "neutralOperation": "Simple",
+    "materialMaps": [
+      "SpecularMap"
+    ],
+    "materialOperation": "Copy",
+    "textureEncodings": [
+      {
+        "_type": "CjsDataString",
+        "name": "_L8",
+        "value": "PIXEL_FORMAT_R8_UNORM"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "_L8",
+        "value": "PIXEL_FORMAT_R16_UNORM"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "_L8A8",
+        "value": "PIXEL_FORMAT_R8G8_UNORM"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "_L8A8",
+        "value": "PIXEL_FORMAT_R16G16_UNORM"
+      }
+    ],
+    "medianAlphaStride": 16,
+    "debugTextures": [
+      {
+        "_type": "CjsDataString",
+        "name": "NormalMap",
+        "value": "dynamic:/color/0.5,0.5,1,1"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "SpecularMap",
+        "value": "dynamic:/color/0,0,0,1"
+      }
+    ],
+    "debugColorScales": [
+      {
+        "_type": "CjsDataFloat",
+        "name": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfdoublelinear.fx",
+        "value": 0.5
+      },
+      {
+        "_type": "CjsDataFloat",
+        "name": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double.fx",
+        "value": 0.5
+      }
+    ],
+    "debugColorMap": "DiffuseMap",
+    "areaShaders": [
+      {
+        "_type": "CjsAvatarLibDataAreaShader",
+        "shader": "skinnedavatarfurshells.fx",
+        "defaultTextures": [],
+        "defaultParameters": [],
+        "rules": [
+          {
+            "_type": "CjsAvatarLibDataAreaShaderRule",
+            "categories": [
+              "beard"
+            ],
+            "batches": [
+              "TRIBATCHTYPE_TRANSPARENT"
+            ],
+            "regions": [],
+            "parameters": [
+              {
+                "_type": "CjsDataVector4",
+                "name": "TransformUV0",
+                "value": [
+                  0,
+                  0,
+                  1,
+                  1
+                ]
+              },
+              {
+                "_type": "CjsDataVector4",
+                "name": "MaterialDiffuseColor",
+                "value": [
+                  1,
+                  1,
+                  1,
+                  1
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "_type": "CjsAvatarLibDataAreaShader",
+        "shader": "skinnedavatarbrdf.fx",
+        "defaultTextures": [
+          {
+            "_type": "CjsDataPath",
+            "name": "FresnelLookupMap",
+            "resFilePath": "res:/texture/global/brdflibrary.dds"
+          },
+          {
+            "_type": "CjsDataPath",
+            "name": "ColorNdotLLookupMap",
+            "resFilePath": "res:/texture/global/ndotllibrary.png"
+          }
+        ],
+        "defaultParameters": [],
+        "rules": [
+          {
+            "_type": "CjsAvatarLibDataAreaShaderRule",
+            "categories": [
+              "hair"
+            ],
+            "batches": [],
+            "regions": [
+              "hair",
+              "body"
+            ],
+            "parameters": [
+              {
+                "_type": "CjsDataVector4",
+                "name": "DecalClip",
+                "value": [
+                  1,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "_type": "CjsAvatarLibDataAreaShader",
+        "shader": "skinnedavatarbrdflinear.fx",
+        "defaultTextures": [
+          {
+            "_type": "CjsDataPath",
+            "name": "FresnelLookupMap",
+            "resFilePath": "res:/texture/global/brdflibrary.dds"
+          },
+          {
+            "_type": "CjsDataPath",
+            "name": "ColorNdotLLookupMap",
+            "resFilePath": "res:/texture/global/ndotllibrary.png"
+          }
+        ],
+        "defaultParameters": [],
+        "rules": [
+          {
+            "_type": "CjsAvatarLibDataAreaShaderRule",
+            "categories": [
+              "hair"
+            ],
+            "batches": [],
+            "regions": [
+              "hair",
+              "body"
+            ],
+            "parameters": [
+              {
+                "_type": "CjsDataVector4",
+                "name": "DecalClip",
+                "value": [
+                  1,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaShaderRule",
+            "categories": [
+              "accessories/glasses"
+            ],
+            "batches": [],
+            "regions": [
+              "acc"
+            ],
+            "parameters": [
+              {
+                "_type": "CjsDataVector4",
+                "name": "TransformUV0",
+                "value": [
+                  0,
+                  0,
+                  1,
+                  1
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "_type": "CjsAvatarLibDataAreaShader",
+        "shader": "skinnedavatarbrdfdoublelinear.fx",
+        "defaultTextures": [
+          {
+            "_type": "CjsDataPath",
+            "name": "FresnelLookupMap",
+            "resFilePath": "res:/texture/global/brdflibrary.dds"
+          },
+          {
+            "_type": "CjsDataPath",
+            "name": "ColorNdotLLookupMap",
+            "resFilePath": "res:/texture/global/ndotllibrary.png"
+          }
+        ],
+        "defaultParameters": [],
+        "rules": [
+          {
+            "_type": "CjsAvatarLibDataAreaShaderRule",
+            "categories": [
+              "hair"
+            ],
+            "batches": [],
+            "regions": [
+              "hair",
+              "body"
+            ],
+            "parameters": [
+              {
+                "_type": "CjsDataVector4",
+                "name": "DecalClip",
+                "value": [
+                  1,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaShaderRule",
+            "categories": [
+              "topinner",
+              "bottominner",
+              "hands",
+              "feet",
+              "dependants/sleevesupper",
+              "dependants/sleeveslower",
+              "dependants/collar",
+              "dependants/hood"
+            ],
+            "batches": [
+              "TRIBATCHTYPE_DECAL",
+              "TRIBATCHTYPE_TRANSPARENT"
+            ],
+            "regions": [],
+            "parameters": [
+              {
+                "_type": "CjsDataVector4",
+                "name": "DecalClip",
+                "value": [
+                  1,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaShaderRule",
+            "categories": [
+              "dependants/drape",
+              "dependants/tuck"
+            ],
+            "batches": [],
+            "regions": [],
+            "parameters": [
+              {
+                "_type": "CjsDataVector4",
+                "name": "TransformUV0",
+                "value": [
+                  0,
+                  0,
+                  1,
+                  1
+                ]
+              },
+              {
+                "_type": "CjsDataVector4",
+                "name": "DecalClip",
+                "value": [
+                  1,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "_type": "CjsAvatarLibDataAreaShader",
+        "shader": "portraitbasic.fx",
+        "defaultTextures": [],
+        "defaultParameters": [],
+        "rules": []
+      },
+      {
+        "_type": "CjsAvatarLibDataAreaShader",
+        "shader": "glassshader.fx",
+        "defaultTextures": [],
+        "defaultParameters": [],
+        "rules": [
+          {
+            "_type": "CjsAvatarLibDataAreaShaderRule",
+            "categories": [
+              "hair",
+              "accessories/glasses"
+            ],
+            "batches": [],
+            "regions": [
+              "acc"
+            ],
+            "parameters": [
+              {
+                "_type": "CjsDataVector4",
+                "name": "TransformUV0",
+                "value": [
+                  0,
+                  0,
+                  1,
+                  1
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "_type": "CjsAvatarLibDataAreaShader",
+        "shader": "eyeshader.fx",
+        "defaultTextures": [],
+        "defaultParameters": [],
+        "rules": []
+      },
+      {
+        "_type": "CjsAvatarLibDataAreaShader",
+        "shader": "skinnedavatarhair.fx",
+        "defaultTextures": [],
+        "defaultParameters": [],
+        "rules": []
+      },
+      {
+        "_type": "CjsAvatarLibDataAreaShader",
+        "shader": "skinnedavatarhair_detailed.fx",
+        "defaultTextures": [],
+        "defaultParameters": [],
+        "rules": []
+      }
+    ],
+    "textureAtlasParameter": "TransformUV0",
+    "textureAtlas": [
+      {
+        "_type": "CjsDataVector4",
+        "name": "body",
+        "value": [
+          0,
+          0,
+          0.5,
+          1
+        ]
+      },
+      {
+        "_type": "CjsDataVector4",
+        "name": "head",
+        "value": [
+          0.5,
+          0,
+          1,
+          0.5
+        ]
+      },
+      {
+        "_type": "CjsDataVector4",
+        "name": "hair",
+        "value": [
+          0.5,
+          0.5,
+          0.75,
+          1
+        ]
+      },
+      {
+        "_type": "CjsDataVector4",
+        "name": "acc",
+        "value": [
+          0.75,
+          0.5,
+          1,
+          1
+        ]
+      }
+    ],
+    "textureAtlasTolerance": 0.001,
+    "v5Effects": [
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/eyeshader.fx",
+        "entry": "res:/graphics/effect/cjs/interior/eyeshader.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/eyeshader.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/eyewetnessshader.fx",
+        "entry": "res:/graphics/effect/cjs/interior/eyewetnessshader.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/eyewetnessshader.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/eyewetnessshader_dxt5n.fx",
+        "entry": "res:/graphics/effect/cjs/interior/eyewetnessshader_dxt5n.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/eyewetnessshader_dxt5n.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/glassshader.fx",
+        "entry": "res:/graphics/effect/cjs/interior/glassshader.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/glassshader.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/portraitbasic.fx",
+        "entry": "res:/graphics/effect/cjs/interior/portraitbasic.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/portraitbasic.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdf.fx",
+        "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdf.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdf_transparent.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdflinear.fx",
+        "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdflinear.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdflinear_transparent.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double.fx",
+        "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfsinglepassskin_double.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfsinglepassskin_double_transparent.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_single.fx",
+        "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfsinglepassskin_single.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfsinglepassskin_single.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarhair.fx",
+        "entry": "res:/graphics/effect/cjs/interior/skinnedavatarhair.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarhair.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarhair_detailed.fx",
+        "entry": "res:/graphics/effect/cjs/interior/skinnedavatarhair_detailed.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarhair_detailed.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarhair_detailed_dxt5n.fx",
+        "entry": "res:/graphics/effect/cjs/interior/skinnedavatarhair_detailed_dxt5n.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarhair_detailed_dxt5n.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdf_detailed.fx",
+        "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdf_detailed.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdf_detailed.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfdouble.fx",
+        "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfdouble.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfdouble.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfdoublelinear.fx",
+        "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfdoublelinear.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfdoublelinear.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfdoublelinear_dxt5n.fx",
+        "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfdoublelinear_dxt5n.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfdoublelinear_dxt5n.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfdoublelinear_fast.fx",
+        "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfdoublelinear.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfdoublelinear.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfdoublelinear_fast_dxt5n.fx",
+        "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfdoublelinear_dxt5n.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfdoublelinear_dxt5n.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdflinear_dxt5n.fx",
+        "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdflinear_dxt5n.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdflinear_transparent_dxt5n.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdflinear_fast.fx",
+        "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdflinear.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdflinear_transparent.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdflinear_fast_dxt5n.fx",
+        "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdflinear_dxt5n.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdflinear_transparent_dxt5n.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double_fast.fx",
+        "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfsinglepassskin_double.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfsinglepassskin_double_transparent.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_single_fast.fx",
+        "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfsinglepassskin_single.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfsinglepassskin_single.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatar.fx",
+        "entry": "res:/graphics/effect/cjs/interior/skinnedavatar.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatar.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/auraavatar.fx",
+        "entry": "res:/graphics/effect/cjs/interior/auraavatar.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/auraavatar.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/auraavatar2.fx",
+        "entry": "res:/graphics/effect/cjs/interior/auraavatar2.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/auraavatar2.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/eyeshader_dxt5n.fx",
+        "entry": "res:/graphics/effect/cjs/interior/eyeshader_dxt5n.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/eyeshader_dxt5n.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/eyeshader_fast.fx",
+        "entry": "res:/graphics/effect/cjs/interior/eyeshader_fast.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/eyeshader_fast.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/eyeshader_fast_dxt5n.fx",
+        "entry": "res:/graphics/effect/cjs/interior/eyeshader_fast_dxt5n.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/eyeshader_fast_dxt5n.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/glassshader_dxt5n.fx",
+        "entry": "res:/graphics/effect/cjs/interior/glassshader_dxt5n.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/glassshader_dxt5n.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/glassshader_fast.fx",
+        "entry": "res:/graphics/effect/cjs/interior/glassshader_fast.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/glassshader_fast.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/glassshader_fast_dxt5n.fx",
+        "entry": "res:/graphics/effect/cjs/interior/glassshader_fast_dxt5n.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/glassshader_fast_dxt5n.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/glassshadercellcube.fx",
+        "entry": "res:/graphics/effect/cjs/interior/glassshadercellcube.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/glassshadercellcube.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/invisibleavatar.fx",
+        "entry": "res:/graphics/effect/cjs/interior/invisibleavatar.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/invisibleavatar.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/materialcollapsed.fx",
+        "entry": "res:/graphics/effect/cjs/interior/materialcollapsed.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/materialcollapsed.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/portraitbasic_dxt5n.fx",
+        "entry": "res:/graphics/effect/cjs/interior/portraitbasic_dxt5n.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/portraitbasic_dxt5n.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/portraitbasicadditive.fx",
+        "entry": "res:/graphics/effect/cjs/interior/portraitbasicadditive.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/portraitbasicadditive.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double_dxt5n.fx",
+        "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfsinglepassskin_double_dxt5n.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfsinglepassskin_double_transparent_dxt5n.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_double_fast_dxt5n.fx",
+        "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfsinglepassskin_double_dxt5n.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfsinglepassskin_double_transparent_dxt5n.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_single_dxt5n.fx",
+        "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfsinglepassskin_single_dxt5n.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfsinglepassskin_single_dxt5n.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarbrdfsinglepassskin_single_fast_dxt5n.fx",
+        "entry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfsinglepassskin_single_dxt5n.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarbrdfsinglepassskin_single_dxt5n.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarfurshells.fx",
+        "entry": "res:/graphics/effect/cjs/interior/skinnedavatarfurshells.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarfurshells.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarfurshells_fast.fx",
+        "entry": "res:/graphics/effect/cjs/interior/skinnedavatarfurshells_fast.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarfurshells_fast.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarfurshells_fast_dxt5n.fx",
+        "entry": "res:/graphics/effect/cjs/interior/skinnedavatarfurshells_fast.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarfurshells_fast.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarhair_detailed_fast.fx",
+        "entry": "res:/graphics/effect/cjs/interior/skinnedavatarhair_detailed_fast.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarhair_detailed_fast.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarhair_detailed_fast_dxt5n.fx",
+        "entry": "res:/graphics/effect/cjs/interior/skinnedavatarhair_detailed_fast.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarhair_detailed_fast.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarhair_dxt5n.fx",
+        "entry": "res:/graphics/effect/cjs/interior/skinnedavatarhair_dxt5n.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarhair_dxt5n.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatarskin.fx",
+        "entry": "res:/graphics/effect/cjs/interior/skinnedavatarskin.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatarskin.fx"
+      },
+      {
+        "_type": "CjsAvatarLibDataSceneEffect",
+        "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatartattoobrdf.fx",
+        "entry": "res:/graphics/effect/cjs/interior/skinnedavatartattoobrdf.fx",
+        "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatartattoobrdf.fx"
+      }
+    ]
+  },
+  "colorSets": []
+}

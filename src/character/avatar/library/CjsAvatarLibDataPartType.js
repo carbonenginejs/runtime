@@ -1,5 +1,6 @@
 import { meta, type } from "#schema";
-import { IRoot } from "#blue";
+import { IRoot, BlueList } from "#blue";
+import { CjsAvatarLibDataAreaBatch } from "./CjsAvatarLibDataAreaBatch.js";
 
 /**
  * One part type of a sex (`archetype`, `hair`, `feet`): a row, so a part type is data. A part names its part type
@@ -15,7 +16,8 @@ import { IRoot } from "#blue";
   members: [
     [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "buildKind", meta.READWRITE | meta.PERSIST ],
-    [ meta.ATTR, "bake", meta.READWRITE | meta.PERSIST ]
+    [ meta.ATTR, "bake", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "areaBatches", meta.READ | meta.PERSIST ]
   ]
 })
 export class CjsAvatarLibDataPartType extends IRoot
@@ -35,5 +37,9 @@ export class CjsAvatarLibDataPartType extends IRoot
      */
     @type.string
     bake = "";
+
+    /** The batch its parts' areas are drawn in where it is not the one their `.black` authors, in order. */
+    @type.list("CjsAvatarLibDataAreaBatch")
+    areaBatches = new BlueList();
 
 }

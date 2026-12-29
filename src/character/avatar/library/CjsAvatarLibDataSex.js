@@ -21,6 +21,9 @@ import { CjsAvatarLibDataPart } from "./CjsAvatarLibDataPart.js";
     [ meta.ATTR, "skeletonName", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "skinScale", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "soleBones", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "headSkinMeshes", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "headEyeMeshes", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "headLashMeshes", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "partTypes", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "parts", meta.READ | meta.PERSIST ]
   ]
@@ -47,6 +50,18 @@ export class CjsAvatarLibDataSex extends IRoot
     /** The bones a sole lifts and pitches, by name. */
     @type.string.array()
     soleBones = [];
+
+    /** The generic head's face-skin meshes, by name, which carry the composed head maps and the sculpt-zone UVs. */
+    @type.string.array()
+    headSkinMeshes = [];
+
+    /** The generic head's meshes that take the composed iris material, by name. */
+    @type.string.array()
+    headEyeMeshes = [];
+
+    /** The generic head's meshes that take the composed lash material, by name. */
+    @type.string.array()
+    headLashMeshes = [];
 
     /** Its part types, keyed by name. */
     @type.list("CjsAvatarLibDataPartType")

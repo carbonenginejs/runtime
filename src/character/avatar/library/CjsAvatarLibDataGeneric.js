@@ -1,0 +1,131 @@
+import { meta, type } from "#schema";
+import { IRoot, BlueList } from "#blue";
+import { CjsDataString } from "../../../global/data/CjsDataString.js";
+import { CjsDataFloat } from "../../../global/data/CjsDataFloat.js";
+import { CjsDataVector4 } from "../../../global/data/CjsDataVector4.js";
+import { CjsAvatarLibDataTarget } from "./CjsAvatarLibDataTarget.js";
+import { CjsAvatarLibDataOperation } from "./CjsAvatarLibDataOperation.js";
+import { CjsAvatarLibDataBinding } from "./CjsAvatarLibDataBinding.js";
+import { CjsAvatarLibDataAreaShader } from "./CjsAvatarLibDataAreaShader.js";
+import { CjsAvatarLibDataSceneEffect } from "./CjsAvatarLibDataSceneEffect.js";
+
+/**
+ * The library's generic: the rows both sexes share for composition and for each area's effect. Compose and the doll
+ * read the composition rows as plain data (`CjsAvatarCompositor`, `CjsAvatarSources`, `CjsAvatarStepComposeInputs`,
+ * `CjsAvatarDoll`, `CjsAvatarDollPublisher`): the targets and their outputs, the bake order, the operations, the
+ * output bindings, the neutral and material layers, the texture encodings and the debug rows. The factory's area
+ * effect setup reads the area shader rows, the atlas and the V5 entries. Inert; our own default document supplies it
+ * (`library/defaults/defaultLibrary.json`).
+ *
+ * Modelled on: EveSOFDataGeneric (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:2337-2393)
+ * The shared configuration every build reads, its area shaders among it.
+ */
+@meta.define({
+  name: "CjsAvatarLibDataGeneric",
+  inherit: [ IRoot ],
+  members: [
+    [ meta.ATTR, "targetOrder", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "bakeOrder", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "operations", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "outputBindings", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "neutralLayers", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "neutralOperation", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "materialMaps", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "materialOperation", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "textureEncodings", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "medianAlphaStride", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "debugTextures", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "debugColorScales", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "debugColorMap", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "areaShaders", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "textureAtlasParameter", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "textureAtlas", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "textureAtlasTolerance", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "v5Effects", meta.READ | meta.PERSIST ]
+  ]
+})
+export class CjsAvatarLibDataGeneric extends IRoot
+{
+
+    /** The composed targets, in binding order, each with its outputs. */
+    @type.list("CjsAvatarLibDataTarget")
+    targetOrder = new BlueList();
+
+    /** Part type names in the order their layers bake, first drawn first. */
+    @type.string.array()
+    bakeOrder = [];
+
+    /** The compositing operations, keyed by name. */
+    @type.list("CjsAvatarLibDataOperation")
+    operations = new BlueList();
+
+    /** Which composed output each group of built areas samples, through which texture parameter. */
+    @type.list("CjsAvatarLibDataBinding")
+    outputBindings = new BlueList();
+
+    /**
+     * The texture (`value`) an output that draws its neutral layer (`CjsAvatarLibDataOutput.neutral`) takes for its
+     * channel (`name`) when no layer draws into it.
+     */
+    @type.list("CjsDataString")
+    neutralLayers = new BlueList();
+
+    /** The operation a neutral layer draws with. */
+    @type.string
+    neutralOperation = "";
+
+    /**
+     * The texture parameters a built area samples as full colour: a single- or two-channel texture there (a format of
+     * `textureEncodings`) is drawn into a full-colour copy, which the parameter binds instead.
+     */
+    @type.string.array()
+    materialMaps = [];
+
+    /** The operation a full-colour copy's base draws with (`CjsAvatarCompositor.expand`). */
+    @type.string
+    materialOperation = "";
+
+    /**
+     * The encoding flag suffixes (`name`, `_L8`) and the pixel formats (`value`, a `PixelFormat` name) that set them,
+     * for an operation's `encodings` (`CjsAvatarStepComposeInputs`).
+     */
+    @type.list("CjsDataString")
+    textureEncodings = new BlueList();
+
+    /** The grid step, in texels, over which an output's base takes the median alpha of a layer's texture. */
+    @type.uint32
+    medianAlphaStride = 0;
+
+    /** The other texture parameters (`name`) the flat debug mode binds on every drawn area's effect, with paths. */
+    @type.list("CjsDataString")
+    debugTextures = new BlueList();
+
+    /** The flat debug colour's scale (`value`) for an area drawn with an effect (`name`); 1 for any other. */
+    @type.list("CjsDataFloat")
+    debugColorScales = new BlueList();
+
+    /** The texture parameter of a drawn area's effect that the flat debug mode binds to its slot's colour. */
+    @type.string
+    debugColorMap = "";
+
+    /** Each area shader's defaults and rules, keyed by `shader`. */
+    @type.list("CjsAvatarLibDataAreaShader")
+    areaShaders = new BlueList();
+
+    /** The Vector4 parameter holding an area's texture placement in the atlas (`TransformUV0`). */
+    @type.string
+    textureAtlasParameter = "";
+
+    /** The atlas regions (`name`) and their rectangles (`value`, x0, y0, x1, y1) a placement is put in. */
+    @type.list("CjsDataVector4")
+    textureAtlas = new BlueList();
+
+    /** How far an authored rect may lie outside an atlas region and still be placed in it. */
+    @type.float64
+    textureAtlasTolerance = 0;
+
+    /** The V5 entries an area draws in place of a shipped effect, keyed by the shipped effect's path. */
+    @type.list("CjsAvatarLibDataSceneEffect")
+    v5Effects = new BlueList();
+
+}
