@@ -214,7 +214,12 @@ export class CjsAvatarLibFactory
                     if (area.effect === null) continue;
 
                     const values = CjsAvatarLibFactory.getAreaValues(generic, area.effect, partType.name, batchType);
-                    if (values !== null) CjsAvatarLibFactory.setupEffect(area.effect, values);
+                    if (values !== null)
+                    {
+                        // The effect is a copy, already initialized: a texture is requested through the slot, which holds it.
+                        CjsAvatarLibFactory.setupEffect(area.effect, values.parameters);
+                        dollSlot.SetEffectTextures(area.effect, values.textures);
+                    }
 
                     const drawBatchType = CjsAvatarLibFactory.getDrawBatchType(partType.areaBatches, area.effect.name, batchType);
                     if (drawBatchType !== batchType) moves.push({ mesh, area, batchType, drawBatchType });
@@ -450,34 +455,23 @@ export class CjsAvatarLibFactory
     }
 
     /**
-     * Sets an area effect's textures and Vector4 parameters, adding each it does not author.
+     * Sets an area effect's Vector4 parameters, adding each it does not author. Its textures go through the doll slot
+     * that holds them (`CjsAvatarDollSlot.SetEffectTextures`), which requests them: the effect is a copy the copy has
+     * initialized, so a path written on a texture parameter would request nothing.
      *
      * @adapted a parameter is a dynamic Vector4 that replaces the authored one: Carbon adds a constant parameter
      *   (`AddParameterVector4`, Tr2Effect.cpp:484-497) beside an authored dynamic one, and a paper doll area's `.black`
      *   authors its `TransformUV0`, which must take the area's placement.
      * @param {import("../../../trinity/shader/Tr2Effect.js").Tr2Effect} effect The effect.
-     * @param {{ textures: Object<string, string>, parameters: Object<string, number[]> }} values What to set.
+     * @param {Object<string, number[]>} values Each parameter's value, by name.
      * @returns {void}
-     * @throws {TypeError} For a texture or parameter the effect authors as another type.
+     * @throws {TypeError} For a parameter the effect authors as another type.
      */
     static setupEffect(effect, values)
     {
-        const resources = effect.resources, parameters = effect.parameters;
+        const parameters = effect.parameters;
         effect.StartUpdate();
-        for (const name in values.textures)
-        {
-            const existing = resources.find(parameter => parameter.name === name);
-            let parameter = existing === undefined ? null : BeClasses.DynamicCast(existing, TriTextureParameter);
-            if (existing !== undefined && parameter === null) throw new TypeError("Character area texture is not a TriTextureParameter: " + name);
-            if (parameter === null)
-            {
-                parameter = new TriTextureParameter();
-                parameter.name = name;
-                resources.Append(parameter);
-            }
-            parameter.resourcePath = values.textures[name];
-        }
-        for (const name in values.parameters)
+        for (const name in values)
         {
             const existing = parameters.find(parameter => parameter.name === name);
             let parameter = existing === undefined ? null : BeClasses.DynamicCast(existing, Tr2Vector4Parameter);
@@ -488,7 +482,7 @@ export class CjsAvatarLibFactory
                 parameter.name = name;
                 parameters.Append(parameter);
             }
-            parameter.value.set(values.parameters[name]);
+            parameter.value.set(values[name]);
         }
         effect.EndUpdate();
     }

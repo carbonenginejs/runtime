@@ -255,7 +255,10 @@ test("the factory builds both sexes on real content, setting up every area from 
         }
         for (const mesh of torso) for (const effect of effectsOf(mesh)) assert.notEqual(effect.resources.find(entry => entry.name === "CutMaskMap").resourcePath, "dynamic:/color/1,1,1,1");
 
-        // Default textures: every BRDF area holds its shader's default lookup maps, unless it authors its own.
+        // Default textures: every BRDF area holds its shader's default lookup maps, unless it authors its own; one it takes
+        // from the generic is requested, held by a doll slot.
+        const slots = [ ...plan.slots.keys() ].map(name => doll.GetSlot(name)).filter(slot => slot !== null);
+        let defaulted = 0;
         for (const mesh of model.meshes)
         {
             for (const { area } of Areas(mesh))
@@ -266,9 +269,12 @@ test("the factory builds both sexes on real content, setting up every area from 
                 {
                     const parameter = area.effect.resources.find(entry => entry.name === texture.name);
                     assert.ok(parameter !== undefined && parameter.resourcePath !== "", sex + ": " + area.effect.name + " has " + texture.name);
+                    if (parameter.resourcePath === texture.resFilePath) assert.ok(slots.some(slot => slot.GetTextureByPath(texture.resFilePath) !== null), sex + ": " + texture.resFilePath + " is requested by a doll slot");
+                    if (parameter.resourcePath === texture.resFilePath) defaulted++;
                 }
             }
         }
+        assert.ok(defaulted > 0, sex + ": areas take default textures");
     }
 
     // For V5 scene inputs, every area whose effect a V5 row keys draws the row's entry instead.
