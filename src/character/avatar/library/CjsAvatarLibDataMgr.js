@@ -5,6 +5,7 @@ import * as CcpLog from "#logging";
 /**
  * @typedef {object} CjsAvatarLibPartTypeData
  * @property {string} name The part type's name.
+ * @property {string} partCategory The folder below the sex root its parts' items live in, in lower case.
  * @property {string} buildKind The build kind whose Setup builds its parts.
  * @property {string} bake The bake its parts are composited into; empty for none.
  * @property {CjsAvatarLibAreaBatchData[]} areaBatches The batch rules its parts' areas take, in order.
@@ -71,6 +72,9 @@ import * as CcpLog from "#logging";
  *   maps; empty before a generic is installed.
  * @property {number} soleLift How far a sole lifts the foot, in metres.
  * @property {number} solePitch How far a sole pitches the foot, in degrees.
+ * @property {string[]} occludes The folders it covers, below the sex root, in lower case.
+ * @property {string[]} modifierDependants The garment body pieces it brings, by folder below the sex root.
+ * @property {Array<{ carrier: string, share: number }>} meshCopies How much of each body carrier its meshes cover.
  */
 
 /**
@@ -715,7 +719,7 @@ export class CjsAvatarLibDataMgr extends IRoot
         const named = CjsAvatarLibDataMgr.namedValues;
 
         return {
-            name: partType.name, buildKind: partType.buildKind, bake: partType.bake, areaBatches,
+            name: partType.name, partCategory: partType.partCategory, buildKind: partType.buildKind, bake: partType.bake, areaBatches,
             maps: partType.maps, consumer: partType.consumer, areaConsumers,
             targets: partType.targets.slice(), regions: named(partType.regions), channelOperations: named(partType.channelOperations),
             blend: partType.blend, archetype: partType.archetype, weighted: partType.weighted, uncovered: partType.uncovered,
@@ -737,6 +741,19 @@ export class CjsAvatarLibDataMgr extends IRoot
     {
         const out = [];
         for (let i = 0; i < list.length; i++) out.push({ modifierPath: list[i].modifierPath, targetName: list[i].targetName, weight: list[i].weight });
+        return out;
+    }
+
+    /**
+     * Copies a list of mesh copy rows (`CjsAvatarLibDataMeshCopy`) into plain rows.
+     *
+     * @param {Array<{ carrier: string, share: number }>} list The rows.
+     * @returns {Array<{ carrier: string, share: number }>} The plain rows.
+     */
+    static meshCopies(list)
+    {
+        const out = [];
+        for (let i = 0; i < list.length; i++) out.push({ carrier: list[i].carrier, share: list[i].share });
         return out;
     }
 
@@ -796,7 +813,10 @@ export class CjsAvatarLibDataMgr extends IRoot
             dependantUtilityOcclusions: CjsAvatarLibDataMgr.utilityShapes(part.dependantUtilityOcclusions),
             roles: [],
             soleLift: part.soleLift,
-            solePitch: part.solePitch
+            solePitch: part.solePitch,
+            occludes: part.occludes.slice(),
+            modifierDependants: part.modifierDependants.slice(),
+            meshCopies: CjsAvatarLibDataMgr.meshCopies(part.meshCopies)
         };
     }
 

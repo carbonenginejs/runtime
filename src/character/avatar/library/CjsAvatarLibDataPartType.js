@@ -25,6 +25,7 @@ import { CjsAvatarLibDataAreaConsumer } from "./CjsAvatarLibDataAreaConsumer.js"
   inherit: [ IRoot ],
   members: [
     [ meta.ATTR, "name", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "partCategory", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "buildKind", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "bake", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "areaBatches", meta.READ | meta.PERSIST ],
@@ -59,6 +60,13 @@ export class CjsAvatarLibDataPartType extends IRoot
     /** The part type's name, as a part's `category` names it. */
     @type.string
     name = "";
+
+    /**
+     * The folder below the sex root its parts' items live in, in lower case (`topmiddle`, `makeup/eyebrows`): what a
+     * part's `occludes` entries name.
+     */
+    @type.string
+    partCategory = "";
 
     /** The build kind whose Setup builds a part of this type (`skinnedMesh`, `hair`). */
     @type.string

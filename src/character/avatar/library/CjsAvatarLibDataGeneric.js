@@ -79,7 +79,10 @@ import { CjsAvatarLibDataEffectSetup } from "./CjsAvatarLibDataEffectSetup.js";
     [ meta.ATTR, "garmentEffects", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "meshDependantEffects", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "swapEffectSetups", meta.READ | meta.PERSIST ],
-    [ meta.ATTR, "spaceReflections", meta.READ | meta.PERSIST ]
+    [ meta.ATTR, "spaceReflections", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "meshCopyShare", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "meshReplaceShare", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "bodyCarrierGarmentDependants", meta.READWRITE | meta.PERSIST ]
   ]
 })
 export class CjsAvatarLibDataGeneric extends IRoot
@@ -328,5 +331,23 @@ export class CjsAvatarLibDataGeneric extends IRoot
      */
     @type.list("CjsDataVector4")
     spaceReflections = new BlueList();
+
+    /**
+     * The share of a body carrier's mesh a worn part's mesh of the same name must cover (`CjsAvatarLibDataMeshCopy`)
+     * for the carrier's mesh to hide, as the worn part draws its own copy.
+     */
+    @type.float64
+    meshCopyShare = 0;
+
+    /** The share at and above which a worn part's mesh copy replaces the body carrier whole. */
+    @type.float64
+    meshReplaceShare = 0;
+
+    /**
+     * The part types whose parts are garment body pieces (sleeves, collar, hood), each named by its folder below the
+     * sex root: a piece is drawn only while a worn part lists it (`CjsAvatarLibDataPart.modifierDependants`).
+     */
+    @type.string.array()
+    bodyCarrierGarmentDependants = [];
 
 }

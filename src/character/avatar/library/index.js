@@ -24,6 +24,7 @@ export { CjsAvatarLibDataMorphCorrectionMesh } from "./CjsAvatarLibDataMorphCorr
 export { CjsAvatarLibDataMirrorRegion } from "./CjsAvatarLibDataMirrorRegion.js";
 export { CjsAvatarLibDataWeightCorrection } from "./CjsAvatarLibDataWeightCorrection.js";
 export { CjsAvatarLibDataUtilityShape } from "./CjsAvatarLibDataUtilityShape.js";
+export { CjsAvatarLibDataMeshCopy } from "./CjsAvatarLibDataMeshCopy.js";
 export { CjsAvatarLibDataMgr } from "./CjsAvatarLibDataMgr.js";
 export { CjsAvatarPartData } from "./CjsAvatarPartData.js";
 export { CjsAvatarPartDataEntry } from "./CjsAvatarPartDataEntry.js";

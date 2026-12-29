@@ -3,6 +3,7 @@ import { IRoot, BlueList } from "#blue";
 import { CjsAvatarLibDataMap } from "./CjsAvatarLibDataMap.js";
 import { CjsProjectedDecal } from "../../model/catalog/CjsProjectedDecal.js";
 import { CjsAvatarLibDataUtilityShape } from "./CjsAvatarLibDataUtilityShape.js";
+import { CjsAvatarLibDataMeshCopy } from "./CjsAvatarLibDataMeshCopy.js";
 import { Tr2SkinnedModel } from "../../trinity/trinityCore/Tr2SkinnedModel.js";
 
 /**
@@ -36,7 +37,10 @@ import { Tr2SkinnedModel } from "../../trinity/trinityCore/Tr2SkinnedModel.js";
     [ meta.ATTR, "dependantUtilityRequests", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "dependantUtilityOcclusions", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "soleLift", meta.READWRITE | meta.PERSIST ],
-    [ meta.ATTR, "solePitch", meta.READWRITE | meta.PERSIST ]
+    [ meta.ATTR, "solePitch", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "occludes", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "modifierDependants", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "meshCopies", meta.READ | meta.PERSIST ]
   ]
 })
 export class CjsAvatarLibDataPart extends IRoot
@@ -120,5 +124,24 @@ export class CjsAvatarLibDataPart extends IRoot
     /** How far a sole pitches the foot, in degrees, as the avatar applies it; zero for a flat part. */
     @type.float32
     solePitch = 0;
+
+    /**
+     * The folders it covers, below the sex root and in lower case: its own non-utility `occludesModifiers` (or its base
+     * folder's, where its part type takes them from the base), then each dependant's, once each. The plan's carrier
+     * rules hide what it covers.
+     */
+    @type.string.array()
+    occludes = [];
+
+    /**
+     * The garment body pieces it brings (its non-utility `dependantModifiers`), by folder below the sex root in lower
+     * case (`dependants/sleevesupper/standard`): a piece is drawn only while a worn part lists it.
+     */
+    @type.string.array()
+    modifierDependants = [];
+
+    /** How much of each body carrier its meshes of the same name cover, as the builder measured it. */
+    @type.list("CjsAvatarLibDataMeshCopy")
+    meshCopies = new BlueList();
 
 }
