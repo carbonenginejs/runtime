@@ -55,6 +55,13 @@ const COPY_MIP_EFFECT = "res:/graphics/effect/managed/space/System/Reflection/Co
 
 /**
  * Filters a cube into the prefiltered HDR reflection cube Eve's scene binds as its environment map.
+ *
+ * EveSpaceSceneEnvMap is this probe's filtered cube whenever the probe is valid, and the static nebula
+ * (envMapResPath) only otherwise (EveSpaceScene.cpp:3184-3200). The probe is valid once its unordered-access cubes
+ * exist (IsValid is PrepareResources, Tr2ReflectionProbe.cpp:57-60, :184-199). It filters with three compute
+ * effects under graphics/effect/managed/space/system/reflection/: ReflectionFilterActivisionPre.fx,
+ * ReflectionFilterActivision128.fx and CopyCube.fx (:204-205, :232). Hollywood mode is on by default (:38).
+ *
  * Carbon: Tr2ReflectionProbe (trinity/trinity/Tr2ReflectionProbe.h:15-17)
  */
 @be.define({

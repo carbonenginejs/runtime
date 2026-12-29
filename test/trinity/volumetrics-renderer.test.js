@@ -116,7 +116,7 @@ test("Tr2VolumetricsRenderer is maintained with Carbon defaults and scene owners
     [ "RenderFogIntoReflectionMap", "implemented" ],
     [ "_RenderFog_Resources", "adapted" ],
     [ "getEmptyFogTexture", "implemented" ],
-    [ "UpdateFogEnvironmentMap", "adapted" ],
+    [ "UpdateFogEnvironmentMap", "implemented" ],
     [ "SetIsReflectionProbe", "implemented" ],
     [ "UpdateVariableStore", "implemented" ],
     [ "SetPlanets", "adapted" ],
@@ -384,7 +384,7 @@ test("the Mie environment map is a black 1² cube without environment lighting a
   assert.equal(renderer._previousEnvironmentG, -0.5);
 });
 
-test("a backend without compute loads no fog effects, reads fog as off and gets a usable black cube", () =>
+test("a backend without compute loads the fog effects and reads the fog as Carbon does: its context draws the dispatches", () =>
 {
   const { context, close } = volumeFixture();
   const al = core.Tr2RenderContext_GetMainThreadRenderContext().GetRenderContextAL();
@@ -416,18 +416,12 @@ test("a backend without compute loads no fog effects, reads fog as off and gets 
       for (const effect of [ resources.calculateFroxels, resources.rtCalculateFroxels, resources.filterFroxels,
         resources.raymarchFroxels, resources.applyFroxels ])
       {
-        assert.equal(effect.effectFilePath, "");
+        assert.ok(effect.effectFilePath);
       }
     }
-    assert.equal(noCompute._updateMieEnvironmentMap.effectFilePath, "");
-    assert.equal(noCompute.thickness, 0);
-    assert.equal(noCompute.HasFog(), false);
-
-    noCompute.environmentIntensity = 1;
-    noCompute.UpdateFogEnvironmentMap(context);
-    assert.equal(noCompute.mieEnvironmentMap.GetWidth(), 1, "the 1² black cube, not the compute-written 128² map");
-    assert.equal(noCompute.mieEnvironmentMap.GetTexture().GetGpuUsage(), Tr2GpuUsage.SHADER_RESOURCE);
-    assert.ok(noCompute.mieEnvironmentMap.GetTexture().IsValid());
+    assert.ok(noCompute._updateMieEnvironmentMap.effectFilePath);
+    assert.equal(noCompute.thickness, 4);
+    assert.ok(noCompute.HasFog());
   }
   finally
   {

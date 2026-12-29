@@ -51,8 +51,16 @@ const FOG_LIGHT_BITS = new Uint32Array(FOG_LIGHTS.buffer); // alloc: uint32 view
 
 
 /**
- * Renders cloud slices and shadows, blends scene fog settings and keeps the fog's Mie environment map. The froxel fog
- * passes themselves wait on WGSL translation of their compute effects (see _RenderFog_Resources).
+ * Renders cloud slices and shadows, blends scene fog settings, keeps the fog's Mie environment map, and renders the
+ * froxel fog through Carbon's private RenderFog worker (_RenderFog_Resources): calculate, temporally filter and
+ * raymarch the froxels, then apply them over the scene with one alpha-blended screen quad. EveSpaceScene's
+ * RenderVolumetrics calls RenderFog for the view the render driver draws.
+ *
+ * The froxel passes are Carbon's shipped compute effects on every backend. WebGPU translates them to WGSL; it cannot
+ * store to R11G11B10, so the froxel volume is stored as rgba16float. The reflection set's in-place raymarch
+ * (INPUT_SOURCE_OUTPUT_TEXTURE) reads back its own storage texture, which needs texture-formats-tier2; without it
+ * that permutation is not selected and reflections take Carbon's empty fog texture (RenderFogIntoReflectionMap).
+ * WebGL2 has no compute, so its render context runs each dispatch as fragment draws into the volume's layers.
  */
 @be.define({
   name: "Tr2VolumetricsRenderer",
@@ -386,11 +394,7 @@ export class Tr2VolumetricsRenderer extends IRoot
 
     this._CreateFroxel3DNoise();
 
-    // The environment map's update is a compute dispatch: see the fog resources' constructor.
-    if (Tr2RenderContext_GetMainThreadRenderContext().GetCaps().SUPPORTS_COMPUTE !== false)
-    {
-      this._updateMieEnvironmentMap.SetEffectPathName("res:/Graphics/Effect/Managed/Space/SpecialFX/Volumetric/Fog/UpdateMieEnvironmentMap.fx");
-    }
+    this._updateMieEnvironmentMap.SetEffectPathName("res:/Graphics/Effect/Managed/Space/SpecialFX/Volumetric/Fog/UpdateMieEnvironmentMap.fx");
   }
 
   /**
@@ -423,9 +427,7 @@ export class Tr2VolumetricsRenderer extends IRoot
    * log space and converted back (cpp:341-395).
    *
    * @adapted each attribute is selected by an accessor function where Carbon's
-   *   FROXEL_ACCUMULATE macro passes a member pointer. A backend without compute
-   *   ends with thickness 0: froxels are compute-only, so HasFog, the fog passes,
-   *   the environment map and the fog constants all read the fog as off.
+   *   FROXEL_ACCUMULATE macro passes a member pointer.
    * @param {object} registry The scene's component registry.
    * @param {EveUpdateContext} updateContext The frame's update context; its delta time is read.
    * @carbon
@@ -463,8 +465,6 @@ export class Tr2VolumetricsRenderer extends IRoot
       const logThickness = PriorityBlend.accumulate(settings, value => value.logThickness);
       this.thickness = Math.expm1(logThickness) / smoothness;
     }
-
-    if (Tr2RenderContext_GetMainThreadRenderContext().GetCaps().SUPPORTS_COMPUTE === false) this.thickness = 0;
 
     // Fix (Tr2VolumetricsRenderer.cpp:80-98, :391; Carbon known defect CE-491): Carbon divides by the noise texture's
     // depth, which is 0 once a device change has destroyed the texture; ours makes it again first.
@@ -1084,7 +1084,7 @@ export class Tr2VolumetricsRenderer extends IRoot
    * that settles as the directionality holds steady. Otherwise it is a black 1² cube. A size change recreates the map
    * and restarts the blend.
    *
-   * @adapted the black cube drops unordered access on a backend without compute, which refuses that usage.
+   * @implemented
    * @param {object} renderContext The frame's Tr2RenderContext.
    * @carbon
    */
@@ -1108,11 +1108,7 @@ export class Tr2VolumetricsRenderer extends IRoot
       else
       {
         const initialData = Array.from({ length: 6 }, () => new Tr2SubresourceData(EMPTY_VOLUME_TEXEL, 4, 4));
-        // Nothing writes this black map, and a backend without compute refuses the unordered-access usage.
-        const usage = mainThreadRenderContext.GetCaps().SUPPORTS_COMPUTE === false
-          ? Tr2GpuUsage.SHADER_RESOURCE
-          : Tr2GpuUsage.UNORDERED_ACCESS | Tr2GpuUsage.SHADER_RESOURCE;
-        mieEnvironmentMap.Create__GpuUsageInitialData(Tr2BitmapDimensions.create__AllFields(TextureType.TEX_TYPE_CUBE, PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM, 1, 1, 1, 1, 6), usage, initialData, mainThreadRenderContext);
+        mieEnvironmentMap.Create__GpuUsageInitialData(Tr2BitmapDimensions.create__AllFields(TextureType.TEX_TYPE_CUBE, PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM, 1, 1, 1, 1, 6), Tr2GpuUsage.UNORDERED_ACCESS | Tr2GpuUsage.SHADER_RESOURCE, initialData, mainThreadRenderContext);
       }
       if (!mieEnvironmentMap.IsValid())
       {
