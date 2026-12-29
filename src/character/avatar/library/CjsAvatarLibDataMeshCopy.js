@@ -7,8 +7,9 @@ import { IRoot } from "#blue";
  * it from the geometry; a part holds these in `CjsAvatarLibDataPart.meshCopies`, and the plan's carrier rules read
  * them against the generic's `meshCopyShare` and `meshReplaceShare`.
  *
- * Modelled on: EveSOFDataHullLocator (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:1123-1136)
- * A named row a hull's data holds about a place in its geometry.
+ * Ours: Carbon measures no overlap between meshes. Its shape is Carbon's SOF data row: an `IRoot` class per row
+ * type, held in a list of the data and copied by the manager into a plain record (`EveSOFDataGenericString`,
+ * trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:63-74).
  */
 @meta.define({
   name: "CjsAvatarLibDataMeshCopy",

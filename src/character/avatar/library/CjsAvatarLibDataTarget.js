@@ -8,8 +8,9 @@ import { CjsAvatarLibDataOutput } from "./CjsAvatarLibDataOutput.js";
  * the targets in binding order (`CjsAvatarLibDataGeneric.targetOrder`); compose reads `target` and `outputs`
  * (`CjsAvatarCompositor.compose`, `CjsAvatarSources`).
  *
- * Modelled on: EveSOFDataGenericVariant (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:2295-2313)
- * A named row of the generic holding what it builds.
+ * Ours: Carbon composes no targets.
+ * Its shape is Carbon's SOF data row: an `IRoot` class per row type, held in a list of the data and copied by the
+ * manager into a plain record (`EveSOFDataGenericString`, trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:63-74).
  */
 @meta.define({
   name: "CjsAvatarLibDataTarget",

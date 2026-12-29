@@ -6,8 +6,9 @@ import { IRoot } from "#blue";
  * texture parameters. Once the doll is composed, each row binds its output to that parameter of every area effect of
  * its group that has the parameter. The generic holds the rows (`CjsAvatarLibDataGeneric.outputBindings`).
  *
- * Modelled on: EveSOFDataGenericString (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:63-74)
- * A string record of the generic.
+ * Ours: Carbon binds no composed outputs.
+ * Its shape is Carbon's SOF data row: an `IRoot` class per row type, held in a list of the data and copied by the
+ * manager into a plain record (`EveSOFDataGenericString`, trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:63-74).
  */
 @meta.define({
   name: "CjsAvatarLibDataBinding",

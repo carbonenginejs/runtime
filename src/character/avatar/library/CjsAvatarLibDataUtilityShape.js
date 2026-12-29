@@ -7,8 +7,9 @@ import { IRoot } from "#blue";
  * occlusions and its dependants' (`CjsAvatarLibDataPart.utilityRequests` and the others); the plan resolves every
  * worn part's into the morph slot's weights.
  *
- * Modelled on: EveSOFDataGenericString (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:63-74)
- * A plain record of the data.
+ * Ours: Carbon has no utility shapes.
+ * Its shape is Carbon's SOF data row: an `IRoot` class per row type, held in a list of the data and copied by the
+ * manager into a plain record (`EveSOFDataGenericString`, trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:63-74).
  */
 @meta.define({
   name: "CjsAvatarLibDataUtilityShape",

@@ -7,8 +7,9 @@ import { IRoot } from "#blue";
  * (`CjsAvatarLibDataPartType.areaConsumers`); an area takes the first row its region and batch type match, and an area
  * no row matches is not drawn. A hair style's and an accessory's areas bind this way by region.
  *
- * Modelled on: EveSOFDataGenericVariant (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:2295-2313)
- * A generic row naming what an area takes.
+ * Ours: Carbon routes no areas into consumer groups.
+ * Its shape is Carbon's SOF data row: an `IRoot` class per row type, held in a list of the data and copied by the
+ * manager into a plain record (`EveSOFDataGenericString`, trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:63-74).
  */
 @meta.define({
   name: "CjsAvatarLibDataAreaConsumer",

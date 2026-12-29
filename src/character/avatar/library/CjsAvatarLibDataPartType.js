@@ -17,8 +17,11 @@ import { CjsAvatarLibDataAreaConsumer } from "./CjsAvatarLibDataAreaConsumer.js"
  * with, its blend and colour rules, and a projected part type's bake values) are what compose reads of it
  * (`CjsAvatarSources`, `CjsAvatarCompositor`).
  *
- * Modelled on: EveSOFDataGenericHullCategory (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:2317-2332)
- * A named category row; a hull names its category in `m_category` (EveSOFData.h:1568).
+ * Ours: Carbon has no part type. A hull names its category (`m_category`, EveSOFData.h:1568), and the category's
+ * generic row holds only its name and reflection mode (`EveSOFDataGenericHullCategory`, EveSOFData.h:2317-2332); a
+ * part type also holds its build kind and compose rules.
+ * Its shape is Carbon's SOF data row: an `IRoot` class per row type, held in a list of the data and copied by the
+ * manager into a plain record (`EveSOFDataGenericString`, trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:63-74).
  */
 @meta.define({
   name: "CjsAvatarLibDataPartType",

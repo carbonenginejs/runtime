@@ -8,8 +8,9 @@ import { OperationTextureRole, OperationTextureValueType } from "../compose/comp
  * operation always binds. The compositor switches on the type and never reads the value to tell them apart
  * (`CjsAvatarCompositor.getLayer`).
  *
- * Modelled on: EveSOFDataGenericString (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:63-74)
- * A string record of the generic.
+ * Ours: Carbon composes no layers.
+ * Its shape is Carbon's SOF data row: an `IRoot` class per row type, held in a list of the data and copied by the
+ * manager into a plain record (`EveSOFDataGenericString`, trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:63-74).
  */
 @meta.define({
   name: "CjsAvatarLibDataOperationTexture",

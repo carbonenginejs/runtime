@@ -7,9 +7,11 @@ import { CjsDataVector4 } from "../../../global/data/CjsDataVector4.js";
  * picked when each list is empty or holds its value: the category of the part the area belongs to, its batch, and the
  * atlas region its texture placement lies in (`CjsAvatarLibDataGeneric.textureAtlas`). A rule tests nothing else.
  *
- * Modelled on: EveSOFDataGenericHullCategory (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:2317-2332)
- * A generic row keyed by category. Carbon's generic shader applies the same defaults to every area of the shader
- * (EveSOF.cpp:875-883); a rule overrides parameters for the areas it picks.
+ * Ours: Carbon has no rule.
+ * Its shape is Carbon's SOF data row: an `IRoot` class per row type, held in a list of the data and copied by the
+ * manager into a plain record (`EveSOFDataGenericString`, trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:63-74).
+ * Carbon's generic shader applies the same defaults to every area of the shader (EveSOF.cpp:875-883); a rule overrides
+ * parameters for the areas it picks.
  */
 @meta.define({
   name: "CjsAvatarLibDataAreaShaderRule",

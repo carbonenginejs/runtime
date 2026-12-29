@@ -6,7 +6,7 @@ import { IRoot } from "#blue";
  * the other sizes the file ships at. A part holds these in a list keyed by `name` (`CjsAvatarLibDataPart.maps`).
  *
  * Modelled on: EveSOFDataTexture (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:94-107)
- * A named res path; the sizes are ours (non-carbon-extensions, Character texture quality).
+ * A named res path; the sizes are ours (character texture quality).
  */
 @meta.define({
   name: "CjsAvatarLibDataMap",

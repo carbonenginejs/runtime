@@ -16,8 +16,9 @@ import { OutputBaseType } from "../compose/composeVocabulary.js";
  * names, which this one draws over; the part type `base` names, whose layer for the region and channel is drawn with
  * the base operation and, where `laterParts` says so, the later part types' layers over it; or none.
  *
- * Modelled on: EveSOFDataGenericVariant (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:2295-2313)
- * A named row of the generic holding what it builds.
+ * Ours: Carbon composes no maps.
+ * Its shape is Carbon's SOF data row: an `IRoot` class per row type, held in a list of the data and copied by the
+ * manager into a plain record (`EveSOFDataGenericString`, trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:63-74).
  */
 @meta.define({
   name: "CjsAvatarLibDataOutput",

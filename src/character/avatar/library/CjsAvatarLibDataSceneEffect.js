@@ -6,8 +6,9 @@ import { IRoot } from "#blue";
  * written for: by the shipped effect path, the entry an area draws, and the entry an area in its mesh's transparent
  * list draws. The generic holds these rows in `v5Effects`; the factory's area effect setup reads them.
  *
- * Modelled on: EveSOFDataGenericVariant (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:2295-2313)
- * A generic row naming what an area takes, with its transparent form.
+ * Ours: Carbon's characters take no scene inputs.
+ * Its shape is Carbon's SOF data row: an `IRoot` class per row type, held in a list of the data and copied by the
+ * manager into a plain record (`EveSOFDataGenericString`, trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:63-74).
  */
 @meta.define({
   name: "CjsAvatarLibDataSceneEffect",

@@ -7,8 +7,10 @@ import { IRoot } from "#blue";
  * its rows in order (`CjsAvatarLibDataPartType.areaBatches`); an area takes the first row it matches, and an area no
  * row matches stays in its authored batch. Hair's row draws its `^hairshader_` areas transparent.
  *
- * Modelled on: EveSOFDataGenericVariant (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:2295-2313)
- * A generic row that makes an area transparent (`m_isTransparent`).
+ * Ours: the row picks a batch by the area's effect name; Carbon's nearest is the generic variant's
+ * `m_isTransparent` (`EveSOFDataGenericVariant`, EveSOFData.h:2295-2313).
+ * Its shape is Carbon's SOF data row: an `IRoot` class per row type, held in a list of the data and copied by the
+ * manager into a plain record (`EveSOFDataGenericString`, trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:63-74).
  */
 @meta.define({
   name: "CjsAvatarLibDataAreaBatch",

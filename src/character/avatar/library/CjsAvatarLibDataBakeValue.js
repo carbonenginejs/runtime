@@ -6,8 +6,10 @@ import { IRoot } from "#blue";
  * of a Vector4 parameter of the bake effect (`CjsAvatarSources.getBake`). A parameter's components no row reaches are
  * 0; a flag field adds 1 or 0. A part type lists these in `bakeDecalValues`.
  *
- * Modelled on: EveSOFDataGenericString (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:63-74)
- * A plain record of the generic's data. The packing follows the shipped bake shader
+ * Ours: Carbon bakes no projected parts.
+ * Its shape is Carbon's SOF data row: an `IRoot` class per row type, held in a list of the data and copied by the
+ * manager into a plain record (`EveSOFDataGenericString`, trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:63-74).
+ * The packing follows the shipped bake shader
  * (`res:/graphics/effect/managed/interior/avatar/skinnedavatartattoobaking.fx`).
  */
 @meta.define({
