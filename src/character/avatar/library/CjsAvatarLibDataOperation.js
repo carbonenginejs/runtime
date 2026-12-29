@@ -12,8 +12,10 @@ import { CjsAvatarLibDataOperationTexture } from "./CjsAvatarLibDataOperationTex
  * into. The generic holds them by name (`CjsAvatarLibDataGeneric.operations`); a layer names its operation, and
  * compose reads every field (`CjsAvatarCompositor`, `CjsAvatarStepComposeInputs`).
  *
- * Modelled on: EveSOFDataGenericShader (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:2224-2246)
- * A named effect of the generic with the textures and parameters it draws with.
+ * Ours: Carbon composes no layers. The nearest Carbon row is the generic shader, a named effect with the textures and
+ * parameters it draws with (`EveSOFDataGenericShader`, EveSOFData.h:2224-2246).
+ * Its shape is Carbon's SOF data row: an `IRoot` class per row type, held in a list of the data and copied by the
+ * manager into a plain record (`EveSOFDataGenericString`, trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:63-74).
  */
 @meta.define({
   name: "CjsAvatarLibDataOperation",

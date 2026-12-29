@@ -8,8 +8,9 @@ import { TextureRolePlan } from "../compose/composeVocabulary.js";
  * (`CjsAvatarLibDataGeneric.textureRoles`); the data manager decodes each part's maps against them once at install
  * (`CjsAvatarLibDataMgr`), into the roles compose reads.
  *
- * Modelled on: EveSOFDataGenericShader (trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:2224-2246)
- * A generic row keyed by name that says how what it names is drawn.
+ * Ours: Carbon reads no role from a map's file name.
+ * Its shape is Carbon's SOF data row: an `IRoot` class per row type, held in a list of the data and copied by the
+ * manager into a plain record (`EveSOFDataGenericString`, trinity/trinity/Eve/SpaceObjectFactory/EveSOFData.h:63-74).
  */
 @meta.define({
   name: "CjsAvatarLibDataTextureRole",
