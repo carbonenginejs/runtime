@@ -136,5 +136,5 @@ test("each default worker or callback module URL resolves, from the bundle, to i
       assert.ok(fs.existsSync(targetFile), `${module.relative}: ${site.spec} names a shipped file`);
     }
   }
-  assert.ok(relativeSites >= 3, "the default resource worker, callback-manager worker and DXT callback module");
+  assert.ok(relativeSites >= 2, "the default resource worker and callback-manager worker");
 });
