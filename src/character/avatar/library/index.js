@@ -14,6 +14,8 @@ export { CjsAvatarLibDataAreaShader } from "./CjsAvatarLibDataAreaShader.js";
 export { CjsAvatarLibDataAreaShaderRule } from "./CjsAvatarLibDataAreaShaderRule.js";
 export { CjsAvatarLibDataSceneEffect } from "./CjsAvatarLibDataSceneEffect.js";
 export { CjsAvatarLibDataAreaBatch } from "./CjsAvatarLibDataAreaBatch.js";
+export { CjsAvatarLibDataBakeValue } from "./CjsAvatarLibDataBakeValue.js";
+export { CjsAvatarLibDataAreaConsumer } from "./CjsAvatarLibDataAreaConsumer.js";
 export { CjsAvatarLibDataMgr } from "./CjsAvatarLibDataMgr.js";
 export { CjsAvatarPartData } from "./CjsAvatarPartData.js";
 export { CjsAvatarPartDataEntry } from "./CjsAvatarPartDataEntry.js";

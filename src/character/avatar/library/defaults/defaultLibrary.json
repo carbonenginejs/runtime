@@ -24,9 +24,1460 @@
     "partTypes": [
       {
         "_type": "CjsAvatarLibDataPartType",
+        "name": "archetype",
+        "buildKind": "skinnedMesh",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [],
+        "regions": [],
+        "channelOperations": [],
+        "blend": "",
+        "archetype": true,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "skin",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "SKIN"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "head",
+            "value": "head"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "body",
+            "value": "body"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "COLORIZE",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ]
+        ],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "eyes",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "EYES"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "eyes",
+            "value": "head"
+          }
+        ],
+        "channelOperations": [
+          {
+            "_type": "CjsDataString",
+            "name": "NormalMap",
+            "value": "CopyNormal"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "SpecularMap",
+            "value": "Copy"
+          }
+        ],
+        "blend": "COLORIZE",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ]
+        ],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "eyebrows",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "HEAD"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "head",
+            "value": "head"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "COLORIZE",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ]
+        ],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "blush",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "HEAD"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "head",
+            "value": "head"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "COLORIZE",
+        "archetype": false,
+        "weighted": true,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ]
+        ],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "freckles",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "HEAD",
+          "BODY"
+        ],
+        "regions": [],
+        "channelOperations": [],
+        "blend": "DECAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "aging",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "SURFACE"
+        ],
+        "regions": [],
+        "channelOperations": [],
+        "blend": "DECAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "scarring",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "SURFACE"
+        ],
+        "regions": [],
+        "channelOperations": [],
+        "blend": "DECAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "scars",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "HEAD",
+          "SURFACE"
+        ],
+        "regions": [],
+        "channelOperations": [],
+        "blend": "DECAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "tattoo",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "HEAD"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "head",
+            "value": "head"
+          }
+        ],
+        "channelOperations": [
+          {
+            "_type": "CjsDataString",
+            "name": "DiffuseMap",
+            "value": "Colorized"
+          }
+        ],
+        "blend": "PROJECTION",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ]
+        ],
+        "paletteSpecular": false,
+        "projectionMode": 1,
+        "bakeEffect": "res:/graphics/effect/managed/interior/avatar/skinnedavatartattoobaking.fx",
+        "bakeSize": [
+          2048,
+          1024
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [
+          {
+            "_type": "CjsDataString",
+            "name": "CutMaskMap",
+            "value": "dynamic:/color/1,1,1,1"
+          }
+        ],
+        "bakeVectors": [
+          {
+            "_type": "CjsDataVector4",
+            "name": "TransformUV0",
+            "value": [
+              0.5,
+              0,
+              1,
+              0.5
+            ]
+          },
+          {
+            "_type": "CjsDataVector4",
+            "name": "TattooVSUVTransform",
+            "value": [
+              -0.5,
+              0,
+              2,
+              2
+            ]
+          }
+        ],
+        "bakeFloats": [
+          {
+            "_type": "CjsDataFloat",
+            "name": "CutMaskInfluence",
+            "value": 0
+          }
+        ],
+        "bakeDecalTextures": [
+          {
+            "_type": "CjsDataString",
+            "name": "TattooTextureMap",
+            "value": "texturePath"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "TattooTextureMask",
+            "value": "maskPath"
+          }
+        ],
+        "bakeDecalValues": [
+          {
+            "_type": "CjsAvatarLibDataBakeValue",
+            "parameter": "TattooPosition",
+            "component": 0,
+            "field": "posx",
+            "weight": 1
+          },
+          {
+            "_type": "CjsAvatarLibDataBakeValue",
+            "parameter": "TattooPosition",
+            "component": 1,
+            "field": "posy",
+            "weight": 1
+          },
+          {
+            "_type": "CjsAvatarLibDataBakeValue",
+            "parameter": "TattooPosition",
+            "component": 2,
+            "field": "posz",
+            "weight": 1
+          },
+          {
+            "_type": "CjsAvatarLibDataBakeValue",
+            "parameter": "TattooPosition",
+            "component": 3,
+            "field": "scale",
+            "weight": 1
+          },
+          {
+            "_type": "CjsAvatarLibDataBakeValue",
+            "parameter": "TattooOptions",
+            "component": 0,
+            "field": "angleRotation",
+            "weight": 1
+          },
+          {
+            "_type": "CjsAvatarLibDataBakeValue",
+            "parameter": "TattooOptions",
+            "component": 1,
+            "field": "flipx",
+            "weight": 1
+          },
+          {
+            "_type": "CjsAvatarLibDataBakeValue",
+            "parameter": "TattooOptions",
+            "component": 1,
+            "field": "flipy",
+            "weight": 10
+          },
+          {
+            "_type": "CjsAvatarLibDataBakeValue",
+            "parameter": "TattooOptions",
+            "component": 2,
+            "field": "offsety",
+            "weight": 1
+          },
+          {
+            "_type": "CjsAvatarLibDataBakeValue",
+            "parameter": "TattooOptions",
+            "component": 3,
+            "field": "offsetx",
+            "weight": 1
+          },
+          {
+            "_type": "CjsAvatarLibDataBakeValue",
+            "parameter": "TattooDimensions",
+            "component": 0,
+            "field": "radius",
+            "weight": 1
+          },
+          {
+            "_type": "CjsAvatarLibDataBakeValue",
+            "parameter": "TattooDimensions",
+            "component": 1,
+            "field": "height",
+            "weight": 1
+          },
+          {
+            "_type": "CjsAvatarLibDataBakeValue",
+            "parameter": "TattooDimensions",
+            "component": 2,
+            "field": "maskPathEnabled",
+            "weight": 1
+          },
+          {
+            "_type": "CjsAvatarLibDataBakeValue",
+            "parameter": "TattooYawPitchRoll",
+            "component": 0,
+            "field": "yaw",
+            "weight": 1
+          },
+          {
+            "_type": "CjsAvatarLibDataBakeValue",
+            "parameter": "TattooYawPitchRoll",
+            "component": 1,
+            "field": "pitch",
+            "weight": 1
+          },
+          {
+            "_type": "CjsAvatarLibDataBakeValue",
+            "parameter": "TattooYawPitchRoll",
+            "component": 2,
+            "field": "roll",
+            "weight": 1
+          },
+          {
+            "_type": "CjsAvatarLibDataBakeValue",
+            "parameter": "TattooYawPitchRoll",
+            "component": 3,
+            "field": "mode",
+            "weight": 1
+          }
+        ],
+        "bakeDecalFloats": [
+          {
+            "_type": "CjsDataString",
+            "name": "TattooAspectRatio",
+            "value": "aspectRatio"
+          }
+        ]
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "augmentations",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "HEAD",
+          "BODY",
+          "SURFACE"
+        ],
+        "regions": [],
+        "channelOperations": [],
+        "blend": "DECAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "bodyAugmentation",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "BODY",
+          "SURFACE"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "body",
+            "value": "body"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MATERIAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": true,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "armLeft",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "BODY",
+          "SURFACE"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "body",
+            "value": "body"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MATERIAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": true,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "armRight",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "BODY",
+          "SURFACE"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "body",
+            "value": "body"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MATERIAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": true,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "eyeshadow",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "HEAD"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "head",
+            "value": "head"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "COLORIZE",
+        "archetype": false,
+        "weighted": true,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ]
+        ],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "eyeliner",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "HEAD"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "head",
+            "value": "head"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "COLORIZE",
+        "archetype": false,
+        "weighted": true,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ]
+        ],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "lipstick",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "HEAD",
+          "SURFACE"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "head",
+            "value": "head"
+          }
+        ],
+        "channelOperations": [
+          {
+            "_type": "CjsDataString",
+            "name": "SpecularMap",
+            "value": "ColorizedMasked"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "SpecularMap",
+            "value": "BlitIntoAlphaWithZones"
+          }
+        ],
+        "blend": "COLORIZE",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ]
+        ],
+        "paletteSpecular": true,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "bottomUnderwear",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "BODY",
+          "SURFACE"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "body",
+            "value": "body"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MATERIAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": true,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "topUnderwear",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "BODY",
+          "SURFACE"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "body",
+            "value": "body"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MATERIAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": true,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "bottomMiddle",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "BODY",
+          "SURFACE"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "body",
+            "value": "body"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MATERIAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": true,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "topMiddle",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "BODY",
+          "SURFACE"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "body",
+            "value": "body"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MATERIAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": true,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "bottomOuter",
+        "buildKind": "skinnedMesh",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "garment",
+        "areaConsumers": [],
+        "targets": [
+          "BODY",
+          "SURFACE"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "body",
+            "value": "body"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MATERIAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": true,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "feet",
+        "buildKind": "skinnedMesh",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "garment",
+        "areaConsumers": [],
+        "targets": [
+          "BODY",
+          "SURFACE"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "body",
+            "value": "body"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MATERIAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": true,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "topOuter",
+        "buildKind": "skinnedMesh",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "garment",
+        "areaConsumers": [],
+        "targets": [
+          "BODY",
+          "SURFACE"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "body",
+            "value": "body"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MATERIAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": true,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "outer",
+        "buildKind": "skinnedMesh",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "garment",
+        "areaConsumers": [],
+        "targets": [
+          "BODY",
+          "SURFACE"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "body",
+            "value": "body"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MATERIAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": true,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
         "name": "hair",
         "buildKind": "hair",
-        "bake": "",
+        "bake": "composition",
         "areaBatches": [
           {
             "_type": "CjsAvatarLibDataAreaBatch",
@@ -34,7 +1485,893 @@
             "batchType": "",
             "drawBatchType": "TRIBATCHTYPE_TRANSPARENT"
           }
-        ]
+        ],
+        "consumer": "",
+        "areaConsumers": [
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "hair",
+            "batchType": "",
+            "consumer": "hair"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "body",
+            "batchType": "",
+            "consumer": "hair"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "acc",
+            "batchType": "",
+            "consumer": "hair"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "head",
+            "batchType": "TRIBATCHTYPE_OPAQUE",
+            "consumer": "hairHead"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "head",
+            "batchType": "",
+            "consumer": "hairScalp"
+          }
+        ],
+        "targets": [
+          "HEAD",
+          "SURFACE"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "head",
+            "value": "head"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "hair",
+            "value": "hair"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MATERIAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "beard",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "beardFur",
+        "areaConsumers": [],
+        "targets": [
+          "HEAD",
+          "SURFACE"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "head",
+            "value": "head"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MATERIAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "glasses",
+        "buildKind": "skinnedMesh",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "body",
+            "batchType": "",
+            "consumer": "glassesBody"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "head",
+            "batchType": "",
+            "consumer": "glassesHead"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "hair",
+            "batchType": "",
+            "consumer": "glassesHair"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "acc",
+            "batchType": "",
+            "consumer": "glassesAcc"
+          }
+        ],
+        "targets": [
+          "HEAD"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "glassesBody",
+            "value": "body"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "glassesHead",
+            "value": "head"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "glassesHair",
+            "value": "hair"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "glassesAcc",
+            "value": "acc"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MESH",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": true,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "earsLow",
+        "buildKind": "skinnedMesh",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "body",
+            "batchType": "",
+            "consumer": "earsLowBody"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "head",
+            "batchType": "",
+            "consumer": "earsLowHead"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "hair",
+            "batchType": "",
+            "consumer": "earsLowHair"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "acc",
+            "batchType": "",
+            "consumer": "earsLowAcc"
+          }
+        ],
+        "targets": [
+          "HEAD"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "earsLowBody",
+            "value": "body"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "earsLowHead",
+            "value": "head"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "earsLowHair",
+            "value": "hair"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "earsLowAcc",
+            "value": "acc"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MESH",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": true,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "earsHigh",
+        "buildKind": "skinnedMesh",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "body",
+            "batchType": "",
+            "consumer": "earsHighBody"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "head",
+            "batchType": "",
+            "consumer": "earsHighHead"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "hair",
+            "batchType": "",
+            "consumer": "earsHighHair"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "acc",
+            "batchType": "",
+            "consumer": "earsHighAcc"
+          }
+        ],
+        "targets": [
+          "HEAD"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "earsHighBody",
+            "value": "body"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "earsHighHead",
+            "value": "head"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "earsHighHair",
+            "value": "hair"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "earsHighAcc",
+            "value": "acc"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MESH",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": true,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "ears",
+        "buildKind": "skinnedMesh",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "body",
+            "batchType": "",
+            "consumer": "earsBody"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "head",
+            "batchType": "",
+            "consumer": "earsHead"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "hair",
+            "batchType": "",
+            "consumer": "earsHair"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "acc",
+            "batchType": "",
+            "consumer": "earsAcc"
+          }
+        ],
+        "targets": [
+          "HEAD"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "earsBody",
+            "value": "body"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "earsHead",
+            "value": "head"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "earsHair",
+            "value": "hair"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "earsAcc",
+            "value": "acc"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MESH",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": true,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "nose",
+        "buildKind": "skinnedMesh",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "body",
+            "batchType": "",
+            "consumer": "noseBody"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "head",
+            "batchType": "",
+            "consumer": "noseHead"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "hair",
+            "batchType": "",
+            "consumer": "noseHair"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "acc",
+            "batchType": "",
+            "consumer": "noseAcc"
+          }
+        ],
+        "targets": [
+          "HEAD"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "noseBody",
+            "value": "body"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "noseHead",
+            "value": "head"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "noseHair",
+            "value": "hair"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "noseAcc",
+            "value": "acc"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MESH",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": true,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "lips",
+        "buildKind": "skinnedMesh",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "body",
+            "batchType": "",
+            "consumer": "lipsBody"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "head",
+            "batchType": "",
+            "consumer": "lipsHead"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "hair",
+            "batchType": "",
+            "consumer": "lipsHair"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "acc",
+            "batchType": "",
+            "consumer": "lipsAcc"
+          }
+        ],
+        "targets": [
+          "HEAD"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "lipsBody",
+            "value": "body"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "lipsHead",
+            "value": "head"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "lipsHair",
+            "value": "hair"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "lipsAcc",
+            "value": "acc"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MESH",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": true,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "chin",
+        "buildKind": "skinnedMesh",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "body",
+            "batchType": "",
+            "consumer": "chinBody"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "head",
+            "batchType": "",
+            "consumer": "chinHead"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "hair",
+            "batchType": "",
+            "consumer": "chinHair"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "acc",
+            "batchType": "",
+            "consumer": "chinAcc"
+          }
+        ],
+        "targets": [
+          "HEAD"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "chinBody",
+            "value": "body"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "chinHead",
+            "value": "head"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "chinHair",
+            "value": "hair"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "chinAcc",
+            "value": "acc"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MESH",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": true,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "brow",
+        "buildKind": "skinnedMesh",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "body",
+            "batchType": "",
+            "consumer": "browBody"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "head",
+            "batchType": "",
+            "consumer": "browHead"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "hair",
+            "batchType": "",
+            "consumer": "browHair"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "acc",
+            "batchType": "",
+            "consumer": "browAcc"
+          }
+        ],
+        "targets": [
+          "HEAD"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "browBody",
+            "value": "body"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "browHead",
+            "value": "head"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "browHair",
+            "value": "hair"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "browAcc",
+            "value": "acc"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MESH",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": true,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "mask",
+        "buildKind": "skinnedMesh",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "body",
+            "batchType": "",
+            "consumer": "maskBody"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "head",
+            "batchType": "",
+            "consumer": "maskHead"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "hair",
+            "batchType": "",
+            "consumer": "maskHair"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "acc",
+            "batchType": "",
+            "consumer": "maskAcc"
+          }
+        ],
+        "targets": [
+          "HEAD"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "maskBody",
+            "value": "body"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "maskHead",
+            "value": "head"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "maskHair",
+            "value": "hair"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "maskAcc",
+            "value": "acc"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MESH",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": true,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
       }
     ],
     "parts": []
@@ -63,9 +2400,1460 @@
     "partTypes": [
       {
         "_type": "CjsAvatarLibDataPartType",
+        "name": "archetype",
+        "buildKind": "skinnedMesh",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [],
+        "regions": [],
+        "channelOperations": [],
+        "blend": "",
+        "archetype": true,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "skin",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "SKIN"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "head",
+            "value": "head"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "body",
+            "value": "body"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "COLORIZE",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ]
+        ],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "eyes",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "EYES"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "eyes",
+            "value": "head"
+          }
+        ],
+        "channelOperations": [
+          {
+            "_type": "CjsDataString",
+            "name": "NormalMap",
+            "value": "CopyNormal"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "SpecularMap",
+            "value": "Copy"
+          }
+        ],
+        "blend": "COLORIZE",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ]
+        ],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "eyebrows",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "HEAD"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "head",
+            "value": "head"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "COLORIZE",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ]
+        ],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "blush",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "HEAD"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "head",
+            "value": "head"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "COLORIZE",
+        "archetype": false,
+        "weighted": true,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ]
+        ],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "freckles",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "HEAD",
+          "BODY"
+        ],
+        "regions": [],
+        "channelOperations": [],
+        "blend": "DECAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "aging",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "SURFACE"
+        ],
+        "regions": [],
+        "channelOperations": [],
+        "blend": "DECAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "scarring",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "SURFACE"
+        ],
+        "regions": [],
+        "channelOperations": [],
+        "blend": "DECAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "scars",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "HEAD",
+          "SURFACE"
+        ],
+        "regions": [],
+        "channelOperations": [],
+        "blend": "DECAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "tattoo",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "HEAD"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "head",
+            "value": "head"
+          }
+        ],
+        "channelOperations": [
+          {
+            "_type": "CjsDataString",
+            "name": "DiffuseMap",
+            "value": "Colorized"
+          }
+        ],
+        "blend": "PROJECTION",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ]
+        ],
+        "paletteSpecular": false,
+        "projectionMode": 1,
+        "bakeEffect": "res:/graphics/effect/managed/interior/avatar/skinnedavatartattoobaking.fx",
+        "bakeSize": [
+          2048,
+          1024
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [
+          {
+            "_type": "CjsDataString",
+            "name": "CutMaskMap",
+            "value": "dynamic:/color/1,1,1,1"
+          }
+        ],
+        "bakeVectors": [
+          {
+            "_type": "CjsDataVector4",
+            "name": "TransformUV0",
+            "value": [
+              0.5,
+              0,
+              1,
+              0.5
+            ]
+          },
+          {
+            "_type": "CjsDataVector4",
+            "name": "TattooVSUVTransform",
+            "value": [
+              -0.5,
+              0,
+              2,
+              2
+            ]
+          }
+        ],
+        "bakeFloats": [
+          {
+            "_type": "CjsDataFloat",
+            "name": "CutMaskInfluence",
+            "value": 0
+          }
+        ],
+        "bakeDecalTextures": [
+          {
+            "_type": "CjsDataString",
+            "name": "TattooTextureMap",
+            "value": "texturePath"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "TattooTextureMask",
+            "value": "maskPath"
+          }
+        ],
+        "bakeDecalValues": [
+          {
+            "_type": "CjsAvatarLibDataBakeValue",
+            "parameter": "TattooPosition",
+            "component": 0,
+            "field": "posx",
+            "weight": 1
+          },
+          {
+            "_type": "CjsAvatarLibDataBakeValue",
+            "parameter": "TattooPosition",
+            "component": 1,
+            "field": "posy",
+            "weight": 1
+          },
+          {
+            "_type": "CjsAvatarLibDataBakeValue",
+            "parameter": "TattooPosition",
+            "component": 2,
+            "field": "posz",
+            "weight": 1
+          },
+          {
+            "_type": "CjsAvatarLibDataBakeValue",
+            "parameter": "TattooPosition",
+            "component": 3,
+            "field": "scale",
+            "weight": 1
+          },
+          {
+            "_type": "CjsAvatarLibDataBakeValue",
+            "parameter": "TattooOptions",
+            "component": 0,
+            "field": "angleRotation",
+            "weight": 1
+          },
+          {
+            "_type": "CjsAvatarLibDataBakeValue",
+            "parameter": "TattooOptions",
+            "component": 1,
+            "field": "flipx",
+            "weight": 1
+          },
+          {
+            "_type": "CjsAvatarLibDataBakeValue",
+            "parameter": "TattooOptions",
+            "component": 1,
+            "field": "flipy",
+            "weight": 10
+          },
+          {
+            "_type": "CjsAvatarLibDataBakeValue",
+            "parameter": "TattooOptions",
+            "component": 2,
+            "field": "offsety",
+            "weight": 1
+          },
+          {
+            "_type": "CjsAvatarLibDataBakeValue",
+            "parameter": "TattooOptions",
+            "component": 3,
+            "field": "offsetx",
+            "weight": 1
+          },
+          {
+            "_type": "CjsAvatarLibDataBakeValue",
+            "parameter": "TattooDimensions",
+            "component": 0,
+            "field": "radius",
+            "weight": 1
+          },
+          {
+            "_type": "CjsAvatarLibDataBakeValue",
+            "parameter": "TattooDimensions",
+            "component": 1,
+            "field": "height",
+            "weight": 1
+          },
+          {
+            "_type": "CjsAvatarLibDataBakeValue",
+            "parameter": "TattooDimensions",
+            "component": 2,
+            "field": "maskPathEnabled",
+            "weight": 1
+          },
+          {
+            "_type": "CjsAvatarLibDataBakeValue",
+            "parameter": "TattooYawPitchRoll",
+            "component": 0,
+            "field": "yaw",
+            "weight": 1
+          },
+          {
+            "_type": "CjsAvatarLibDataBakeValue",
+            "parameter": "TattooYawPitchRoll",
+            "component": 1,
+            "field": "pitch",
+            "weight": 1
+          },
+          {
+            "_type": "CjsAvatarLibDataBakeValue",
+            "parameter": "TattooYawPitchRoll",
+            "component": 2,
+            "field": "roll",
+            "weight": 1
+          },
+          {
+            "_type": "CjsAvatarLibDataBakeValue",
+            "parameter": "TattooYawPitchRoll",
+            "component": 3,
+            "field": "mode",
+            "weight": 1
+          }
+        ],
+        "bakeDecalFloats": [
+          {
+            "_type": "CjsDataString",
+            "name": "TattooAspectRatio",
+            "value": "aspectRatio"
+          }
+        ]
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "augmentations",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "HEAD",
+          "BODY",
+          "SURFACE"
+        ],
+        "regions": [],
+        "channelOperations": [],
+        "blend": "DECAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "bodyAugmentation",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "BODY",
+          "SURFACE"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "body",
+            "value": "body"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MATERIAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": true,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "armLeft",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "BODY",
+          "SURFACE"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "body",
+            "value": "body"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MATERIAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": true,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "armRight",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "BODY",
+          "SURFACE"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "body",
+            "value": "body"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MATERIAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": true,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "eyeshadow",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "HEAD"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "head",
+            "value": "head"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "COLORIZE",
+        "archetype": false,
+        "weighted": true,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ]
+        ],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "eyeliner",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "HEAD"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "head",
+            "value": "head"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "COLORIZE",
+        "archetype": false,
+        "weighted": true,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ]
+        ],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "lipstick",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "HEAD",
+          "SURFACE"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "head",
+            "value": "head"
+          }
+        ],
+        "channelOperations": [
+          {
+            "_type": "CjsDataString",
+            "name": "SpecularMap",
+            "value": "ColorizedMasked"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "SpecularMap",
+            "value": "BlitIntoAlphaWithZones"
+          }
+        ],
+        "blend": "COLORIZE",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ],
+          [
+            0.5,
+            0.5,
+            0.5,
+            1
+          ]
+        ],
+        "paletteSpecular": true,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "bottomUnderwear",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "BODY",
+          "SURFACE"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "body",
+            "value": "body"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MATERIAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": true,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "topUnderwear",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "BODY",
+          "SURFACE"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "body",
+            "value": "body"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MATERIAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": true,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "bottomMiddle",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "BODY",
+          "SURFACE"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "body",
+            "value": "body"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MATERIAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": true,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "topMiddle",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [],
+        "targets": [
+          "BODY",
+          "SURFACE"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "body",
+            "value": "body"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MATERIAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": true,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "bottomOuter",
+        "buildKind": "skinnedMesh",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "garment",
+        "areaConsumers": [],
+        "targets": [
+          "BODY",
+          "SURFACE"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "body",
+            "value": "body"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MATERIAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": true,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "feet",
+        "buildKind": "skinnedMesh",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "garment",
+        "areaConsumers": [],
+        "targets": [
+          "BODY",
+          "SURFACE"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "body",
+            "value": "body"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MATERIAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": true,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "topOuter",
+        "buildKind": "skinnedMesh",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "garment",
+        "areaConsumers": [],
+        "targets": [
+          "BODY",
+          "SURFACE"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "body",
+            "value": "body"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MATERIAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": true,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "outer",
+        "buildKind": "skinnedMesh",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "garment",
+        "areaConsumers": [],
+        "targets": [
+          "BODY",
+          "SURFACE"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "body",
+            "value": "body"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MATERIAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": true,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
         "name": "hair",
         "buildKind": "hair",
-        "bake": "",
+        "bake": "composition",
         "areaBatches": [
           {
             "_type": "CjsAvatarLibDataAreaBatch",
@@ -73,7 +3861,893 @@
             "batchType": "",
             "drawBatchType": "TRIBATCHTYPE_TRANSPARENT"
           }
-        ]
+        ],
+        "consumer": "",
+        "areaConsumers": [
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "hair",
+            "batchType": "",
+            "consumer": "hair"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "body",
+            "batchType": "",
+            "consumer": "hair"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "acc",
+            "batchType": "",
+            "consumer": "hair"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "head",
+            "batchType": "TRIBATCHTYPE_OPAQUE",
+            "consumer": "hairHead"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "head",
+            "batchType": "",
+            "consumer": "hairScalp"
+          }
+        ],
+        "targets": [
+          "HEAD",
+          "SURFACE"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "head",
+            "value": "head"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "hair",
+            "value": "hair"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MATERIAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "beard",
+        "buildKind": "",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "beardFur",
+        "areaConsumers": [],
+        "targets": [
+          "HEAD",
+          "SURFACE"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "head",
+            "value": "head"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MATERIAL",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": false,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "glasses",
+        "buildKind": "skinnedMesh",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "body",
+            "batchType": "",
+            "consumer": "glassesBody"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "head",
+            "batchType": "",
+            "consumer": "glassesHead"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "hair",
+            "batchType": "",
+            "consumer": "glassesHair"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "acc",
+            "batchType": "",
+            "consumer": "glassesAcc"
+          }
+        ],
+        "targets": [
+          "HEAD"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "glassesBody",
+            "value": "body"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "glassesHead",
+            "value": "head"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "glassesHair",
+            "value": "hair"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "glassesAcc",
+            "value": "acc"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MESH",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": true,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "earsLow",
+        "buildKind": "skinnedMesh",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "body",
+            "batchType": "",
+            "consumer": "earsLowBody"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "head",
+            "batchType": "",
+            "consumer": "earsLowHead"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "hair",
+            "batchType": "",
+            "consumer": "earsLowHair"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "acc",
+            "batchType": "",
+            "consumer": "earsLowAcc"
+          }
+        ],
+        "targets": [
+          "HEAD"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "earsLowBody",
+            "value": "body"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "earsLowHead",
+            "value": "head"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "earsLowHair",
+            "value": "hair"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "earsLowAcc",
+            "value": "acc"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MESH",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": true,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "earsHigh",
+        "buildKind": "skinnedMesh",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "body",
+            "batchType": "",
+            "consumer": "earsHighBody"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "head",
+            "batchType": "",
+            "consumer": "earsHighHead"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "hair",
+            "batchType": "",
+            "consumer": "earsHighHair"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "acc",
+            "batchType": "",
+            "consumer": "earsHighAcc"
+          }
+        ],
+        "targets": [
+          "HEAD"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "earsHighBody",
+            "value": "body"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "earsHighHead",
+            "value": "head"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "earsHighHair",
+            "value": "hair"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "earsHighAcc",
+            "value": "acc"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MESH",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": true,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "ears",
+        "buildKind": "skinnedMesh",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "body",
+            "batchType": "",
+            "consumer": "earsBody"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "head",
+            "batchType": "",
+            "consumer": "earsHead"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "hair",
+            "batchType": "",
+            "consumer": "earsHair"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "acc",
+            "batchType": "",
+            "consumer": "earsAcc"
+          }
+        ],
+        "targets": [
+          "HEAD"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "earsBody",
+            "value": "body"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "earsHead",
+            "value": "head"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "earsHair",
+            "value": "hair"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "earsAcc",
+            "value": "acc"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MESH",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": true,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "nose",
+        "buildKind": "skinnedMesh",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "body",
+            "batchType": "",
+            "consumer": "noseBody"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "head",
+            "batchType": "",
+            "consumer": "noseHead"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "hair",
+            "batchType": "",
+            "consumer": "noseHair"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "acc",
+            "batchType": "",
+            "consumer": "noseAcc"
+          }
+        ],
+        "targets": [
+          "HEAD"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "noseBody",
+            "value": "body"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "noseHead",
+            "value": "head"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "noseHair",
+            "value": "hair"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "noseAcc",
+            "value": "acc"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MESH",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": true,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "lips",
+        "buildKind": "skinnedMesh",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "body",
+            "batchType": "",
+            "consumer": "lipsBody"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "head",
+            "batchType": "",
+            "consumer": "lipsHead"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "hair",
+            "batchType": "",
+            "consumer": "lipsHair"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "acc",
+            "batchType": "",
+            "consumer": "lipsAcc"
+          }
+        ],
+        "targets": [
+          "HEAD"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "lipsBody",
+            "value": "body"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "lipsHead",
+            "value": "head"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "lipsHair",
+            "value": "hair"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "lipsAcc",
+            "value": "acc"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MESH",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": true,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "chin",
+        "buildKind": "skinnedMesh",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "body",
+            "batchType": "",
+            "consumer": "chinBody"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "head",
+            "batchType": "",
+            "consumer": "chinHead"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "hair",
+            "batchType": "",
+            "consumer": "chinHair"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "acc",
+            "batchType": "",
+            "consumer": "chinAcc"
+          }
+        ],
+        "targets": [
+          "HEAD"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "chinBody",
+            "value": "body"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "chinHead",
+            "value": "head"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "chinHair",
+            "value": "hair"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "chinAcc",
+            "value": "acc"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MESH",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": true,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "brow",
+        "buildKind": "skinnedMesh",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "body",
+            "batchType": "",
+            "consumer": "browBody"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "head",
+            "batchType": "",
+            "consumer": "browHead"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "hair",
+            "batchType": "",
+            "consumer": "browHair"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "acc",
+            "batchType": "",
+            "consumer": "browAcc"
+          }
+        ],
+        "targets": [
+          "HEAD"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "browBody",
+            "value": "body"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "browHead",
+            "value": "head"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "browHair",
+            "value": "hair"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "browAcc",
+            "value": "acc"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MESH",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": true,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
+      },
+      {
+        "_type": "CjsAvatarLibDataPartType",
+        "name": "mask",
+        "buildKind": "skinnedMesh",
+        "bake": "composition",
+        "areaBatches": [],
+        "consumer": "",
+        "areaConsumers": [
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "body",
+            "batchType": "",
+            "consumer": "maskBody"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "head",
+            "batchType": "",
+            "consumer": "maskHead"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "hair",
+            "batchType": "",
+            "consumer": "maskHair"
+          },
+          {
+            "_type": "CjsAvatarLibDataAreaConsumer",
+            "region": "acc",
+            "batchType": "",
+            "consumer": "maskAcc"
+          }
+        ],
+        "targets": [
+          "HEAD"
+        ],
+        "regions": [
+          {
+            "_type": "CjsDataString",
+            "name": "maskBody",
+            "value": "body"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "maskHead",
+            "value": "head"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "maskHair",
+            "value": "hair"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "maskAcc",
+            "value": "acc"
+          }
+        ],
+        "channelOperations": [],
+        "blend": "MESH",
+        "archetype": false,
+        "weighted": false,
+        "uncovered": true,
+        "coverageClear": false,
+        "defaultColors": [],
+        "paletteSpecular": false,
+        "projectionMode": 0,
+        "bakeEffect": "",
+        "bakeSize": [
+          0,
+          0
+        ],
+        "bakeClearColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bakeTextures": [],
+        "bakeVectors": [],
+        "bakeFloats": [],
+        "bakeDecalTextures": [],
+        "bakeDecalValues": [],
+        "bakeDecalFloats": []
       }
     ],
     "parts": []

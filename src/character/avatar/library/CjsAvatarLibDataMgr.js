@@ -8,6 +8,34 @@ import * as CcpLog from "#logging";
  * @property {string} buildKind The build kind whose Setup builds its parts.
  * @property {string} bake The bake its parts are composited into; empty for none.
  * @property {CjsAvatarLibAreaBatchData[]} areaBatches The batch rules its parts' areas take, in order.
+ * @property {string} consumer The consumer group its parts' areas join; empty for none.
+ * @property {Array<{ region: string, batchType: string, consumer: string }>} areaConsumers Its areas' routing, in order.
+ * @property {string[]} targets The composed targets its layers bake into.
+ * @property {CjsAvatarLibNamedValue[]} regions The output region (`name`) each map region (`value`) draws into.
+ * @property {CjsAvatarLibNamedValue[]} channelOperations The operation (`value`) its maps of a channel (`name`) draw with.
+ * @property {string} blend How its look is composed (`PartBlend`); empty for none.
+ * @property {boolean} archetype Whether it is the archetype.
+ * @property {boolean} weighted Whether it draws at a weight its part value sets.
+ * @property {boolean} uncovered Whether its maps all draw uncovered.
+ * @property {boolean} coverageClear Whether its layers first clear the generic's coverage channels.
+ * @property {number[][]} defaultColors The colours of areas 1 to 3 for a part that takes no colour set.
+ * @property {boolean} paletteSpecular Whether a colour set also carries specular colours it reads.
+ * @property {number} projectionMode The projection mode a projected part must have to draw; 0 for none.
+ * @property {string} bakeEffect The effect a projected part is baked with; empty for none.
+ * @property {number[]} bakeSize The bake target's size, in pixels.
+ * @property {number[]} bakeClearColor The bake target's clear colour.
+ * @property {CjsAvatarLibNamedValue[]} bakeTextures The bake effect's own textures, by parameter.
+ * @property {CjsAvatarLibNamedValue[]} bakeVectors The bake effect's own vector parameters, by name.
+ * @property {CjsAvatarLibNamedValue[]} bakeFloats The bake effect's own float parameters, by name.
+ * @property {CjsAvatarLibNamedValue[]} bakeDecalTextures The projection's path field (`value`) by parameter.
+ * @property {Array<{ parameter: string, component: number, field: string, weight: number }>} bakeDecalValues How the
+ *   projection's fields pack into the bake effect's Vector4 parameters.
+ * @property {CjsAvatarLibNamedValue[]} bakeDecalFloats The projection's field (`value`) by float parameter.
+ */
+
+/**
+ * A named row as compose reads it: a name and its value.
+ * @typedef {{ name: string, value: * }} CjsAvatarLibNamedValue
  */
 
 /**
@@ -428,7 +456,49 @@ export class CjsAvatarLibDataMgr extends IRoot
             const row = partType.areaBatches[i];
             areaBatches.push({ effect: row.effect, batchType: row.batchType, drawBatchType: row.drawBatchType });
         }
-        return { name: partType.name, buildKind: partType.buildKind, bake: partType.bake, areaBatches };
+        const areaConsumers = [];
+        for (let i = 0; i < partType.areaConsumers.length; i++)
+        {
+            const row = partType.areaConsumers[i];
+            areaConsumers.push({ region: row.region, batchType: row.batchType, consumer: row.consumer });
+        }
+        const bakeDecalValues = [];
+        for (let i = 0; i < partType.bakeDecalValues.length; i++)
+        {
+            const row = partType.bakeDecalValues[i];
+            bakeDecalValues.push({ parameter: row.parameter, component: row.component, field: row.field, weight: row.weight });
+        }
+        const named = CjsAvatarLibDataMgr.namedValues;
+
+        return {
+            name: partType.name, buildKind: partType.buildKind, bake: partType.bake, areaBatches,
+            consumer: partType.consumer, areaConsumers,
+            targets: partType.targets.slice(), regions: named(partType.regions), channelOperations: named(partType.channelOperations),
+            blend: partType.blend, archetype: partType.archetype, weighted: partType.weighted, uncovered: partType.uncovered,
+            coverageClear: partType.coverageClear, defaultColors: partType.defaultColors.map(color => Array.from(color)),
+            paletteSpecular: partType.paletteSpecular, projectionMode: partType.projectionMode,
+            bakeEffect: partType.bakeEffect, bakeSize: Array.from(partType.bakeSize), bakeClearColor: Array.from(partType.bakeClearColor),
+            bakeTextures: named(partType.bakeTextures), bakeVectors: named(partType.bakeVectors), bakeFloats: named(partType.bakeFloats),
+            bakeDecalTextures: named(partType.bakeDecalTextures), bakeDecalValues, bakeDecalFloats: named(partType.bakeDecalFloats)
+        };
+    }
+
+    /**
+     * Copies a list of named rows (`CjsDataString`, `CjsDataFloat`, `CjsDataVector4`) into plain rows; a vector value
+     * is copied.
+     *
+     * @param {Array<{ name: string, value: * }>} list The rows.
+     * @returns {CjsAvatarLibNamedValue[]} The plain rows.
+     */
+    static namedValues(list)
+    {
+        const out = [];
+        for (let i = 0; i < list.length; i++)
+        {
+            const value = list[i].value;
+            out.push({ name: list[i].name, value: typeof value === "object" ? Array.from(value) : value });
+        }
+        return out;
     }
 
     /**
