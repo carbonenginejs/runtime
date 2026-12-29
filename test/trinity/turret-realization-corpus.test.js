@@ -1,10 +1,10 @@
 import { Tr2Effect, Tr2DeviceResource } from "../../npm/dist/trinity/index.js";
 import { prepareResourceFixture, purgeResourceFixture } from "../support/resourceFixtures.js";
-import { CjsCmfFormat } from "../../npm/dist/resource/formats/cmf/index.js";
-import { CjsGr2Format } from "../../npm/dist/resource/formats/gr2/index.js";
+import { CjsCmfFormat } from "@carbonenginejs/resources/formats/cmf";
+import { CjsGr2Format } from "@carbonenginejs/resources/formats/gr2";
 import { EveChildContainer, EveChildInstanceContainer, EveChildUpdateParams, EveChildModifierAttachToBone, EveUpdateContext, Tr2Lod } from "../../npm/dist/trinity/index.js";
 import { TriBatchType } from "../../npm/dist/global/consts/graphics/index.js";
-import { CjsCarbonEffectFormat } from "../../npm/dist/resource/formats/carbonEffect/CjsCarbonEffectFormat.js";
+import { CjsCarbonEffectFormat } from "@carbonenginejs/resources/formats/carbonEffect";
 import { SharedGeometryBuffer } from "../../npm/dist/trinity/core/mesh/TriGeometryResAllocations.js";
 import { CjsWebgpuRenderContextAL } from "../../npm/dist/trinityal/webgpu/internal.js";
 import assert from "node:assert/strict";

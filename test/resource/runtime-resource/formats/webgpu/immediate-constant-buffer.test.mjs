@@ -2,9 +2,9 @@
 // buffer of them.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsWebgpuFormat } from "../../../../../npm/dist/resource/formats/webgpu/index.js";
-import { CjsCarbonEffectFormat } from "../../../../../npm/dist/resource/formats/carbonEffect/index.js";
-import { CARBON_BACKEND_IMMEDIATE_CONSTANTS_SYMBOL, readImmediateConstants, writeImmediateConstants } from "../../../../../npm/dist/resource/format/index.js";
+import { CjsWebgpuFormat } from "@carbonenginejs/resources/formats/webgpu";
+import { CjsCarbonEffectFormat } from "@carbonenginejs/resources/formats/carbonEffect";
+import { CARBON_BACKEND_IMMEDIATE_CONSTANTS_SYMBOL, readImmediateConstants, writeImmediateConstants } from "@carbonenginejs/resources/format";
 import { clientResources } from "../../../../support/clientResources.js";
 
 const FILTER = "res:/graphics/effect.dx11/managed/space/system/reflection/reflectionfilteractivision128.sm_depth";

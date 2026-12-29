@@ -5,7 +5,7 @@ import { Tr2ShaderALWebgl2, Tr2ShaderProgramALWebgl2 } from "../../../npm/dist/t
 import { ALResult, Tr2ShaderAL } from "../../../npm/dist/trinityal/index.js";
 import { ShaderType } from "../../../npm/dist/trinityal/consts/index.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
-import { writeGlslBackendBlock } from "../../../npm/dist/resource/format/carbonEffect/glslBackendBlock.js";
+import { writeGlslBackendBlock } from "@carbonenginejs/resources/format";
 import { FakeRenderContext, FakeWebgl2 } from "./fakeWebgl2.js";
 
 /** Carbon links `Tr2ShaderAL` values: wraps each implementation and passes the count. */

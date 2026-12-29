@@ -7,7 +7,7 @@ import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.j
 import { YamlWriter, BeObjectMetadata, blue } from "../../npm/dist/blue/index.js";
 import { BlueMemberIterator } from "../../npm/dist/blue/exposure/BlueMemberIterator.js";
 import { YamlReader } from "../../npm/dist/blue/formats/yaml/YamlReader.js";
-import { CjsYamlFormat } from "../../npm/dist/resource/formats/yaml/index.js";
+import { CjsYamlFormat } from "@carbonenginejs/resources/formats/yaml";
 import "../../npm/dist/trinity/index.js";
 import { StubResMan } from "../support/stubResMan.js";
 import { readBlack } from "../support/blackReader.js";

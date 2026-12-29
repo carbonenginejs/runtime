@@ -3,9 +3,9 @@ import test from "node:test";
 
 import { CjsWebgpuRenderContextAL } from "../../../npm/dist/trinityal/webgpu/internal.js";
 import { CjsWebgpuDevice } from "../../../npm/dist/trinityal/webgpu/index.js";
-import { Tr2RenderStateSetup } from "../../../npm/dist/resource/shader/index.js";
+import { Tr2RenderStateSetup } from "@carbonenginejs/resources/shader";
 import { PixelFormat, RenderState, Tr2CpuUsage, Tr2GpuUsage, ShaderType, Topology } from "../../../npm/dist/trinityal/consts/index.js";
-import { writeBackendBlock } from "../../../npm/dist/resource/format/index.js";
+import { writeBackendBlock } from "@carbonenginejs/resources/format";
 import { Tr2BufferAL, Tr2BitmapDimensions, Tr2BufferDescriptionAL } from "../../../npm/dist/trinityal/index.js";
 import { ALResult, Failed, Tr2ShaderProgramAL } from "../../../npm/dist/trinityal/index.js";
 import { CONST_PAGE_SIZE } from "../../../npm/dist/trinityal/webgpu/core/CjsWebgpuConstantArena.js";

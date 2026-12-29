@@ -9,14 +9,14 @@
 
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { CjsCarbonEffectReader } from "../../src/resource/format/carbonEffect/CjsCarbonEffectReader.js";
-import { readBackendBlock } from "../../src/resource/format/index.js";
-import { readGlslBackendBlock } from "../../src/resource/format/carbonEffect/glslBackendBlock.js";
-import { CompileEffectFile } from "../../src/resource/shader/compiler/core/ShaderCompiler/shaderCompiler.js";
-import { GetPlatformIdString, Platform } from "../../src/resource/shader/compiler/core/platforms.js";
-import { Macro } from "../../src/resource/shader/compiler/core/Macro.js";
-import { CjsFxEffectCompilerWebGPU } from "../../src/resource/shader/compiler/core/EffectCompilerWebGPU/index.js";
-import { CjsFxEffectCompilerWebGL2 } from "../../src/resource/shader/compiler/core/EffectCompilerWebGL2/index.js";
+import { CjsCarbonEffectReader } from "@carbonenginejs/resources/format";
+import { readBackendBlock } from "@carbonenginejs/resources/format";
+import { readGlslBackendBlock } from "@carbonenginejs/resources/format";
+import { CompileEffectFile } from "../../node_modules/@carbonenginejs/resources/src/shader/compiler/core/ShaderCompiler/shaderCompiler.js";
+import { GetPlatformIdString, Platform } from "../../node_modules/@carbonenginejs/resources/src/shader/compiler/core/platforms.js";
+import { Macro } from "../../node_modules/@carbonenginejs/resources/src/shader/compiler/core/Macro.js";
+import { CjsFxEffectCompilerWebGPU } from "../../node_modules/@carbonenginejs/resources/src/shader/compiler/core/EffectCompilerWebGPU/index.js";
+import { CjsFxEffectCompilerWebGL2 } from "../../node_modules/@carbonenginejs/resources/src/shader/compiler/core/EffectCompilerWebGL2/index.js";
 import { CarbonSamplerDescriptor } from "../../src/trinityal/webgpu/core/samplerDescriptor.js";
 import { readLibraryFile } from "../../scripts/shadercompiler/compile-library.mjs";
 import { getDevice, releaseDevice, wgslErrors } from "./support/dawn.js";

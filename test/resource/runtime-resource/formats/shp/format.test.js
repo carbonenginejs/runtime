@@ -3,7 +3,7 @@
 // committed: the corpus test reads them through tools-core's service and skips when it is not running.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsShpFormat } from "@carbonenginejs/runtime/resource/formats/shp";
+import { CjsShpFormat } from "@carbonenginejs/resources/formats/shp";
 import { clientResources } from "../../../../support/clientResources.js";
 
 const resources = await clientResources();

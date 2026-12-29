@@ -8,7 +8,7 @@ import { ClassInfoUI } from "../../src/blue/exposure/ClassInfoUI.js";
 import { VarEntryUI } from "../../src/blue/exposure/VarEntryUI.js";
 import { CjsShaderAnnotationsUI } from "../../src/trinity/shader/CjsShaderAnnotationsUI.js";
 import * as graph from "../../src/blue/exposure/graph/index.js";
-import { Tr2EffectParameterAnnotation } from "../../src/resource/shader/reflection/Tr2EffectParameterAnnotation.js";
+import { Tr2EffectParameterAnnotation } from "@carbonenginejs/resources/shader/reflection/Tr2EffectParameterAnnotation";
 import { Tr2EffectParameterAnnotationType } from "../../src/global/consts/shader/index.js";
 
 /**

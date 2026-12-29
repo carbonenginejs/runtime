@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {projectShared} from '../../../../../src/resource/formats/gr2/core/shared.js';
-import {buildCmfFromShared} from '../../../../../src/resource/formats/cmf/core/shared.js';
+import {projectShared} from '../../../../../node_modules/@carbonenginejs/resources/src/formats/gr2/core/shared.js';
+import {buildCmfFromShared} from '../../../../../node_modules/@carbonenginejs/resources/src/formats/cmf/core/shared.js';
 import {CjsResManWorker} from '../../../../../src/blue/worker/CjsResManWorker.js';
 
 function fixture() {

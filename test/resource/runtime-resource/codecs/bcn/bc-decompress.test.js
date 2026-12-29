@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { bcDecompress, decodeBlockSlice } from "../../../../../npm/dist/resource/codecs/bcn/index.js";
-import { ImageUtility } from "../../../../../npm/dist/resource/imageio/index.js";
+import { bcDecompress, decodeBlockSlice } from "@carbonenginejs/resources/codecs/bcn";
+import { ImageUtility } from "@carbonenginejs/resources/imageio";
 import { BcDecompress } from "../../../../../npm/dist/trinityal/index.js";
 import { PixelFormat } from "../../../../../npm/dist/trinityal/consts/index.js";
 

@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CompileEffectFile } from "../../src/resource/shader/compiler/core/ShaderCompiler/shaderCompiler.js";
-import { GetPlatformIdString, Platform } from "../../src/resource/shader/compiler/core/platforms.js";
-import { Macro } from "../../src/resource/shader/compiler/core/Macro.js";
-import { CjsFxEffectCompilerWebGL2 } from "../../src/resource/shader/compiler/core/EffectCompilerWebGL2/index.js";
-import { CjsCarbonEffectReader } from "../../src/resource/format/carbonEffect/CjsCarbonEffectReader.js";
-import { readGlslBackendBlock } from "../../src/resource/format/carbonEffect/glslBackendBlock.js";
+import { CompileEffectFile } from "../../node_modules/@carbonenginejs/resources/src/shader/compiler/core/ShaderCompiler/shaderCompiler.js";
+import { GetPlatformIdString, Platform } from "../../node_modules/@carbonenginejs/resources/src/shader/compiler/core/platforms.js";
+import { Macro } from "../../node_modules/@carbonenginejs/resources/src/shader/compiler/core/Macro.js";
+import { CjsFxEffectCompilerWebGL2 } from "../../node_modules/@carbonenginejs/resources/src/shader/compiler/core/EffectCompilerWebGL2/index.js";
+import { CjsCarbonEffectReader } from "@carbonenginejs/resources/format";
+import { readGlslBackendBlock } from "@carbonenginejs/resources/format";
 import { Tr2BufferALWebgl2, DATA_TEXTURE_WIDTH } from "../../npm/dist/trinityal/webgl2/index.js";
 import { ALResult, Tr2BufferDescriptionAL } from "../../npm/dist/trinityal/index.js";
 import { Tr2CpuUsage, Tr2GpuUsage } from "../../npm/dist/trinityal/consts/index.js";

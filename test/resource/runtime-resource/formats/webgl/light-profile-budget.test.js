@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { CjsWebglFormat } from "../../../../../npm/dist/resource/formats/webgl/index.js";
+import { CjsWebglFormat } from "@carbonenginejs/resources/formats/webgl";
 import { clientResources } from "../../../../support/clientResources.js";
 
 /**

@@ -79,7 +79,7 @@ test("every translated platform the resolver can produce is covered", () =>
 
 test("a loaded resource records what its path handed it", async () =>
 {
-  const { CjsCarbonEffectWriter } = await import("../../../npm/dist/resource/format/carbonEffect/CjsCarbonEffectWriter.js");
+  const { CjsCarbonEffectWriter } = await import("@carbonenginejs/resources/format");
   const { buildSyntheticDescription, SYNTHETIC_PERMUTATIONS } =
     await import("./format/carbonEffectSynthetic.js");
   const { Tr2EffectRes } = await import("../../../npm/dist/trinity/shader/Tr2EffectRes.js");

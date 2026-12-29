@@ -1,13 +1,13 @@
 import { prepareResourceFixture, resourceIdentityFixture } from "../support/resourceFixtures.js";
 import "../support/frameLoop.js";
-import { HostBitmap } from "../../npm/dist/resource/imageio/index.js";
+import { HostBitmap } from "@carbonenginejs/resources/imageio";
 import { PixelFormat } from "../../npm/dist/trinityal/consts/index.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Tr2LightManager, Tr2TextureArray, Tr2TextureArrayElement, TriFrustum } from "../../npm/dist/trinity/index.js";
 import { CreateLightRecord } from "../../npm/dist/trinity/eve/lights/lightConversion.js";
 import { Tr2LightProfileRes } from "../../npm/dist/trinity/resources/index.js";
-import { CjsIESFormat } from "../../npm/dist/resource/formats/ies/index.js";
+import { CjsIESFormat } from "@carbonenginejs/resources/formats/ies";
 import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 
 /**

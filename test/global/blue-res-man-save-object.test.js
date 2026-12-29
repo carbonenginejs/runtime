@@ -7,7 +7,7 @@ import { BlackReader } from "../../npm/dist/blue/formats/black/BlackReader.js";
 import { CjsBlueResOutputMemory } from "../../npm/dist/blue/io/CjsBlueResOutputMemory.js";
 import { BLUEERROR } from "../../npm/dist/blue/exposure/consts/index.js";
 import { Tr2Effect } from "../../npm/dist/trinity/index.js";
-import { CjsByteWriter } from "../../npm/dist/resource/format/CjsByteWriter.js";
+import { CjsByteWriter } from "@carbonenginejs/resources/format";
 import { StubResMan } from "../support/stubResMan.js";
 import { clientResources } from "../support/clientResources.js";
 

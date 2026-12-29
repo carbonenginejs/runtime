@@ -5,10 +5,10 @@ import { Worker } from "node:worker_threads";
 import { BeCallbackMan } from "../../npm/dist/blue/services/BlueCallbackMan.js";
 import { BlueResMan } from "../../npm/dist/blue/index.js";
 import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
-import { CjsPngFormat } from "../../npm/dist/resource/formats/png/index.js";
-import { ImageIO } from "../../npm/dist/resource/imageio/index.js";
-import { IMAGE_DECODE_CALLBACK_MODULES, DECODE_BITMAP_CALLBACK } from "../../npm/dist/resource/imageio/imageDecodeCallbacks.js";
-import { HostBitmap, LoadParameters, Metadata } from "../../npm/dist/resource/imageio/index.js";
+import { CjsPngFormat } from "@carbonenginejs/resources/formats/png";
+import { ImageIO } from "@carbonenginejs/resources/imageio";
+import { IMAGE_DECODE_CALLBACK_MODULES, DECODE_BITMAP_CALLBACK } from "@carbonenginejs/resources/imageio/decode-callbacks";
+import { HostBitmap, LoadParameters, Metadata } from "@carbonenginejs/resources/imageio";
 import "../support/frameLoop.js";
 
 

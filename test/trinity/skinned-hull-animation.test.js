@@ -20,8 +20,8 @@ import path from "node:path";
 import test from "node:test";
 
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/index.js";
-import { CjsCmfFormat } from "../../npm/dist/resource/formats/cmf/index.js";
-import { CjsGr2Format } from "../../npm/dist/resource/formats/gr2/index.js";
+import { CjsCmfFormat } from "@carbonenginejs/resources/formats/cmf";
+import { CjsGr2Format } from "@carbonenginejs/resources/formats/gr2";
 import { EveChildContainer, EveChildMesh, EveSpaceObject2, EveUpdateContext, Tr2GrannyAnimation, Tr2RenderContext, Tr2RingBuffer, TriPoolAllocator, TriRenderBatchAccumulator } from "../../npm/dist/trinity/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 

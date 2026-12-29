@@ -9,7 +9,7 @@ import {
 } from "../../../npm/dist/trinityal/webgl2/index.js";
 import { Tr2TextureAL, ALResult, Failed, Tr2BitmapDimensions, Tr2BufferDescriptionAL, Tr2ConstantUsageAL, Tr2ShaderAL } from "../../../npm/dist/trinityal/index.js";
 import { PixelFormat, RenderState, ShaderType, Topology, Tr2CpuUsage, Tr2GpuUsage } from "../../../npm/dist/trinityal/consts/index.js";
-import { writeGlslBackendBlock } from "../../../npm/dist/resource/format/carbonEffect/glslBackendBlock.js";
+import { writeGlslBackendBlock } from "@carbonenginejs/resources/format";
 import { FakeWebgl2 } from "./fakeWebgl2.js";
 import { g_statistics } from "../../../npm/dist/blue/index.js";
 

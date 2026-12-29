@@ -7,8 +7,8 @@ import { TriGeometryRes } from "../../npm/dist/trinity/resources/index.js";
 import { Tr2Mesh } from "../../npm/dist/trinity/index.js";
 import { mat4 } from "../../npm/dist/global/math/mat4.js";
 import { clientResources } from "../support/clientResources.js";
-import { CjsGr2Format } from "../../npm/dist/resource/formats/gr2/index.js";
-import { CjsCmfFormat } from "../../npm/dist/resource/formats/cmf/index.js";
+import { CjsGr2Format } from "@carbonenginejs/resources/formats/gr2";
+import { CjsCmfFormat } from "@carbonenginejs/resources/formats/cmf";
 
 // Real client files through BePaths (test/support/clientResources.js).
 const client = await clientResources();

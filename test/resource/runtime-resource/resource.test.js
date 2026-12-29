@@ -1,6 +1,6 @@
 // The Trinity index hands TriDevice the classes a texture's preparation reaches (TriDevice.registerClasses).
 import "../../../npm/dist/trinity/index.js";
-import { HostBitmap } from "../../../npm/dist/resource/imageio/index.js";
+import { HostBitmap } from "@carbonenginejs/resources/imageio";
 import { PixelFormat } from "../../../npm/dist/trinityal/consts/index.js";
 import assert from "node:assert/strict";
 import { test, beforeEach, afterEach } from "node:test";
@@ -16,9 +16,9 @@ import { classRows } from "../../support/classRows.js";
 import { getRegisteredConstructor } from "../../../npm/dist/blue/exposure/registry.js";
 import { ICacheable } from "../../../npm/dist/blue/index.js";
 import { LOADOBJECT_INIT_FLAG } from "../../../npm/dist/blue/exposure/consts/index.js";
-import * as runtimeResource from "../../../npm/dist/resource/index.js";
+import * as runtimeResource from "@carbonenginejs/resources";
 import { Tr2ImageRes, TriGeometryRes, TriTextureRes, Tr2GrannyStateRes, Tr2LightProfileRes, TriGrannyRes } from "../../../npm/dist/trinity/resources/index.js";
-import { CjsResourceProbe } from "../../../npm/dist/resource/index.js";
+import { CjsResourceProbe } from "@carbonenginejs/resources";
 import { MotherLode, CjsLoadingObject, BlueResMan, BlueAsyncRes, getMotherLodeKey } from "../../../npm/dist/blue/index.js";
 import { Tr2EffectRes } from "../../../npm/dist/trinity/shader/index.js";
 import { LoadData } from "../../support/loadData.js";
@@ -26,7 +26,7 @@ import { RegisterDataFormat, RegisterDataLoader, TestDataRes } from "../../suppo
 import {blue} from "../../../npm/dist/blue/index.js";
 import "../../support/frameLoop.js";
 import { MarkerTag } from "../../support/markerTags.js";
-import { CjsFormat } from "../../../npm/dist/resource/format/CjsFormat.js";
+import { CjsFormat } from "@carbonenginejs/resources/format";
 const { fieldRow, methodRow } = classRows(ClassInfo);
 
 /** A concrete family test double that reads with its class's own format, as a production resource does. */

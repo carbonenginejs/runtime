@@ -3,22 +3,25 @@ import test from "node:test";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-import { BCN_CALLBACK_MODULES } from "../../npm/dist/resource/codecs/bcn/index.js";
+import { BCN_CALLBACK_MODULES } from "@carbonenginejs/resources/codecs/bcn";
 import { compressBitmapAsync } from "../../npm/dist/trinity/core/Tr2DxtCompressor.js";
-import { IMAGE_DECODE_CALLBACK_MODULES } from "../../npm/dist/resource/imageio/imageDecodeCallbacks.js";
+import { IMAGE_DECODE_CALLBACK_MODULES } from "@carbonenginejs/resources/imageio/decode-callbacks";
 import workerBundles from "../../rollup.workers.config.mjs";
 
 // BeCallbackMan imports each registered callback module by URL, in a worker
-// and on the main thread. A module missing from the published files or from a
-// bundled build only shows up at runtime, as a rejected job, so it is checked
-// here. This file never starts BeCallbackMan, as a bare codec user would not.
+// and on the main thread. A module missing from the published files only shows
+// up at runtime, as a rejected job, so it is checked here. The worker entry is
+// the runtime's; the callback modules are the resources package's. This file
+// never starts BeCallbackMan, as a bare codec user would not.
 
 const ROOT = new URL("../../", import.meta.url);
-const manifest = JSON.parse(readFileSync(new URL("package.json", ROOT), "utf8"));
-const published = new Set(Object.values(manifest.exports).filter(value => typeof value === "string"));
+const PACKAGE_ROOT = new URL("node_modules/@carbonenginejs/resources/", ROOT);
+const exported = url => new Set(Object.values(JSON.parse(readFileSync(new URL("package.json", url), "utf8")).exports).filter(value => typeof value === "string"));
+const published = exported(ROOT);
+const packagePublished = exported(PACKAGE_ROOT);
 const bundled = new Set(workerBundles.map(config => config.input.replaceAll("\\", "/")));
 
-test("every registered callback module (bcn, image decode) exists, exports its callback, and is published and bundled", async () =>
+test("every registered callback module (bcn, image decode) exists, exports its callback, and is published", async () =>
 {
   const entry = "./src/blue/worker/blueCallbackManWorkerEntry.js";
   assert.ok(published.has(entry), "the default worker entry is a package export");
@@ -30,11 +33,8 @@ test("every registered callback module (bcn, image decode) exists, exports its c
     assert.ok(existsSync(file), `${name}: ${file} exists`);
     const module = await import(url);
     assert.equal(typeof module.callbacks[name], "function", `${name}: exported as a callback`);
-    // The module is the build's (npm/dist/X); the package exports name its source (./src/X), which the build rewrites.
-    const dist = file.replaceAll("\\", "/").slice(fileURLToPath(ROOT).replaceAll("\\", "/").length);
-    const source = dist.replace("npm/dist/", "./src/");
-    assert.ok(published.has(source), `${name}: ${source} is a package export`);
-    assert.ok([ ...bundled ].some(input => input.endsWith(dist)), `${name}: the worker build bundles ${dist}`);
+    const source = `./${file.replaceAll("\\", "/").slice(fileURLToPath(PACKAGE_ROOT).replaceAll("\\", "/").length)}`;
+    assert.ok(packagePublished.has(source), `${name}: ${source} is an export of the resources package`);
   }
 });
 

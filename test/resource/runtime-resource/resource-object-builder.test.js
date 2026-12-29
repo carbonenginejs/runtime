@@ -10,7 +10,7 @@ import { HoldFrameLoop } from "../../support/frameLoop.js";
 import { LOADOBJECT_INIT_FLAG } from "../../../npm/dist/blue/exposure/consts/index.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
 import { Fixture } from "../../support/blackFixture.js";
-import { CjsFormat } from "../../../npm/dist/resource/format/CjsFormat.js";
+import { CjsFormat } from "@carbonenginejs/resources/format";
 
 // Carbon's LoadObject caches a builder and creates a new object per call
 // (BlueResMan.cpp:653-795).

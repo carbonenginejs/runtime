@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { CjsPsdFormat } from "../../npm/dist/resource/formats/psd/index.js";
-import { ImageIO, HostBitmap, LoadParameters, Metadata, ImageIOResult } from "../../npm/dist/resource/imageio/index.js";
-import { BitmapDimensions } from "../../npm/dist/resource/imageio/index.js";
+import { CjsPsdFormat } from "@carbonenginejs/resources/formats/psd";
+import { ImageIO, HostBitmap, LoadParameters, Metadata, ImageIOResult } from "@carbonenginejs/resources/imageio";
+import { BitmapDimensions } from "@carbonenginejs/resources/imageio";
 import { PixelFormat as F, TextureType } from "../../npm/dist/trinityal/consts/index.js";
 
 ImageIO.registerImageHandler(CjsPsdFormat);

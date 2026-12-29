@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { BitmapDimensions, HostBitmap, ImageIO } from "../../src/resource/imageio/index.js";
+import { BitmapDimensions, HostBitmap, ImageIO } from "@carbonenginejs/resources/imageio";
 import { ClassInfo } from "../../src/blue/exposure/ClassInfo.js";
 
 test("imageio defines none of its classes to Blue", () =>

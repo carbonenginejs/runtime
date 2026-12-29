@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { CjsWebgpuPsoDescription } from "../../../npm/dist/trinityal/webgpu/internal.js";
-import { Tr2RenderStateSetup } from "../../../npm/dist/resource/shader/index.js";
+import { Tr2RenderStateSetup } from "@carbonenginejs/resources/shader";
 import { CjsDofLayerPass, RenderState, Topology } from "../../../npm/dist/trinityal/consts/index.js";
 
 // Carbon's backend describes a pipeline incrementally and resolves it at the

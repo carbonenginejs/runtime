@@ -10,7 +10,7 @@ import { blue } from "../../../npm/dist/blue/index.js";
 import {
     CjsFsd64SchemaDecoder,
     CjsFsd64SchemaReader,
-} from "../../../npm/dist/resource/formats/fsd/index.js";
+} from "@carbonenginejs/resources/formats/fsd";
 
 /**
  * Synthetic audio metadata reader: the runtime ships no FSD schemas, so the

@@ -7,7 +7,7 @@ import "../../npm/dist/trinity/index.js";
 import { Tr2ParticleElementDeclaration, Tr2ParticleSystem, Tr2RuntimeInstanceData } from "../../npm/dist/trinity/index.js";
 import { blue } from "../../npm/dist/blue/index.js";
 import { CjsBlueResOutputMemory } from "../../npm/dist/blue/io/CjsBlueResOutputMemory.js";
-import { CjsCmfFormat } from "../../npm/dist/resource/formats/cmf/index.js";
+import { CjsCmfFormat } from "@carbonenginejs/resources/formats/cmf";
 
 const { POSITION, VELOCITY, CUSTOM } = Tr2ParticleElementDeclaration.Type;
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsOpenTypeFormat } from "../../npm/dist/resource/formats/opentype/index.js";
+import { CjsOpenTypeFormat } from "@carbonenginejs/resources/formats/opentype";
 import { clientResources } from "../support/clientResources.js";
 
 // Expected outlines are FreeType 2.13.2's, measured with FT_LOAD_DEFAULT

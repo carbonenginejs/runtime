@@ -22,8 +22,8 @@
 //   node scripts/resource/verifyGeometryCorpus.js --prefix res:/ --progress 500
 //
 // The build is pinned rather than "latest", so reruns remain comparable.
-import { CjsGr2Format } from "../../src/resource/formats/gr2/index.js";
-import { buildCmfFromRaw } from "../../src/resource/formats/gr2/core/targets.js";
+import { CjsGr2Format } from "@carbonenginejs/resources/formats/gr2";
+import { buildCmfFromRaw } from "../../node_modules/@carbonenginejs/resources/src/formats/gr2/core/targets.js";
 import { CarbonVertexElements } from "../../src/trinity/core/vertex/vertexUsage.js";
 import { Tr2EffectStateManager } from "../../src/trinity/shader/Tr2EffectStateManager.js";
 import { WebgpuVertexFormat } from "../../src/trinityal/webgpu/core/vertexFormat.js";

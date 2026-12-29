@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { EveSpaceScene, Tr2Effect, Tr2TextureReference } from "../../npm/dist/trinity/index.js";
 import { Tr2VariableStore } from "../../npm/dist/trinity/core/variable/Tr2VariableStore.js";
 import { TriVariableContentType } from "../../npm/dist/trinity/generated/trinityCore/enums.js";
-import { ShaderStageType } from "../../npm/dist/resource/shader/index.js";
+import { ShaderStageType } from "@carbonenginejs/resources/shader";
 
 const { PIXEL_SHADER } = ShaderStageType;
 

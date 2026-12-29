@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { color as rootColor, mesh, num, quat, tangent, vec3 as rootVec3, vec4 as rootVec4, vertex } from "../../../npm/dist/index.js";
-import { isArrayLike } from "../../../npm/dist/resource/format/is.js";
+import { isArrayLike } from "../../../node_modules/@carbonenginejs/resources/src/format/is.js";
 import { mesh as subMesh } from "../../../npm/dist/global/math/mesh.js";
 import { perlin1DCarbon, createPerlinNoise1D, perlin1, perlin1D } from "../../../npm/dist/global/math/noise.js";
 import { cubicHermite, cubicHermiteDerivative } from "../../../npm/dist/global/math/num.js";

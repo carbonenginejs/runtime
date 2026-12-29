@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Tr2GrannyAnimation } from "../../npm/dist/trinity/core/animation/Tr2GrannyAnimation.js";
-import { blendAdditivePose, blendPoses } from "../../npm/dist/resource/formats/cmf/core/animation.js";
+import { blendAdditivePose, blendPoses } from "../../node_modules/@carbonenginejs/resources/src/formats/cmf/core/animation.js";
 import { vec3 } from "../../npm/dist/global/math/vec3.js";
 
 

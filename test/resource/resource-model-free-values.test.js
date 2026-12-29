@@ -1,8 +1,8 @@
 import { readEffectFixture } from "../support/resourceFixtures.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CjsCarbonEffectReader } from "../../npm/dist/resource/format/carbonEffect/CjsCarbonEffectReader.js";
-import { CjsCarbonEffectWriter } from "../../npm/dist/resource/format/carbonEffect/CjsCarbonEffectWriter.js";
+import { CjsCarbonEffectReader } from "@carbonenginejs/resources/format";
+import { CjsCarbonEffectWriter } from "@carbonenginejs/resources/format";
 import { Tr2EffectRes } from "../../npm/dist/trinity/shader/Tr2EffectRes.js";
 import { Tr2Shader } from "../../npm/dist/trinity/shader/Tr2Shader.js";
 import { clientResources } from "../support/clientResources.js";

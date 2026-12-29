@@ -7,7 +7,7 @@
 // luminance into its 16x16 tile's 64 bins, then the tiles summed.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CjsWebgpuFormat } from "../../../../../npm/dist/resource/formats/webgpu/index.js";
+import { CjsWebgpuFormat } from "@carbonenginejs/resources/formats/webgpu";
 import { clientResources } from "../../../../support/clientResources.js";
 import { getDevice, releaseDevice } from "../../../../shadercompiler/support/dawn.js";
 

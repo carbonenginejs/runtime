@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsCmfFormat } from "../../../../../src/resource/formats/cmf/index.js";
-import { CjsGr2Format } from "../../../../../src/resource/formats/gr2/index.js";
-import { decompressBitKnit2 } from "../../../../../src/resource/formats/gr2/core/bitknit2.js";
+import { CjsCmfFormat } from "@carbonenginejs/resources/formats/cmf";
+import { CjsGr2Format } from "@carbonenginejs/resources/formats/gr2";
+import { decompressBitKnit2 } from "../../../../../node_modules/@carbonenginejs/resources/src/formats/gr2/core/bitknit2.js";
 import { packTangentFrames } from "../../../../../src/global/math/tangent.js";
 
 function crc32(bytes, start)

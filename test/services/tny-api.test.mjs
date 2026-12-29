@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { Tny } from "../../npm/dist/wrap/services/Tny.js";
 import { TnyServiceAPI } from "../../npm/dist/wrap/services/TnyServiceAPI.js";
-import { CjsIndexedDBStorage } from "../../npm/dist/resource/storage/index.js";
+import { CjsIndexedDBStorage } from "@carbonenginejs/resources/storage";
 
 test("API results survive owners, isolate builds, and reject actual-build fallback", async () =>
 {

@@ -5,14 +5,14 @@ import { readFile, stat } from "node:fs/promises";
 
 import { CjsWebgpuRenderContextAL } from "../../../npm/dist/trinityal/webgpu/internal.js";
 import { CjsWebgpuDevice } from "../../../npm/dist/trinityal/webgpu/index.js";
-import { Tr2RenderStateSetup } from "../../../npm/dist/resource/shader/index.js";
+import { Tr2RenderStateSetup } from "@carbonenginejs/resources/shader";
 import { PixelFormat, Tr2CpuUsage, Tr2GpuUsage, ShaderType, Topology } from "../../../npm/dist/trinityal/consts/index.js";
-import { writeBackendBlock } from "../../../npm/dist/resource/format/index.js";
+import { writeBackendBlock } from "@carbonenginejs/resources/format";
 import { Tr2BitmapDimensions, Tr2BufferDescriptionAL, ALResult } from "../../../npm/dist/trinityal/index.js";
-import { buildEffectPackage } from "../../../npm/dist/resource/formats/webgpu/core/packageEffect.js";
-import { readEffectAnalysis } from "../../../npm/dist/resource/formats/webgpu/core/effectAnalysis.js";
-import { buildEffectAnalysis } from "../../../npm/dist/resource/formats/webgpu/core/helpers.js";
-import { BorderColorLiteral } from "../../../npm/dist/resource/formats/webgpu/core/wgsl/emulatedAddressing.js";
+import { buildEffectPackage } from "../../../node_modules/@carbonenginejs/resources/src/formats/webgpu/core/packageEffect.js";
+import { readEffectAnalysis } from "../../../node_modules/@carbonenginejs/resources/src/formats/webgpu/core/effectAnalysis.js";
+import { buildEffectAnalysis } from "../../../node_modules/@carbonenginejs/resources/src/formats/webgpu/core/helpers.js";
+import { BorderColorLiteral } from "../../../node_modules/@carbonenginejs/resources/src/formats/webgpu/core/wgsl/emulatedAddressing.js";
 
 // A ship pattern draw, end to end: the real quadv5 effect translated to WGSL,
 // resource bindings carrying the sampler EveSOF's pattern override puts on

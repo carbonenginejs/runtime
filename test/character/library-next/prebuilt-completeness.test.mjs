@@ -4,7 +4,7 @@ import { classes, runtime } from "./support.mjs";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
 const { BlueResMan, blue } = await runtime("blue/index.js");
-const { CjsYamlFormat } = await runtime("resource/formats/yaml/CjsYamlFormat.js");
+const { CjsYamlFormat } = await import("@carbonenginejs/resources/formats/yaml");
 
 test("incomplete prebuilt fails before replacing the live library or its lazy source route", async t =>
 {

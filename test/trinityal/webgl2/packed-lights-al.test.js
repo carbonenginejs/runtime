@@ -4,7 +4,7 @@ import { Tr2RenderContextALWebgl2, Tr2ShaderALWebgl2 } from "../../../npm/dist/t
 import { ALResult, Tr2BufferDescriptionAL, Tr2ShaderAL } from "../../../npm/dist/trinityal/index.js";
 import { g_statistics } from "../../../npm/dist/blue/index.js";
 import { PixelFormat, ShaderType, Topology, Tr2CpuUsage, Tr2GpuUsage } from "../../../npm/dist/trinityal/consts/index.js";
-import { writeGlslBackendBlock } from "../../../npm/dist/resource/format/carbonEffect/glslBackendBlock.js";
+import { writeGlslBackendBlock } from "@carbonenginejs/resources/format";
 import { FakeWebgl2 } from "./fakeWebgl2.js";
 
 // Tr2MemoryCounterAL.cpp:8: the texture total, as a frame's capture gives it.

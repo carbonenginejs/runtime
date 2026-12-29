@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { CjsDxbcFormat } from "../../../../../npm/dist/resource/formats/dxbc/index.js";
-import { CjsWebglFormat } from "../../../../../npm/dist/resource/formats/webgl/index.js";
+import { CjsDxbcFormat } from "@carbonenginejs/resources/formats/dxbc";
+import { CjsWebglFormat } from "@carbonenginejs/resources/formats/webgl";
 import { clientResources } from "../../../../support/clientResources.js";
 import {
     buildComparisonSamplePixelDxbc,

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Tr2FontManager, Tr2FontMeasurer, TR2_FONT_FALLBACK } from '../../npm/dist/trinity/index.js';
 import * as fontModule from '../../npm/dist/trinity/font/Tr2FontManager.js';
-import { CjsOpenTypeFormat } from '../../npm/dist/resource/formats/opentype/index.js';
+import { CjsOpenTypeFormat } from '@carbonenginejs/resources/formats/opentype';
 import { clientResources } from '../support/clientResources.js';
 import { trinity } from "../../npm/dist/trinity/CjsTrinity.js";
 import { InitializeTrinityStub } from "../support/trinityStub.js";

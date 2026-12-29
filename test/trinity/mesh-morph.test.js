@@ -316,7 +316,7 @@ test("a write that names nothing does not throw away the geometry", async () =>
 
 test("shared CMF conversion preserves duplicate names and independent morph buffers", async () =>
 {
-  const { CjsCmfFormat } = await import("../../npm/dist/resource/formats/cmf/index.js");
+  const { CjsCmfFormat } = await import("@carbonenginejs/resources/formats/cmf");
   const positions = new Float32Array([ 0, 0, 0, 1, 0, 0, 0, 1, 0 ]);
   const first = positions.slice();
   const last = positions.slice();

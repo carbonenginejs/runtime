@@ -4,9 +4,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { CjsOggFormat } from "../../../../../src/resource/formats/ogg/index.js";
-import * as CjsOggFormatModule from "../../../../../src/resource/formats/ogg/index.js";
-import { dctIv, imdct, vorbisWindowSlope } from "../../../../../src/resource/formats/ogg/core/imdct.js";
+import { CjsOggFormat } from "@carbonenginejs/resources/formats/ogg";
+import * as CjsOggFormatModule from "@carbonenginejs/resources/formats/ogg";
+import { dctIv, imdct, vorbisWindowSlope } from "../../../../../node_modules/@carbonenginejs/resources/src/formats/ogg/core/imdct.js";
 
 const FIXTURES = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "fixtures", "ogg");
 

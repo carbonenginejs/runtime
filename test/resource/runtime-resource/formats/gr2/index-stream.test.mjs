@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs';
 
-import {projectShared} from '../../../../../npm/dist/resource/formats/gr2/core/shared.js';
-import {buildCmfFromShared} from '../../../../../npm/dist/resource/formats/cmf/core/shared.js';
-import {packGraphBuffers} from '../../../../../npm/dist/resource/formats/cmf/core/pack.js';
+import {projectShared} from '../../../../../node_modules/@carbonenginejs/resources/src/formats/gr2/core/shared.js';
+import {buildCmfFromShared} from '../../../../../node_modules/@carbonenginejs/resources/src/formats/cmf/core/shared.js';
+import {packGraphBuffers} from '../../../../../node_modules/@carbonenginejs/resources/src/formats/cmf/core/pack.js';
 import { TriGeometryRes } from '../../../../../npm/dist/trinity/resources/geometry/TriGeometryRes.js';
 
 function fixture(wide = false) {
@@ -80,8 +80,8 @@ test('retains ungrouped meshes and validates orphan triangle indices', () => {
 });
 
 test('Granny writer preserves topology order, orphan triangles and group offsets', async () => {
-  const {writeSharedGr2} = await import('../../../../../npm/dist/resource/formats/gr2/core/writer.js');
-  const {readGr2Raw} = await import('../../../../../npm/dist/resource/formats/gr2/core/reader.js');
+  const {writeSharedGr2} = await import('../../../../../node_modules/@carbonenginejs/resources/src/formats/gr2/core/writer.js');
+  const {readGr2Raw} = await import('../../../../../node_modules/@carbonenginejs/resources/src/formats/gr2/core/reader.js');
   for (const wide of [false, true]) {
     const {raw, stream} = fixture(wide);
     const bytes = writeSharedGr2(projectShared(raw, 7));
@@ -93,7 +93,7 @@ test('Granny writer preserves topology order, orphan triangles and group offsets
 });
 
 test('real Granny retains every native index through projection and upload packing', {skip: !process.env.CJS_PLACEABLE_GEOMETRY}, async () => {
-  const {readGr2Raw} = await import('../../../../../npm/dist/resource/formats/gr2/core/reader.js');
+  const {readGr2Raw} = await import('../../../../../node_modules/@carbonenginejs/resources/src/formats/gr2/core/reader.js');
   const data = fs.readFileSync(process.env.CJS_PLACEABLE_GEOMETRY);
   const parsed = readGr2Raw(data);
   const shared = projectShared(parsed.fileInfo, parsed.version);

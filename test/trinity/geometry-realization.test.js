@@ -7,7 +7,7 @@ import { Tr2SuballocatedBufferAllocation } from "../../npm/dist/trinity/core/dev
 import { CreateLodAllocations, RealizeBatchGeometry, SharedGeometryBuffer } from "../../npm/dist/trinity/core/mesh/TriGeometryResAllocations.js";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/index.js";
 import { TriGrannyRes } from "../../npm/dist/trinity/resources/index.js";
-import { CjsGr2Format } from "../../npm/dist/resource/formats/gr2/index.js";
+import { CjsGr2Format } from "@carbonenginejs/resources/formats/gr2";
 import { Tr2BufferAL, Tr2BufferALStub } from "../../npm/dist/trinityal/index.js";
 import { Tr2GpuUsage } from "../../npm/dist/trinityal/consts/index.js";
 import { ALResult } from "../../npm/dist/trinityal/index.js";

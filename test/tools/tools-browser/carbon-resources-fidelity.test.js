@@ -5,7 +5,7 @@ import {
     VersionInternal, ResourceGroupMergeParams, StatusSettings, CallbackSettings, ParameterInfo, Parameter
 } from "../../../src/tools/fileindex/carbon/index.js";
 
-import { CjsResFileIndexFormat } from "../../../src/resource/formats/resfileindex/CjsResFileIndexFormat.js";
+import { CjsResFileIndexFormat } from "@carbonenginejs/resources/formats/resfileindex";
 
 // Each test pins one behaviour of Carbon's resources/ source, citing the
 // Carbon lines it follows.

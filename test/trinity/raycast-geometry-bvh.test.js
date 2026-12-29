@@ -10,8 +10,8 @@ import { test, beforeEach, afterEach } from "node:test";
 import { blue, BlueResMan } from "../../npm/dist/blue/index.js";
 import { TriGeometryRes, Tr2RaycastGeometryRes } from "../../npm/dist/trinity/resources/geometry/index.js";
 import { BoundingVolumeHierarchy, EveChildMesh } from "../../npm/dist/trinity/index.js";
-import { CjsCmfFormat } from "../../npm/dist/resource/formats/cmf/index.js";
-import { CjsGr2Format } from "../../npm/dist/resource/formats/gr2/index.js";
+import { CjsCmfFormat } from "@carbonenginejs/resources/formats/cmf";
+import { CjsGr2Format } from "@carbonenginejs/resources/formats/gr2";
 import { configureResourceManager } from "../support/configuredResMan.js";
 import "../support/frameLoop.js";
 

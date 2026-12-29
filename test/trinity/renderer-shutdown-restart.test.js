@@ -5,9 +5,9 @@ import { MainStubContext } from "../support/stubContext.js";
 import { Tr2Effect, Tr2Renderer } from "../../npm/dist/trinity/index.js";
 import { Tr2EffectRes, Tr2EffectStateManager } from "../../npm/dist/trinity/shader/index.js";
 import { SetEffectPathDefaults } from "../../npm/dist/trinity/shader/effectPath.js";
-import { CompileEffectFile } from "../../npm/dist/resource/shader/compiler/core/ShaderCompiler/shaderCompiler.js";
-import { CjsFxEffectCompilerWebGPU } from "../../npm/dist/resource/shader/compiler/core/EffectCompilerWebGPU/index.js";
-import { Platform } from "../../npm/dist/resource/shader/compiler/core/platforms.js";
+import { CompileEffectFile } from "../../node_modules/@carbonenginejs/resources/src/shader/compiler/core/ShaderCompiler/shaderCompiler.js";
+import { CjsFxEffectCompilerWebGPU } from "../../node_modules/@carbonenginejs/resources/src/shader/compiler/core/EffectCompilerWebGPU/index.js";
+import { Platform } from "../../node_modules/@carbonenginejs/resources/src/shader/compiler/core/platforms.js";
 import { readLibraryFile } from "../../scripts/shadercompiler/compile-library.mjs";
 
 const compiled = new Map();

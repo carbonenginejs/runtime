@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { Tr2Effect, Tr2Vector4Parameter } from "../../npm/dist/trinity/shader/index.js";
-import { ShaderStageType } from "../../npm/dist/resource/shader/index.js";
+import { ShaderStageType } from "@carbonenginejs/resources/shader";
 import { UseMainStubContext } from "../support/stubContext.js";
 import { TriStorageFlags } from "../../npm/dist/global/consts/graphics/trinityEnums.js";
 

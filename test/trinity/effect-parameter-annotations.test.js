@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import "../../npm/dist/blue/index.js";
 import { CjsShaderAnnotationsUI, Tr2Effect, Tr2Shader, Tr2Vector4Parameter } from "../../npm/dist/trinity/shader/index.js";
-import { Tr2EffectParameterAnnotation } from "../../npm/dist/resource/shader/reflection/Tr2EffectParameterAnnotation.js";
+import { Tr2EffectParameterAnnotation } from "@carbonenginejs/resources/shader/reflection/Tr2EffectParameterAnnotation";
 
 const Type = Tr2EffectParameterAnnotation.Type;
 

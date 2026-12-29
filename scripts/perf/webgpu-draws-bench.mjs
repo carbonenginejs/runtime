@@ -8,9 +8,9 @@
 import { createHash } from "node:crypto";
 import { CjsWebgpuRenderContextAL } from "../../npm/dist/trinityal/webgpu/internal.js";
 import { CjsWebgpuDevice } from "../../npm/dist/trinityal/webgpu/index.js";
-import { Tr2RenderStateSetup } from "../../npm/dist/resource/shader/index.js";
+import { Tr2RenderStateSetup } from "@carbonenginejs/resources/shader";
 import { PixelFormat, Tr2CpuUsage, Tr2GpuUsage, ShaderType, Topology } from "../../npm/dist/trinityal/consts/index.js";
-import { writeBackendBlock } from "../../npm/dist/resource/format/index.js";
+import { writeBackendBlock } from "@carbonenginejs/resources/format";
 import { Tr2BufferDescriptionAL, Tr2BitmapDimensions } from "../../npm/dist/trinityal/index.js";
 
 const DRAWS = +(process.env.DRAWS || 400), PROGRAMS = +(process.env.PROGRAMS || 4), MATERIALS = +(process.env.MATERIALS || 24);

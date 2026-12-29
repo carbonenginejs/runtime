@@ -8,7 +8,7 @@
  * states, and a raytracing library with both stage-data blocks.
  */
 
-import { CARBON_ANNOTATION_TYPE } from "../../../../src/resource/format/carbonEffect/carbonEffectRecords.js";
+import { CARBON_ANNOTATION_TYPE } from "@carbonenginejs/resources/format";
 
 /**
  * Builds a string reference in the shape the record reader produces.

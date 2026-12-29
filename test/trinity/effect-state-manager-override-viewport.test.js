@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { Tr2EffectStateManager, Tr2Shader } from "../../npm/dist/trinity/shader/index.js";
 import { Tr2RenderContext } from "../../npm/dist/trinity/core/index.js";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
-import { programBytesKey } from "../../npm/dist/resource/shader/reflection/carbonRecordFields.js";
+import { programBytesKey } from "../../node_modules/@carbonenginejs/resources/src/shader/reflection/carbonRecordFields.js";
 
 // registerShader takes the bytes' key that the effect read path works out (programBytesKey).
 const registerShader = (type, bytes, ...rest) => Tr2EffectStateManager.registerShader(type, bytes, bytes ? programBytesKey(bytes) : "", ...rest);

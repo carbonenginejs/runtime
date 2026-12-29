@@ -11,7 +11,7 @@ import { DescribeBitmap, RealizeTexture } from "../../../npm/dist/trinity/core/T
 import { Tr2BaseDeviceResourceAL, Tr2TextureAL, ALResult, Tr2BitmapDimensions, Tr2MsaaDesc, Tr2SubresourceData } from "../../../npm/dist/trinityal/index.js";
 import { PixelFormat, TextureType, Tr2CpuUsage, Tr2GpuUsage } from "../../../npm/dist/trinityal/consts/index.js";
 
-import { HostBitmap } from "../../../npm/dist/resource/imageio/index.js";
+import { HostBitmap } from "@carbonenginejs/resources/imageio";
 import "../../support/frameLoop.js";
 
 // Carbon creates a texture with one Tr2SubresourceData per (mip, layer),

@@ -1,21 +1,20 @@
-import { CjsBmpFormat } from "../../npm/dist/resource/formats/bmp/index.js";
-import { CjsGifFormat } from "../../npm/dist/resource/formats/gif/index.js";
-import { CjsJpegFormat } from "../../npm/dist/resource/formats/jpeg/index.js";
-import { CjsPngFormat } from "../../npm/dist/resource/formats/png/index.js";
-import { CjsPsdFormat } from "../../npm/dist/resource/formats/psd/index.js";
-import { CjsTgaFormat } from "../../npm/dist/resource/formats/tga/index.js";
-import { CjsVtaFormat } from "../../npm/dist/resource/formats/vta/index.js";
+import { CjsBmpFormat } from "@carbonenginejs/resources/formats/bmp";
+import { CjsGifFormat } from "@carbonenginejs/resources/formats/gif";
+import { CjsJpegFormat } from "@carbonenginejs/resources/formats/jpeg";
+import { CjsPngFormat } from "@carbonenginejs/resources/formats/png";
+import { CjsPsdFormat } from "@carbonenginejs/resources/formats/psd";
+import { CjsTgaFormat } from "@carbonenginejs/resources/formats/tga";
+import { CjsVtaFormat } from "@carbonenginejs/resources/formats/vta";
 
 import assert from "node:assert/strict";
 import test from "node:test";
 import { buildVta } from "../support/vtaFixture.js";
 
-import { ImageIO, HostBitmap, LoadParameters, ImageIOResult, Metadata } from "../../npm/dist/resource/imageio/index.js";
-import { CjsDdsFormat } from "../../npm/dist/resource/formats/dds/index.js";
+import { ImageIO, HostBitmap, LoadParameters, ImageIOResult, Metadata } from "@carbonenginejs/resources/imageio";
+import { CjsDdsFormat } from "@carbonenginejs/resources/formats/dds";
 import { PixelFormat as F, TextureType } from "../../npm/dist/trinityal/consts/index.js";
 import { blue, BlueResMan } from "../../npm/dist/blue/index.js";
-import { MarkerTag } from "../support/markerTags.js";
-import { CjsFormat } from "../../npm/dist/resource/format/CjsFormat.js";
+import { CjsFormat } from "@carbonenginejs/resources/format";
 
 // The composing application registers each codec with ImageIO.
 for (const Format of [ CjsBmpFormat, CjsDdsFormat, CjsGifFormat, CjsJpegFormat, CjsPngFormat, CjsPsdFormat, CjsTgaFormat, CjsVtaFormat ])
@@ -169,7 +168,7 @@ test("a block-compressed read decodes when a caller asks for RGBA or BGRA", () =
 
 test("PNG reads into a HostBitmap through the async path, as BGRA", async () =>
 {
-  const { CjsPngFormat } = await import("../../npm/dist/resource/formats/png/index.js");
+  const { CjsPngFormat } = await import("@carbonenginejs/resources/formats/png");
   const png = await CjsPngFormat.writeAsync({ width: 1, height: 1, data: new Uint8Array([ 10, 20, 30, 40 ]) });
 
   const sync = ImageIO.readImage(png, new LoadParameters("a.png"), new HostBitmap());
@@ -329,9 +328,3 @@ test("ImageIO refuses non-image formats and keeps Carbon's first-registered look
   assert.equal(ImageIO.getImageHandler("order"), FirstImage, "re-registering does not reorder");
 });
 
-test("ImageIO's adaptations are recorded in schema metadata", () =>
-{
-  for (const name of [ "registerImageHandler", "readImage", "readImageAsync", "isSaveSupported", "saveImage" ])
-    assert.equal(MarkerTag("ImageIO", name), "adapted");
-  assert.equal(MarkerTag("ImageIO", "getImageHandler"), "adapted");
-});

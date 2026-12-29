@@ -12,7 +12,7 @@ const {CjsAvatarFactory} = await runtime("character/avatar/CjsAvatarFactory.js")
 const {CjsAvatarDefinition} = await runtime("character/avatar/CjsAvatarDefinition.js");
 const {CjsAvatarPart} = await runtime("character/avatar/CjsAvatarPart.js");
 const {CjsAvatarNextBuildData} = await runtime("character/avatar/library-next/CjsAvatarNextBuildData.js");
-const {CjsYamlFormat} = await runtime("resource/formats/yaml/CjsYamlFormat.js");
+const {CjsYamlFormat} = await import("@carbonenginejs/resources/formats/yaml");
 const resources = await clientResources();
 const selected = {archetype:"aashape",topOuter:"shirtmilf01_lightgrey",outer:"spacesuit_01_top_f_white"};
 

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { Tr2EffectStateManager } from "../../npm/dist/trinity/shader/index.js";
-import { programBytesKey } from "../../npm/dist/resource/shader/reflection/carbonRecordFields.js";
+import { programBytesKey } from "../../node_modules/@carbonenginejs/resources/src/shader/reflection/carbonRecordFields.js";
 
 // registerShader takes the bytes' key that the effect read path works out (programBytesKey).
 const registerShader = (type, bytes, ...rest) => Tr2EffectStateManager.registerShader(type, bytes, bytes ? programBytesKey(bytes) : "", ...rest);

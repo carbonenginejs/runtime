@@ -2,14 +2,14 @@ import { configureResourceManager } from "../../../support/configuredResMan.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { CjsCarbonEffectWriter } from "../../../../npm/dist/resource/format/carbonEffect/CjsCarbonEffectWriter.js";
+import { CjsCarbonEffectWriter } from "@carbonenginejs/resources/format";
 import { buildSyntheticDescription, SYNTHETIC_PERMUTATIONS } from "../format/carbonEffectSynthetic.js";
 import { BlueResMan } from "../../../../npm/dist/blue/index.js";
 import { BeCallbackMan } from "../../../../npm/dist/blue/services/BlueCallbackMan.js";
 import { Tr2EffectRes } from "../../../../npm/dist/trinity/shader/Tr2EffectRes.js";
-import { EFFECT_TRANSLATORS, TranslateEffect } from "../../../../npm/dist/resource/shader/effectTranslateCallbacks.js";
-import { TRANSLATE_EFFECT_CALLBACK } from "../../../../npm/dist/resource/shader/effectTranslateJob.js";
-import { getWgslDeviceFeatures } from "../../../../npm/dist/resource/format/carbonEffect/wgslDeviceFeatures.js";
+import { EFFECT_TRANSLATORS, TranslateEffect } from "@carbonenginejs/resources/shader/effect-translate-callbacks";
+import { TRANSLATE_EFFECT_CALLBACK } from "@carbonenginejs/resources/shader/effect-translate-job";
+import { getWgslDeviceFeatures } from "@carbonenginejs/resources/format/wgsl-device-features";
 import "../../../support/frameLoop.js";
 
 // Carbon runs a resource's DoLoad on resMan's background queue, which is

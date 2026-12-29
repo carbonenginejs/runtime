@@ -4,7 +4,7 @@ import { classes, runtime } from "./support.mjs";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
 const { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } = await runtime("blue/index.js");
-const { CjsYamlFormat } = await runtime("resource/formats/yaml/CjsYamlFormat.js");
+const { CjsYamlFormat } = await import("@carbonenginejs/resources/formats/yaml");
 await runtime("trinity/index.js");
 const root = "res:/graphics/character/female/paperdoll/";
 

@@ -5,12 +5,12 @@ import { readFileSync } from "node:fs";
 import { Worker } from "node:worker_threads";
 // The Trinity index hands TriDevice the classes a texture's preparation reaches (TriDevice.registerClasses).
 import "../../npm/dist/trinity/index.js";
-import { compressMasked } from "../../npm/dist/resource/codecs/bcn/core/libsquish.js";
-import { CjsDdsFormat as DDS } from "../../npm/dist/resource/formats/dds/index.js";
-import * as BCN from "../../npm/dist/resource/codecs/bcn/index.js";
-import { BitmapDimensions, HostBitmap } from "../../npm/dist/resource/imageio/index.js";
+import { compressMasked } from "../../node_modules/@carbonenginejs/resources/src/codecs/bcn/core/libsquish.js";
+import { CjsDdsFormat as DDS } from "@carbonenginejs/resources/formats/dds";
+import * as BCN from "@carbonenginejs/resources/codecs/bcn";
+import { BitmapDimensions, HostBitmap } from "@carbonenginejs/resources/imageio";
 import { TextureType as T } from "../../npm/dist/trinityal/consts/index.js";
-import { getRawDataSize } from "../../npm/dist/resource/codecs/bcn/index.js";
+import { getRawDataSize } from "@carbonenginejs/resources/codecs/bcn";
 import { Tr2DxtCompressControl, Tr2DxtCompressor, Tr2HostBitmap, compressBitmapAsync } from "../../npm/dist/trinity/core/index.js";
 import { Tr2TexturePipeline, Tr2TexturePipelineStepLoad, Tr2TexturePipelineStepCompress } from "../../npm/dist/trinity/resources/texture/index.js";
 import { TriTextureRes, Tr2ImageRes } from "../../npm/dist/trinity/resources/texture/index.js";

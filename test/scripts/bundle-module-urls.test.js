@@ -78,14 +78,7 @@ test("the worker entries the bundle once missed are among the modules found", ()
   const found = new Set(modules.map(module => module.relative));
   for (const expected of [
     "blue/worker/CjsResManWorkerLoader.js",
-    "blue/services/BlueCallbackMan.js",
-    "resource/codecs/bcn/carbon/dxtCompressionAsync.js",
-    "resource/imageio/imageDecodeCallbacks.js",
-    "resource/formats/dds/CjsDdsFormat.js",
-    "resource/formats/gr2/CjsGr2Format.js",
-    "resource/formats/fsd/CjsFsdFormat.js",
-    "resource/formats/sqlite/CjsSqliteFormat.js",
-    "resource/formats/jsonl/CjsJsonlFormat.js"
+    "blue/services/BlueCallbackMan.js"
   ])
   {
     assert.ok(found.has(expected), `${expected} uses its module URL`);

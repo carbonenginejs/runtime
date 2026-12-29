@@ -5,7 +5,7 @@ import "../../npm/dist/trinity/index.js";
 import "../../npm/dist/sof/index.js";
 import { BlackWriter } from "../../npm/dist/blue/formats/black/BlackWriter.js";
 import { BlackReader } from "../../npm/dist/blue/formats/black/BlackReader.js";
-import { CjsByteWriter } from "../../npm/dist/resource/format/CjsByteWriter.js";
+import { CjsByteWriter } from "@carbonenginejs/resources/format";
 import { blue } from "../../npm/dist/blue/index.js";
 import { BlueMemberIterator } from "../../npm/dist/blue/exposure/BlueMemberIterator.js";
 import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";

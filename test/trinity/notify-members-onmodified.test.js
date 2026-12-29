@@ -6,7 +6,7 @@ import { getClassRegistrations } from "../../npm/dist/blue/exposure/registry.js"
 import "../../npm/dist/trinity/index.js";
 import "../../npm/dist/sof/index.js";
 import "../../npm/dist/audio/index.js";
-import "../../npm/dist/resource/index.js";
+import "@carbonenginejs/resources";
 import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 
 import { EDITFLAGS } from "../../npm/dist/blue/exposure/consts/index.js";

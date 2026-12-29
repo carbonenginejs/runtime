@@ -286,7 +286,7 @@ test("Initialize joins an in-flight acquisition rather than selecting twice", as
 
 test("registered settings negotiate before publication and effects reach their selected owner", async t =>
 {
-    const { CjsWebgpuFormat } = await import("../../../npm/dist/resource/formats/webgpu/CjsWebgpuFormat.js");
+    const { CjsWebgpuFormat } = await import("@carbonenginejs/resources/formats/webgpu");
     const original = Tr2PlatformInfo.webgpuTextureCompressionBC;
     t.after(() => { Tr2PlatformInfo.webgpuTextureCompressionBC = original; });
     const descriptors = [];

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PixelFormat } from "../../../npm/dist/trinityal/consts/index.js";
-import { HostBitmap } from "../../../npm/dist/resource/imageio/index.js";
+import { HostBitmap } from "@carbonenginejs/resources/imageio";
 // ExecuteFromScript makes its bitmaps through Blue's class registry (Carbon's CreateInstance), so the class must be defined.
 import "../../../npm/dist/trinity/core/Tr2HostBitmap.js";
 import {
@@ -17,7 +17,7 @@ import {
 } from "../../../npm/dist/trinity/resources/index.js";
 import { MarkerTag } from "../../support/markerTags.js";
 import { BeCallbackMan } from "../../../npm/dist/blue/services/BlueCallbackMan.js";
-import { CONVERT_BITMAP_CALLBACK, IMAGE_DECODE_CALLBACK_MODULES } from "../../../npm/dist/resource/imageio/imageDecodeCallbacks.js";
+import { CONVERT_BITMAP_CALLBACK, IMAGE_DECODE_CALLBACK_MODULES } from "@carbonenginejs/resources/imageio/decode-callbacks";
 import { ClassInfo } from "../../../npm/dist/blue/exposure/ClassInfo.js";
 
 import { classRows } from "../../support/classRows.js";

@@ -3,7 +3,7 @@
 // again for a CPU reader, and the bitmap then stays until the texture shuts down. ALWAYS keeps it.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { HostBitmap } from "../../npm/dist/resource/imageio/index.js";
+import { HostBitmap } from "@carbonenginejs/resources/imageio";
 import { blue, BlueResMan } from "../../npm/dist/blue/index.js";
 import { MotherLode } from "../../npm/dist/blue/resman/MotherLode.js";
 import { PixelFormat } from "../../npm/dist/trinityal/consts/index.js";

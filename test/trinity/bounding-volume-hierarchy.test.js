@@ -6,8 +6,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BoundingVolumeHierarchy, IntersectTriXM } from "../../npm/dist/trinity/index.js";
 import { ITr2DebugRenderer2, Tr2DebugColor, Tr2DebugObjectReference } from "../../npm/dist/blue/index.js";
-import { CjsCmfFormat } from "../../npm/dist/resource/formats/cmf/index.js";
-import { CjsGr2Format } from "../../npm/dist/resource/formats/gr2/index.js";
+import { CjsCmfFormat } from "@carbonenginejs/resources/formats/cmf";
+import { CjsGr2Format } from "@carbonenginejs/resources/formats/gr2";
 
 const SERVER = process.env.CJS_TOOLS_SERVER ?? "http://127.0.0.1:5510";
 const RAY_LENGTH = 3.4028234663852886e38;

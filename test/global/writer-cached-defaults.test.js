@@ -3,7 +3,7 @@ import test from "node:test";
 import { BlackWriter } from "../../npm/dist/blue/formats/black/BlackWriter.js";
 import { YamlWriter, BlueList } from "../../npm/dist/blue/index.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
-import { CjsByteWriter } from "../../npm/dist/resource/format/CjsByteWriter.js";
+import { CjsByteWriter } from "@carbonenginejs/resources/format";
 import { be, meta, type } from "../../npm/dist/blue/exposure/index.js";
 import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 import { bindListMember } from "../support/listMembers.js";

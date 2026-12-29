@@ -4,8 +4,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Tr2LightProfileRes } from "../../../npm/dist/trinity/resources/index.js";
-import { CjsIESFormat } from "../../../npm/dist/resource/formats/ies/index.js";
-import { HostBitmap } from "../../../npm/dist/resource/imageio/index.js";
+import { CjsIESFormat } from "@carbonenginejs/resources/formats/ies";
+import { HostBitmap } from "@carbonenginejs/resources/imageio";
 import { BlueResFileSystemForm, BluePaths, IBlueResFileSystem, blue } from "../../../npm/dist/blue/index.js";
 import { PixelFormat } from "../../../npm/dist/trinityal/consts/index.js";
 import { num } from "../../../npm/dist/global/math/num.js";

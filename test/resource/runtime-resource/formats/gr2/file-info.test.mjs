@@ -3,8 +3,8 @@
 // against the per-element read of a real client hull.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readGr2Raw } from "../../../../../npm/dist/resource/formats/gr2/core/reader.js";
-import { CjsGr2Format } from "../../../../../npm/dist/resource/formats/gr2/index.js";
+import { readGr2Raw } from "../../../../../node_modules/@carbonenginejs/resources/src/formats/gr2/core/reader.js";
+import { CjsGr2Format } from "@carbonenginejs/resources/formats/gr2";
 import { clientResources } from "../../../../support/clientResources.js";
 
 const client = await clientResources();

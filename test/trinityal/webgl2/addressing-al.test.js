@@ -5,8 +5,8 @@ import { Tr2RenderContextALWebgl2, Tr2ShaderALWebgl2 } from "../../../npm/dist/t
 import { ALResult, Tr2ShaderAL, Tr2SamplerDescription,
     Tr2ConstantUsageAL } from "../../../npm/dist/trinityal/index.js";
 import { ShaderType, Topology } from "../../../npm/dist/trinityal/consts/index.js";
-import { CARBON_BACKEND_ADDRESS_MODES_SYMBOL } from "../../../npm/dist/resource/format/carbonEffect/carbonEffectBackendBlock.js";
-import { writeGlslBackendBlock } from "../../../npm/dist/resource/format/carbonEffect/glslBackendBlock.js";
+import { CARBON_BACKEND_ADDRESS_MODES_SYMBOL } from "@carbonenginejs/resources/format";
+import { writeGlslBackendBlock } from "@carbonenginejs/resources/format";
 import { FakeWebgl2 } from "./fakeWebgl2.js";
 
 const PIXEL = ShaderType.PIXEL_SHADER;

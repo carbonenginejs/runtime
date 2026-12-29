@@ -24,7 +24,7 @@ import {
   Tr2EffectStageInput,
   Tr2EffectTechnique,
   Tr2Pass
-} from "../../npm/dist/resource/shader/index.js";
+} from "@carbonenginejs/resources/shader";
 import { Tr2RenderContextALStub } from "../../npm/dist/trinityal/index.js";
 import { PixelFormat, Tr2GpuUsage } from "../../npm/dist/trinityal/consts/index.js";
 

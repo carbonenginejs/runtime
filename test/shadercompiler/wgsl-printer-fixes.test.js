@@ -1,9 +1,9 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { CompileEffectFile } from "../../src/resource/shader/compiler/core/ShaderCompiler/shaderCompiler.js";
-import { Platform } from "../../src/resource/shader/compiler/core/platforms.js";
-import { CjsFxEffectCompilerWebGPU, CjsFxHlslPacking } from "../../src/resource/shader/compiler/core/EffectCompilerWebGPU/index.js";
-import { readBackendBlock } from "../../src/resource/format/index.js";
+import { CompileEffectFile } from "../../node_modules/@carbonenginejs/resources/src/shader/compiler/core/ShaderCompiler/shaderCompiler.js";
+import { Platform } from "../../node_modules/@carbonenginejs/resources/src/shader/compiler/core/platforms.js";
+import { CjsFxEffectCompilerWebGPU, CjsFxHlslPacking } from "../../node_modules/@carbonenginejs/resources/src/shader/compiler/core/EffectCompilerWebGPU/index.js";
+import { readBackendBlock } from "@carbonenginejs/resources/format";
 import { CarbonSamplerDescriptor } from "../../src/trinityal/webgpu/core/samplerDescriptor.js";
 import { NormalizeSamplerDescription } from "../../src/trinityal/Tr2HalHelperStructures/Tr2SamplerDescription.js";
 import { parse } from "./support/parse.js";

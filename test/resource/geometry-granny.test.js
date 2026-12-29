@@ -4,7 +4,7 @@
 // the Granny vertex type. Checked on a real client hull.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsGr2Format } from "../../npm/dist/resource/formats/gr2/index.js";
+import { CjsGr2Format } from "@carbonenginejs/resources/formats/gr2";
 import { TriGeometryRes, Tr2EffectStateManager } from "../../npm/dist/trinity/index.js";
 import { clientResources } from "../support/clientResources.js";
 import { setMinimumModelLOD } from "../../npm/dist/trinity/core/device/minimumModelLOD.js";

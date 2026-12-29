@@ -6,8 +6,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as Blue from "../../../npm/dist/blue/index.js";
-import * as RuntimeResource from "../../../npm/dist/resource/index.js";
-import * as RuntimeResourceFormat from "../../../npm/dist/resource/format/index.js";
+import * as RuntimeResource from "@carbonenginejs/resources";
+import * as RuntimeResourceFormat from "@carbonenginejs/resources/format";
 import { CjsResManMainThreadLoader, CjsResManWorkerLoader, BlueResMan, BlueResManQueue } from "../../../npm/dist/blue/index.js";
 import { CjsResManWorker } from "../../../npm/dist/blue/worker/CjsResManWorker.js";
 import { LoadData } from "../../support/loadData.js";
@@ -409,8 +409,8 @@ test("BlueResMan sends worker-safe reads off the main queue and publishes on it"
 test("BNK and WEM format facades declare worker module identities; Black has no worker", async () => {
   const [{ CjsBlackFormat }, { CjsBnkFormat }, { CjsWemFormat }] = await Promise.all([
     import("../../../npm/dist/blue/formats/black/index.js"),
-    import("../../../npm/dist/resource/formats/bnk/index.js"),
-    import("../../../npm/dist/resource/formats/wem/index.js")
+    import("@carbonenginejs/resources/formats/bnk"),
+    import("@carbonenginejs/resources/formats/wem")
   ]);
 
   for (const Format of [ CjsBnkFormat, CjsWemFormat ]) {

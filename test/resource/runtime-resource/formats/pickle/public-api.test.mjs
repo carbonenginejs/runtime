@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { CjsFormat } from "../../../../../npm/dist/resource/format/CjsFormat.js";
-import { CjsPickleFormat } from "../../../../../npm/dist/resource/formats/pickle/index.js";
-import * as CjsPickleFormatModule from "../../../../../npm/dist/resource/formats/pickle/index.js";
+import { CjsFormat } from "@carbonenginejs/resources/format";
+import { CjsPickleFormat } from "@carbonenginejs/resources/formats/pickle";
+import * as CjsPickleFormatModule from "@carbonenginejs/resources/formats/pickle";
 import "../../../../support/frameLoop.js";
 
 test("package subpath exports one public pickle format class", async () =>
 {
-  const mod = await import("../../../../../npm/dist/resource/formats/pickle/index.js");
+  const mod = await import("@carbonenginejs/resources/formats/pickle");
 
   assert.deepEqual(Object.keys(mod).sort(), [ "CjsPickleFormat" ]);
   assert.equal("default" in CjsPickleFormatModule, false);

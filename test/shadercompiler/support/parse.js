@@ -1,4 +1,4 @@
-import { core } from "../../../src/resource/shader/compiler/index.js";
+import { core } from "@carbonenginejs/resources/shadercompiler";
 
 const { ParserState, InlineString, CachingIncludeHandler, CompileMessageQueue, ASTNode } = core;
 
@@ -71,7 +71,7 @@ const NAMES = Object.fromEntries(Object.entries(ASTNode.ASTNodeType).map(([name,
 /**
  * A compact text form of a syntax tree, for assertions.
  *
- * @param {import("../../../src/resource/shader/compiler/core/index.js").ASTNode|null} node The root.
+ * @param {import("../../../node_modules/@carbonenginejs/resources/src/shader/compiler/core/index.js").ASTNode|null} node The root.
  * @returns {string} One line per node, indented by depth.
  */
 export function dumpTree(node)

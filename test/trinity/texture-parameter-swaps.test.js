@@ -6,7 +6,7 @@ import { Tr2RenderTarget, Tr2TextureReference } from "../../npm/dist/trinity/cor
 import { TriTextureRes } from "../../npm/dist/trinity/resources/texture/TriTextureRes.js";
 import { CreateTextureFromBitmap } from "../../npm/dist/trinity/core/Tr2ImageIOHelpers.js";
 import { DestroyDeviceResources } from "../../npm/dist/trinityal/index.js";
-import { HostBitmap } from "../../npm/dist/resource/imageio/index.js";
+import { HostBitmap } from "@carbonenginejs/resources/imageio";
 import { PixelFormat } from "../../npm/dist/trinityal/consts/index.js";
 import { TriStorageFlags } from "../../npm/dist/global/consts/graphics/index.js";
 import { MainStubContext } from "../support/stubContext.js";

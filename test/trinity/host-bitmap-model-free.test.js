@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 import { IRoot } from "../../npm/dist/blue/exposure/IRoot.js";
-import { BitmapDimensions, HostBitmap } from "../../npm/dist/resource/imageio/index.js";
-import { CjsPngFormat } from "../../npm/dist/resource/formats/png/index.js";
+import { BitmapDimensions, HostBitmap } from "@carbonenginejs/resources/imageio";
+import { CjsPngFormat } from "@carbonenginejs/resources/formats/png";
 import { Tr2HostBitmap } from "../../npm/dist/trinity/core/Tr2HostBitmap.js";
 import { Tr2AsyncSave } from "../../npm/dist/trinity/resources/Tr2AsyncSave.js";
 import { blue, BlueResManQueue, CjsBlueResOutputMemory } from "../../npm/dist/blue/index.js";
-import { ImageIO } from "../../npm/dist/resource/imageio/ImageIO.js";
+import { ImageIO } from "@carbonenginejs/resources/imageio";
 
 /** A 16 x 8 Trinity bitmap holding a decoded PNG. */
 async function DecodedBitmap()

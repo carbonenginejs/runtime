@@ -3,11 +3,11 @@ import test, { beforeEach, afterEach } from "node:test";
 import { Worker } from "node:worker_threads";
 import { BeCallbackMan, BlueCallbackMan } from "../../../npm/dist/blue/services/BlueCallbackMan.js";
 import { DefaultConfiguration } from "../../../npm/dist/core/configuration.js";
-import { BitmapDimensions, HostBitmap } from "../../../npm/dist/resource/imageio/index.js";
+import { BitmapDimensions, HostBitmap } from "@carbonenginejs/resources/imageio";
 import { PixelFormat as P, TextureType as T } from "../../../npm/dist/trinityal/consts/index.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
 import { CjsTexturePipelineStepConvert, Tr2TexturePipeline, Tr2TexturePipelineStepLoad } from "../../../npm/dist/trinity/resources/index.js";
-import { CONVERT_BITMAP_CALLBACK, IMAGE_DECODE_CALLBACK_MODULES } from "../../../npm/dist/resource/imageio/imageDecodeCallbacks.js";
+import { CONVERT_BITMAP_CALLBACK, IMAGE_DECODE_CALLBACK_MODULES } from "@carbonenginejs/resources/imageio/decode-callbacks";
 
 const jobs = [];
 const echo = (channel, _type, data) =>

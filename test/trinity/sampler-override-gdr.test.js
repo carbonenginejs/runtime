@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Tr2Effect } from "../../npm/dist/trinity/index.js";
-import { FindSamplerByName, Tr2EffectStageInput, Tr2SamplerSetup } from "../../npm/dist/resource/shader/index.js";
+import { FindSamplerByName, Tr2EffectStageInput, Tr2SamplerSetup } from "@carbonenginejs/resources/shader";
 
 /** A sampler setup. */
 function sampler(name, isDynamic)

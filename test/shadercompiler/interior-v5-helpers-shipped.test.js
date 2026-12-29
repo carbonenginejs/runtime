@@ -12,12 +12,12 @@
 // is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510).
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { CompileEffectFile } from "../../npm/dist/resource/shader/compiler/core/ShaderCompiler/shaderCompiler.js";
-import { GetPlatformIdString, Platform } from "../../npm/dist/resource/shader/compiler/core/platforms.js";
-import { Macro } from "../../npm/dist/resource/shader/compiler/core/Macro.js";
-import { CjsFxEffectCompilerWebGPU } from "../../npm/dist/resource/shader/compiler/core/EffectCompilerWebGPU/index.js";
-import { readEffectAnalysis } from "../../npm/dist/resource/formats/carbonEffect/index.js";
-import { CjsWebgpuFormat } from "../../npm/dist/resource/formats/webgpu/index.js";
+import { CompileEffectFile } from "../../node_modules/@carbonenginejs/resources/src/shader/compiler/core/ShaderCompiler/shaderCompiler.js";
+import { GetPlatformIdString, Platform } from "../../node_modules/@carbonenginejs/resources/src/shader/compiler/core/platforms.js";
+import { Macro } from "../../node_modules/@carbonenginejs/resources/src/shader/compiler/core/Macro.js";
+import { CjsFxEffectCompilerWebGPU } from "../../node_modules/@carbonenginejs/resources/src/shader/compiler/core/EffectCompilerWebGPU/index.js";
+import { readEffectAnalysis } from "@carbonenginejs/resources/formats/carbonEffect";
+import { CjsWebgpuFormat } from "@carbonenginejs/resources/formats/webgpu";
 import { readLibraryFile } from "../../scripts/shadercompiler/compile-library.mjs";
 import { mat4, vec3 } from "../../npm/dist/global/math/index.js";
 import { getDevice, releaseDevice } from "./support/dawn.js";

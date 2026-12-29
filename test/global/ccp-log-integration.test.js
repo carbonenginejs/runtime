@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 import { CcpLog as PublicLog } from "../../npm/dist/global/index.js";
-import { HostBitmap } from "../../npm/dist/resource/imageio/HostBitmap.js";
+import { HostBitmap } from "@carbonenginejs/resources/imageio";
 import { BlueResMan } from "../../npm/dist/blue/index.js";
 import { configureResourceManager } from "../support/configuredResMan.js";
 import { Tr2TexturePipelineStepLoad } from "../../npm/dist/trinity/texturePipeline/Tr2TexturePipelineStepLoad.js";

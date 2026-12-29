@@ -5,7 +5,7 @@ import { TriStorageFlags } from "../../../npm/dist/global/consts/graphics/index.
 import { MotherLode } from "../../../npm/dist/blue/resman/MotherLode.js";
 import { blue, BlueResMan, CjsLoadingObject } from "../../../npm/dist/blue/index.js";
 import { TriGeometryRes } from "../../../npm/dist/trinity/resources/geometry/index.js";
-import { CjsCmfFormat } from "../../../npm/dist/resource/formats/cmf/CjsCmfFormat.js";
+import { CjsCmfFormat } from "@carbonenginejs/resources/formats/cmf";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
 import { ClassInfo } from "../../../npm/dist/blue/exposure/ClassInfo.js";

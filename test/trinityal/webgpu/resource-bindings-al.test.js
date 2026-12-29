@@ -6,7 +6,7 @@ import { CjsWebgpuDevice } from "../../../npm/dist/trinityal/webgpu/index.js";
 import { CjsWebgpuRenderContextAL } from "../../../npm/dist/trinityal/webgpu/internal.js";
 import { ALResult, Tr2BitmapDimensions } from "../../../npm/dist/trinityal/index.js";
 import { ShaderType, PixelFormat, Tr2GpuUsage } from "../../../npm/dist/trinityal/consts/index.js";
-import { writeBackendBlock, writeImmediateConstants } from "../../../npm/dist/resource/format/index.js";
+import { writeBackendBlock, writeImmediateConstants } from "@carbonenginejs/resources/format";
 
 const SHADER_STAGE = Object.freeze({ VERTEX: 1, FRAGMENT: 2, COMPUTE: 4 });
 const BUFFER_USAGE = Object.freeze({ UNIFORM: 16, COPY_DST: 32, VERTEX: 64, INDEX: 128, STORAGE: 256 });

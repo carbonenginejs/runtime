@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { Tr2LightManager, TriFrustum } from "../../npm/dist/trinity/index.js";
 import { CreateLightRecord } from "../../npm/dist/trinity/eve/lights/lightConversion.js";
 import { Tr2LightProfileRes } from "../../npm/dist/trinity/resources/index.js";
-import { CjsIESFormat } from "../../npm/dist/resource/formats/ies/index.js";
+import { CjsIESFormat } from "@carbonenginejs/resources/formats/ies";
 import { Tr2Renderer } from "../../npm/dist/trinity/core/Tr2Renderer.js";
 import { ReflectionQuality } from "../../npm/dist/trinity/core/lighting/enums.js";
 import { ShadowQuality } from "../../npm/dist/trinity/generated/trinityCore/enums.js";

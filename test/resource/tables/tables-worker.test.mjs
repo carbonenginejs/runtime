@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Worker } from "node:worker_threads";
 import { CjsResManWorkerLoader } from "../../../npm/dist/blue/index.js";
-import { CjsJsonlFormat } from "../../../npm/dist/resource/formats/jsonl/index.js";
-import { CjsSqliteFormat } from "../../../npm/dist/resource/formats/sqlite/index.js";
-import { CjsFsdFormat } from "../../../npm/dist/resource/formats/fsd/index.js";
-import { CjsTableData } from "../../../npm/dist/resource/format/CjsTableData.js";
+import { CjsJsonlFormat } from "@carbonenginejs/resources/formats/jsonl";
+import { CjsSqliteFormat } from "@carbonenginejs/resources/formats/sqlite";
+import { CjsFsdFormat } from "@carbonenginejs/resources/formats/fsd";
+import { CjsTableData } from "@carbonenginejs/resources/format/tables";
 import { sqliteFixture, fsdFixture } from "./fixtures.mjs";
 
 test("production format worker returns the same cjstables for JSONL, SQLite and FSD", async t =>

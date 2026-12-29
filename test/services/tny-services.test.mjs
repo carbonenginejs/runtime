@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { Worker } from "node:worker_threads";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { Tny, TnyService } from "../../npm/dist/wrap/services/index.js";
-import { CjsIndexedDBStorage, CjsStorageBackend } from "../../npm/dist/resource/storage/index.js";
+import { CjsIndexedDBStorage, CjsStorageBackend } from "@carbonenginejs/resources/storage";
 
 class StoredService extends TnyService
 {

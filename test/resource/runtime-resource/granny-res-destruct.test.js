@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { BlueResMan } from "../../../npm/dist/blue/index.js";
-import { CjsGr2Format } from "../../../npm/dist/resource/formats/gr2/index.js";
+import { CjsGr2Format } from "@carbonenginejs/resources/formats/gr2";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
 import { ClassInfo } from "../../../npm/dist/blue/exposure/ClassInfo.js";

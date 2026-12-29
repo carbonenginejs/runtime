@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { getRegisteredConstructor } from "../../../npm/dist/blue/exposure/registry.js";
 
-import { CjsCarbonEffectWriter } from "../../../npm/dist/resource/format/carbonEffect/CjsCarbonEffectWriter.js";
-import { CARBON_ANNOTATION_TYPE } from "../../../npm/dist/resource/format/carbonEffect/carbonEffectRecords.js";
+import { CjsCarbonEffectWriter } from "@carbonenginejs/resources/format";
+import { CARBON_ANNOTATION_TYPE } from "@carbonenginejs/resources/format";
 import { buildSyntheticDescription, str } from "./format/carbonEffectSynthetic.js";
 
-import { Tr2EffectConstant, Tr2EffectDescription, Tr2EffectLibrary, Tr2EffectParameterAnnotation, Tr2EffectResource, Tr2EffectStageInput, Tr2EffectTechnique, Tr2Pass, Tr2SamplerSetup } from "../../../npm/dist/resource/shader/index.js";
+import { Tr2EffectConstant, Tr2EffectDescription, Tr2EffectLibrary, Tr2EffectParameterAnnotation, Tr2EffectResource, Tr2EffectStageInput, Tr2EffectTechnique, Tr2Pass, Tr2SamplerSetup } from "@carbonenginejs/resources/shader";
 import { GetGlobalEffectOptions, ModifyGlobalEffectOptions, Tr2EffectRes } from "../../../npm/dist/trinity/shader/Tr2EffectRes.js";
 import { Tr2Shader } from "../../../npm/dist/trinity/shader/Tr2Shader.js";
 import { MarkerTag } from "../../support/markerTags.js";

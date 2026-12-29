@@ -5,13 +5,13 @@ import { CjsWebgpuDevice } from "../../../npm/dist/trinityal/webgpu/index.js";
 import { CjsWebgpuRenderContextAL } from "../../../npm/dist/trinityal/webgpu/internal.js";
 import { ALResult } from "../../../npm/dist/trinityal/index.js";
 import { ShaderType } from "../../../npm/dist/trinityal/consts/index.js";
-import { writeBackendBlock } from "../../../npm/dist/resource/format/index.js";
+import { writeBackendBlock } from "@carbonenginejs/resources/format";
 import { Tr2TextureArray } from "../../../npm/dist/trinity/index.js";
 import { Tr2VariableStore } from "../../../npm/dist/trinity/core/index.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../../npm/dist/trinity/core/context/Tr2RenderContext.js";
 import { TriVariableContentType } from "../../../npm/dist/trinity/generated/trinityCore/enums.js";
 import { Tr2LightProfileRes } from "../../../npm/dist/trinity/resources/index.js";
-import { CjsIESFormat } from "../../../npm/dist/resource/formats/ies/index.js";
+import { CjsIESFormat } from "@carbonenginejs/resources/formats/ies";
 
 // The light-profile array on WebGPU, from Tr2TextureArray to a bind group:
 // Carbon creates it as one 2D texture of `arraySize` slices with every mip

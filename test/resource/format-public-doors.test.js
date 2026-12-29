@@ -1,16 +1,16 @@
-// The functions other layers use of a format are statics of its class, or exports of ./resource/format: each door gives
+// The functions other layers use of a format are statics of its class, or exports of the package's ./format: each door gives
 // what the function behind it gives.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { CjsBnkFormat } from "../../npm/dist/resource/formats/bnk/index.js";
-import { CjsCmfFormat } from "../../npm/dist/resource/formats/cmf/index.js";
-import { CjsGr2Format } from "../../npm/dist/resource/formats/gr2/index.js";
-import { CjsDxbcFormat } from "../../npm/dist/resource/formats/dxbc/index.js";
-import { CjsYamlFormat } from "../../npm/dist/resource/formats/yaml/index.js";
-import { readGlslBackendBlock, setWgslDeviceFeatures, toJsonAcyclic } from "../../npm/dist/resource/format/index.js";
-import * as animation from "../../npm/dist/resource/formats/cmf/core/animation.js";
-import * as pack from "../../npm/dist/resource/formats/cmf/core/pack.js";
+import { CjsBnkFormat } from "@carbonenginejs/resources/formats/bnk";
+import { CjsCmfFormat } from "@carbonenginejs/resources/formats/cmf";
+import { CjsGr2Format } from "@carbonenginejs/resources/formats/gr2";
+import { CjsDxbcFormat } from "@carbonenginejs/resources/formats/dxbc";
+import { CjsYamlFormat } from "@carbonenginejs/resources/formats/yaml";
+import { readGlslBackendBlock, setWgslDeviceFeatures, toJsonAcyclic } from "@carbonenginejs/resources/format";
+import * as animation from "../../node_modules/@carbonenginejs/resources/src/formats/cmf/core/animation.js";
+import * as pack from "../../node_modules/@carbonenginejs/resources/src/formats/cmf/core/pack.js";
 import { wwiseIdFromName } from "../../npm/dist/audio/index.js";
 
 const bone = x => ({ position: [ x, 0, 0 ], orientation: [ 0, 0, 0, 1 ], scaleShear: [ 1, 0, 0, 0, 1, 0, 0, 0, 1 ] });
@@ -61,6 +61,8 @@ test("the remaining doors are there", () =>
 test("no package alias reaches a private file of a format", () =>
 {
   const { imports } = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
-  const open = Object.entries(imports).filter(([ name, file ]) => name.startsWith("#resource/formats/") && !file.endsWith("/index.js"));
+  // Each names the resources package's subpath of the same name, never a file.
+  const open = Object.entries(imports).filter(([ name, target ]) => name.startsWith("#resource/formats/")
+    && target !== `@carbonenginejs/resources${name.slice("#resource".length)}`);
   assert.deepEqual(open, []);
 });

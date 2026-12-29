@@ -11,7 +11,7 @@ import { readEffectFixture } from "../support/resourceFixtures.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { CjsCarbonEffectWriter } from "../../npm/dist/resource/format/carbonEffect/CjsCarbonEffectWriter.js";
+import { CjsCarbonEffectWriter } from "@carbonenginejs/resources/format";
 import { buildSyntheticDescription, SYNTHETIC_PERMUTATIONS } from "../resource/runtime-resource/format/carbonEffectSynthetic.js";
 import { Tr2EffectRes } from "../../npm/dist/trinity/shader/Tr2EffectRes.js";
 import { Tr2Effect } from "../../npm/dist/trinity/shader/Tr2Effect.js";

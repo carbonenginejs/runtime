@@ -4,7 +4,7 @@ import { cjs, Backend } from "../../../npm/dist/core/index.js";
 import { CjsLibraryBackendWebgl } from "../../../npm/dist/core/CjsLibraryBackendWebgl.js";
 import { blue } from "../../../npm/dist/blue/index.js";
 import { BlueOS, BluePaths, BlueResMan } from "../../../npm/dist/blue/index.js";
-import { CjsWebglFormat } from "../../../npm/dist/resource/formats/webgl/index.js";
+import { CjsWebglFormat } from "@carbonenginejs/resources/formats/webgl";
 import { Tr2EffectRes } from "../../../npm/dist/trinity/shader/Tr2EffectRes.js";
 import { trinity } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../../npm/dist/trinity/core/context/Tr2RenderContext.js";

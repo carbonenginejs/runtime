@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsBmpFormat } from "../../npm/dist/resource/formats/bmp/index.js";
-import { CjsFormat } from "../../npm/dist/resource/format/CjsFormat.js";
-import { ImageIO, HostBitmap, BitmapDimensions, LoadParameters, Metadata, ImageIOResult } from "../../npm/dist/resource/imageio/index.js";
+import { CjsBmpFormat } from "@carbonenginejs/resources/formats/bmp";
+import { CjsFormat } from "@carbonenginejs/resources/format";
+import { ImageIO, HostBitmap, BitmapDimensions, LoadParameters, Metadata, ImageIOResult } from "@carbonenginejs/resources/imageio";
 import { PixelFormat as F, TextureType as T } from "../../npm/dist/trinityal/consts/index.js";
 
 const Code = ImageIOResult.Code;

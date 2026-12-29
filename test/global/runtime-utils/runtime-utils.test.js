@@ -5,11 +5,11 @@ import test from "node:test";
 import { copyArrayLike, fillArrayLike, toArray } from "@carbonenginejs/runtime/utils/arrays";
 import { hasBytePrefix, toArrayBuffer } from "@carbonenginejs/runtime/utils/bytes";
 import { decompressGzipIfNeeded, isGzip } from "@carbonenginejs/runtime/utils/compression";
-import { asUint8Array, copyBytes } from "../../../src/resource/format/bytes.js";
-import { decompressGzip } from "../../../src/resource/format/compression.js";
-import { isArrayLike } from "../../../src/resource/format/is.js";
-import { decodeJson, encodeJson } from "../../../src/resource/format/json.js";
-import { decodeUtf8, encodeUtf8 } from "../../../src/resource/format/text.js";
+import { asUint8Array, copyBytes } from "../../../node_modules/@carbonenginejs/resources/src/format/bytes.js";
+import { decompressGzip } from "../../../node_modules/@carbonenginejs/resources/src/format/compression.js";
+import { isArrayLike } from "../../../node_modules/@carbonenginejs/resources/src/format/is.js";
+import { decodeJson, encodeJson } from "../../../node_modules/@carbonenginejs/resources/src/format/json.js";
+import { decodeUtf8, encodeUtf8 } from "../../../node_modules/@carbonenginejs/resources/src/format/text.js";
 import {
     isFunction,
     isNullish,

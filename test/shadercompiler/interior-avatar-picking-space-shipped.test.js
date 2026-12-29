@@ -13,7 +13,7 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { getDevice, releaseDevice } from "./support/dawn.js";
 import { compileOurs } from "./support/skinSpaceDawn.js";
-import { CjsWebgpuFormat } from "../../npm/dist/resource/formats/webgpu/index.js";
+import { CjsWebgpuFormat } from "@carbonenginejs/resources/formats/webgpu";
 import { readLibraryFile } from "../../scripts/shadercompiler/compile-library.mjs";
 import { clientResources } from "../support/clientResources.js";
 

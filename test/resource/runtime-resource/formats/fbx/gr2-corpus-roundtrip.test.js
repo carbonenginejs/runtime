@@ -4,10 +4,10 @@ import { createHash } from "node:crypto";
 import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 
-import { CjsGr2Format } from "../../../../../src/resource/formats/gr2/index.js";
-import { CjsFbxFormat } from "../../../../../src/resource/formats/fbx/index.js";
-import { quaternionAngularDifference, normalizeQuaternion } from "../../../../../src/resource/formats/cmf/core/utils/quaternion.js";
-import { totalIndexCount } from "../../../../../src/resource/formats/cmf/core/utils/indices.js";
+import { CjsGr2Format } from "@carbonenginejs/resources/formats/gr2";
+import { CjsFbxFormat } from "@carbonenginejs/resources/formats/fbx";
+import { quaternionAngularDifference, normalizeQuaternion } from "../../../../../node_modules/@carbonenginejs/resources/src/formats/cmf/core/utils/quaternion.js";
+import { totalIndexCount } from "../../../../../node_modules/@carbonenginejs/resources/src/formats/cmf/core/utils/indices.js";
 import { CjsGrannyCurves } from "../../../../../src/trinity/curves/track/CjsGrannyCurves.js";
 
 /**

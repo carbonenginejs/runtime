@@ -4,8 +4,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { TriGeometryRes, TriGeometryResMeshData, TriGeometryResLodData, TriGeometryResAreaData } from "../../npm/dist/trinity/index.js";
-import { CjsGr2Format } from "../../npm/dist/resource/formats/gr2/index.js";
-import { CjsCmfFormat } from "../../npm/dist/resource/formats/cmf/index.js";
+import { CjsGr2Format } from "@carbonenginejs/resources/formats/gr2";
+import { CjsCmfFormat } from "@carbonenginejs/resources/formats/cmf";
 import { setMinimumModelLOD } from "../../npm/dist/trinity/core/device/minimumModelLOD.js";
 import { clientResources } from "../support/clientResources.js";
 

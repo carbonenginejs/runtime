@@ -5,9 +5,9 @@ import { buildVta } from "../support/vtaFixture.js";
 import { blue } from "../../npm/dist/blue/blue.js";
 import { Tr2TextureAnimation } from "../../npm/dist/trinity/core/animation/Tr2TextureAnimation.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../npm/dist/trinity/core/context/Tr2RenderContext.js";
-import { CjsVtaFormat } from "../../npm/dist/resource/formats/vta/CjsVtaFormat.js";
+import { CjsVtaFormat } from "@carbonenginejs/resources/formats/vta";
 import { CjsWebgpuTextureAL } from "../../npm/dist/trinityal/webgpu/CjsWebgpuTextureAL.js";
-import { BitmapDimensions } from "../../npm/dist/resource/imageio/BitmapDimensions.js";
+import { BitmapDimensions } from "@carbonenginejs/resources/imageio";
 import { TextureType, PixelFormat, Tr2CpuUsage } from "../../npm/dist/trinityal/consts/index.js";
 import { Tr2TextureSubresource } from "../../npm/dist/trinityal/Tr2HalHelperStructures/Tr2TextureSubresource.js";
 

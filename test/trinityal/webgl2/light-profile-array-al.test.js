@@ -4,11 +4,11 @@ import test from "node:test";
 import { Tr2RenderContextALWebgl2, Tr2ShaderALWebgl2 } from "../../../npm/dist/trinityal/webgl2/index.js";
 import { ALResult, Tr2ShaderAL } from "../../../npm/dist/trinityal/index.js";
 import { ShaderType, Topology } from "../../../npm/dist/trinityal/consts/index.js";
-import { writeGlslBackendBlock } from "../../../npm/dist/resource/format/carbonEffect/glslBackendBlock.js";
+import { writeGlslBackendBlock } from "@carbonenginejs/resources/format";
 import { Tr2TextureArray } from "../../../npm/dist/trinity/index.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../../npm/dist/trinity/core/context/Tr2RenderContext.js";
 import { Tr2LightProfileRes } from "../../../npm/dist/trinity/resources/index.js";
-import { CjsIESFormat } from "../../../npm/dist/resource/formats/ies/index.js";
+import { CjsIESFormat } from "@carbonenginejs/resources/formats/ies";
 import { FakeWebgl2 } from "./fakeWebgl2.js";
 
 // The light-profile array on WebGL2: Carbon's one 2D texture of `arraySize`

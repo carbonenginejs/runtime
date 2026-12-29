@@ -7,13 +7,13 @@ import { test } from "node:test";
 import { TriGrannyRes, Tr2GrannyIntersectionResult } from "../../../npm/dist/trinity/resources/index.js";
 import { BlueResFileSystemForm, BluePaths, IBlueResFileSystem, BlueResMan, MotherLode, getMotherLodeKey, blue } from "../../../npm/dist/blue/index.js";
 import { clientResources } from "../../support/clientResources.js";
-import { CjsGr2Format } from "../../../npm/dist/resource/formats/gr2/index.js";
+import { CjsGr2Format } from "@carbonenginejs/resources/formats/gr2";
 import { ClassInfo } from "../../../npm/dist/blue/exposure/ClassInfo.js";
 
 import { classRows } from "../../support/classRows.js";
 import "../../support/frameLoop.js";
 import { MarkerTag } from "../../support/markerTags.js";
-import { CjsFormat } from "../../../npm/dist/resource/format/CjsFormat.js";
+import { CjsFormat } from "@carbonenginejs/resources/format";
 import { CjsGrannyCurves } from "../../../npm/dist/trinity/curves/track/CjsGrannyCurves.js";
 import "../../support/ioHandlers.js";
 const { fieldRow, methodRow } = classRows(ClassInfo);

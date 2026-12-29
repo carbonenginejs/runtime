@@ -9,13 +9,13 @@ import { CjsResManMainThreadLoader } from "../../npm/dist/blue/worker/CjsResManM
 import { CjsResManWorker } from "../../npm/dist/blue/worker/CjsResManWorker.js";
 import { BlueCallbackMan } from "../../npm/dist/blue/services/BlueCallbackMan.js";
 import { BlueCallbackManWorker } from "../../npm/dist/blue/worker/BlueCallbackManWorker.js";
-import { CjsDdsFormat } from "../../npm/dist/resource/formats/dds/index.js";
-import { CjsPngFormat } from "../../npm/dist/resource/formats/png/index.js";
+import { CjsDdsFormat } from "@carbonenginejs/resources/formats/dds";
+import { CjsPngFormat } from "@carbonenginejs/resources/formats/png";
 import {
   DECODE_BITMAP_CALLBACK,
   DecodeBitmap,
   IMAGE_DECODE_CALLBACK_MODULES
-} from "../../npm/dist/resource/imageio/imageDecodeCallbacks.js";
+} from "@carbonenginejs/resources/imageio/decode-callbacks";
 
 // Not everyone can run workers, and a worker that fails must not fail the
 // load: the job runs on the main thread instead. These

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CjsOpenTypeFormat } from "../../npm/dist/resource/formats/opentype/index.js";
+import { CjsOpenTypeFormat } from "@carbonenginejs/resources/formats/opentype";
 import { clientResources } from "../support/clientResources.js";
 
 // The client's own fonts, read through tools-core. Counts are cross-checked

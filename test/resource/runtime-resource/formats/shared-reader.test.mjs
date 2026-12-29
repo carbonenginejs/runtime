@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { CjsByteReader } from "../../../../npm/dist/resource/format/CjsByteReader.js";
-import { CjsReader } from "../../../../npm/dist/resource/format/CjsReader.js";
-import { CjsCarbonEffectReader } from "../../../../npm/dist/resource/format/carbonEffect/CjsCarbonEffectReader.js";
-import { DxbcReader } from "../../../../npm/dist/resource/formats/dxbc/core/DxbcReader.js";
-import { DxbcReadError } from "../../../../npm/dist/resource/formats/dxbc/core/DxbcReadError.js";
+import { CjsByteReader } from "@carbonenginejs/resources/format";
+import { CjsReader } from "@carbonenginejs/resources/format";
+import { CjsCarbonEffectReader } from "@carbonenginejs/resources/format";
+import { DxbcReader } from "../../../../node_modules/@carbonenginejs/resources/src/formats/dxbc/core/DxbcReader.js";
+import { DxbcReadError } from "../../../../node_modules/@carbonenginejs/resources/src/formats/dxbc/core/DxbcReadError.js";
 import { YamlReader } from "../../../../npm/dist/blue/formats/yaml/YamlReader.js";
 import { IRootReaderBase } from "../../../../npm/dist/blue/format/IRootReaderBase.js";
-import { CjsYamlReader } from "../../../../npm/dist/resource/formats/yaml/core/CjsYamlReader.js";
+import { CjsYamlReader } from "../../../../node_modules/@carbonenginejs/resources/src/formats/yaml/core/CjsYamlReader.js";
 import { BeClasses } from "../../../../npm/dist/blue/exposure/registry.js";
 
 test("YamlReader stands on Carbon's stream base", () =>

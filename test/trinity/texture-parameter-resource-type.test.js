@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { Tr2Shader, TriTextureParameter } from "../../npm/dist/trinity/index.js";
-import { Tr2EffectResource, Tr2EffectParameterAnnotation } from "../../npm/dist/resource/shader/index.js";
+import { Tr2EffectResource, Tr2EffectParameterAnnotation } from "@carbonenginejs/resources/shader";
 import { Tr2ColorSpace } from "../../npm/dist/trinityal/consts/index.js";
 
 

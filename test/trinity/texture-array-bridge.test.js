@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { Tr2Effect, Tr2EffectResource, Tr2EffectStageInput, Tr2EffectTechnique, Tr2Pass, Tr2Shader, TriTextureParameter } from "../../npm/dist/trinity/shader/index.js";
-import { ShaderStageType } from "../../npm/dist/resource/index.js";
+import { ShaderStageType } from "@carbonenginejs/resources";
 import { composeStubResMan } from "../support/stubResMan.js";
 
 // A browser container merges Detail1Map..Detail3Map into the register of the

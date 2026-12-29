@@ -17,7 +17,7 @@ import {
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { PixelFormat } from "../../../npm/dist/trinityal/consts/index.js";
 import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
-import { BCN_CALLBACK_MODULES } from "../../../npm/dist/resource/codecs/bcn/index.js";
+import { BCN_CALLBACK_MODULES } from "@carbonenginejs/resources/codecs/bcn";
 import { BeCallbackMan } from "../../../npm/dist/blue/services/BlueCallbackMan.js";
 import "../../support/frameLoop.js";
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { HostBitmap } from "../../npm/dist/resource/imageio/index.js";
+import { HostBitmap } from "@carbonenginejs/resources/imageio";
 import { blue, BlueResMan } from "../../npm/dist/blue/index.js";
 import { PixelFormat } from "../../npm/dist/trinityal/consts/index.js";
 import { Tr2EffectRes, Tr2RenderContext_GetMainThreadRenderContext, TriDevice, TriGeometryRes, TriTextureRes } from "../../npm/dist/trinity/index.js";

@@ -1,14 +1,14 @@
 import { configureResourceManager } from "../support/configuredResMan.js";
 import { blue } from "../../npm/dist/blue/index.js";
-import { CjsVtaFormat } from "../../npm/dist/resource/formats/vta/index.js";
-import { ImageIO } from "../../npm/dist/resource/imageio/index.js";
+import { CjsVtaFormat } from "@carbonenginejs/resources/formats/vta";
+import { ImageIO } from "@carbonenginejs/resources/imageio";
 import assert from "node:assert/strict";
 import test, { beforeEach, afterEach } from "node:test";
 import { buildVta } from "../support/vtaFixture.js";
 
 import { BlueResMan } from "../../npm/dist/blue/index.js";
 import { TriTextureRes, Tr2ImageRes } from "../../npm/dist/trinity/resources/index.js";
-import { HostBitmap } from "../../npm/dist/resource/imageio/index.js";
+import { HostBitmap } from "@carbonenginejs/resources/imageio";
 import { PixelFormat } from "../../npm/dist/trinityal/consts/index.js";
 import "../support/frameLoop.js";
 import { MarkerTag } from "../support/markerTags.js";
@@ -195,7 +195,7 @@ async function packPipeline()
 async function blackBytes(object)
 {
   const { BlackWriter } = await import("../../npm/dist/blue/formats/black/BlackWriter.js");
-  const { CjsByteWriter } = await import("../../npm/dist/resource/format/CjsByteWriter.js");
+  const { CjsByteWriter } = await import("@carbonenginejs/resources/format");
   const out = new CjsByteWriter();
   new BlackWriter().WriteObjectToStream(object, { Write(bytes, size) { out.bytes(bytes.subarray(0, size)); return size; } });
   return out.toBytes();

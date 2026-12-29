@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { test, beforeEach, afterEach } from "node:test";
 import { BlueResMan } from "../../npm/dist/blue/index.js";
 import { CjsMeshConstructor, MeshPrefix, RegisterMeshConstructor, TriGeometryRes } from "../../npm/dist/trinity/resources/index.js";
-import { CjsCmfFormat } from "../../npm/dist/resource/formats/cmf/CjsCmfFormat.js";
-import { CjsGr2Format } from "../../npm/dist/resource/formats/gr2/CjsGr2Format.js";
+import { CjsCmfFormat } from "@carbonenginejs/resources/formats/cmf";
+import { CjsGr2Format } from "@carbonenginejs/resources/formats/gr2";
 import { configureResourceManager } from "../support/configuredResMan.js";
 import "../support/frameLoop.js";
 

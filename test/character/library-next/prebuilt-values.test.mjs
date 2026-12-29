@@ -5,7 +5,7 @@ import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
 
 const { BluePaths, BlueResMan, BlueResFileSystemRemote, CjsLoadingObject, RemoteFileCache, blue } = await runtime("blue/index.js");
-const { CjsYamlFormat } = await runtime("resource/formats/yaml/CjsYamlFormat.js");
+const { CjsYamlFormat } = await import("@carbonenginejs/resources/formats/yaml");
 const { YamlReader } = await runtime("blue/formats/yaml/YamlReader.js");
 const { ClassInfo } = await runtime("blue/exposure/ClassInfo.js");
 const { CjsAvatarNextDataMgr } = classes;

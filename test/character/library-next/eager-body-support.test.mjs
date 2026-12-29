@@ -5,7 +5,7 @@ import { configureResourceManager } from "../../support/configuredResMan.js";
 import "../../support/frameLoop.js";
 const { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } = await runtime("blue/index.js");
 await runtime("trinity/index.js");
-const { CjsYamlFormat } = await runtime("resource/formats/yaml/CjsYamlFormat.js");
+const { CjsYamlFormat } = await import("@carbonenginejs/resources/formats/yaml");
 const female = "res:/graphics/character/female/paperdoll/";
 
 function fixture()

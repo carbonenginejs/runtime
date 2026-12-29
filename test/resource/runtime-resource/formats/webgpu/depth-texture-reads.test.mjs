@@ -1,8 +1,8 @@
 // The sun's cascade atlas is read without filtering, so the backend binds the depth itself instead of a copy of it.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsWebgpuFormat } from "../../../../../npm/dist/resource/formats/webgpu/index.js";
-import { DepthTextureReadHelpers, IsDepthTextureRead, withDepthTextureReads } from "../../../../../npm/dist/resource/formats/webgpu/core/wgsl/depthTextureReads.js";
+import { CjsWebgpuFormat } from "@carbonenginejs/resources/formats/webgpu";
+import { DepthTextureReadHelpers, IsDepthTextureRead, withDepthTextureReads } from "../../../../../node_modules/@carbonenginejs/resources/src/formats/webgpu/core/wgsl/depthTextureReads.js";
 import { clientResources } from "../../../../support/clientResources.js";
 
 const client = await clientResources();

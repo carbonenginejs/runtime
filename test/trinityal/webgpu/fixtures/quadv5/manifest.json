@@ -60,7 +60,7 @@
   "compiler": {
     "package": "@carbonenginejs/runtime",
     "installedVersion": "0.17.0",
-    "backendPackage": "@carbonenginejs/runtime/resource/formats/webgpu",
+    "backendPackage": "@carbonenginejs/resources/formats/webgpu",
     "backendPackageVersion": "0.17.0",
     "translator": "dxbc-js-wgsl",
     "translatorVersion": "0.17.0",

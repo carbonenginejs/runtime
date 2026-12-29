@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { ALResult, Tr2RenderContextALStub, Tr2SamplerStateALStub, Tr2ShaderAL, Tr2ShaderALStub, Tr2ShaderProgramALStub } from "../../npm/dist/trinityal/index.js";
-import { ShaderStageType } from "../../npm/dist/resource/index.js";
+import { ShaderStageType } from "@carbonenginejs/resources";
 
 /** Carbon links `Tr2ShaderAL` values: wraps each implementation and passes the count. */
 function link(shaders)

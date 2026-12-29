@@ -6,7 +6,7 @@ import { FakeDynamicsCompressor, FakeAnalyser } from "../../support/webAudioNode
 import { FakeAudioParam } from "../../support/fakeAudioParam.js";
 import { MusicEngineWith } from "../../support/audioStub.js";
 import "../../support/ioHandlers.js";
-import { AudioIO } from "../../../npm/dist/resource/audioio/AudioIO.js";
+import { AudioIO } from "@carbonenginejs/resources/audioio";
 
 function CreateDocument({ direct = null, embedded = null } = {})
 {

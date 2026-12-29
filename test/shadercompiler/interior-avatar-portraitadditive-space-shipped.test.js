@@ -25,12 +25,12 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { getDevice, releaseDevice } from "./support/dawn.js";
-import { CompileEffectFile } from "../../npm/dist/resource/shader/compiler/core/ShaderCompiler/shaderCompiler.js";
-import { GetPlatformIdString, Platform } from "../../npm/dist/resource/shader/compiler/core/platforms.js";
-import { Macro } from "../../npm/dist/resource/shader/compiler/core/Macro.js";
-import { CjsFxEffectCompilerWebGPU } from "../../npm/dist/resource/shader/compiler/core/EffectCompilerWebGPU/index.js";
-import { readEffectAnalysis } from "../../npm/dist/resource/formats/carbonEffect/index.js";
-import { emitRenderState } from "../../npm/dist/resource/formats/carbonEffect/core/render-states.js";
+import { CompileEffectFile } from "../../node_modules/@carbonenginejs/resources/src/shader/compiler/core/ShaderCompiler/shaderCompiler.js";
+import { GetPlatformIdString, Platform } from "../../node_modules/@carbonenginejs/resources/src/shader/compiler/core/platforms.js";
+import { Macro } from "../../node_modules/@carbonenginejs/resources/src/shader/compiler/core/Macro.js";
+import { CjsFxEffectCompilerWebGPU } from "../../node_modules/@carbonenginejs/resources/src/shader/compiler/core/EffectCompilerWebGPU/index.js";
+import { readEffectAnalysis } from "@carbonenginejs/resources/formats/carbonEffect";
+import { emitRenderState } from "../../node_modules/@carbonenginejs/resources/src/formats/carbonEffect/core/render-states.js";
 import { readLibraryFile } from "../../scripts/shadercompiler/compile-library.mjs";
 import {
     W, H, SENTINEL, LIGHTS, direction, hash, texture, makeRecords, setup, translateShipped,

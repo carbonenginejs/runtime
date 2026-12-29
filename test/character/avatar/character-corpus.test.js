@@ -15,7 +15,7 @@ import assert from "node:assert/strict";
 import { parse } from "yaml";
 import { CjsAvatarDataMgr, CjsAvatarFactory, CjsCharacterLibraryConfiguration } from "../../../npm/dist/character/index.js";
 import { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } from "../../../npm/dist/blue/index.js";
-import { CjsCharacterYamlFormat } from "../../../npm/dist/resource/formats/character/index.js";
+import { CjsCharacterYamlFormat } from "@carbonenginejs/resources/formats/character";
 import "../../support/frameLoop.js";
 import { clientResources } from "../../support/clientResources.js";
 

@@ -11,7 +11,7 @@ import { blue, IInitialize, INotify } from '../../npm/dist/blue/index.js';
 import {Tr2Effect,Tr2GrannyPrimitiveSet,Tr2PrimitiveSet,Tr2LineSet,Tr2SolidSet,TriDevice,trinity,Tr2EffectStateManager,
   Tr2RenderContext_GetMainThreadRenderContext,RawData} from '../../npm/dist/trinity/index.js';
 import { TriGeometryRes } from '../../npm/dist/trinity/resources/index.js';
-import {CjsGr2Format} from '../../npm/dist/resource/formats/gr2/index.js';
+import {CjsGr2Format} from '@carbonenginejs/resources/formats/gr2';
 import {Tr2RenderContextALStub,Tr2BufferAL,ALResult} from '../../npm/dist/trinityal/index.js';
 import {TriBatchType} from '../../npm/dist/global/consts/graphics/index.js';
 import {Topology} from '../../npm/dist/trinityal/consts/index.js';

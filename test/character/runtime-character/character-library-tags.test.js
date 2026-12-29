@@ -4,7 +4,7 @@ import { ClassInfo } from "../../../npm/dist/blue/exposure/ClassInfo.js";
 import { VarEntry } from "../../../npm/dist/blue/exposure/VarEntry.js";
 import { classRows } from "../../support/classRows.js";
 import { getRegisteredConstructor } from "../../../npm/dist/blue/exposure/registry.js";
-import { CjsCharacterYamlFormat } from "../../../npm/dist/resource/formats/character/index.js";
+import { CjsCharacterYamlFormat } from "@carbonenginejs/resources/formats/character";
 import { CjsAvatarPartMetaData, CjsCharacterLibraryConfiguration, CjsProjectedDecal, Tr2InteriorLightSource } from "../../../npm/dist/character/index.js";
 import { createCharacterYamlTagHandlers, readCharacterYamlObject } from "../../../npm/dist/character/formats/yaml.js";
 const { rowsOf } = classRows(ClassInfo);

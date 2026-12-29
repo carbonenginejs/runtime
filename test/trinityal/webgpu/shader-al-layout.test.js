@@ -5,7 +5,7 @@ import { CjsWebgpuDevice } from "../../../npm/dist/trinityal/webgpu/index.js";
 import { CjsWebgpuShaderAL, CjsWebgpuShaderProgramAL } from "../../../npm/dist/trinityal/webgpu/internal.js";
 import { ALResult, Tr2ShaderAL } from "../../../npm/dist/trinityal/index.js";
 import { ShaderType } from "../../../npm/dist/trinityal/consts/index.js";
-import { writeBackendBlock } from "../../../npm/dist/resource/format/index.js";
+import { writeBackendBlock } from "@carbonenginejs/resources/format";
 
 /** Carbon links `Tr2ShaderAL` values: wraps each implementation and passes the count. */
 function link(shaders)

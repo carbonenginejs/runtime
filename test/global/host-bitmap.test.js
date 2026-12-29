@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { HostBitmap, ImageIO, ImageUtility, BitmapDimensions } from "../../npm/dist/resource/imageio/index.js";
+import { HostBitmap, ImageIO, ImageUtility, BitmapDimensions } from "@carbonenginejs/resources/imageio";
 import { PixelFormat as F, TextureType as T } from "../../npm/dist/trinityal/consts/index.js";
 import { blue } from "../../npm/dist/blue/index.js";
 

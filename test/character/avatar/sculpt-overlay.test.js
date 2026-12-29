@@ -22,7 +22,7 @@ import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { resolveBindingPlan } from "../../../npm/dist/trinityal/vertexLayoutMatch.js";
 import { CarbonVertexElements } from "../../../npm/dist/trinity/core/vertex/vertexUsage.js";
 import { TriBatchType, TriD3DRenderState } from "../../../npm/dist/global/consts/graphics/index.js";
-import { CjsPngFormat } from "../../../npm/dist/resource/formats/index.js";
+import { CjsPngFormat } from "@carbonenginejs/resources/formats";
 import { configureResourceManager } from "../../support/configuredResMan.js";
 import { prepareResourceFixture } from "../../support/resourceFixtures.js";
 import "../../support/frameLoop.js";

@@ -1,7 +1,7 @@
 import { prepareResourceFixture } from "../support/resourceFixtures.js";
 import { CjsTextureArrayBridge } from "../../npm/dist/trinity/shader/parameter/CjsTextureArrayBridge.js";
 import { composeStubResMan } from "../support/stubResMan.js";
-import { HostBitmap } from "../../npm/dist/resource/imageio/index.js";
+import { HostBitmap } from "@carbonenginejs/resources/imageio";
 import assert from "node:assert/strict";
 import test from "node:test";
 

@@ -7,7 +7,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsAvatarDataMgr, CjsAvatarDefinition, CjsAvatarPart, CjsAvatarRules, CjsCharacterModifier } from "../../../npm/dist/character/index.js";
 import { normalizeCharacterYamlValues } from "../../../npm/dist/character/formats/yaml.js";
-import { CjsCharacterYamlFormat } from "../../../npm/dist/resource/formats/character/index.js";
+import { CjsCharacterYamlFormat } from "@carbonenginejs/resources/formats/character";
 import { blue } from "../../../npm/dist/blue/index.js";
 
 /**

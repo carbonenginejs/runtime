@@ -9,7 +9,7 @@ const { BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache, blue } 
 await runtime("trinity/index.js");
 const { CjsAvatarDataMgr } = await runtime("character/avatar/data/CjsAvatarDataMgr.js");
 const { CjsCharacterTextureRoles } = await runtime("character/avatar/data/CjsCharacterTextureRoles.js");
-const { CjsYamlFormat } = await runtime("resource/formats/yaml/CjsYamlFormat.js");
+const { CjsYamlFormat } = await import("@carbonenginejs/resources/formats/yaml");
 const resources = await clientResources();
 const root = "res:/graphics/character/female/paperdoll/";
 

@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { deflateSync } from "node:zlib";
 import test from "node:test";
 import { BlueResMan } from "../../../../../npm/dist/blue/resman/BlueResMan.js";
-import { CjsPngFormat } from "../../../../../npm/dist/resource/formats/png/index.js";
-import * as CjsPngFormatModule from "../../../../../npm/dist/resource/formats/png/index.js";
+import { CjsPngFormat } from "@carbonenginejs/resources/formats/png";
+import * as CjsPngFormatModule from "@carbonenginejs/resources/formats/png";
 import { ReadData } from "../../../../support/loadData.js";
 
 test("exports CjsPngFormat by name only, with no default", () =>

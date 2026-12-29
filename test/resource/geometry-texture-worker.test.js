@@ -1,19 +1,19 @@
 import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 import { configureResourceManager } from "../support/configuredResMan.js";
-import { CjsImageFormat } from "../../npm/dist/resource/format/index.js";
+import { CjsImageFormat } from "@carbonenginejs/resources/format";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Worker } from "node:worker_threads";
 import { BlueResManQueue, BlueResMan, CjsResManWorkerLoader } from "../../npm/dist/blue/index.js";
-import { CjsGr2Format } from "../../npm/dist/resource/formats/gr2/index.js";
-import { CjsDdsFormat } from "../../npm/dist/resource/formats/dds/index.js";
-import { CjsPngFormat } from "../../npm/dist/resource/formats/png/index.js";
-import { ImageIO } from "../../npm/dist/resource/imageio/index.js";
-import { LoadParameters, Metadata } from "../../npm/dist/resource/imageio/index.js";
+import { CjsGr2Format } from "@carbonenginejs/resources/formats/gr2";
+import { CjsDdsFormat } from "@carbonenginejs/resources/formats/dds";
+import { CjsPngFormat } from "@carbonenginejs/resources/formats/png";
+import { ImageIO } from "@carbonenginejs/resources/imageio";
+import { LoadParameters, Metadata } from "@carbonenginejs/resources/imageio";
 import { TriGeometryRes } from "../../npm/dist/trinity/resources/geometry/index.js";
 import { TriGrannyRes } from "../../npm/dist/trinity/resources/geometry/granny/index.js";
 import { RegisterTextureArray, TriTextureRes, Tr2ImageRes } from "../../npm/dist/trinity/resources/texture/index.js";
-import { HostBitmap } from "../../npm/dist/resource/imageio/index.js";
+import { HostBitmap } from "@carbonenginejs/resources/imageio";
 import { TextureType } from "../../npm/dist/trinityal/consts/index.js";
 
 import "../support/frameLoop.js";

@@ -17,8 +17,8 @@ import test from "node:test";
 
 import { TriGeometryRes, TriGrannyRes, GrannyDeprecationLevel } from "../../npm/dist/trinity/resources/index.js";
 import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
-import { CjsGr2Format } from "../../npm/dist/resource/formats/gr2/index.js";
-import { CjsCmfFormat } from "../../npm/dist/resource/formats/cmf/index.js";
+import { CjsGr2Format } from "@carbonenginejs/resources/formats/gr2";
+import { CjsCmfFormat } from "@carbonenginejs/resources/formats/cmf";
 
 /** Replaces the two format readers for the body; the granny read is `{ granny: true }`. */
 function WithStubbedReaders(t)

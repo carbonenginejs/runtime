@@ -8,9 +8,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { CjsWebgpuFormat } from "../../../../../npm/dist/resource/formats/webgpu/index.js";
-import { readEffectAnalysis } from "../../../../../npm/dist/resource/formats/webgpu/core/effectAnalysis.js";
-import { buildWgslBindingPlan } from "../../../../../npm/dist/resource/formats/webgpu/core/wgsl/buildWgslBindingPlan.js";
+import { CjsWebgpuFormat } from "@carbonenginejs/resources/formats/webgpu";
+import { readEffectAnalysis } from "../../../../../node_modules/@carbonenginejs/resources/src/formats/webgpu/core/effectAnalysis.js";
+import { buildWgslBindingPlan } from "../../../../../node_modules/@carbonenginejs/resources/src/formats/webgpu/core/wgsl/buildWgslBindingPlan.js";
 import { clientResources } from "../../../../support/clientResources.js";
 import { fixtureWgsl, rawGroupSharedFixture } from "../../../../support/computeOpFixtures.js";
 

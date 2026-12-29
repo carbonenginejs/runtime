@@ -9,8 +9,8 @@ import { CullMode, ShaderType, Topology } from "../../npm/dist/trinityal/consts/
 import { ALResult } from "../../npm/dist/trinityal/index.js";
 import { Tr2RenderContextALWebgl2 } from "../../npm/dist/trinityal/webgl2/index.js";
 import { FakeWebgl2 } from "../trinityal/webgl2/fakeWebgl2.js";
-import { writeGlslBackendBlock } from "../../npm/dist/resource/format/carbonEffect/glslBackendBlock.js";
-import { programBytesKey } from "../../npm/dist/resource/shader/reflection/carbonRecordFields.js";
+import { writeGlslBackendBlock } from "@carbonenginejs/resources/format";
+import { programBytesKey } from "../../node_modules/@carbonenginejs/resources/src/shader/reflection/carbonRecordFields.js";
 
 // registerShader takes the bytes' key that the effect read path works out (programBytesKey).
 const registerShader = (type, bytes, ...rest) => Tr2EffectStateManager.registerShader(type, bytes, bytes ? programBytesKey(bytes) : "", ...rest);

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { CjsPngFormat } from "../../../../src/resource/formats/png/index.js";
-import { CjsJpegFormat } from "../../../../src/resource/formats/jpeg/index.js";
-import { CjsTgaFormat } from "../../../../src/resource/formats/tga/index.js";
+import { CjsPngFormat } from "@carbonenginejs/resources/formats/png";
+import { CjsJpegFormat } from "@carbonenginejs/resources/formats/jpeg";
+import { CjsTgaFormat } from "@carbonenginejs/resources/formats/tga";
 import { BitmapDimensions, HostBitmap, ImageIOResult } from "#imageio";
 import { PixelFormat, TextureType } from "#consts/render-context";
 

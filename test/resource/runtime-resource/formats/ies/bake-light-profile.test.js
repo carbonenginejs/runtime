@@ -1,7 +1,7 @@
 ﻿import test from "node:test";
 import assert from "node:assert/strict";
-import { CjsIESFormat } from "../../../../../src/resource/formats/ies/index.js";
-import { bakeLightProfile } from "../../../../../src/resource/formats/ies/core/bakeLightProfile.js";
+import { CjsIESFormat } from "@carbonenginejs/resources/formats/ies";
+import { bakeLightProfile } from "../../../../../node_modules/@carbonenginejs/resources/src/formats/ies/core/bakeLightProfile.js";
 import { num } from "#math/num";
 
 const float16 = { float32To16: num.toHalfFloat, float16To32: num.fromHalfFloat };

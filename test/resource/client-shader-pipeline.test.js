@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { clientResources } from "../support/clientResources.js";
-import { shaderStageName } from "../../npm/dist/resource/format/effect/shaderStageNames.js";
+import { shaderStageName } from "../../node_modules/@carbonenginejs/resources/src/format/effect/shaderStageNames.js";
 
 /**
  * Drives one shipped dx11 compiled effect through every conversion stage, as a browser client would:
@@ -44,10 +44,10 @@ test(
     async (t) =>
     {
         const [ { readEffectAnalysis }, { CjsDxbcFormat }, { CjsWebgpuFormat }, { CjsWebglFormat } ] = await Promise.all([
-            import("@carbonenginejs/runtime/resource/formats/carbonEffect"),
-            import("@carbonenginejs/runtime/resource/formats/dxbc"),
-            import("@carbonenginejs/runtime/resource/formats/webgpu"),
-            import("@carbonenginejs/runtime/resource/formats/webgl")
+            import("@carbonenginejs/resources/formats/carbonEffect"),
+            import("@carbonenginejs/resources/formats/dxbc"),
+            import("@carbonenginejs/resources/formats/webgpu"),
+            import("@carbonenginejs/resources/formats/webgl")
         ]);
 
         const effectBytes = await resources.Read(SHADER_PATH);

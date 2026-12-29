@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { Tr2RenderContextALWebgl2, Tr2ShaderALWebgl2, Tr2ShaderProgramALWebgl2 } from "../../../npm/dist/trinityal/webgl2/index.js";
 import { ALResult, Tr2SamplerStateAL, Tr2ShaderAL, Tr2ShaderProgramAL } from "../../../npm/dist/trinityal/index.js";
 import { ShaderType, Tr2ColorSpace } from "../../../npm/dist/trinityal/consts/index.js";
-import { writeGlslBackendBlock } from "../../../npm/dist/resource/format/carbonEffect/glslBackendBlock.js";
+import { writeGlslBackendBlock } from "@carbonenginejs/resources/format";
 import { FakeRenderContext, FakeWebgl2 } from "./fakeWebgl2.js";
 
 // Register types as the register map reads them (Tr2RegisterMapAL).

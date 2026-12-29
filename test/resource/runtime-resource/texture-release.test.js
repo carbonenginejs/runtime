@@ -5,7 +5,7 @@ import "../../../npm/dist/trinity/index.js";
 import { TriTextureRes } from "../../../npm/dist/trinity/resources/texture/TriTextureRes.js";
 import { MotherLode } from "../../../npm/dist/blue/resman/MotherLode.js";
 import { blue, BlueResMan, CjsLoadingObject } from "../../../npm/dist/blue/index.js";
-import { HostBitmap } from "../../../npm/dist/resource/imageio/index.js";
+import { HostBitmap } from "@carbonenginejs/resources/imageio";
 import { PixelFormat } from "../../../npm/dist/trinityal/consts/index.js";
 import { TriStorageFlags, Tr2ALMemoryType } from "../../../npm/dist/global/consts/graphics/index.js";
 
