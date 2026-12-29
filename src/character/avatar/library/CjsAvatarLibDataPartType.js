@@ -30,6 +30,7 @@ import { CjsAvatarLibDataAreaConsumer } from "./CjsAvatarLibDataAreaConsumer.js"
     [ meta.ATTR, "areaBatches", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "consumer", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "areaConsumers", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "maps", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "targets", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "regions", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "channelOperations", meta.READ | meta.PERSIST ],
@@ -87,6 +88,14 @@ export class CjsAvatarLibDataPartType extends IRoot
 
     /** How the part type's look is composed (`Blend`). */
     static Blend = PartBlend;
+
+    /**
+     * How its parts' maps are read (`composed`, `variation`, `name`, `garment`, `accessory`): a garment's as the generic's
+     * garment maps and roles in its first region, an accessory's by the region and suffix its map names, any other's from
+     * its `comp_` and `colorize_` file names; empty for none.
+     */
+    @type.string
+    maps = "";
 
     /** The composed targets this part type's layers bake into (`SKIN`, `SURFACE`, `EYES`, `HEAD`, `BODY`). */
     @type.string.array()

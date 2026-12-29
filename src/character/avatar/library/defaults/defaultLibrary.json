@@ -30,6 +30,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "",
         "targets": [],
         "regions": [],
         "channelOperations": [],
@@ -67,6 +68,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "composed",
         "targets": [
           "SKIN"
         ],
@@ -136,6 +138,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "catalog",
         "targets": [
           "EYES"
         ],
@@ -211,6 +214,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "catalog",
         "targets": [
           "HEAD"
         ],
@@ -275,6 +279,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "catalog",
         "targets": [
           "HEAD"
         ],
@@ -339,6 +344,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "name",
         "targets": [
           "HEAD",
           "BODY"
@@ -379,6 +385,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "name",
         "targets": [
           "SURFACE"
         ],
@@ -418,6 +425,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "name",
         "targets": [
           "SURFACE"
         ],
@@ -457,6 +465,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "name",
         "targets": [
           "HEAD",
           "SURFACE"
@@ -497,6 +506,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "composed",
         "targets": [
           "HEAD"
         ],
@@ -730,6 +740,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "name",
         "targets": [
           "HEAD",
           "BODY",
@@ -771,6 +782,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "garment",
         "targets": [
           "BODY",
           "SURFACE"
@@ -817,6 +829,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "garment",
         "targets": [
           "BODY",
           "SURFACE"
@@ -863,6 +876,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "garment",
         "targets": [
           "BODY",
           "SURFACE"
@@ -909,6 +923,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "composed",
         "targets": [
           "HEAD"
         ],
@@ -973,6 +988,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "composed",
         "targets": [
           "HEAD"
         ],
@@ -1037,6 +1053,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "composed",
         "targets": [
           "HEAD",
           "SURFACE"
@@ -1113,6 +1130,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "garment",
         "targets": [
           "BODY",
           "SURFACE"
@@ -1159,6 +1177,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "garment",
         "targets": [
           "BODY",
           "SURFACE"
@@ -1205,6 +1224,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "garment",
         "targets": [
           "BODY",
           "SURFACE"
@@ -1251,6 +1271,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "garment",
         "targets": [
           "BODY",
           "SURFACE"
@@ -1297,6 +1318,7 @@
         "areaBatches": [],
         "consumer": "garment",
         "areaConsumers": [],
+        "maps": "garment",
         "targets": [
           "BODY",
           "SURFACE"
@@ -1343,6 +1365,7 @@
         "areaBatches": [],
         "consumer": "garment",
         "areaConsumers": [],
+        "maps": "garment",
         "targets": [
           "BODY",
           "SURFACE"
@@ -1389,6 +1412,7 @@
         "areaBatches": [],
         "consumer": "garment",
         "areaConsumers": [],
+        "maps": "garment",
         "targets": [
           "BODY",
           "SURFACE"
@@ -1435,6 +1459,7 @@
         "areaBatches": [],
         "consumer": "garment",
         "areaConsumers": [],
+        "maps": "garment",
         "targets": [
           "BODY",
           "SURFACE"
@@ -1519,6 +1544,7 @@
             "consumer": "hairScalp"
           }
         ],
+        "maps": "variation",
         "targets": [
           "HEAD",
           "SURFACE"
@@ -1570,6 +1596,7 @@
         "areaBatches": [],
         "consumer": "beardFur",
         "areaConsumers": [],
+        "maps": "variation",
         "targets": [
           "HEAD",
           "SURFACE"
@@ -1641,6 +1668,7 @@
             "consumer": "glassesAcc"
           }
         ],
+        "maps": "accessory",
         "targets": [
           "HEAD"
         ],
@@ -1726,6 +1754,7 @@
             "consumer": "earsLowAcc"
           }
         ],
+        "maps": "accessory",
         "targets": [
           "HEAD"
         ],
@@ -1811,6 +1840,7 @@
             "consumer": "earsHighAcc"
           }
         ],
+        "maps": "accessory",
         "targets": [
           "HEAD"
         ],
@@ -1896,6 +1926,7 @@
             "consumer": "earsAcc"
           }
         ],
+        "maps": "accessory",
         "targets": [
           "HEAD"
         ],
@@ -1981,6 +2012,7 @@
             "consumer": "noseAcc"
           }
         ],
+        "maps": "accessory",
         "targets": [
           "HEAD"
         ],
@@ -2066,6 +2098,7 @@
             "consumer": "lipsAcc"
           }
         ],
+        "maps": "accessory",
         "targets": [
           "HEAD"
         ],
@@ -2151,6 +2184,7 @@
             "consumer": "chinAcc"
           }
         ],
+        "maps": "accessory",
         "targets": [
           "HEAD"
         ],
@@ -2236,6 +2270,7 @@
             "consumer": "browAcc"
           }
         ],
+        "maps": "accessory",
         "targets": [
           "HEAD"
         ],
@@ -2321,6 +2356,7 @@
             "consumer": "maskAcc"
           }
         ],
+        "maps": "accessory",
         "targets": [
           "HEAD"
         ],
@@ -2406,6 +2442,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "",
         "targets": [],
         "regions": [],
         "channelOperations": [],
@@ -2443,6 +2480,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "composed",
         "targets": [
           "SKIN"
         ],
@@ -2512,6 +2550,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "catalog",
         "targets": [
           "EYES"
         ],
@@ -2587,6 +2626,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "catalog",
         "targets": [
           "HEAD"
         ],
@@ -2651,6 +2691,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "catalog",
         "targets": [
           "HEAD"
         ],
@@ -2715,6 +2756,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "name",
         "targets": [
           "HEAD",
           "BODY"
@@ -2755,6 +2797,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "name",
         "targets": [
           "SURFACE"
         ],
@@ -2794,6 +2837,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "name",
         "targets": [
           "SURFACE"
         ],
@@ -2833,6 +2877,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "name",
         "targets": [
           "HEAD",
           "SURFACE"
@@ -2873,6 +2918,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "composed",
         "targets": [
           "HEAD"
         ],
@@ -3106,6 +3152,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "name",
         "targets": [
           "HEAD",
           "BODY",
@@ -3147,6 +3194,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "garment",
         "targets": [
           "BODY",
           "SURFACE"
@@ -3193,6 +3241,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "garment",
         "targets": [
           "BODY",
           "SURFACE"
@@ -3239,6 +3288,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "garment",
         "targets": [
           "BODY",
           "SURFACE"
@@ -3285,6 +3335,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "composed",
         "targets": [
           "HEAD"
         ],
@@ -3349,6 +3400,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "composed",
         "targets": [
           "HEAD"
         ],
@@ -3413,6 +3465,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "composed",
         "targets": [
           "HEAD",
           "SURFACE"
@@ -3489,6 +3542,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "garment",
         "targets": [
           "BODY",
           "SURFACE"
@@ -3535,6 +3589,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "garment",
         "targets": [
           "BODY",
           "SURFACE"
@@ -3581,6 +3636,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "garment",
         "targets": [
           "BODY",
           "SURFACE"
@@ -3627,6 +3683,7 @@
         "areaBatches": [],
         "consumer": "",
         "areaConsumers": [],
+        "maps": "garment",
         "targets": [
           "BODY",
           "SURFACE"
@@ -3673,6 +3730,7 @@
         "areaBatches": [],
         "consumer": "garment",
         "areaConsumers": [],
+        "maps": "garment",
         "targets": [
           "BODY",
           "SURFACE"
@@ -3719,6 +3777,7 @@
         "areaBatches": [],
         "consumer": "garment",
         "areaConsumers": [],
+        "maps": "garment",
         "targets": [
           "BODY",
           "SURFACE"
@@ -3765,6 +3824,7 @@
         "areaBatches": [],
         "consumer": "garment",
         "areaConsumers": [],
+        "maps": "garment",
         "targets": [
           "BODY",
           "SURFACE"
@@ -3811,6 +3871,7 @@
         "areaBatches": [],
         "consumer": "garment",
         "areaConsumers": [],
+        "maps": "garment",
         "targets": [
           "BODY",
           "SURFACE"
@@ -3895,6 +3956,7 @@
             "consumer": "hairScalp"
           }
         ],
+        "maps": "variation",
         "targets": [
           "HEAD",
           "SURFACE"
@@ -3946,6 +4008,7 @@
         "areaBatches": [],
         "consumer": "beardFur",
         "areaConsumers": [],
+        "maps": "variation",
         "targets": [
           "HEAD",
           "SURFACE"
@@ -4017,6 +4080,7 @@
             "consumer": "glassesAcc"
           }
         ],
+        "maps": "accessory",
         "targets": [
           "HEAD"
         ],
@@ -4102,6 +4166,7 @@
             "consumer": "earsLowAcc"
           }
         ],
+        "maps": "accessory",
         "targets": [
           "HEAD"
         ],
@@ -4187,6 +4252,7 @@
             "consumer": "earsHighAcc"
           }
         ],
+        "maps": "accessory",
         "targets": [
           "HEAD"
         ],
@@ -4272,6 +4338,7 @@
             "consumer": "earsAcc"
           }
         ],
+        "maps": "accessory",
         "targets": [
           "HEAD"
         ],
@@ -4357,6 +4424,7 @@
             "consumer": "noseAcc"
           }
         ],
+        "maps": "accessory",
         "targets": [
           "HEAD"
         ],
@@ -4442,6 +4510,7 @@
             "consumer": "lipsAcc"
           }
         ],
+        "maps": "accessory",
         "targets": [
           "HEAD"
         ],
@@ -4527,6 +4596,7 @@
             "consumer": "chinAcc"
           }
         ],
+        "maps": "accessory",
         "targets": [
           "HEAD"
         ],
@@ -4612,6 +4682,7 @@
             "consumer": "browAcc"
           }
         ],
+        "maps": "accessory",
         "targets": [
           "HEAD"
         ],
@@ -4697,6 +4768,7 @@
             "consumer": "maskAcc"
           }
         ],
+        "maps": "accessory",
         "targets": [
           "HEAD"
         ],
@@ -10709,6 +10781,396 @@
         "effect": "res:/graphics/effect/managed/interior/avatar/skinnedavatartattoobrdf.fx",
         "entry": "res:/graphics/effect/cjs/interior/skinnedavatartattoobrdf.fx",
         "transparentEntry": "res:/graphics/effect/cjs/interior/skinnedavatartattoobrdf.fx"
+      }
+    ],
+    "textureRoles": [
+      {
+        "_type": "CjsAvatarLibDataTextureRole",
+        "name": "d",
+        "families": [
+          "comp"
+        ],
+        "property": "DiffuseMap",
+        "channels": [
+          {
+            "_type": "CjsDataString",
+            "name": "rgb",
+            "value": "colour"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "a",
+            "value": "coverage"
+          }
+        ],
+        "operation": "Simple",
+        "inputOf": "",
+        "plan": "replace",
+        "covered": false
+      },
+      {
+        "_type": "CjsAvatarLibDataTextureRole",
+        "name": "l",
+        "families": [
+          "colorize",
+          "comp"
+        ],
+        "property": "DiffuseMap",
+        "channels": [
+          {
+            "_type": "CjsDataString",
+            "name": "rgb",
+            "value": "detail, multiplied by the colour areas"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "a",
+            "value": "coverage (UseMask 0 keeps the detail's alpha)"
+          }
+        ],
+        "operation": "Colorized",
+        "inputOf": "",
+        "plan": "replace",
+        "covered": false
+      },
+      {
+        "_type": "CjsAvatarLibDataTextureRole",
+        "name": "z",
+        "families": [
+          "colorize"
+        ],
+        "property": "DiffuseMap",
+        "channels": [
+          {
+            "_type": "CjsDataString",
+            "name": "r",
+            "value": "colour area 1 weight"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "g",
+            "value": "colour area 2 weight"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "b",
+            "value": "colour area 3 weight"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "a",
+            "value": "where colourising applies"
+          }
+        ],
+        "operation": "",
+        "inputOf": "l",
+        "plan": "replace",
+        "covered": false
+      },
+      {
+        "_type": "CjsAvatarLibDataTextureRole",
+        "name": "comp_z",
+        "families": [
+          "comp"
+        ],
+        "property": "DiffuseMap",
+        "channels": [
+          {
+            "_type": "CjsDataString",
+            "name": "r",
+            "value": "colour area 1 weight"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "g",
+            "value": "colour area 2 weight"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "b",
+            "value": "colour area 3 weight"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "a",
+            "value": "where colourising applies"
+          }
+        ],
+        "operation": "",
+        "inputOf": "",
+        "plan": "replace",
+        "covered": false
+      },
+      {
+        "_type": "CjsAvatarLibDataTextureRole",
+        "name": "n",
+        "families": [
+          "comp"
+        ],
+        "property": "NormalMap",
+        "channels": [
+          {
+            "_type": "CjsDataString",
+            "name": "rgb",
+            "value": "normal (or two-channel: R = X, A = Y, Z rebuilt)"
+          }
+        ],
+        "operation": "Simple",
+        "inputOf": "",
+        "plan": "replace",
+        "covered": true
+      },
+      {
+        "_type": "CjsAvatarLibDataTextureRole",
+        "name": "s",
+        "families": [
+          "comp",
+          "colorize"
+        ],
+        "property": "SpecularMap",
+        "channels": [
+          {
+            "_type": "CjsDataString",
+            "name": "rgba",
+            "value": "specular (LA at base, RGBA in some variations)"
+          }
+        ],
+        "operation": "Simple",
+        "inputOf": "",
+        "plan": "replace",
+        "covered": true
+      },
+      {
+        "_type": "CjsAvatarLibDataTextureRole",
+        "name": "tn",
+        "families": [
+          "comp"
+        ],
+        "property": "NormalMap",
+        "channels": [
+          {
+            "_type": "CjsDataString",
+            "name": "rg",
+            "value": "signed XY perturbation, (2 * value - 1) * strength / 2 (two-channel: A gives Y)"
+          }
+        ],
+        "operation": "Twist",
+        "inputOf": "",
+        "plan": "add",
+        "covered": false
+      },
+      {
+        "_type": "CjsAvatarLibDataTextureRole",
+        "name": "mn",
+        "families": [
+          "comp"
+        ],
+        "property": "NormalMap",
+        "channels": [
+          {
+            "_type": "CjsDataString",
+            "name": "rg",
+            "value": "normal XY, Z rebuilt"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "b",
+            "value": "coverage"
+          }
+        ],
+        "operation": "MaskedNormal",
+        "inputOf": "",
+        "plan": "replace",
+        "covered": false
+      },
+      {
+        "_type": "CjsAvatarLibDataTextureRole",
+        "name": "m",
+        "families": [
+          "comp"
+        ],
+        "property": "CutMaskMap",
+        "channels": [
+          {
+            "_type": "CjsDataString",
+            "name": "rgb",
+            "value": "black"
+          },
+          {
+            "_type": "CjsDataString",
+            "name": "a",
+            "value": "where the body is cut"
+          }
+        ],
+        "operation": "Simple",
+        "inputOf": "",
+        "plan": "replace",
+        "covered": false
+      }
+    ],
+    "textureRegions": [
+      "head",
+      "body",
+      "hair",
+      "acc"
+    ],
+    "textureGarmentRoles": [
+      {
+        "_type": "CjsDataString",
+        "name": "detail",
+        "value": "l"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "zone",
+        "value": "z"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "normal",
+        "value": "n"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "normal",
+        "value": "mn"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "twist",
+        "value": "tn"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "specular",
+        "value": "s"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "cutMask",
+        "value": "m"
+      }
+    ],
+    "textureGarmentMaps": [
+      {
+        "_type": "CjsDataString",
+        "name": "detail",
+        "value": "colorize_body_l"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "detail",
+        "value": "comp_body_l"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "detail",
+        "value": "comp_body_d"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "detail",
+        "value": "_l"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "detail",
+        "value": "colorize_body_d"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "detail",
+        "value": "<part>_d"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "zone",
+        "value": "colorize_body_z"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "normal",
+        "value": "comp_body_n"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "normal",
+        "value": "<part>_n"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "normal",
+        "value": "_n"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "normal",
+        "value": "colorize_body_n"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "normal",
+        "value": "<part>_body_n"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "normal",
+        "value": "comp_body_mn"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "normal",
+        "value": "*_n"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "twist",
+        "value": "comp_body_tn"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "twist",
+        "value": "_tn"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "specular",
+        "value": "comp_body_s"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "specular",
+        "value": "<part>_s"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "specular",
+        "value": "_s"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "specular",
+        "value": "colorize_body_s"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "specular",
+        "value": "comb_body_s"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "specular",
+        "value": "<part>_body_s"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "specular",
+        "value": "*_s"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "cutMask",
+        "value": "comp_body_m"
       }
     ]
   },

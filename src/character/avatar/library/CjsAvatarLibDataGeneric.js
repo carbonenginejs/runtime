@@ -8,6 +8,7 @@ import { CjsAvatarLibDataOperation } from "./CjsAvatarLibDataOperation.js";
 import { CjsAvatarLibDataBinding } from "./CjsAvatarLibDataBinding.js";
 import { CjsAvatarLibDataAreaShader } from "./CjsAvatarLibDataAreaShader.js";
 import { CjsAvatarLibDataSceneEffect } from "./CjsAvatarLibDataSceneEffect.js";
+import { CjsAvatarLibDataTextureRole } from "./CjsAvatarLibDataTextureRole.js";
 
 /**
  * The library's generic: the rows both sexes share for composition and for each area's effect. Compose and the doll
@@ -48,7 +49,11 @@ import { CjsAvatarLibDataSceneEffect } from "./CjsAvatarLibDataSceneEffect.js";
     [ meta.ATTR, "textureAtlasParameter", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "textureAtlas", meta.READ | meta.PERSIST ],
     [ meta.ATTR, "textureAtlasTolerance", meta.READWRITE | meta.PERSIST ],
-    [ meta.ATTR, "v5Effects", meta.READ | meta.PERSIST ]
+    [ meta.ATTR, "v5Effects", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "textureRoles", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "textureRegions", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR, "textureGarmentRoles", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "textureGarmentMaps", meta.READ | meta.PERSIST ]
   ]
 })
 export class CjsAvatarLibDataGeneric extends IRoot
@@ -165,5 +170,27 @@ export class CjsAvatarLibDataGeneric extends IRoot
     /** The V5 entries an area draws in place of a shipped effect, keyed by the shipped effect's path. */
     @type.list("CjsAvatarLibDataSceneEffect")
     v5Effects = new BlueList();
+
+    /** The texture roles a part's maps are decoded against, keyed by suffix or `<family>_<suffix>`. */
+    @type.list("CjsAvatarLibDataTextureRole")
+    textureRoles = new BlueList();
+
+    /** The regions a map's file name can carry (`head`, `body`, `hair`, `acc`). */
+    @type.string.array()
+    textureRegions = [];
+
+    /**
+     * Each garment map kind (`name`: `detail`, `zone`, `normal`, ...) and a role suffix it is read as (`value`), the
+     * first of its kind standing in where no suffix ends the file's name.
+     */
+    @type.list("CjsDataString")
+    textureGarmentRoles = new BlueList();
+
+    /**
+     * Each garment map kind (`name`) and a file name it is found under (`value`), in search order; `<part>` is the part's
+     * folder name and a leading `*` matches any name ending in the rest.
+     */
+    @type.list("CjsDataString")
+    textureGarmentMaps = new BlueList();
 
 }

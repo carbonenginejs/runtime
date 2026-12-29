@@ -8,6 +8,7 @@ import * as CcpLog from "#logging";
  * @property {string} buildKind The build kind whose Setup builds its parts.
  * @property {string} bake The bake its parts are composited into; empty for none.
  * @property {CjsAvatarLibAreaBatchData[]} areaBatches The batch rules its parts' areas take, in order.
+ * @property {string} maps How its parts' maps are read (`composed`, `variation`, `name`, `garment`, `accessory`).
  * @property {string} consumer The consumer group its parts' areas join; empty for none.
  * @property {Array<{ region: string, batchType: string, consumer: string }>} areaConsumers Its areas' routing, in order.
  * @property {string[]} targets The composed targets its layers bake into.
@@ -61,6 +62,8 @@ import * as CcpLog from "#logging";
  * @property {string[]} dependants The parts it brings with it, by name.
  * @property {string} morphTarget The blend shape it shows at full weight; empty for none.
  * @property {object|null} projectedDecal Its projection's values (`CjsProjectedDecal`), or null for none.
+ * @property {CjsAvatarLibMapRole[]} roles Its maps decoded against the generic's texture roles, in the order of its
+ *   maps; empty before a generic is installed.
  * @property {number} soleLift How far a sole lifts the foot, in metres.
  * @property {number} solePitch How far a sole pitches the foot, in degrees.
  */
@@ -77,6 +80,15 @@ import * as CcpLog from "#logging";
  * @property {string[]} headLashMeshes The generic head's meshes that take the composed lash material, by name.
  * @property {Map<string, CjsAvatarLibPartTypeData>} partTypes Its part types by name.
  * @property {Map<string, CjsAvatarLibPartData>} parts Its parts by name.
+ */
+
+/**
+ * One map of a part, decoded as compose reads it: its res path (the base file; the build picks the tier), its name's
+ * family (`comp`, `colorize`; empty for a garment's or an accessory's), region and suffix, and its texture role's
+ * property, operation, the role it is an input of, `replace` or `add`, and whether it draws through the diffuse
+ * coverage. An empty `operation` or `inputOf` is none.
+ * @typedef {{ path: string, family: string, region: string, suffix: string, property: string, operation: string,
+ *   inputOf: string, plan: string, covered: boolean }} CjsAvatarLibMapRole
  */
 
 /**
@@ -198,6 +210,8 @@ export class CjsAvatarLibDataMgr extends IRoot
             return false;
         }
         CcpLog.CCP_LOGNOTICE("Character library: loaded generics");
+
+        this._DecodeMapRoles(null);
         return true;
     }
 
@@ -216,7 +230,9 @@ export class CjsAvatarLibDataMgr extends IRoot
             CcpLog.CCP_LOGWARN("Sex '%s' does not exist, by doing this you will not add it to the library data just to this instance of CjsAvatarLibDataMgr", name);
         }
         this._sexData.delete(name);
-        return this._LoadSexData(sexData, name);
+        const loaded = this._LoadSexData(sexData, name);
+        this._DecodeMapRoles(null);
+        return loaded;
     }
 
     /**
@@ -236,6 +252,7 @@ export class CjsAvatarLibDataMgr extends IRoot
             CcpLog.CCP_LOGWARN("Part type '%s' does not exist, by doing this you will not add it to the library data just to this instance of CjsAvatarLibDataMgr", name);
         }
         partTypes.set(name, CjsAvatarLibDataMgr.generatePartTypeData(partTypeData));
+        this._DecodeMapRoles(name);
         return true;
     }
 
@@ -255,7 +272,9 @@ export class CjsAvatarLibDataMgr extends IRoot
         {
             CcpLog.CCP_LOGWARN("Part '%s' does not exist, by doing this you will not add it to the library data just to this instance of CjsAvatarLibDataMgr", name);
         }
-        parts.set(name, CjsAvatarLibDataMgr.generatePartData(partData));
+        const part = CjsAvatarLibDataMgr.generatePartData(partData);
+        parts.set(name, part);
+        if (this._genericData !== null) part.roles = CjsAvatarLibDataMgr.decodeMapRoles(part, this._sexData.get(sex).partTypes.get(part.category), this._genericData);
         return true;
     }
 
@@ -305,6 +324,7 @@ export class CjsAvatarLibDataMgr extends IRoot
     UpdateGeneric(genericData)
     {
         this._genericData = CjsAvatarLibDataMgr.generateGenericData(genericData);
+        this._DecodeMapRoles(null);
         return true;
     }
 
@@ -511,6 +531,94 @@ export class CjsAvatarLibDataMgr extends IRoot
     }
 
     /**
+     * Decodes the map roles of every installed part, or only of one part type's parts, against the installed generic;
+     * nothing before a generic is installed. A part whose part type is not installed keeps no roles.
+     *
+     * @param {string|null} category The part type whose parts are decoded, or null for every part.
+     * @returns {void}
+     */
+    _DecodeMapRoles(category)
+    {
+        if (this._genericData === null) return;
+        for (const sexData of this._sexData.values())
+        {
+            for (const part of sexData.parts.values())
+            {
+                if (category !== null && part.category !== category) continue;
+                const partType = sexData.partTypes.get(part.category);
+                part.roles = partType === undefined ? [] : CjsAvatarLibDataMgr.decodeMapRoles(part, partType, this._genericData);
+            }
+        }
+    }
+
+    /**
+     * A part's maps decoded against the generic's texture roles, by its part type's `maps` rule:
+     * - `garment`: each map's kind is the first of the generic's `textureGarmentMaps` whose file name its file has
+     *   (`<part>` the part's folder name; a leading `*` any name ending in the rest); its suffix is the entry of the
+     *   generic's `textureGarmentRoles` for that kind whose suffix ends the file's name, else the kind's first; its
+     *   region the part type's first `regions` entry;
+     * - `accessory`: the region and suffix its name gives (`acc_l`, `head_n`), the role by suffix;
+     * - any other: the family, region and suffix of a `comp_` or `colorize_` file name, the role keyed
+     *   `<family>_<suffix>` before the suffix's own and sourced for the family; a map of another name is not composed
+     *   and gives no role.
+     *
+     * Modelled on: EveSOFDataMgr::GenerateHullData (trinity/trinity/Eve/SpaceObjectFactory/EveSOFDataMgr.cpp:674)
+     * The derived record an item's install generates, here each map's role from the generic's tables. The decode is
+     * the old catalogue's (`CjsCharacterTextureRoles.lookup`, `_GetGarmentRoles`, `_GetAccessoryRoles`).
+     * @param {CjsAvatarLibPartData} part The part's record.
+     * @param {CjsAvatarLibPartTypeData} partType Its part type's record.
+     * @param {CjsAvatarLibGenericData} generic The generic's record.
+     * @returns {CjsAvatarLibMapRole[]} The roles, in the order of its maps.
+     * @throws {Error} For a map name the tables do not source, or a garment map no garment map name matches.
+     */
+    static decodeMapRoles(part, partType, generic)
+    {
+        const table = new Map();
+        for (let i = 0; i < generic.textureRoles.length; i++) table.set(generic.textureRoles[i].name, generic.textureRoles[i]);
+        const role = (path, family, region, suffix, entry) => ({
+            path, family, region, suffix, property: entry.property, operation: entry.operation, inputOf: entry.inputOf,
+            plan: entry.plan, covered: entry.covered
+        });
+
+        const roles = [];
+        for (const [ name, path ] of part.maps)
+        {
+            const file = path.slice(path.lastIndexOf("/") + 1), stem = file.slice(0, file.lastIndexOf("."));
+            if (partType.maps === "garment")
+            {
+                const folder = part.partPath.slice(part.partPath.lastIndexOf("/") + 1);
+                const row = generic.textureGarmentMaps.find(entry =>
+                {
+                    const value = entry.value.replace("<part>", folder);
+                    return value.startsWith("*") ? stem.endsWith(value.slice(1)) : stem === value;
+                });
+                if (row === undefined) throw new Error("No garment map name for " + path);
+                const kinds = generic.textureGarmentRoles.filter(entry => entry.name === row.name);
+                const ending = stem.slice(stem.lastIndexOf("_") + 1);
+                const suffix = (kinds.find(entry => entry.value === ending) ?? kinds[0]).value;
+                roles.push(role(path, "", partType.regions[0].value, suffix, table.get(suffix)));
+            }
+            else if (partType.maps === "accessory")
+            {
+                const split = name.lastIndexOf("_"), suffix = name.slice(split + 1), entry = table.get(suffix);
+                if (entry === undefined) throw new Error("No texture role " + suffix + " for the accessory map " + path);
+                roles.push(role(path, "", name.slice(0, split), suffix, entry));
+            }
+            else
+            {
+                const match = /^(comp|colorize)_([a-z]+)_([a-z]+)$/u.exec(stem);
+                if (match === null) continue;
+                const [ , family, region, suffix ] = match;
+                if (!generic.textureRegions.includes(region)) throw new Error("Unknown texture region " + region + ": " + path);
+                const entry = table.get(family + "_" + suffix) ?? table.get(suffix);
+                if (entry === undefined || !entry.families.includes(family)) throw new Error("Unknown texture role " + family + "_" + suffix + ": " + path);
+                roles.push(role(path, family, region, suffix, entry));
+            }
+        }
+        return roles;
+    }
+
+    /**
      * Generates the generic's record: its values, which copy every row, so a later edit to the generic counts once it
      * is installed again.
      *
@@ -554,7 +662,7 @@ export class CjsAvatarLibDataMgr extends IRoot
 
         return {
             name: partType.name, buildKind: partType.buildKind, bake: partType.bake, areaBatches,
-            consumer: partType.consumer, areaConsumers,
+            maps: partType.maps, consumer: partType.consumer, areaConsumers,
             targets: partType.targets.slice(), regions: named(partType.regions), channelOperations: named(partType.channelOperations),
             blend: partType.blend, archetype: partType.archetype, weighted: partType.weighted, uncovered: partType.uncovered,
             coverageClear: partType.coverageClear, defaultColors: partType.defaultColors.map(color => Array.from(color)),
@@ -610,6 +718,7 @@ export class CjsAvatarLibDataMgr extends IRoot
             dependants: part.dependants.slice(),
             morphTarget: part.morphTarget,
             projectedDecal: part.projectedDecal === null ? null : part.projectedDecal.GetValues({ skipGUIDs: true }),
+            roles: [],
             soleLift: part.soleLift,
             solePitch: part.solePitch
         };
