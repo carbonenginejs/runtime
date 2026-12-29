@@ -14,6 +14,9 @@ const HEATED = [ "skin", "garment", "hair", "emitter" ];
 /** The group of glass, drawn first as a depth-only occluder, and of the additive layers, never drawn. */
 const GLASS = 4, ADDITIVE = 5;
 
+/** The technique the space scene's depth pass draws (EveSpaceSceneRenderDriver.depthPassTechnique). */
+const DEPTH_TECHNIQUE = "Depth";
+
 /** The batch vector an empty accumulator side returns. */
 const NO_BATCHES = Object.freeze([]);
 
@@ -161,10 +164,12 @@ export class TnyThermalHeatStep extends TriStepRenderObject
 
         const glass = this._groups[GLASS];
         if (glass.list.length > 0) renderContext.RenderBatchesWithOverride(glass.view, this.effects[GLASS]);
+        // The heated types draw with each batch's Depth technique, whose vertex stage wrote the scene depth in the depth
+        // pass, so the EQUAL test meets the same positions; a batch without one wrote no depth and is not drawn.
         for (let group = 0; group < HEATED.length; group++)
         {
             const heated = this._groups[group];
-            if (heated.list.length > 0) renderContext.RenderBatchesWithOverride(heated.view, this.effects[group]);
+            if (heated.list.length > 0) renderContext.RenderBatchesWithOverride(heated.view, this.effects[group], DEPTH_TECHNIQUE);
         }
 
         for (let group = 0; group < this._groups.length; group++) this._groups[group].list.length = 0;
