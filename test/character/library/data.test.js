@@ -39,10 +39,12 @@ function library()
     boot.maps.push(map);
     female.parts.push(boot);
 
-    const brown = new CjsAvatarLibDataColorSet();
-    brown.name = "brown";
-    brown.colors = [ [ 0.2, 0.1, 0.05, 1 ], [ 0, 0, 0, 1 ], [ 1, 1, 1, 1 ] ];
-    brown.specularColors = [ [ 0.4, 0.3, 0.2, 0.5 ] ];
+    // Areas named rows; the brown set leaves area 2's specular unset.
+    const brown = CjsAvatarLibDataColorSet.from({
+        name: "brown",
+        colors: [ { name: "1", value: [ 0.2, 0.1, 0.05, 1 ] }, { name: "2", value: [ 0, 0, 0, 1 ] }, { name: "3", value: [ 1, 1, 1, 1 ] } ],
+        specularColors: [ { name: "1", value: [ 0.4, 0.3, 0.2, 0.5 ] } ]
+    }, { source: "json" });
     data.colorSets.push(brown);
     return data;
 }
@@ -69,6 +71,7 @@ test("SetData derives records by sex and shares colour sets at the root", () =>
     const brown = mgr.GetColorSetData(boot.colorSets[0]);
     assert.deepEqual(brown.colors[0], Float32Array.of(0.2, 0.1, 0.05, 1));
     assert.deepEqual(brown.specularColors[0], Float32Array.of(0.4, 0.3, 0.2, 0.5));
+    assert.equal(brown.specularColors[1], null, "an area with no row is unset");
 
     assert.equal(mgr.SetData(new CjsAvatarLibData()), false);
     assert.equal(mgr.HasSexData("female"), false);
@@ -109,7 +112,7 @@ test("edits reach the derived records only when the corresponding item is instal
     const original = mgr.GetPartData("female", "boot");
     boot.numColorAreas = 3;
     boot.maps[0].resFilePath = "res:/example/new_d.png";
-    brown.colors[0][0] = 0.75;
+    brown.colors[0].value[0] = 0.75;
     assert.equal(mgr.GetPartData("female", "boot"), original);
     assert.equal(original.numColorAreas, 2);
     assert.equal(original.maps.get("_d"), "res:/example/boot_d.png");

@@ -837,10 +837,10 @@ export class CjsAvatarLibFactory
     }
 
     /**
-     * The part's settings the sources read (`CjsAvatarSources.getColours`, `getWeight`): where the plan's read shows
-     * colours, they are given outright (`customColors`), with the colour set's specular colours, else the part type's
-     * default colours where it names them, as the palette path falls back to them; and its weight. A read with no colours
-     * takes the part type's default colours through the palette path.
+     * The part's settings the sources read (`CjsAvatarSources.getColours`, `getWeight`): where the part list gives the
+     * part its own colours, they are given outright (`customColors`), each specular colour the colour set's for that area,
+     * else the part type's default, else the colour itself; and its weight. A part without its own colours takes its
+     * colour set through the palette path (`getPaletteData`).
      *
      * @param {import("./CjsAvatarPlan.js").CjsAvatarPlanRead} read The part's read.
      * @returns {object} The settings, as an old part's (`customColors`, `color1` to `color3`, `specularColor1` to
@@ -853,15 +853,19 @@ export class CjsAvatarLibFactory
         const defaults = read.partType.defaultColors;
         for (let i = 0; i < 3; i++)
         {
+            const specular = read.colorSet !== null ? read.colorSet.specularColors[i] : null;
             settings["color" + (i + 1)] = read.colors[i];
-            settings["specularColor" + (i + 1)] = read.colorSet !== null ? read.colorSet.specularColors[i] : (defaults[i] ?? read.colors[i]);
+            settings["specularColor" + (i + 1)] = specular ?? defaults[i] ?? read.colors[i];
         }
         return settings;
     }
 
     /**
-     * What the sources read of a part's colour set and pattern: no palette (the colours come with the part's settings,
-     * `getPartSettings`), and its pattern's texture, colours, area colours, placement and rotation, or none.
+     * What the sources read of a part's colour set and pattern, as the old catalogue's palette answer: a part without
+     * its own colours (`getPartSettings`) takes its colour set as the palette, the set's colours and specular colours by
+     * area, null for an area it leaves unset, so the part type's default colour stands for that area
+     * (`CjsAvatarSources.getColours`); any other part, no palette. Then its pattern's texture, colours, area colours,
+     * placement and rotation, or none.
      *
      * @param {import("./CjsAvatarPlan.js").CjsAvatarPlanRead} read The part's read.
      * @returns {{ palettes: object[], palette: string, colors: Array<?Float32Array>, specularColors: Array<?Float32Array>,
@@ -869,9 +873,10 @@ export class CjsAvatarLibFactory
      */
     static getPaletteData(read)
     {
-        const pattern = read.pattern;
+        const pattern = read.pattern, own = read.colors !== null && read.colors.length === 3, set = own ? null : read.colorSet;
         return {
-            palettes: [], palette: "", colors: [], specularColors: [],
+            palettes: [], palette: set === null ? "" : set.name,
+            colors: set === null ? [] : set.colors, specularColors: set === null ? [] : set.specularColors,
             pattern: pattern === null ? null : {
                 map: pattern.resFilePath, colours: pattern.colors, areas: pattern.areaColors, transform: pattern.transform,
                 rotation: pattern.rotation

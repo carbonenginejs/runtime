@@ -76,3 +76,24 @@ test("the size order is the quality's own, each smaller, then each larger; the b
     assert.equal(CjsAvatarLibFactory.getTierPath(path, [ "_4k" ], "256"), path);
     assert.throws(() => CjsAvatarLibFactory.getTierPath(path, [], "8k"), /Unknown character texture quality 8k/u);
 });
+
+test("a part without its own colours takes its colour set as the palette, an unset area null; its own colours stay custom", () =>
+{
+    const area = Float32Array.of(0.5, 0.25, 0.125, 1), specular = Float32Array.of(0.2, 0.2, 0.2, 1);
+    const colorSet = { name: "set", colors: [ area, null, null ], specularColors: [ specular, null, null ] };
+    const partType = { defaultColors: [ [ 1, 1, 1, 1 ], [ 0.5, 0.5, 0.5, 1 ] ] };
+
+    const fromSet = { colors: [], colorSet, pattern: null, partType, weight: 1 };
+    assert.equal(CjsAvatarLibFactory.getPartSettings(fromSet).customColors, false);
+    const palette = CjsAvatarLibFactory.getPaletteData(fromSet);
+    assert.equal(palette.palette, "set");
+    assert.deepEqual(palette.colors, [ area, null, null ]);
+    assert.deepEqual(palette.specularColors, [ specular, null, null ]);
+
+    const own = [ [ 0, 1, 0, 1 ], [ 0, 0, 1, 1 ], [ 1, 0, 0, 1 ] ];
+    const custom = { colors: own, colorSet, pattern: null, partType, weight: 1 };
+    const settings = CjsAvatarLibFactory.getPartSettings(custom);
+    assert.equal(settings.customColors, true);
+    assert.deepEqual([ settings.color1, settings.specularColor1, settings.specularColor2, settings.specularColor3 ], [ own[0], specular, partType.defaultColors[1], own[2] ]);
+    assert.equal(CjsAvatarLibFactory.getPaletteData(custom).palette, "");
+});

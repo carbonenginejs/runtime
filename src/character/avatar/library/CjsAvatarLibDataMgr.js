@@ -120,8 +120,8 @@ import * as CcpLog from "#logging";
 /**
  * @typedef {object} CjsAvatarLibColorSetData
  * @property {string} name The colour set's name.
- * @property {Float32Array[]} colors The colours of areas 1 to 3.
- * @property {Float32Array[]} specularColors The specular colours of areas 1 to 3.
+ * @property {Array<?Float32Array>} colors The colours of areas 1 to 3; null for an area the set leaves unset.
+ * @property {Array<?Float32Array>} specularColors The specular colours of areas 1 to 3; null for an unset area.
  */
 
 /**
@@ -841,7 +841,9 @@ export class CjsAvatarLibDataMgr extends IRoot
     }
 
     /**
-     * Generates a colour set's record.
+     * Generates a colour set's record: its colours and specular colours by area, areas 1 to 3, each from the row named
+     * by the area; null for an area with no row, as the sources take an area a palette leaves unset. A row named for no
+     * area is logged and skipped.
      *
      * Modelled on: EveSOFDataMgr::GenerateFactionData (EveSOFDataMgr.cpp:1266)
      * @param {import("./CjsAvatarLibDataColorSet.js").CjsAvatarLibDataColorSet} colorSet The colour set.
@@ -849,10 +851,18 @@ export class CjsAvatarLibDataMgr extends IRoot
      */
     static generateColorSetData(colorSet)
     {
-        const colors = [], specularColors = [];
-        for (let i = 0; i < colorSet.colors.length; i++) colors.push(Float32Array.from(colorSet.colors[i]));
-        for (let i = 0; i < colorSet.specularColors.length; i++) specularColors.push(Float32Array.from(colorSet.specularColors[i]));
-        return { name: colorSet.name, colors, specularColors };
+        const byArea = rows =>
+        {
+            const out = [ null, null, null ];
+            for (let i = 0; i < rows.length; i++)
+            {
+                const area = Number(rows[i].name);
+                if (area === 1 || area === 2 || area === 3) out[area - 1] = Float32Array.from(rows[i].value);
+                else CcpLog.CCP_LOGERR("Character library: colour set %s names no colour area: %s", colorSet.name, rows[i].name);
+            }
+            return out;
+        };
+        return { name: colorSet.name, colors: byArea(colorSet.colors), specularColors: byArea(colorSet.specularColors) };
     }
 
 }
