@@ -35,8 +35,10 @@
 //   every platform.
 // - BGRA. WebGL2 has no BGRA texture format; BGRA and BGRX data is swizzled to
 //   RGBA on upload and back on read.
-// - NO UNORDERED ACCESS, and no 1D textures: a 1D texture is a 2D texture one
-//   row high.
+// - UNORDERED ACCESS IS A RENDER TARGET. WebGL2 has no storage textures; the
+//   render context runs a compute dispatch as draws into the UAV's layers
+//   (`RunComputeShader`), so a UAV texture is created renderable. No 1D
+//   textures: a 1D texture is a 2D texture one row high.
 //
 // TWO dx11 METHODS ARE NOT PORTED, and why:
 //
@@ -191,6 +193,12 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
   /** What shaders sample in place of this depth while it stays attached; see `CopyDepthForSampling`. */
   _depthCopy = null;
 
+  /** What a compute dispatch reads in place of this UAV while it draws into it; see `CopyForUavRead`. */
+  _uavReadCopy = null;
+
+  /** The copy's target: `TEXTURE_2D`, `TEXTURE_2D_ARRAY` or `TEXTURE_3D`. */
+  _uavReadCopyTarget = 0;
+
   /** Initial data kept until the twin is built. */
   _twinSource = null;
 
@@ -237,9 +245,9 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
    * Creates the texture.
    *
    * The refusals are dx11's in dx11's order (`Tr2TextureALDx11.cpp:339-400`);
-   * the three WebGL2 refusals after them are named where they are made.
+   * the WebGL2 refusals after them are named where they are made.
    *
-   * @adapted
+   * @adapted WebGL2 has no storage textures: a UAV texture is also created as a render target.
    * @param {Tr2BitmapDimensions} desc The texture description.
    * @param {Tr2MsaaDesc} msaa Multisample description.
    * @param {number} gpuUsage A `Tr2GpuUsage` bit set.
@@ -283,9 +291,10 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
     if (HasFlag(gpuUsage, Tr2GpuUsage.DEPTH_STENCIL) && cpuUsage !== Tr2CpuUsage.NONE) return ALResult.E_INVALIDARG;
     if (HasFlag(gpuUsage, Tr2GpuUsage.DEPTH_STENCIL) && desc.GetTrueMipCount() > 1) return ALResult.E_INVALIDARG;
 
-    // WebGL2: no storage textures, and a multisampled texture is a renderbuffer
-    // no shader can read. See the head comment.
-    if (HasFlag(gpuUsage, Tr2GpuUsage.UNORDERED_ACCESS)) return ALResult.E_INVALIDARG;
+    // WebGL2: no storage textures, so a UAV texture is a render target the
+    // dispatch draws into; and a multisampled texture is a renderbuffer no
+    // shader can read. See the head comment.
+    if (HasFlag(gpuUsage, Tr2GpuUsage.UNORDERED_ACCESS)) gpuUsage |= Tr2GpuUsage.RENDER_TARGET;
     if (msaa.samples > 1 && HasFlag(gpuUsage, Tr2GpuUsage.SHADER_RESOURCE)) return ALResult.E_INVALIDARG;
 
     const gl = al.GetWebgl2();
@@ -668,12 +677,16 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
       if (this._texture) gl.deleteTexture(this._texture);
       if (this._twin) gl.deleteTexture(this._twin);
       if (this._depthCopy) gl.deleteTexture(this._depthCopy);
+      if (this._uavReadCopy) gl.deleteTexture(this._uavReadCopy);
       if (this._renderbuffer) gl.deleteRenderbuffer(this._renderbuffer);
       if (this._framebuffer) gl.deleteFramebuffer(this._framebuffer);
     }
 
     this._texture = null;
     this._renderbuffer = null;
+    this._depthCopy = null;
+    this._uavReadCopy = null;
+    this._uavReadCopyTarget = 0;
     this._twin = null;
     this._twinSource = null;
     this._target = 0;
@@ -1469,6 +1482,69 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
     gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.DEPTH_BUFFER_BIT, gl.NEAREST);
 
     return this._depthCopy;
+  }
+
+  /**
+   * Copies mip 0 of this UAV texture to the texture a compute dispatch reads it
+   * through (`ld_uav_typed`). dx11 reads and writes one UAV; WebGL2 draws into
+   * the texture as a render target, and sampling an attached texture is a
+   * feedback loop, so the copy taken before the dispatch stands in. A cube or
+   * array is copied to a 2D array, read as the shader's `RWTexture2DArray`.
+   *
+   * @param {WebGLFramebuffer} readFramebuffer Scratch framebuffer to read this texture from.
+   * @param {WebGLFramebuffer} drawFramebuffer Scratch framebuffer to write the copy to.
+   * @returns {WebGLTexture} The copy. The caller rebinds its own framebuffers.
+   */
+  CopyForUavRead(readFramebuffer, drawFramebuffer)
+  {
+    const gl = this._gl;
+    const width = this.GetWidth(), height = this.GetHeight();
+    const volume = this._target === gl.TEXTURE_3D;
+    const layers = volume ? this.GetDepth() : this.GetArraySize();
+    const target = volume ? gl.TEXTURE_3D : this._target === gl.TEXTURE_2D ? gl.TEXTURE_2D : gl.TEXTURE_2D_ARRAY;
+
+    if (!this._uavReadCopy)
+    {
+      this._uavReadCopyTarget = target;
+      this._uavReadCopy = gl.createTexture();
+      gl.bindTexture(target, this._uavReadCopy);
+      if (target === gl.TEXTURE_2D) gl.texStorage2D(target, 1, this._layout.internalFormat, width, height);
+      else gl.texStorage3D(target, 1, this._layout.internalFormat, width, height, layers);
+      gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    }
+
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, readFramebuffer);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, drawFramebuffer);
+    for (let layer = 0; layer < layers; layer++)
+    {
+      this.AttachToFramebuffer(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, 0, layer);
+      if (target === gl.TEXTURE_2D) gl.framebufferTexture2D(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, target, this._uavReadCopy, 0);
+      else gl.framebufferTextureLayer(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, this._uavReadCopy, 0, layer);
+      gl.blitFramebuffer(0, 0, width, height, 0, 0, width, height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    }
+
+    return this._uavReadCopy;
+  }
+
+  /**
+   * The copy `CopyForUavRead` last took, or null.
+   *
+   * @returns {WebGLTexture|null} The copy.
+   */
+  GetUavReadCopy()
+  {
+    return this._uavReadCopy;
+  }
+
+  /**
+   * The copy's GL target.
+   *
+   * @returns {number} `TEXTURE_2D`, `TEXTURE_2D_ARRAY` or `TEXTURE_3D`; 0 before the first copy.
+   */
+  GetUavReadCopyTarget()
+  {
+    return this._uavReadCopyTarget;
   }
 
   /**

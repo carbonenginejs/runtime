@@ -53,7 +53,7 @@ void main()
 `;
 
 /** Binding kinds a shader samples through a texture unit. */
-const TEXTURE_KINDS = new Set([ "resource", "bufferTexture", "structuredTexture", "uavTexture" ]);
+const TEXTURE_KINDS = new Set([ "resource", "bufferTexture", "structuredTexture", "uavTexture", "uavRead" ]);
 
 /** The device's texture units per stage, read once per context: `{ vertex, pixel }`. */
 const textureUnitLimits = new WeakMap();
@@ -141,6 +141,12 @@ export class Tr2ShaderProgramALWebgl2 extends Tr2DeviceResourceAL
 
   /** Ours: the pixel or compute stage, for laying out fragment outputs once the link finishes. */
   _fragmentStage = null;
+
+  /** Ours: a compute stage's dispatch-origin uniform (`cjsDispatchOrigin`), or null. */
+  _dispatchOriginLocation = null;
+
+  /** Ours: a compute stage's target-layer uniform (`cjsTargetLayer`), for a store one layer per draw, or null. */
+  _targetLayerLocation = null;
 
   /** The linker's info log from the last failed link. */
   _log = "";
@@ -509,6 +515,18 @@ export class Tr2ShaderProgramALWebgl2 extends Tr2DeviceResourceAL
           continue;
         }
 
+        if (binding.kind === "dispatchUniform")
+        {
+          this._dispatchOriginLocation = gl.getUniformLocation(program, binding.name);
+          continue;
+        }
+
+        if (binding.kind === "targetLayerUniform")
+        {
+          this._targetLayerLocation = gl.getUniformLocation(program, binding.name);
+          continue;
+        }
+
         if (!TEXTURE_KINDS.has(binding.kind)) continue;
 
         // One unit per uniform name: a uniform both stages declare is one uniform.
@@ -576,6 +594,8 @@ export class Tr2ShaderProgramALWebgl2 extends Tr2DeviceResourceAL
     this._vertexInputs = [];
     this._vertexAttributeTypes = new Map();
     this._fragmentOutputMask = 0;
+    this._dispatchOriginLocation = null;
+    this._targetLayerLocation = null;
     this._linkState = LINK_NONE;
     this._parallel = null;
     this._fragmentStage = null;
@@ -670,6 +690,38 @@ export class Tr2ShaderProgramALWebgl2 extends Tr2DeviceResourceAL
   GetTextures()
   {
     return this._textures;
+  }
+
+  /**
+   * Ours: the fragment-pass recipe of a compute-only program (its UAV outputs and thread group), or null for a
+   * program with no compute stage. See `Tr2ShaderALWebgl2`.
+   *
+   * @returns {object|null} The `computeFragment` record.
+   */
+  GetComputeFragment()
+  {
+    if (!this._shaders.has(ShaderType.COMPUTE_SHADER)) return null;
+    return this._shaders.get(ShaderType.COMPUTE_SHADER).GetStageBlock().computeFragment ?? null;
+  }
+
+  /**
+   * Ours: the compute stage's dispatch-origin uniform location, or null.
+   *
+   * @returns {WebGLUniformLocation|null} The location.
+   */
+  GetDispatchOriginLocation()
+  {
+    return this._dispatchOriginLocation;
+  }
+
+  /**
+   * Ours: the compute stage's target-layer uniform location, or null where its store is not one layer per draw.
+   *
+   * @returns {WebGLUniformLocation|null} The location.
+   */
+  GetTargetLayerLocation()
+  {
+    return this._targetLayerLocation;
   }
 
   /**

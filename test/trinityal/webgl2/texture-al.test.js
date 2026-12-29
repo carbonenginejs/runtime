@@ -115,11 +115,12 @@ test("dx11's refusals hold: a cube must have six faces", () =>
     assert.equal(result, ALResult.E_INVALIDARG);
 });
 
-test("WebGL2 refuses unordered access and a multisampled shader resource", () =>
+test("an unordered-access texture is a render target, and a multisampled shader resource is refused", () =>
 {
     const uav = create(dims(TextureType.TEX_TYPE_2D, PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM, 4, 4),
-        { gpuUsage: Tr2GpuUsage.UNORDERED_ACCESS | Tr2GpuUsage.RENDER_TARGET });
-    assert.equal(uav.result, ALResult.E_INVALIDARG);
+        { gpuUsage: Tr2GpuUsage.UNORDERED_ACCESS | Tr2GpuUsage.SHADER_RESOURCE });
+    assert.equal(uav.result, ALResult.S_OK);
+    assert.ok((uav.texture.GetGpuUsage() & Tr2GpuUsage.RENDER_TARGET) !== 0);
 
     const msaa = new Tr2MsaaDesc();
     msaa.samples = 4;

@@ -131,7 +131,7 @@ test("an unordered-access view is accepted at every stage, as Carbon's SetUav st
     assert.equal(context._resourceBindings.Commit(), ALResult.S_OK);
 });
 
-test("a pixel-stage unordered-access view is accepted, and resolves to nothing", () =>
+test("a texture unordered-access view is kept for the dispatch, and a new batch lets it go", () =>
 {
     const { gl } = FakeWebgl2();
     const linked = program(gl, { pixelRegisters: [ ...PIXEL_REGISTERS, { registerType: UAV, registerIndex: 1 } ] });
@@ -143,7 +143,10 @@ test("a pixel-stage unordered-access view is accepted, and resolves to nothing",
     assert.equal(retained.owners, 1);
     assert.equal(context.SetUav__TextureAL(ShaderType.PIXEL_SHADER, 1, texture, 0), ALResult.S_OK);
     assert.equal(context._resourceBindings.Commit(), ALResult.S_OK);
-    assert.equal(retained.owners, 1, "WebGL2 does not retain an unsupported view");
+    assert.equal(retained.owners, 2, "the slot holds the texture RunComputeShader attaches");
+    assert.equal(context._resourceBindings.GetUav(ShaderType.PIXEL_SHADER, 1).texture.Equals(texture), true);
+    assert.equal(context._resourceBindings.Reset(), ALResult.S_OK);
+    assert.equal(retained.owners, 1);
     texture.Destroy();
     assert.equal(retained.owners, 0);
 });

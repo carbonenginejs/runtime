@@ -56,12 +56,14 @@ import { Tr2PipelineStatsQueryALWebgl2 } from "./Tr2PipelineStatsQueryALWebgl2.j
 //
 // KNOWN GAPS: sRGB writes (`RS_SRGBWRITEENABLE`) change nothing, since a
 // target renders in its own format; wireframe and point fill refuse the draw;
-// indirect draws and compute refuse; the coverage-discard mode is kept but no
-// shader reads it yet.
+// indirect draws and indirect dispatches refuse; a dispatch runs only a
+// compute stage the translator lowered to a fragment pass (`RunComputeShader`);
+// the coverage-discard mode is kept but no shader reads it yet.
 
 import { meta } from "#schema";
+import { BeClasses } from "#exposure/registry";
 import { Tr2RenderContextAL } from "../Tr2RenderContextAL.js";
-import { CompareFunc, CullMode, FillMode, HasFlag, PixelFormat, RenderState, ShaderType, Topology, Tr2CpuUsage, Tr2GpuUsage, UpscalingResult, UpscalingSetting, UpscalingTechnique } from "#consts/render-context";
+import { CompareFunc, CullMode, FillMode, HasFlag, PixelFormat, RenderState, ShaderType, TextureType, Topology, Tr2CpuUsage, Tr2GpuUsage, UpscalingResult, UpscalingSetting, UpscalingTechnique } from "#consts/render-context";
 import { dwordToFloat } from "#math/num";
 import { ALResult, Failed } from "../ALResult.js";
 import { Tr2DrawUPHelper } from "../Tr2DrawUPHelper.js";
@@ -264,7 +266,8 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
 {
   /**
    * The shader stages this backend runs, a bit per stage: `SHADER_TYPE_MASK`.
-   * Vertex and pixel only, until compute is lowered to fragment passes.
+   * Vertex and pixel: a compute stage runs only where the translator lowered it
+   * to a fragment pass (`RunComputeShader`), so compute is not advertised.
    */
   static SHADER_TYPE_MASK = (1 << 0) | (1 << 1);
 
@@ -306,6 +309,9 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
 
   /** The framebuffer every binding is attached to; see the head comment. */
   _framebuffer = null;
+
+  /** Scratch read and draw framebuffers a dispatch copies the UAVs it reads back through, made on first use. */
+  _uavCopyFramebuffers = null;
 
   /** The framebuffer `Present` reads the back buffer through. */
   _presentFramebuffer = null;
@@ -1611,14 +1617,32 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   }
 
   /**
-   * Refused: no WebGL2 resource has unordered access.
+   * Clears mip 0 of a UAV texture to a float value, every layer of it
+   * (`Tr2RenderContextDx11.cpp:2010-2019`).
    *
-   * @notSupported WebGL2 has no unordered-access resources.
-   * @returns {number} `E_FAIL`.
+   * @adapted WebGL2 has no unordered-access views: the UAV texture is a render target, cleared one layer at a time;
+   *   a buffer cannot be a UAV here.
+   * @param {Tr2TextureAL|Tr2BufferAL} resource The UAV.
+   * @param {ArrayLike<number>} value The four channels.
+   * @param {boolean} [_clearWithFloat] Carbon's float overload; WebGL2 clears its float targets with floats.
+   * @returns {number} An `ALResult` value.
    */
-  ClearUav()
+  ClearUav(resource, value, _clearWithFloat = false)
   {
-    return ALResult.E_FAIL;
+    if (!this._isValid || !BeClasses.DynamicCast(resource, Tr2TextureAL) || !resource.IsValid()) return ALResult.E_FAIL;
+
+    const layers = resource.GetType() === TextureType.TEX_TYPE_3D ? resource.GetDepth() : resource.GetArraySize();
+    this.PushRenderTarget(0);
+    this.PushDepthStencil();
+    this.SetDepthStencil(null);
+    for (let layer = 0; layer < layers; layer++)
+    {
+      this.SetRenderTarget(0, resource, layer);
+      this.Clear({ clearColor: true, color: value, slot: 0 });
+    }
+    this.PopDepthStencil();
+    this.PopRenderTarget(0);
+    return ALResult.S_OK;
   }
 
   // GEOMETRY AND PROGRAMS. dx11 binds each on the device as it is set; a
@@ -2890,14 +2914,121 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   }
 
   /**
-   * Refused until compute is lowered to fragment passes.
+   * Runs the bound compute stage over a grid of thread groups
+   * (`Tr2RenderContextDx11.cpp:1131-1140`).
    *
-   * @notSupported WebGL2 has no compute shaders.
-   * @returns {number} `E_FAIL`.
+   * The translator lowers a map-style compute stage to a fragment shader whose
+   * thread id is the fragment's coordinate plus `cjsDispatchOrigin`, and whose
+   * UAV stores are its colour outputs (`Tr2ShaderALWebgl2`). The dispatch is
+   * one full-target triangle per layer: each output's UAV texture is attached
+   * at its slice, or at the layer the draw covers, and the viewport covers the
+   * dispatched threads clipped to the UAV, so a thread outside it stores
+   * nothing, as D3D discards an out-of-range store. A stage whose store runs
+   * once per layer in a loop (`cjsTargetLayer`) draws every layer of its UAV
+   * with that layer as the target. A UAV the stage reads back is copied before
+   * the first draw and read through the copy.
+   *
+   * @adapted WebGL2 has no compute: a dispatch is one fragment draw per UAV layer, into the UAVs as render targets.
+   * @param {number} groupDimX Thread groups along x.
+   * @param {number} groupDimY Thread groups along y.
+   * @param {number} groupDimZ Thread groups along z.
+   * @returns {number} An `ALResult` value.
    */
-  RunComputeShader()
+  RunComputeShader(groupDimX, groupDimY, groupDimZ)
   {
-    return ALResult.E_FAIL;
+    const program = this._shaderProgram;
+    if (!this._isValid || !program || !program.IsValid() || !program.IsGood()) return ALResult.E_FAIL;
+    const recipe = program.GetComputeFragment();
+    if (recipe === null || recipe.uavOutputs.length === 0) return ALResult.E_FAIL;
+
+    this.UseResourceBindings();
+    const gl = this._gl;
+    const resources = this._resourceBindings;
+    const outputs = recipe.uavOutputs;
+    const first = resources.GetUav(ShaderType.COMPUTE_SHADER, outputs[0].register);
+    if (first === null || !first.texture.IsValid()) return ALResult.E_FAIL;
+
+    const texture = first.texture;
+    const [ threadsX, threadsY, threadsZ ] = recipe.threadGroup;
+    const width = Math.min(groupDimX * threadsX, texture.GetWidth());
+    const height = Math.min(groupDimY * threadsY, texture.GetHeight());
+    const layers = texture.GetType() === TextureType.TEX_TYPE_3D ? texture.GetDepth() : texture.GetArraySize();
+    const targetLayer = program.GetTargetLayerLocation();
+    const draws = targetLayer !== null ? layers : Math.min(groupDimZ * threadsZ, layers);
+
+    // The UAVs read back are copied before anything is drawn into them.
+    const textures = program.GetTextures();
+    for (let i = 0; i < textures.length; i++)
+    {
+      const read = textures[i];
+      if (read.kind !== "uavRead") continue;
+      const source = resources.GetUav(ShaderType.COMPUTE_SHADER, read.registerIndex);
+      if (source === null || !source.texture.IsValid()) return ALResult.E_FAIL;
+      this._uavCopyFramebuffers ??= [ gl.createFramebuffer(), gl.createFramebuffer() ];
+      gl.disable(gl.SCISSOR_TEST);
+      source.texture.TrinityALImpl_GetObject().CopyForUavRead(this._uavCopyFramebuffers[0], this._uavCopyFramebuffers[1]);
+    }
+    this._RebindFramebuffer();
+
+    const viewport = this._viewport;
+    for (let i = 0; i < outputs.length; i++) this.PushRenderTarget(outputs[i].location);
+    this.PushDepthStencil();
+    this.SetDepthStencil(null);
+    for (let i = 0; i < outputs.length; i++)
+    {
+      const uav = resources.GetUav(ShaderType.COMPUTE_SHADER, outputs[i].register);
+      this.SetRenderTarget(outputs[i].location, uav === null ? null : uav.texture, outputs[i].slice ?? 0);
+    }
+
+    // A dispatch has no raster state: no blending, depth, stencil, culling or scissor, every channel written.
+    gl.disable(gl.BLEND);
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.STENCIL_TEST);
+    gl.disable(gl.CULL_FACE);
+    gl.disable(gl.SCISSOR_TEST);
+    gl.colorMask(true, true, true, true);
+    this._dirty.blend = true;
+    this._dirty.depthStencil = true;
+    this._dirty.rasterizer = true;
+    gl.viewport(0, 0, width, height);
+
+    let result = ALResult.S_OK;
+    for (let layer = 0; layer < draws; layer++)
+    {
+      for (let i = 0; i < outputs.length; i++)
+      {
+        const output = outputs[i];
+        if (output.slice !== null || layer === 0) continue;
+        const bound = this._boundRenderTargets[output.location];
+        const point = gl.COLOR_ATTACHMENT0 + output.location;
+        bound.texture.TrinityALImpl_GetObject().AttachToFramebuffer(gl.FRAMEBUFFER, point, 0, layer);
+        bound.slice = layer;
+        this._attached.get(point).slice = layer;
+      }
+
+      if (!this._ApplyDrawBindings(0, 0))
+      {
+        result = ALResult.E_FAIL;
+        break;
+      }
+      gl.uniform3i(program.GetDispatchOriginLocation(), 0, 0, targetLayer !== null ? 0 : layer);
+      if (targetLayer !== null) gl.uniform1i(targetLayer, layer);
+      // The draw bindings left these units empty: they read the copies.
+      for (let i = 0; i < textures.length; i++)
+      {
+        const read = textures[i];
+        if (read.kind !== "uavRead") continue;
+        const source = resources.GetUav(ShaderType.COMPUTE_SHADER, read.registerIndex).texture.TrinityALImpl_GetObject();
+        gl.activeTexture(gl.TEXTURE0 + read.unit);
+        gl.bindTexture(source.GetUavReadCopyTarget(), source.GetUavReadCopy());
+      }
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+
+    this.PopDepthStencil();
+    for (let i = outputs.length - 1; i >= 0; i--) this.PopRenderTarget(outputs[i].location);
+    if (viewport !== null) this.SetViewport(viewport);
+    return result;
   }
 
   /**
@@ -3219,6 +3350,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
       for (const fence of this._frameFences) if (fence.sync) gl.deleteSync(fence.sync);
       if (this._framebuffer) gl.deleteFramebuffer(this._framebuffer);
       if (this._depthCopyFramebuffers) for (const framebuffer of this._depthCopyFramebuffers) gl.deleteFramebuffer(framebuffer);
+      if (this._uavCopyFramebuffers) for (const framebuffer of this._uavCopyFramebuffers) gl.deleteFramebuffer(framebuffer);
       if (this._presentFramebuffer) gl.deleteFramebuffer(this._presentFramebuffer);
       if (this._boneBlockBuffer) gl.deleteBuffer(this._boneBlockBuffer);
       if (this._dummyPackedLocalLightsTexture) gl.deleteTexture(this._dummyPackedLocalLightsTexture);
@@ -3234,6 +3366,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
     this._frameFences = [];
     this._framebuffer = null;
     this._depthCopyFramebuffers = null;
+    this._uavCopyFramebuffers = null;
     this._depthCopySource = null;
     this._dummyPackedLocalLightsTexture = null;
     this._drawBuffers = [];
@@ -3277,7 +3410,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   }
 }
 
-// States against dx11/Tr2RenderContextDx11.cpp and Tr2PrimaryRenderContextDx11.cpp (stub/Tr2RenderContextStub.cpp:325 for GetTotalVideoMemory, dx12/Tr2RenderContextDx12.h:159 for DestroyMainThreadRenderContext, metal/Tr2RenderContextMetal.h:230 for GetPresentParamaters, which only metal declares). Implemented: the dx11 checks, return codes and bookkeeping on the GL context. Adapted: IsValid (also fails on a lost GL context), BeginScene, SetRenderTarget (slot first, as every AL port here), the out-parameter getters, and the calls whose binding the GL context defers to the draw (SetStreamSource, SetIndices__Stride, SetSrv and SetSampler), SetRenderStatesImpl (an array, not a pair pointer and count), the draw calls (no CCP_STATS counters), RenderPassHint and EndRenderPassHint (metal-only; GL has no render-pass object), EnableUpscaling (accepts any technique), ReleaseDeviceResources (dx11 does nothing) and Destroy. NotSupported: WebGL2 has no compute shaders or UAVs (ClearUav, RunComputeShader, RunComputeShaderIndirect) and no NVIDIA Aftermath (GetGpuStateMarker, AddGpuMarker).
+// States against dx11/Tr2RenderContextDx11.cpp and Tr2PrimaryRenderContextDx11.cpp (stub/Tr2RenderContextStub.cpp:325 for GetTotalVideoMemory, dx12/Tr2RenderContextDx12.h:159 for DestroyMainThreadRenderContext, metal/Tr2RenderContextMetal.h:230 for GetPresentParamaters, which only metal declares). Implemented: the dx11 checks, return codes and bookkeeping on the GL context. Adapted: IsValid (also fails on a lost GL context), BeginScene, SetRenderTarget (slot first, as every AL port here), the out-parameter getters, and the calls whose binding the GL context defers to the draw (SetStreamSource, SetIndices__Stride, SetSrv and SetSampler), SetRenderStatesImpl (an array, not a pair pointer and count), the draw calls (no CCP_STATS counters), RenderPassHint and EndRenderPassHint (metal-only; GL has no render-pass object), EnableUpscaling (accepts any technique), ReleaseDeviceResources (dx11 does nothing), Destroy, and RunComputeShader and ClearUav (fragment draws into the UAV textures as render targets). NotSupported: WebGL2 has no indirect dispatch (RunComputeShaderIndirect) and no NVIDIA Aftermath (GetGpuStateMarker, AddGpuMarker).
 meta.define({
   name: "Tr2RenderContextALWebgl2",
   inherit: [ Tr2RenderContextAL ]

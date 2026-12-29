@@ -115,7 +115,7 @@ export function placeWebgl2Units(program, readResource, readSampler, units)
       unit.packedLocalLights = packedLocalLights;
       continue;
     }
-    const slot = texture.kind === "uavTexture"
+    const slot = texture.kind === "uavTexture" || texture.kind === "uavRead"
       ? null
       : readResource(texture.stage, texture.registerIndex);
 
@@ -192,6 +192,13 @@ export class Tr2ResourceBindingsWebgl2
    * @type {SamplerSlot[]}
    */
   _samplers = [];
+
+  /**
+   * m_uavs: the texture unordered-access slots in the program's dense order, made as a register first needs one and
+   * kept: `{ texture, mip }`, an uncreated texture for an empty slot.
+   * @type {{texture: Tr2TextureAL, mip: number}[]}
+   */
+  _uavs = [];
 
   /**
    * m_sealed: the batch was committed, so the next setter starts a new one.
@@ -281,6 +288,7 @@ export class Tr2ResourceBindingsWebgl2
         slot.type = SAMPLER_NONE;
       }
     }
+    for (let i = 0; i < this._uavs.length; ++i) this._uavs[i].texture.Destroy();
   }
 
   /**
@@ -421,7 +429,7 @@ export class Tr2ResourceBindingsWebgl2
   /**
    * Sets a buffer unordered-access view at a stage register.
    * Carbon: Tr2ResourceBindings::SetUav (Tr2ResourceBindingsDx11.cpp:249-262).
-   * @adapted WebGL2 has no unordered-access views, so nothing is kept.
+   * @adapted WebGL2 has no buffer a draw can write, so nothing is kept.
    * @param {number} stage The `ShaderType` stage.
    * @param {number} registerIndex The register in that stage.
    * @param {Tr2BufferAL|null} _buffer The buffer.
@@ -433,18 +441,43 @@ export class Tr2ResourceBindingsWebgl2
   }
 
   /**
-   * Sets a texture mip unordered-access view at a stage register.
+   * Sets a texture mip unordered-access view at a stage register; a register the program does not use, or no
+   * selected program, writes nothing, as GetUavSlot's null does (Tr2ResourceBindingsDx11.cpp:186-198).
    * Carbon: Tr2ResourceBindings::SetUav (Tr2ResourceBindingsDx11.cpp:265-279).
-   * @adapted WebGL2 has no unordered-access views, so nothing is kept.
+   * @adapted WebGL2 has no unordered-access views: the texture is kept for RunComputeShader, which attaches it as
+   *   a render target.
    * @param {number} stage The `ShaderType` stage.
    * @param {number} registerIndex The register in that stage.
-   * @param {Tr2TextureAL|null} _texture The texture.
-   * @param {number} [_mip] The mip level.
+   * @param {Tr2TextureAL|null} texture The texture.
+   * @param {number} [mip] The mip level.
    * @returns {number} `E_INVALIDARG` for a register out of range, otherwise `S_OK`.
    */
-  SetUav__TextureAL(stage, registerIndex, _texture, _mip = 0)
+  SetUav__TextureAL(stage, registerIndex, texture, mip = 0)
   {
-    return this._SetUav(stage, registerIndex);
+    const result = this._SetUav(stage, registerIndex);
+    if (result !== ALResult.S_OK || !this._program) return result;
+    const index = this._SlotIndex("uavs", stage >>> 0, registerIndex >>> 0);
+    if (index < 0) return ALResult.S_OK;
+
+    while (this._uavs.length <= index) this._uavs.push({ texture: new Tr2TextureAL(), mip: 0 }); // alloc: a slot the bindings keep
+    const slot = this._uavs[index];
+    if (texture) slot.texture.Assign(texture);
+    else slot.texture.Destroy();
+    slot.mip = mip;
+    return ALResult.S_OK;
+  }
+
+  /**
+   * The texture unordered-access view at a stage register of the selected program.
+   * @param {number} stage The `ShaderType` stage.
+   * @param {number} registerIndex The register in that stage.
+   * @returns {{texture: Tr2TextureAL, mip: number}|null} The slot, or null where the program does not use the
+   *   register or none was set.
+   */
+  GetUav(stage, registerIndex)
+  {
+    const index = this._SlotIndex("uavs", stage, registerIndex);
+    return index < 0 || index >= this._uavs.length ? null : this._uavs[index];
   }
 
   /**
