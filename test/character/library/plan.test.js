@@ -1,0 +1,138 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+    CjsAvatarLibData, CjsAvatarLibDataMgr, CjsAvatarPartData, CjsAvatarPartDataEntry, CjsAvatarPlan
+} from "../../../npm/dist/character/avatar/library/index.js";
+
+// Hair and tattoo take the same colours. Only the tattoo feeds a bake.
+const library = new CjsAvatarLibDataMgr();
+const data = CjsAvatarLibData.from({
+    female: {
+        name: "female",
+        partTypes: [
+            { name: "archetype", buildKind: "skinnedMesh", bake: "skin" },
+            { name: "feet", buildKind: "skinnedMesh" },
+            { name: "hair", buildKind: "hair" },
+            { name: "tattoo", buildKind: "none", bake: "skin" }
+        ],
+        parts: [
+            { name: "base", category: "archetype", dependants: [ "bare" ] },
+            { name: "bare", category: "feet" },
+            { name: "boots", category: "feet" },
+            { name: "bob", category: "hair", colorSets: [ "black", "blue" ] },
+            { name: "ink", category: "tattoo", colorSets: [ "black", "blue" ] }
+        ]
+    },
+    colorSets: [
+        { name: "black", colors: [ [ 0, 0, 0, 1 ] ] },
+        { name: "blue", colors: [ [ 0, 0, 1, 1 ] ] }
+    ]
+}, { source: "json" });
+assert.equal(library.SetData(data), true);
+
+function recipe()
+{
+    return CjsAvatarPartData.from({
+        sex: "female",
+        parts: [
+            { category: "archetype", name: "base" },
+            { category: "hair", name: "bob" },
+            { category: "tattoo", name: "ink" }
+        ]
+    }, { source: "json" });
+}
+
+function resolve(parts)
+{
+    const plan = new CjsAvatarPlan();
+    plan.Setup(parts, library);
+    return plan;
+}
+
+test("a recipe alone resolves worn parts, a carrier and the skin bake", () =>
+{
+    const plan = resolve(recipe());
+    assert.equal(plan.IsValid(), true);
+    assert.deepEqual([ ...plan.slots.keys() ], [ "archetype", "hair", "tattoo", "feet", "skin" ]);
+    assert.equal(plan.GetSlot("feet").part.name, "bare");
+    assert.equal(plan.GetSlot("hair").buildKind, "hair");
+    assert.equal(plan.GetSlot("hair").colorSet.name, "black");
+    const skin = plan.GetSlot("skin");
+    assert.equal(skin.buildKind, "bake");
+    assert.deepEqual(skin.reads.map(read => read.part.name), [ "base", "ink" ]);
+});
+
+test("GetValues through JSON restores the same plan and recipe values", () =>
+{
+    const parts = recipe();
+    parts.scale = 1.125;
+    parts.GetPart("hair").colorSet = "blue";
+    parts.GetPart("tattoo").colors = [ [ 0, 1, 0, 1 ] ];
+    const before = resolve(parts);
+    const restored = CjsAvatarPartData.from(JSON.parse(JSON.stringify(parts.GetValues())), { source: "json" });
+    assert.equal(restored.scale, parts.scale);
+    assert.equal(restored.GetPart("hair").colorSet, "blue");
+    assert.deepEqual(Array.from(restored.GetPart("tattoo").colors[0]), [ 0, 1, 0, 1 ]);
+    assert.deepEqual(CjsAvatarPlan.compare(before, resolve(restored)), []);
+});
+
+test("boots replace the carrier in the feet slot alone", () =>
+{
+    const parts = recipe();
+    const before = resolve(parts);
+    parts.parts.push(CjsAvatarPartDataEntry.from({ category: "feet", name: "boots" }, { source: "json" }));
+    const after = resolve(parts);
+    assert.equal(after.GetSlot("feet").part.name, "boots");
+    assert.deepEqual(CjsAvatarPlan.compare(before, after), [ "feet" ]);
+});
+
+test("scale changes no build slots", () =>
+{
+    const parts = recipe();
+    const before = resolve(parts);
+    parts.scale = 1.125;
+    assert.deepEqual(CjsAvatarPlan.compare(before, resolve(parts)), []);
+});
+
+test("hair colours are values while tattoo colours change only the skin bake", () =>
+{
+    const parts = recipe();
+    const before = resolve(parts);
+    parts.GetPart("hair").colorSet = "blue";
+    const hair = resolve(parts);
+    assert.deepEqual(Array.from(hair.GetSlot("hair").colors[0]), [ 0, 0, 1, 1 ]);
+    assert.deepEqual(CjsAvatarPlan.compare(before, hair), []);
+
+    parts.GetPart("hair").colors = [ [ 0, 1, 0, 1 ] ];
+    const tinted = resolve(parts);
+    assert.deepEqual(Array.from(tinted.GetSlot("hair").colors[0]), [ 0, 1, 0, 1 ]);
+    assert.deepEqual(CjsAvatarPlan.compare(hair, tinted), []);
+
+    parts.GetPart("tattoo").colorSet = "blue";
+    const ink = resolve(parts);
+    assert.deepEqual(CjsAvatarPlan.compare(tinted, ink), [ "skin" ]);
+
+    parts.GetPart("tattoo").colors = [ [ 0, 1, 0, 1 ] ];
+    assert.deepEqual(CjsAvatarPlan.compare(ink, resolve(parts)), [ "skin" ]);
+});
+
+test("an unknown worn part leaves its slot for the carrier", () =>
+{
+    const parts = recipe();
+    const before = resolve(parts);
+    parts.parts.push(CjsAvatarPartDataEntry.from({ category: "feet", name: "missing" }, { source: "json" }));
+    const after = resolve(parts);
+    assert.equal(after.IsValid(), true);
+    assert.equal(after.GetSlot("feet").part.name, "bare");
+    assert.deepEqual(CjsAvatarPlan.compare(before, after), []);
+});
+
+test("an unknown sex invalidates the plan and clears previously resolved slots", () =>
+{
+    const parts = recipe();
+    const plan = resolve(parts);
+    parts.sex = "unknown";
+    plan.Setup(parts, library);
+    assert.equal(plan.IsValid(), false);
+    assert.equal(plan.slots.size, 0);
+});
