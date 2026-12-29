@@ -15,6 +15,7 @@ const EFFECT = "res:/graphics/effect/cjs/nightvision/nightvision.fx";
  * camera look, as the thermal view's is. It needs no pass of its own: switch the scene's post-process to the one
  * `CreatePostProcess` makes while the view is on, and back after.
  *
+ * Custom: Carbon has no night-vision view; it follows the visualizer's one-effect-per-mode pattern.
  * Modelled on: EveSpaceScene::EnsureVisualizerEffect (trinity/trinity/Eve/EveSpaceScene.cpp:1435-1443)
  * One effect per view mode (the visualizer's path table, EveSpaceScene.cpp:125-132), drawn over the scene instead of
  * its own look.
