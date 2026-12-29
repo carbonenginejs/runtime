@@ -76,3 +76,19 @@ test("an emitter draws every batch through the emitter channel", () =>
     step.Execute(0, 0, context);
     assert.deepEqual(draws, [ [ "alpha", [ "flame", "glass" ] ] ]);
 });
+
+test("the thermal post-process: the palette as its generic effect before upscaling, with the rows' heat values, then Carbon's bloom, film grain and vignette", async () =>
+{
+    const { TnyThermalHelper } = await import("../../npm/dist/wrap/thermal/TnyThermalHelper.js");
+    const { Tr2PPGenericEffect } = await import("../../npm/dist/trinity/postProcess/effect/Tr2PPGenericEffect.js");
+    const helper = new TnyThermalHelper();
+    await helper.loading;
+    const post = helper.CreatePostProcess();
+    const generic = post.genericEffect;
+    assert.equal(generic.executionSlot, Tr2PPGenericEffect.ExecutionSlot.BEFORE_UPSCALING);
+    assert.equal(generic.effect.effectFilePath, "res:/graphics/effect/cjs/thermal/thermalpalette.fx");
+    const values = generic.effect.GetParameterByName("ThermalHeatValues").value;
+    assert.deepEqual(Array.from(values), [ rows.heat.skin, rows.heat.garment, rows.heat.hair, rows.heat.emitter ].map(Math.fround));
+    assert.ok(post.bloom && post.filmGrain && post.vignette, "Carbon's camera look");
+    helper.Destruct();
+});
