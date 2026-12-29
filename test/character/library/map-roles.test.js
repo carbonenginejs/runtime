@@ -1,6 +1,7 @@
 // The data manager decodes each part's maps against the generic's texture roles once at install, by its part type's
 // map rule, into the roles compose reads. The generic and the part types are the default document's; the parts are
-// made here, named as the library builder writes them (a map's name its role key, its path the base file).
+// made here, named as the library builder writes them (a map's name its role key, its path the base file, its tiers
+// the other sizes it ships at).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -15,7 +16,7 @@ function libraryJson()
     const json = structuredClone(documentJson);
     json.female.parts = [
         { name: "skin_basic", category: "skin", partPath: "skintone/basic", maps: [
-            { name: "head_d", resFilePath: "res:/f/skintone/basic/comp_head_d.png" },
+            { name: "head_d", resFilePath: "res:/f/skintone/basic/comp_head_d.png", tiers: [ "_4k", "_512" ] },
             { name: "body_l", resFilePath: "res:/f/skintone/basic/colorize_body_l.png" },
             { name: "aa_female_head_s", resFilePath: "res:/f/skintone/basic/aa_female_head_s.png" }
         ] },
@@ -33,10 +34,10 @@ function libraryJson()
 
 /** The generic's texture role of a key, as the decode must have copied it. */
 const roleOf = key => documentJson.generic.textureRoles.find(row => row.name === key);
-const expect = (path, family, region, suffix, key) =>
+const expect = (path, family, region, suffix, key, tiers = []) =>
 {
     const row = roleOf(key);
-    return { path, family, region, suffix, property: row.property, operation: row.operation, inputOf: row.inputOf, plan: row.plan, covered: row.covered };
+    return { path, tiers, family, region, suffix, property: row.property, operation: row.operation, inputOf: row.inputOf, plan: row.plan, covered: row.covered };
 };
 
 test("a composed part's comp_ and colorize_ maps decode from their file names; another map gives no role", () =>
@@ -44,7 +45,7 @@ test("a composed part's comp_ and colorize_ maps decode from their file names; a
     const mgr = new CjsAvatarLibDataMgr();
     assert.equal(mgr.SetData(CjsAvatarLibData.from(libraryJson(), { source: "json" })), true);
     assert.deepEqual(mgr.GetPartData("female", "skin_basic").roles, [
-        expect("res:/f/skintone/basic/comp_head_d.png", "comp", "head", "d", "d"),
+        expect("res:/f/skintone/basic/comp_head_d.png", "comp", "head", "d", "d", [ "_4k", "_512" ]),
         expect("res:/f/skintone/basic/colorize_body_l.png", "colorize", "body", "l", "l")
     ]);
 });

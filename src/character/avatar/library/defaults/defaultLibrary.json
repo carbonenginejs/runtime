@@ -11348,6 +11348,48 @@
         "mirrorTolerance": 0.0005000000237487257,
         "cell": 0.0005000000237487257
       }
+    ],
+    "foundationMaps": [
+      {
+        "_type": "CjsDataString",
+        "name": "head.DiffuseMap",
+        "value": "head_d"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "head.NormalMap",
+        "value": "head_n"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "head.SpecularMap",
+        "value": "head_s"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "head.CutMaskMap",
+        "value": "head_m"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "body.DiffuseMap",
+        "value": "body_d"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "body.NormalMap",
+        "value": "body_n"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "body.SpecularMap",
+        "value": "body_s"
+      },
+      {
+        "_type": "CjsDataString",
+        "name": "body.CutMaskMap",
+        "value": "body_m"
+      }
     ]
   },
   "colorSets": [],

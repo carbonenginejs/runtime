@@ -12,6 +12,8 @@ import { CjsAvatar } from "../CjsAvatar.js";
 import { CjsAvatarDoll } from "../CjsAvatarDoll.js";
 import { CjsAvatarDollSlot } from "../CjsAvatarDollSlot.js";
 import { CjsAvatarPoseModifier } from "../animation/CjsAvatarPoseModifier.js";
+import { CjsAvatarSources } from "../compose/CjsAvatarSources.js";
+import { CjsAvatarCompositor } from "../compose/CjsAvatarCompositor.js";
 import { CjsAvatarLibDataMgr } from "./CjsAvatarLibDataMgr.js";
 import { CjsAvatarPlan } from "./CjsAvatarPlan.js";
 
@@ -50,6 +52,17 @@ export class CjsAvatarLibFactory
 
     /** Scratch for a scale write. */
     static scratch = { vec3_0: vec3.create() };
+
+    /** The map sizes, largest first, as `[ quality, file suffix ]`; the unsuffixed file is the 2k. */
+    static TEXTURE_TIERS = [ [ "4k", "_4k" ], [ "2k", "" ], [ "512", "_512" ], [ "256", "_256" ] ];
+
+    /**
+     * The map size a bake takes (`4k`, `2k`, `512`, `256`), read when a character is built.
+     *
+     * Ours (non-carbon-extensions, Character texture quality). The old catalogue registers the setting of this name
+     * (`CjsCharacterTextureRoles.characterTextureQuality`); it moves here when the library replaces the catalogue.
+     */
+    static characterTextureQuality = "4k";
 
     /** The installed library the plans read. */
     dataMgr = new CjsAvatarLibDataMgr();
@@ -441,18 +454,212 @@ export class CjsAvatarLibFactory
     }
 
     /**
-     * A bake: composes the parts its slot reads into its outputs and binds them.
+     * A bake: each part its slot reads gives its bake layers (`CjsAvatarSources.getLayers`: the archetype its foundation's
+     * bases, any other part its maps' roles, colours, pattern and weight), held in the doll's slot of its part type
+     * (`CjsAvatarDoll.SetSlotLayers`), one made for a part type that draws no meshes of its own; then the doll composes
+     * them (`composeBake`). The outputs bind
+     * to the areas that sample them afterwards (the factory's bindings). Each map is taken at the size
+     * `characterTextureQuality` sets (`getTierPath`).
      *
-     * @notImplemented the bake Setup is step 5d (character-library-build.md, § First slice: step states)
+     * Modelled on: EveSOF::SetupMesh (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:698-715)
+     * One concern of the build set up from the plan's slot; the composition is the kept compositor's.
      * @param {CjsAvatarPlan} plan The plan.
      * @param {import("./CjsAvatarPlan.js").CjsAvatarPlanSlot} slot The slot.
-     * @param {CjsAvatarDoll} doll The doll.
+     * @param {CjsAvatarDoll} doll The doll, its part slots built and their areas in their consumer groups.
      * @param {string[]} first The slots whose meshes draw first.
      * @returns {void}
      */
     SetupBake(plan, slot, doll, first)
     {
-        CcpLog.CCP_LOGWARN("Character library: bake %s is not built yet", slot.name);
+        const generic = plan.genericData, quality = CjsAvatarLibFactory.characterTextureQuality;
+        let archetype = "";
+        for (let i = 0; i < slot.reads.length; i++)
+        {
+            const read = slot.reads[i], partType = read.partType, part = read.part;
+            if (partType.archetype) archetype = partType.name;
+
+            const roles = [];
+            for (let j = 0; j < part.roles.length; j++)
+            {
+                const role = part.roles[j];
+                roles.push({ ...role, path: CjsAvatarLibFactory.getTierPath(role.path, role.tiers, quality) });
+            }
+            const mapData = {
+                maps: { roles, skipped: [], projectedDecal: part.projectedDecal },
+                palettes: CjsAvatarLibFactory.getPaletteData(read),
+                targets: generic.targetOrder,
+                coverageClears: generic.coverageClears,
+                coverageClearOperation: generic.coverageClearOperation,
+                coverageChannel: generic.coverageChannel,
+                colorizedOperation: generic.colorizedOperation,
+                colorizedPlainOperation: generic.colorizedPlainOperation,
+                patternOperation: generic.patternOperation,
+                foundation: partType.archetype ? CjsAvatarLibFactory.getFoundationMaps(generic, part, quality) : null
+            };
+            const layers = CjsAvatarSources.getLayers(CjsAvatarLibFactory.getPartSettings(read), partType, mapData);
+
+            // The doll requests what a slot's layers read when it takes the slot or the layers.
+            if (doll.GetUpdateSlot(partType.name) !== null) doll.SetSlotLayers(partType.name, layers);
+            else
+            {
+                const dollSlot = new CjsAvatarDollSlot();
+                dollSlot.AddLayers(layers);
+                doll.SetSlot(partType.name, dollSlot);
+            }
+        }
+        CjsAvatarLibFactory.composeBake(generic, plan.sexData, doll, archetype);
+    }
+
+    /**
+     * Hands the doll's bake layers to the compositor (`CjsAvatarCompositor.compose`): the archetype slot's base layers
+     * first, then each slot's in the generic's `bakeOrder`, then the layers of each output whose base is a part type
+     * (`CjsAvatarSources.getPartBaseLayers`), then the neutral layer of each sampled output marked `neutral` that no layer
+     * draws into (`CjsAvatarSources.getNeutralLayers`); these last two go into a slot named by their output, so the doll
+     * holds every layer it composes in a slot. A tattoo bake draws the sex's `headSkinMeshes`. The compositor composes the
+     * outputs an area of the doll samples: each output a binding row names for a consumer group the doll holds an effect
+     * of (`CjsAvatarDoll.consumers`).
+     *
+     * The old build's compose (`CjsAvatarBuildLayer.compose`), reading the plan's records.
+     * @param {object} generic The plan's generic record.
+     * @param {object} sexData The plan's sex record.
+     * @param {CjsAvatarDoll} doll The doll, its slots holding their layers.
+     * @param {string} archetype The archetype part type's name; empty for none.
+     * @returns {void}
+     */
+    static composeBake(generic, sexData, doll, archetype)
+    {
+        const sampled = new Set();
+        for (const row of generic.outputBindings)
+        {
+            const group = doll.consumers.get(row.consumer);
+            if (group !== undefined && group.length > 0) sampled.add(row.output);
+        }
+
+        const bases = archetype === "" ? null : doll.GetUpdateSlot(archetype);
+        const layers = bases === null ? [] : Array.from(bases.layers), parts = [];
+        for (const name of generic.bakeOrder)
+        {
+            const slot = doll.GetUpdateSlot(name);
+            if (slot === null) continue;
+            for (const layer of slot.layers) layers.push(layer);
+            parts.push({ name, layers: slot.layers });
+        }
+
+        // The part bases, then the neutral layers: each joins the layers and its output's slot.
+        const following = new Map();
+        const follow = layer =>
+        {
+            layers.push(layer);
+            if (!following.has(layer.output)) following.set(layer.output, []);
+            following.get(layer.output).push(layer);
+        };
+        for (const layer of CjsAvatarSources.getPartBaseLayers(generic.targetOrder, parts)) follow(layer);
+        for (const layer of CjsAvatarSources.getNeutralLayers(generic.targetOrder, generic.neutralLayers, generic.neutralOperation, layers, sampled)) follow(layer);
+        for (const [ name, drawn ] of following)
+        {
+            if (doll.GetUpdateSlot(name) !== null) doll.SetSlotLayers(name, drawn);
+            else
+            {
+                const slot = new CjsAvatarDollSlot();
+                slot.AddLayers(drawn);
+                doll.SetSlot(name, slot);
+            }
+        }
+
+        CjsAvatarCompositor.compose(doll, generic, layers, sexData.headSkinMeshes, sampled);
+    }
+
+    /**
+     * The part's settings the sources read (`CjsAvatarSources.getColours`, `getWeight`): where the plan's read shows
+     * colours, they are given outright (`customColors`), with the colour set's specular colours, else the part type's
+     * default colours where it names them, as the palette path falls back to them; and its weight. A read with no colours
+     * takes the part type's default colours through the palette path.
+     *
+     * @param {import("./CjsAvatarPlan.js").CjsAvatarPlanRead} read The part's read.
+     * @returns {object} The settings, as an old part's (`customColors`, `color1` to `color3`, `specularColor1` to
+     *   `specularColor3`, `weight`).
+     */
+    static getPartSettings(read)
+    {
+        const settings = { customColors: read.colors !== null && read.colors.length === 3, weight: read.weight };
+        if (!settings.customColors) return settings;
+        const defaults = read.partType.defaultColors;
+        for (let i = 0; i < 3; i++)
+        {
+            settings["color" + (i + 1)] = read.colors[i];
+            settings["specularColor" + (i + 1)] = read.colorSet !== null ? read.colorSet.specularColors[i] : (defaults[i] ?? read.colors[i]);
+        }
+        return settings;
+    }
+
+    /**
+     * What the sources read of a part's colour set and pattern: no palette (the colours come with the part's settings,
+     * `getPartSettings`), and its pattern's texture, colours, area colours, placement and rotation, or none.
+     *
+     * @param {import("./CjsAvatarPlan.js").CjsAvatarPlanRead} read The part's read.
+     * @returns {{ palettes: object[], palette: string, colors: Array<?Float32Array>, specularColors: Array<?Float32Array>,
+     *   pattern: ?object }} The palette data.
+     */
+    static getPaletteData(read)
+    {
+        const pattern = read.pattern;
+        return {
+            palettes: [], palette: "", colors: [], specularColors: [],
+            pattern: pattern === null ? null : {
+                map: pattern.resFilePath, colours: pattern.colors, areas: pattern.areaColors, transform: pattern.transform,
+                rotation: pattern.rotation
+            }
+        };
+    }
+
+    /**
+     * The foundation's maps by region, then channel, from the archetype part's maps the generic's `foundationMaps` name,
+     * each at the quality's size (`getTierPath`); a map the part does not hold is left out.
+     *
+     * @param {object} generic The plan's generic record.
+     * @param {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibPartData} part The archetype's part.
+     * @param {string} quality The map size (`characterTextureQuality`).
+     * @returns {Object<string, Object<string, string>>} Each map's path, by region, then channel.
+     */
+    static getFoundationMaps(generic, part, quality)
+    {
+        const foundation = {};
+        for (let i = 0; i < generic.foundationMaps.length; i++)
+        {
+            const row = generic.foundationMaps[i], path = part.maps.get(row.value);
+            if (path === undefined) continue;
+
+            const dot = row.name.indexOf("."), region = row.name.slice(0, dot);
+            if (foundation[region] === undefined) foundation[region] = {};
+            foundation[region][row.name.slice(dot + 1)] = CjsAvatarLibFactory.getTierPath(path, part.mapTiers.get(row.value), quality);
+        }
+        return foundation;
+    }
+
+    /**
+     * A map's file at a quality: the first of the sizes it ships at, in the order the quality's own, each smaller, then
+     * each larger; the base file (2k) always ships.
+     *
+     * The old catalogue's tier order (`CjsCharacterTextureRoles.tierOrder`).
+     * @param {string} path The map's base file.
+     * @param {string[]} tiers The other sizes it ships at (`CjsAvatarLibDataMap.tiers`).
+     * @param {string} quality The size wanted, a `TEXTURE_TIERS` quality.
+     * @returns {string} The file to load.
+     * @throws {Error} For a quality that is not one of `TEXTURE_TIERS`'.
+     */
+    static getTierPath(path, tiers, quality)
+    {
+        const order = CjsAvatarLibFactory.TEXTURE_TIERS;
+        let index = -1;
+        for (let i = 0; i < order.length; i++) if (order[i][0] === quality) index = i;
+        if (index === -1) throw new Error("Unknown character texture quality " + quality);
+
+        let suffix = null;
+        for (let i = index; i < order.length && suffix === null; i++) if (order[i][1] === "" || tiers.includes(order[i][1])) suffix = order[i][1];
+        for (let i = index - 1; i >= 0 && suffix === null; i--) if (order[i][1] === "" || tiers.includes(order[i][1])) suffix = order[i][1];
+
+        const dot = path.lastIndexOf(".");
+        return path.slice(0, dot) + suffix + path.slice(dot);
     }
 
     /**

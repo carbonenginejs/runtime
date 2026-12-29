@@ -57,6 +57,7 @@ import * as CcpLog from "#logging";
  * @property {string} variation The variation it was built from; empty for the base.
  * @property {string} colorVariant The colour variant it was built with; empty for none.
  * @property {Map<string, string>} maps By role, the res path of each map it offers.
+ * @property {Map<string, string[]>} mapTiers By role, the other sizes each map ships at (`CjsAvatarLibDataMap.tiers`).
  * @property {string[]} colorSets The colour sets it takes, by name.
  * @property {number} numColorAreas How many colour areas its maps carry.
  * @property {string[]} dependants The parts it brings with it, by name.
@@ -93,12 +94,12 @@ import * as CcpLog from "#logging";
  */
 
 /**
- * One map of a part, decoded as compose reads it: its res path (the base file; the build picks the tier), its name's
- * family (`comp`, `colorize`; empty for a garment's or an accessory's), region and suffix, and its texture role's
- * property, operation, the role it is an input of, `replace` or `add`, and whether it draws through the diffuse
- * coverage. An empty `operation` or `inputOf` is none.
- * @typedef {{ path: string, family: string, region: string, suffix: string, property: string, operation: string,
- *   inputOf: string, plan: string, covered: boolean }} CjsAvatarLibMapRole
+ * One map of a part, decoded as compose reads it: its res path (the base file) and the other sizes it ships at (its
+ * map's `tiers`; the build picks one), its name's family (`comp`, `colorize`; empty for a garment's or an accessory's),
+ * region and suffix, and its texture role's property, operation, the role it is an input of, `replace` or `add`, and
+ * whether it draws through the diffuse coverage. An empty `operation` or `inputOf` is none.
+ * @typedef {{ path: string, tiers: string[], family: string, region: string, suffix: string, property: string,
+ *   operation: string, inputOf: string, plan: string, covered: boolean }} CjsAvatarLibMapRole
  */
 
 /**
@@ -604,14 +605,16 @@ export class CjsAvatarLibDataMgr extends IRoot
     static decodeMapRoles(part, partType, generic, table)
     {
         const skip = (path, why) => CcpLog.CCP_LOGERR("Character library: skipped the map %s of %s: %s", path, part.name, why);
+        let tiers = null;
         const role = (path, family, region, suffix, entry) => ({
-            path, family, region, suffix, property: entry.property, operation: entry.operation, inputOf: entry.inputOf,
+            path, tiers, family, region, suffix, property: entry.property, operation: entry.operation, inputOf: entry.inputOf,
             plan: entry.plan, covered: entry.covered
         });
 
         const roles = [];
         for (const [ name, path ] of part.maps)
         {
+            tiers = part.mapTiers.get(name);
             const file = path.slice(path.lastIndexOf("/") + 1), stem = file.slice(0, file.lastIndexOf("."));
             if (partType.maps === "garment")
             {
@@ -765,8 +768,12 @@ export class CjsAvatarLibDataMgr extends IRoot
      */
     static generatePartData(part)
     {
-        const maps = new Map();
-        for (let i = 0; i < part.maps.length; i++) maps.set(part.maps[i].name, part.maps[i].resFilePath);
+        const maps = new Map(), mapTiers = new Map();
+        for (let i = 0; i < part.maps.length; i++)
+        {
+            maps.set(part.maps[i].name, part.maps[i].resFilePath);
+            mapTiers.set(part.maps[i].name, part.maps[i].tiers.slice());
+        }
 
         return {
             name: part.name,
@@ -777,6 +784,7 @@ export class CjsAvatarLibDataMgr extends IRoot
             variation: part.variation,
             colorVariant: part.colorVariant,
             maps,
+            mapTiers,
             colorSets: part.colorSets.slice(),
             numColorAreas: part.numColorAreas,
             dependants: part.dependants.slice(),

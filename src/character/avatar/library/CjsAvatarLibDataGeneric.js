@@ -59,7 +59,8 @@ import { CjsAvatarLibDataWeightCorrection } from "./CjsAvatarLibDataWeightCorrec
     [ meta.ATTR, "archetypeMorphPattern", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "morphNameSuffix", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "morphCorrections", meta.READ | meta.PERSIST ],
-    [ meta.ATTR, "weightCorrections", meta.READ | meta.PERSIST ]
+    [ meta.ATTR, "weightCorrections", meta.READ | meta.PERSIST ],
+    [ meta.ATTR, "foundationMaps", meta.READ | meta.PERSIST ]
   ]
 })
 export class CjsAvatarLibDataGeneric extends IRoot
@@ -217,5 +218,12 @@ export class CjsAvatarLibDataGeneric extends IRoot
     /** The skin weight corrections the morph Setup applies over shipped skin weights, keyed by name. */
     @type.list("CjsAvatarLibDataWeightCorrection")
     weightCorrections = new BlueList();
+
+    /**
+     * The foundation's maps the bake draws its bases from: each region and channel (`name`, `head.DiffuseMap`) and the
+     * archetype part's map that fills it (`value`, `head_d`).
+     */
+    @type.list("CjsDataString")
+    foundationMaps = new BlueList();
 
 }
