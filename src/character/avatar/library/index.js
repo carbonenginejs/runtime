@@ -34,3 +34,4 @@ export { CjsAvatarPlan } from "./CjsAvatarPlan.js";
 export { CjsAvatarLibFactory } from "./CjsAvatarLibFactory.js";
 export { CjsAvatarLibMorph } from "./CjsAvatarLibMorph.js";
 export { CjsLibraryCharacter } from "./CjsLibraryCharacter.js";
+export { CjsAvatarModifier } from "./CjsAvatarModifier.js";

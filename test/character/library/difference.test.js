@@ -7,7 +7,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-    CjsAvatarLibData, CjsAvatarLibDataPart, CjsAvatarLibFactory, CjsAvatarPartData, CjsAvatarPlan
+    CjsAvatarLibData, CjsAvatarLibDataPart, CjsAvatarLibFactory, CjsAvatarModifier, CjsAvatarPartData, CjsAvatarPlan
 } from "../../../npm/dist/character/avatar/library/index.js";
 import { blue, BluePaths, BlueResMan, BlueResFileSystemRemote, RemoteFileCache } from "../../../npm/dist/blue/index.js";
 import { LOADOBJECT_INIT_FLAG } from "../../../npm/dist/blue/exposure/consts/index.js";
@@ -166,3 +166,34 @@ test("a difference changes only the slots the plans differ in, behind the drawn 
     assert.equal(doll.GetSlot("feet"), feet);
     assert.equal(avatar.plan, full);
 });
+
+test("a modifier edits the avatar's part data and builds each edit's difference; a scale is written with no build", { skip: resources.skip ?? false, timeout: 600000 }, async t =>
+{
+    await Content(t);
+    const factory = new CjsAvatarLibFactory();
+    assert.equal(factory.dataMgr.SetData(await Library()), true);
+    const sex = "female", partData = Recipe(sex), avatar = factory.BuildFromPartData(partData), doll = avatar._front;
+    // The door's half: the library is installed already, so there is nothing to fetch.
+    const installs = [], door = { factory, EnsurePartData: async data => installs.push(data) };
+    const modifier = new CjsAvatarModifier();
+    modifier.Create(avatar, door);
+    const feet = doll.GetSlot("feet"), hair = partData.GetPart("hair");
+
+    assert.equal(await modifier.RemovePart("hair"), true);
+    PutIn(doll);
+    assert.deepEqual(installs, [ partData ], "the door installed the edited part data first");
+    assert.equal(partData.GetPart("hair"), null);
+    assert.equal(doll.GetSlot("hair"), null);
+    assert.equal(doll.GetSlot("feet"), feet);
+    assert.equal(await modifier.RemovePart("hair"), false, "nothing worn of that type: nothing changes");
+
+    assert.equal(await modifier.SetPart(hair), true);
+    PutIn(doll);
+    assert.notEqual(doll.GetSlot("hair"), null);
+    assert.equal(avatar.plan.slots.get("hair").part.name, SEXES[sex].hair[0]);
+
+    modifier.SetScale(1.25);
+    assert.equal(partData.scale, 1.25);
+    assert.equal(doll.IsUpdatePending(), false, "a scale builds nothing");
+});
+
