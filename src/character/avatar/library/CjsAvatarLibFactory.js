@@ -28,6 +28,12 @@ import { CjsAvatarLibMorph } from "./CjsAvatarLibMorph.js";
  *
  * The Setups read the plan only. A part type whose build kind is empty draws nothing of its own (it is only baked).
  *
+ * Build into an existing scene. A built area's effect binds the scene's variables (`SSAOMap`, the environment maps)
+ * when it first maps its passes, and Carbon rebinds nothing when a variable is registered later
+ * (`Tr2Effect.cpp:1462-1474`, `Tr2VariableStore.cpp:204-236`); the copied meshes' effects map during the build, so a
+ * character built before its scene exists keeps the empty fallbacks and draws black. To check while debugging, look for
+ * `SSAOMap` among the store's variables before building.
+ *
  * Modelled on: EveSOF (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:179-310)
  * `BuildFromDNA` creates the DNA (`CreateDna`), the object (`CreateSpaceObject`), then sets it up concern by concern
  * (`SetupConsts`, `SetupMesh` and the rest); the data manager is the factory's (`EveSOF.dataMgr`, EveSOF_Blue.cpp:16).
@@ -90,7 +96,7 @@ export class CjsAvatarLibFactory
      * Modelled on: EveSOF::CreateDna (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:576-589)
      * @param {import("./CjsAvatarPartData.js").CjsAvatarPartData} partData The part data.
      * @param {number} [sceneInputs] The scene inputs the holder supplies (`CjsAvatar.SceneInputs`); the interior's by
-     *   default.
+     *   default. Build from the plan into a scene that already exists (see the class).
      * @returns {CjsAvatarPlan|null} The plan, or null when it is not valid.
      */
     CreatePlan(partData, sceneInputs = CjsAvatar.SceneInputs.SCENE_INPUTS_INTERIOR)
@@ -106,7 +112,8 @@ export class CjsAvatarLibFactory
      * Modelled on: EveSOF::BuildFromDNA (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:179-310)
      * @param {import("./CjsAvatarPartData.js").CjsAvatarPartData} partData The part data.
      * @param {number} [sceneInputs] The scene inputs the holder supplies (`CjsAvatar.SceneInputs`); the interior's by
-     *   default.
+     *   default. Their scene must exist before the build, as a built effect binds the scene's variables only when it
+     *   first maps (see the class).
      * @returns {CjsAvatar|null} The avatar, or null when the part data does not resolve.
      */
     BuildFromPartData(partData, sceneInputs = CjsAvatar.SceneInputs.SCENE_INPUTS_INTERIOR)
