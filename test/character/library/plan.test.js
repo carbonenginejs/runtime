@@ -24,6 +24,7 @@ const data = CjsAvatarLibData.from({
         ]
     },
     generic: {},
+    patterns: [ { name: "stripes", resFilePath: "res:/x/stripes.png" } ],
     colorSets: [
         { name: "black", colors: [ [ 0, 0, 0, 1 ] ] },
         { name: "blue", colors: [ [ 0, 0, 1, 1 ] ] }
@@ -115,6 +116,26 @@ test("hair colours are values while tattoo colours change only the skin bake", (
 
     parts.GetPart("tattoo").colors = [ [ 0, 1, 0, 1 ] ];
     assert.deepEqual(CjsAvatarPlan.compare(ink, resolve(parts)), [ "skin" ]);
+});
+
+test("installing a pattern again rebuilds the slots that read it", () =>
+{
+    const mgr = new CjsAvatarLibDataMgr();
+    assert.equal(mgr.SetData(data), true);
+    const plan = parts =>
+    {
+        const resolved = new CjsAvatarPlan();
+        resolved.Setup(parts, mgr);
+        return resolved;
+    };
+    const parts = recipe();
+    parts.GetPart("tattoo").pattern = "stripes";
+    const before = plan(parts);
+    assert.equal(before.GetSlot("tattoo").reads[0].pattern, mgr.GetPatternData("stripes"));
+    assert.deepEqual(CjsAvatarPlan.compare(before, plan(parts)), []);
+
+    assert.equal(mgr.UpdatePattern("stripes", data.patterns[0]), true);
+    assert.deepEqual(CjsAvatarPlan.compare(before, plan(parts)), [ "tattoo", "skin" ]);
 });
 
 test("an unknown worn part leaves its slot for the carrier", () =>

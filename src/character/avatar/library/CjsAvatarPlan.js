@@ -4,12 +4,13 @@ import * as CcpLog from "#logging";
  * @typedef {object} CjsAvatarPlanRead
  * One thing a slot read from the library and the part list. Two reads are equal when they name the same records
  * (by identity, so a library item installed again with `Update*` changes every slot that read it) and the same
- * pattern and colours (`CjsAvatarPlan.readEqual`).
+ * colours (`CjsAvatarPlan.readEqual`).
  * @property {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibPartData} part The part.
  * @property {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibPartTypeData} partType Its part type.
  * @property {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibColorSetData|null} colorSet The colour set read, or null
  *   where the slot does not read one.
- * @property {string} pattern The pattern it takes; empty for none.
+ * @property {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibPatternData|null} pattern The pattern it takes, or null
+ *   for none.
  * @property {Array<ArrayLike<number>>|null} colors The colours read, or null where the slot does not read them.
  */
 
@@ -138,11 +139,11 @@ export class CjsAvatarPlan
      * @param {string} category The part type.
      * @param {string} name The part's name.
      * @param {string} colorSetName The colour set chosen; empty for the part's first.
-     * @param {string} pattern The pattern chosen; empty for none.
+     * @param {string} patternName The pattern chosen; empty for none.
      * @param {Array<ArrayLike<number>>} colors Its own colours; empty for the colour set's.
      * @param {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibDataMgr} dataMgr The installed library.
      */
-    _AddSlot(category, name, colorSetName, pattern, colors, dataMgr)
+    _AddSlot(category, name, colorSetName, patternName, colors, dataMgr)
     {
         const part = this.sexData.parts.get(name);
         if (part === undefined)
@@ -160,6 +161,9 @@ export class CjsAvatarPlan
         const chosen = colorSetName !== "" ? colorSetName : part.colorSets.length > 0 ? part.colorSets[0] : "";
         const colorSet = chosen === "" ? null : dataMgr.GetColorSetData(chosen);
         if (chosen !== "" && colorSet === null) CcpLog.CCP_LOGERR("Couldn't find the requested colour set: %s", chosen);
+
+        const pattern = patternName === "" ? null : dataMgr.GetPatternData(patternName);
+        if (patternName !== "" && pattern === null) CcpLog.CCP_LOGERR("Couldn't find the requested pattern: %s", patternName);
 
         this.slots.set(category, {
             name: category,
