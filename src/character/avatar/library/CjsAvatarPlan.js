@@ -24,7 +24,16 @@ import * as CcpLog from "#logging";
  *   null for a part that takes none, and for a bake.
  * @property {Array<ArrayLike<number>>} colors The colours of areas 1 to 3 it shows: its own where its part list gives
  *   them, else its colour set's; empty for a part that takes none, and for a bake.
- * @property {CjsAvatarPlanRead[]} reads What it read: a part slot, its part; a bake, each part composited into it.
+ * @property {CjsAvatarPlanRead[]} reads What it read: a part slot, its part; a bake, each part composited into it; the
+ *   morph, each part with utility shapes and the archetype.
+ * @property {Map<string, number>|null} weights The morph's fitting weights by lower-case morph target name; null for
+ *   any slot but the morph.
+ */
+
+/**
+ * @typedef {{ modifierPath: string, targetName: string, weight: number }} CjsAvatarPlanUtilityShape
+ * A utility-shape request or occlusion: its lower-case modifier path, its morph target (the path's last segment) and
+ * its weight.
  */
 
 /**
@@ -36,6 +45,9 @@ import * as CcpLog from "#logging";
  * slots of their own part types where no worn part does. A part whose part type names a bake is also read by that
  * bake's slot, with its colour set and colours: a colour a bake consumes is a read of the bake, so changing it rebuilds
  * the bake alone. A colour that feeds a shader input is a value: it is in no read, and changing it builds nothing.
+ * The morph slot holds the fitting weights: the part list's own utility shapes, then every slot's part's, resolved
+ * (`resolveUtilityShapes`); it reads each part with utility shapes and the archetype, so only a part that fits, or a
+ * change of weights, rebuilds it.
  *
  * Modelled on: EveSOFDNA (trinity/trinity/Eve/SpaceObjectFactory/EveSOFDNA.h:44-182)
  * `Setup(dna, dataMgr)` (:44) resolves the DNA's names into the manager's records and keeps them (:176-182);
@@ -47,6 +59,9 @@ export class CjsAvatarPlan
 
     /** The build kind of a bake's slot. */
     static BAKE = "bake";
+
+    /** The name and build kind of the morph's slot. */
+    static MORPH = "morph";
 
     /**
      * The sex's record, or null when the plan is not set up or the sex is not installed.
@@ -108,6 +123,26 @@ export class CjsAvatarPlan
             }
         }
 
+        // The fitting: the part list's own utility shapes first, then each slot's part's, its own and its listed
+        // dependants', the worn parts' before the carriers'. The morph reads every part with shapes and the archetype.
+        const requests = [], occlusions = [], fitted = [];
+        for (let i = 0; i < partData.utilityShapes.length; i++)
+        {
+            const entry = partData.utilityShapes[i];
+            requests.push({ modifierPath: entry.name, targetName: entry.name.slice(entry.name.lastIndexOf("/") + 1), weight: entry.value });
+        }
+        for (const slot of this.slots.values())
+        {
+            const part = slot.part, partType = slot.reads[0].partType;
+            if (part.utilityRequests.length + part.utilityOcclusions.length + part.dependantUtilityRequests.length + part.dependantUtilityOcclusions.length === 0 && !partType.archetype) continue;
+
+            for (let i = 0; i < part.utilityRequests.length; i++) requests.push(part.utilityRequests[i]);
+            for (let i = 0; i < part.dependantUtilityRequests.length; i++) requests.push(part.dependantUtilityRequests[i]);
+            for (let i = 0; i < part.utilityOcclusions.length; i++) occlusions.push(part.utilityOcclusions[i]);
+            for (let i = 0; i < part.dependantUtilityOcclusions.length; i++) occlusions.push(part.dependantUtilityOcclusions[i]);
+            fitted.push({ part, partType, colorSet: null, pattern: null, colors: null });
+        }
+
         // Each bake reads the parts composited into it, with the colours it consumes.
         const parts = Array.from(this.slots.values());
         for (let i = 0; i < parts.length; i++)
@@ -118,10 +153,17 @@ export class CjsAvatarPlan
             let bake = this.slots.get(read.partType.bake);
             if (bake === undefined)
             {
-                bake = { name: read.partType.bake, buildKind: CjsAvatarPlan.BAKE, part: null, colorSet: null, colors: [], reads: [] };
+                bake = { name: read.partType.bake, buildKind: CjsAvatarPlan.BAKE, part: null, colorSet: null, colors: [], weights: null, reads: [] };
                 this.slots.set(bake.name, bake);
             }
             bake.reads.push({ part: read.part, partType: read.partType, colorSet: slot.colorSet, pattern: read.pattern, colors: slot.colors });
+        }
+
+        if (fitted.length > 0)
+        {
+            const weights = new Map(), shapes = CjsAvatarPlan.resolveUtilityShapes(requests, occlusions);
+            for (let i = 0; i < shapes.length; i++) weights.set(shapes[i].targetName, shapes[i].weight);
+            this.slots.set(CjsAvatarPlan.MORPH, { name: CjsAvatarPlan.MORPH, buildKind: CjsAvatarPlan.MORPH, part: null, colorSet: null, colors: [], weights, reads: fitted });
         }
     }
 
@@ -179,6 +221,7 @@ export class CjsAvatarPlan
             part,
             colorSet,
             colors: colors.length > 0 ? colors : colorSet !== null ? colorSet.colors : [],
+            weights: null,
             reads: [ { part, partType, colorSet: null, pattern, colors: null } ]
         });
     }
@@ -215,9 +258,63 @@ export class CjsAvatarPlan
     }
 
     /**
+     * Applies the utility-shape rule: one morph per path some request names, in first-request order, at the highest
+     * weight its requests ask for, less the weight of every occlusion of its path, in order (one that states no weight
+     * subtracts 1). The result can be negative or above 1, and a path only occlusions name is not a morph.
+     *
+     * Moved from `CjsAvatarRules.resolveUtilityShapes` unchanged: the client's paper doll is Python and not in Carbon,
+     * and the character-select `blendshapes.yaml` files are its evidence (fitting-oracle.test.js).
+     * @adapted the weights add, for "a weighted occlusion sets its weight, an unweighted one removes, differing requests conflict": the client's output adds.
+     *   Highest request rather than last is our choice: no client output tells the two apart.
+     *   The character-select `blendshapes.yaml` files hold `pinchhipsshape` 0.99 under the drape's `#0.01`,
+     *   `tucklowshape` -0.38 for a `###0.62` request the waist tuck occludes, and `pinchtuckshape` -1 for two
+     *   requests and two occlusions. No occlusion is protected, and no layer orders two of them.
+     * @param {CjsAvatarPlanUtilityShape[]} requests The requests.
+     * @param {Array<{ modifierPath: string, weight: number }>} occlusions The occlusions.
+     * @returns {CjsAvatarPlanUtilityShape[]} One record per requested path.
+     */
+    static resolveUtilityShapes(requests, occlusions)
+    {
+        // Each requested path once, at its highest request.
+        const shapes = [], byPath = new Map();
+        for (let i = 0; i < requests.length; i++)
+        {
+            const request = requests[i], shape = byPath.get(request.modifierPath);
+            if (shape === undefined)
+            {
+                const added = { modifierPath: request.modifierPath, targetName: request.targetName, weight: request.weight };
+                byPath.set(request.modifierPath, added);
+                shapes.push(added);
+            }
+            else if (request.weight > shape.weight) shape.weight = request.weight;
+        }
+
+        // Every occlusion of a requested path subtracts.
+        for (let i = 0; i < occlusions.length; i++)
+        {
+            const shape = byPath.get(occlusions[i].modifierPath);
+            if (shape !== undefined) shape.weight -= occlusions[i].weight;
+        }
+        return shapes;
+    }
+
+    /**
+     * @param {Map<string, number>|null} a A slot's weights.
+     * @param {Map<string, number>|null} b Another's.
+     * @returns {boolean} Whether they hold the same weights.
+     */
+    static weightsEqual(a, b)
+    {
+        if (a === null || b === null) return a === b;
+        if (a.size !== b.size) return false;
+        for (const [ name, weight ] of a) if (b.get(name) !== weight) return false;
+        return true;
+    }
+
+    /**
      * The slots whose builds differ between two plans: each slot one plan fills and the other does not, and each slot
-     * both fill whose reads differ; every slot when the plans read different generics, since every slot's build
-     * reads it.
+     * both fill whose reads or weights differ; every slot when the plans read different generics, since every slot's
+     * build reads it.
      *
      * Ours: Carbon rebuilds a whole object from its DNA. The register gains the per-slot reads at the switch.
      * @param {CjsAvatarPlan} from The plan built.
@@ -230,7 +327,7 @@ export class CjsAvatarPlan
         for (const [ name, slot ] of to.slots)
         {
             const was = from.slots.get(name);
-            if (all || was === undefined || !CjsAvatarPlan.readsEqual(was.reads, slot.reads)) changed.push(name);
+            if (all || was === undefined || !CjsAvatarPlan.readsEqual(was.reads, slot.reads) || !CjsAvatarPlan.weightsEqual(was.weights, slot.weights)) changed.push(name);
         }
         for (const name of from.slots.keys())
         {

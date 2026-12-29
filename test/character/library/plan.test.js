@@ -152,6 +152,61 @@ test("installing the generic again rebuilds every slot", () =>
     assert.equal(after.slots.size, 5);
 });
 
+test("the morph holds the fitting weights, and only a change of weights or of a fitting part rebuilds it", () =>
+{
+    const shape = (name, weight) => ({ modifierPath: "utilityshapes/" + name, targetName: name, weight });
+    const mgr = new CjsAvatarLibDataMgr();
+    assert.equal(mgr.SetData(CjsAvatarLibData.from({
+        female: {
+            name: "female",
+            partTypes: [
+                { name: "archetype", buildKind: "skinnedMesh", archetype: true },
+                { name: "topMiddle", buildKind: "skinnedMesh" },
+                { name: "topOuter", buildKind: "skinnedMesh" },
+                { name: "hair", buildKind: "hair" }
+            ],
+            parts: [
+                { name: "base", category: "archetype" },
+                { name: "shirt", category: "topMiddle", utilityRequests: [ shape("pinchhipsshape", 1), shape("loosechestshape", 0.3) ] },
+                { name: "jacket", category: "topOuter", utilityRequests: [ shape("pinchhipsshape", 0.5) ], utilityOcclusions: [ shape("loosechestshape", 1) ] },
+                { name: "bob", category: "hair" },
+                { name: "bun", category: "hair" }
+            ]
+        },
+        generic: {}
+    }, { source: "json" })), true);
+    const parts = CjsAvatarPartData.from({
+        sex: "female",
+        parts: [ { category: "archetype", name: "base" }, { category: "topMiddle", name: "shirt" }, { category: "topOuter", name: "jacket" }, { category: "hair", name: "bob" } ]
+    }, { source: "json" });
+    const plan = () =>
+    {
+        const resolved = new CjsAvatarPlan();
+        resolved.Setup(parts, mgr);
+        return resolved;
+    };
+
+    const before = plan(), morph = before.GetSlot(CjsAvatarPlan.MORPH);
+    assert.equal(morph.buildKind, CjsAvatarPlan.MORPH);
+    assert.deepEqual(Object.fromEntries(morph.weights), { pinchhipsshape: 1, loosechestshape: 0.3 - 1 });
+    assert.deepEqual(morph.reads.map(read => read.part.name), [ "base", "shirt", "jacket" ]);
+    assert.equal(before.GetSlot("hair").weights, null);
+
+    parts.GetPart("hair").name = "bun";
+    const hair = plan();
+    assert.deepEqual(CjsAvatarPlan.compare(before, hair), [ "hair" ]);
+
+    parts.utilityShapes.push(CjsAvatarPartData.from({ utilityShapes: [ { name: "utilityshapes/pinchinnershape", value: 1 } ] }, { source: "json" }).utilityShapes[0]);
+    const own = plan();
+    assert.equal(own.GetSlot(CjsAvatarPlan.MORPH).weights.get("pinchinnershape"), 1);
+    assert.deepEqual(CjsAvatarPlan.compare(hair, own), [ CjsAvatarPlan.MORPH ]);
+
+    parts.parts.Remove(2);
+    const open = plan();
+    assert.deepEqual(Object.fromEntries(open.GetSlot(CjsAvatarPlan.MORPH).weights), { pinchinnershape: 1, pinchhipsshape: 1, loosechestshape: 0.3 });
+    assert.deepEqual(CjsAvatarPlan.compare(own, open), [ CjsAvatarPlan.MORPH, "topOuter" ]);
+});
+
 test("an unknown worn part leaves its slot for the carrier", () =>
 {
     const parts = recipe();

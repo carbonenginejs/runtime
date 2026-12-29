@@ -35,7 +35,8 @@ export class CjsAvatarLibFactory
     static SETUP = {
         skinnedMesh: "SetupSkinnedMesh",
         hair: "SetupHair",
-        [CjsAvatarPlan.BAKE]: "SetupBake"
+        [CjsAvatarPlan.BAKE]: "SetupBake",
+        [CjsAvatarPlan.MORPH]: "SetupMorph"
     };
 
     /** `TriBatchType` names by value, as the generic's area shader rules name batches. */
@@ -398,6 +399,22 @@ export class CjsAvatarLibFactory
     SetupBake(plan, slot, doll, first)
     {
         CcpLog.CCP_LOGWARN("Character library: bake %s is not built yet", slot.name);
+    }
+
+    /**
+     * The morph: the fitting weights its slot holds, the sex's default morphs and the generic's morph rows, on the
+     * archetype's meshes.
+     *
+     * @notImplemented the morph Setup is step 5d (character-library-build.md, § First slice: step states)
+     * @param {CjsAvatarPlan} plan The plan.
+     * @param {import("./CjsAvatarPlan.js").CjsAvatarPlanSlot} slot The slot.
+     * @param {CjsAvatarDoll} doll The doll.
+     * @param {string[]} first The slots whose meshes draw first.
+     * @returns {void}
+     */
+    SetupMorph(plan, slot, doll, first)
+    {
+        CcpLog.CCP_LOGWARN("Character library: the morph is not built yet");
     }
 
     /**
