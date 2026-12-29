@@ -1737,8 +1737,9 @@ export class BlueResMan extends IBlueResMan
    * LoadObject's lookup in `loadObjectCache` (BlueResMan.cpp:723-774): the
    * builder cached for path plus `ex`, or the loading object reading it, or a
    * new loading object for an object route - a registered object builder, or
-   * an OBJECT-mode route - initialized and inserted. A reload reads the file
-   * again, so a cached builder goes.
+   * an OBJECT-mode route - initialized and inserted. A registered object builder
+   * answers for an extension that also has a resource factory. A reload reads
+   * the file again, so a cached builder goes.
    *
    * Adapted: Carbon reads the file inside LoadObject, so its cache only ever
    * holds builders. Ours reads asynchronously, and while it does the entry is
@@ -1785,7 +1786,11 @@ export class BlueResMan extends IBlueResMan
     }
 
     const ext = normalizeResourceExtension((options.ext || getResourceExtension(key)) + ex);
-    const route = this.GetExtensionRoute(ext);
+    const builds = !ex && CjsLoadingObject.isObjectBuilder(CjsLoadingObject.getObjectLoader(ext));
+    let route = this.GetExtensionRoute(ext);
+    // Carbon's LoadObject reads the file whatever resource factory its extension has (BlueResMan.cpp:748-764): a .ctr
+    // is a TriTextureRes to GetResource and a Tr2TexturePipeline to LoadObject (TriTextureRes.cpp:54, :240).
+    if (builds && route && route.Handler !== CjsLoadingObject) route = null;
     let Constructor = null;
     if (route)
     {
@@ -1795,7 +1800,7 @@ export class BlueResMan extends IBlueResMan
       }
       Constructor = route.Handler;
     }
-    else if (!ex && CjsLoadingObject.isObjectBuilder(CjsLoadingObject.getObjectLoader(ext)))
+    else if (builds)
     {
       Constructor = CjsLoadingObject;
     }

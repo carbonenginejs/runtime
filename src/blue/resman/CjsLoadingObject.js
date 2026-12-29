@@ -15,7 +15,9 @@ import { getResourceExtension, normalizeResourceExtension } from "#utils/path";
  * It holds the object readers, one per input extension, in one table for the process, as Carbon's registration
  * tables are (BlueResMan.cpp:45-67). Carbon's LoadObject reads every object file through GetReaderForStream
  * (BlueResMan.cpp:777, :798-835); we read more kinds of file than Carbon, and know each by its extension, so
- * `.black`, `.red` and `.yaml` are routed to resMan's GetReaderForStream and a host adds its own.
+ * `.black`, `.red`, `.yaml` and `.ctr` are routed to resMan's GetReaderForStream and a host adds its own. A `.ctr`
+ * is a Tr2TexturePipeline object file (TriTextureRes.cpp:238-240): its extension names what it holds, not how it is
+ * encoded.
  */
 export class CjsLoadingObject extends BlueAsyncRes
 {
@@ -91,7 +93,7 @@ export class CjsLoadingObject extends BlueAsyncRes
   }
 
   /**
-   * Ours: the reader `.black`, `.red` and `.yaml` files are built from, resMan's GetReaderForStream
+   * Ours: the reader `.black`, `.red`, `.yaml` and `.ctr` files are built from, resMan's GetReaderForStream
    * (BlueResMan.cpp:798-835), which picks the reader by the bytes' Black header.
    *
    * @param {Uint8Array|ArrayBuffer} bytes The file's bytes.
@@ -152,4 +154,4 @@ meta.define({
   chainTo: BlueAsyncRes
 })(CjsLoadingObject);
 
-for (const ext of [ "black", "red", "yaml" ]) CjsLoadingObject.registerObjectBuilder(ext, CjsLoadingObject.readerForStream);
+for (const ext of [ "black", "red", "yaml", "ctr" ]) CjsLoadingObject.registerObjectBuilder(ext, CjsLoadingObject.readerForStream);
