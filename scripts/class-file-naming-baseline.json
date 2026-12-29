@@ -1,98 +1,12 @@
 {
-  "misnamed": {
-    "src/resource/format/CjsFormatError.js": [
-      "CjsFormatReadError",
-      "CjsFormatRangeError",
-      "CjsFormatWriteError"
-    ],
-    "src/resource/formats/cmf/core/binary.js": [
-      "BinaryReader"
-    ],
-    "src/resource/formats/cmf/core/writer.js": [
-      "Flattener"
-    ],
-    "src/resource/codecs/bcn/core/bc7.js": [
-      "Bc7BitReader"
-    ],
-    "src/resource/formats/dxbc/core/decoder.js": [
-      "DxbcInstructionDecoder"
-    ],
-    "src/resource/formats/fbx/core/helpers.js": [
-      "DeflateBitReader",
-      "DeflateHuffmanTable"
-    ],
-    "src/resource/formats/gr2/core/bitknit2.js": [
-      "FrequencyModel"
-    ],
-    "src/resource/formats/gr2/core/container.js": [
-      "SectionSerializer"
-    ],
-    "src/resource/formats/gr2/core/oodle1.js": [
-      "Decoder",
-      "WeighWindow",
-      "Dictionary"
-    ],
-    "src/resource/formats/jpeg/core/jpeg.js": [
-      "BaselineJpegDecoder",
-      "EntropyReader"
-    ],
-    "src/resource/formats/jpeg/core/writer.js": [
-      "BitWriter"
-    ],
-    "src/resource/formats/ogg/core/vorbis.js": [
-      "PacketReader",
-      "Codebook"
-    ],
-    "src/resource/formats/stl/core/stl.js": [
-      "DisjointSet"
-    ],
-    "src/resource/formats/wem/core/bitStream.js": [
-      "WemBitstreamError",
-      "BitReader",
-      "OggPageWriter"
-    ]
-  },
+  "misnamed": {},
   "multipleClasses": {
-    "src/resource/format/carbonEffect/CjsCarbonEffectReader.js": [
-      "CjsCarbonEffectBodyReader",
-      "CjsCarbonEffectReader"
-    ],
-    "src/resource/format/CjsFormatError.js": [
-      "CjsFormatReadError",
-      "CjsFormatRangeError",
-      "CjsFormatWriteError"
-    ],
-    "src/resource/formats/fbx/core/helpers.js": [
-      "DeflateBitReader",
-      "DeflateHuffmanTable"
-    ],
-    "src/resource/formats/gr2/core/oodle1.js": [
-      "Decoder",
-      "WeighWindow",
-      "Dictionary"
-    ],
-    "src/resource/formats/jpeg/core/jpeg.js": [
-      "BaselineJpegDecoder",
-      "EntropyReader"
-    ],
-    "src/resource/formats/ogg/core/vorbis.js": [
-      "PacketReader",
-      "Codebook"
-    ],
-    "src/resource/formats/wem/core/bitStream.js": [
-      "WemBitstreamError",
-      "BitReader",
-      "OggPageWriter"
-    ],
     "src/trinity/core/variable/Tr2VariableStore.js": [
       "Tr2VariableStore",
       "Tr2GlobalVariableStore"
     ]
   },
   "missingClass": {
-    "src/resource/formats/hlsl/core/HlslBinaryUtils.js": [
-      "HlslBinaryUtils"
-    ],
     "src/trinity/core/mesh/TriGeometryResAllocations.js": [
       "TriGeometryResAllocations"
     ],

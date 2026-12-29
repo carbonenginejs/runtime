@@ -14,7 +14,6 @@ const selectedLayer = GetOption("--layer");
 const emitJson = process.argv.includes("--json");
 const MODULES = [
   [ "global", "global/index.js" ],
-  [ "resource", "resource/index.js" ],
   [ "trinity", "trinity/index.js" ],
   [ "sof", "sof/index.js" ],
   [ "audio", "audio/index.js" ],

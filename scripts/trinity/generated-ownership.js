@@ -121,11 +121,6 @@ export async function readGeneratedOwnership({ sourceRoot, schemaRoot })
   const records = new Map();
   for (const file of await files(sourceRoot, ".js"))
   {
-    // The shader compiler is self-contained and its classes are never schema
-    // classes: they are not built by readers or
-    // writers. Its Carbon names (ParameterInfo, Texture, Pass) would otherwise
-    // claim the Blue schema identities that share them.
-    if (path.relative(sourceRoot, file).split(path.sep).slice(0, 3).join("/") === "resource/shader/compiler") continue;
     const source = await fs.readFile(file, "utf8");
     const ast = parse(source, { sourceType: "module", plugins: ["decorators", "decoratorAutoAccessors", "importAttributes"] });
     const defined = definitions(ast);

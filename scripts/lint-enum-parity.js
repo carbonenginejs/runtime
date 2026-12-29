@@ -25,7 +25,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { headerEnums, jsProvenance } from "./lib/carbon-header-shape.js";
 import { requireCarbonRoot } from "./lib/carbon-root.js";
-import { sourceIndex, filesUnder, baselineProblems } from "./lib/carbon-source-index.js";
+import { sourceIndex, filesUnder, baselineProblems, resourcesSourceRoot } from "./lib/carbon-source-index.js";
 import { isUnshippedSource } from "./lib/unshipped-source.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -141,7 +141,9 @@ function jsKeyFor(member, jsMembers)
     // JS side, with the headers each file cites, so a bare name like `Status`
     // can be attributed rather than guessed at.
     const vocabularies = new Map();
-    for (const file of await filesUnder(path.join(root, "src"), [ ".js" ]))
+    // The resources library's enums are ports too: the runtime imports them.
+    const resourcesRoot = resourcesSourceRoot(root);
+    for (const file of [ ...await filesUnder(path.join(root, "src"), [ ".js" ]), ...(resourcesRoot ? await filesUnder(resourcesRoot, [ ".js" ]) : []) ])
     {
         const relative = path.relative(root, file).replaceAll("\\", "/");
         if (isUnshippedSource(relative)) continue;

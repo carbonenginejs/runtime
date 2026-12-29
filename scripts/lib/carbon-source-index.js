@@ -1,9 +1,23 @@
+import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { classDonorComments } from "./carbon-donor-comments.js";
 import { parse } from "@babel/parser";
 import { headerTypes, jsClasses, jsProvenance } from "./carbon-header-shape.js";
 import { DONOR_SOURCE_DIRS } from "./unshipped-source.js";
+
+/**
+ * The source of the resources library as installed, or null in a tree without it. Its classes and enums are ports
+ * the runtime imports, so a check of what is ported reads them; what its files cite is that library's own.
+ *
+ * @param {string} packageRoot The runtime's root.
+ * @returns {string|null} The library's `src` folder.
+ */
+export function resourcesSourceRoot(packageRoot)
+{
+    const directory = path.join(packageRoot, "node_modules/@carbonenginejs/resources/src");
+    return existsSync(directory) ? directory : null;
+}
 
 /** Enumerate source files, keeping generated classes but excluding dropped code. */
 export async function filesUnder(directory, extensions)
@@ -154,6 +168,22 @@ export async function sourceIndex(packageRoot, carbonRoot)
                 else problems.set(`citation:${citation}`, `${relative}: ${candidates.length ? "ambiguous" : "unresolved"} donor header ${citation}`);
             }
             if (target) cited.add(target);
+        }
+    }
+    const resourcesRoot = resourcesSourceRoot(packageRoot);
+    for (const file of resourcesRoot ? await filesUnder(resourcesRoot, [ ".js" ]) : [])
+    {
+        const relative = path.relative(packageRoot, file).replaceAll("\\", "/");
+        const source = await readFile(file, "utf8");
+        for (const node of jsClasses(source))
+        {
+            if (!classes.has(node.id.name)) classes.set(node.id.name, []);
+            classes.get(node.id.name).push({ file: relative, node });
+        }
+        for (const donor of declaredDonors(source))
+        {
+            if (!classes.has(donor)) classes.set(donor, []);
+            classes.get(donor).push({ file: relative, node: null, declared: true });
         }
     }
     // Dropped classes are WRITTEN, deliberately not live: each carries its

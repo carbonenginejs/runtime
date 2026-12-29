@@ -22,7 +22,7 @@
 // 2. IT IS NOT AN EXPORT RULE EITHER. The second proposal only counted EXPORTED
 //    classes, on the theory that a private helper class is an implementation
 //    detail of a function module. `DeflateBitReader` disproves it. It is private
-//    to `resource/formats/fbx/core/helpers.js`, a 268-function file, and it is
+//    to `formats/fbx/core/helpers.js` of the resources package, a 268-function file, and it is
 //    not an FBX detail at all: that file carries a complete private DEFLATE
 //    implementation - `inflateZlib`, `inflateDeflate`, `inflateStoredBlock`,
 //    `inflateHuffmanBlock`, `DeflateBitReader`, `DeflateHuffmanTable` - which is
@@ -40,7 +40,7 @@
 // private, they become STATICS on the class that owns them - Carbon's parent
 // where there is one. Seven bit readers are scattered across the format layer
 // this way (`BinaryReader`, `BitReader`, `Bc7BitReader`, `DeflateBitReader`,
-// `EntropyReader`, `BitWriter`, `PacketReader`), and `src/resource/format` - the
+// `EntropyReader`, `BitWriter`, `PacketReader`), and that package's `src/format` - the
 // SHARED format infrastructure, beside `CjsByteReader` - is where that kind of
 // primitive already belongs. `CjsByteReader` is byte-level only, so the missing
 // sibling is a `CjsBitReader`, not a duplicate of it.

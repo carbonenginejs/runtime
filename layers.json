@@ -10,33 +10,6 @@
     "the ordering INSIDE global is enforced too -- math is not allowed to reach",
     "sideways into model just because both are global."
   ],
-  "standalone": {
-    "paths": [
-      "resource/formats",
-      "resource/format",
-      "resource/codecs",
-      "resource/imageio",
-      "resource/geometryio",
-      "resource/audioio",
-      "resource/fontio",
-      "resource/consts"
-    ],
-    "why": [
-      "A single format is importable by anything: by every layer here, and by",
-      "external parties apart from the rest of the runtime (people run Carbon's",
-      "GR2 through CjsGr2Format). That was the first rule of the formats and was",
-      "lost when the packages merged and formats fell under the resource layer.",
-      "A path listed here may be imported from any layer. Its own imports are",
-      "still checked against its layer. A format may bring the classes it needs,",
-      "never the engine or the whole library: a caller that wants engine classes",
-      "hydrated (black, red) injects them, through Blue's class registry or a",
-      "plain object. A codec (resource/codecs) is held to the same rule, so BC",
-      "compression is usable without trinity. ImageIO (resource/imageio) is Carbon's image library, below both",
-      "the resources and the abstraction layer, whose texture descriptions are its BitmapDimensions.",
-      "test/resource/format-standalone.test.js checks the import text of every format and codec against this rule;",
-      "test/resource/resource-stands-alone.test.js loads every public resource entry and checks what loads with it."
-    ]
-  },
   "surfaces": {
     "index.js": {
       "mayImport": [
@@ -45,7 +18,6 @@
         "global/consts",
         "blue",
         "blue/exposure",
-        "resource",
         "trinity",
         "sof",
         "audio",
@@ -69,17 +41,17 @@
         "global/statistics",
         "global/data"
       ]
-    },
-    "resource/index.js": {
-      "mayImport": [
-        "resource"
-      ]
     }
   },
+  "externalImports//": [
+    "Packages source may import. @carbonenginejs/resources is the formats, codecs, ImageIO and shader compiler: a library",
+    "of its own below every layer, reached through the #resource*, #imageio, #geometryio, #audioio and #fontio imports,",
+    "which package.json maps to its subpaths. It imports nothing of the runtime."
+  ],
   "externalImports": [
     "@carbonenginejs/math",
+    "@carbonenginejs/resources",
     "gl-matrix",
-    "meshoptimizer",
     "yaml"
   ],
   "externalDynamicImports": [
@@ -109,8 +81,8 @@
         "global/math"
       ],
       "why": [
-        "The runtime's generic helpers. Those resources uses live in resource/format, a standalone path, and utils",
-        "imports and re-exports them from there."
+        "The runtime's generic helpers. Those the resources library uses live in it (@carbonenginejs/resources/format), and",
+        "utils imports and re-exports them from there."
       ]
     },
     "global/math": {
@@ -194,18 +166,6 @@
         "the decision is recorded at a readable place instead of only as a lint baseline entry."
       ]
     },
-    "resource": {
-      "//": [
-        "Formats, codecs, ImageIO, the shader compiler and their helpers: a library of its own, which the runtime uses.",
-        "Concrete geometry, texture and light-profile resources live in Trinity."
-      ],
-      "mayImport": [],
-      "why": [
-        "It is to become a package of its own, so it imports nothing of the runtime: its maths is the maths library",
-        "(@carbonenginejs/math), it owns the helpers it uses (resource/format), and a host gives ImageIO its logger.",
-        "test/resource/resource-stands-alone.test.js loads every public entry and checks what loads with it."
-      ]
-    },
     "trinityal": {
       "mayImport": [
         "global",
@@ -215,22 +175,20 @@
         "Carbon's abstraction layer, a sibling of trinity rather than a part of it",
         "(namespace TrinityALImpl, target TrinityAL_stub). It is the resource and",
         "context family a backend implements, so it sits BELOW trinity and imports",
-        "no trinity, resource, core or tools."
+        "no trinity, core or tools."
       ]
     },
     "trinity": {
       "mayImport": [
         "global",
         "blue",
-        "resource",
         "trinityal"
       ]
     },
     "sof": {
       "mayImport": [
         "global",
-        "blue",
-        "resource"
+        "blue"
       ],
       "why": [
         "SOF is standalone and trinity is NOT in its list, which is the whole",
@@ -243,15 +201,13 @@
     "audio": {
       "mayImport": [
         "global",
-        "blue",
-        "resource"
+        "blue"
       ]
     },
     "character": {
       "mayImport": [
         "global",
         "blue",
-        "resource",
         "trinity",
         "trinityal"
       ],
@@ -270,7 +226,6 @@
       "mayImport": [
         "global",
         "blue",
-        "resource",
         "trinity",
         "trinityal"
       ],
@@ -283,12 +238,11 @@
       "mayImport": [
         "global",
         "blue",
-        "resource",
         "trinityal"
       ],
       "why": [
         "A backend like trinityal/webgpu: it reads vertex elements through the shared",
-        "resource-layer decomposition WebGPU uses. It never imports core, tools,",
+        "decomposition WebGPU uses, in the resources library. It never imports core, tools,",
         "trinity, or another backend."
       ]
     },
@@ -296,7 +250,6 @@
       "mayImport": [
         "global",
         "blue",
-        "resource",
         "trinity",
         "sof",
         "input",
@@ -311,7 +264,6 @@
       "mayImport": [
         "global",
         "blue",
-        "resource",
         "trinity",
         "sof",
         "audio",
@@ -341,21 +293,13 @@
         "and per-object tooling was retired to trinity documentation.",
         "",
         "mayImport is exhaustive, so narrowing it IS the enforcement. Anything",
-        "here that needs resource, trinity, or core is not a tool -- it is either",
+        "here that needs trinity or core is not a tool -- it is either",
         "a demo, which belongs in the demos repository, or a runtime value that",
         "belongs lower down.",
         "It also holds Carbon's resources library (tools/fileindex/carbon: ResourceGroup,",
         "ResourceInfo and their data), which needs blue/exposure for its carbon: identities",
         "and @impl markers like every other port. Formats are",
-        "reached through layers.json standalone, not through this list."
-      ]
-    },
-    "resource/shader/compiler": {
-      "mayImport": [],
-      "why": [
-        "Carbon's HLSL effect compiler (trinity/shadercompiler), exported on its own:",
-        "it writes containers through resource/format, reached through layers.json",
-        "standalone, and imports nothing else, so it runs without the engine."
+        "reached through the resources library (externalImports), not through this list."
       ]
     }
   }

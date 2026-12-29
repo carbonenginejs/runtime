@@ -1,5 +1,7 @@
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { matchingImportEntry } from "./layering.js";
 import { inventoryRuntime } from "./lib/decorator-target-inventory.js";
 
 const PLATFORM_BASES = new Set([ "Array", "Error", "TypeError", "RangeError", "Map", "Set", "Object" ]);
@@ -10,9 +12,11 @@ const LIFETIME_HOOKS = new Set([ "constructor", "_Destructor", "OnDestruct" ]);
  * Bag bases supply obligations and cast facts; they never supply implementations.
  * Constructors and lifetime hooks follow their separate construction/teardown contracts.
  * @param {object[]} classes Parsed class records from inventoryRuntime.
+ * @param {(module: string) => boolean} [isExternalModule] Whether an import specifier names another package, whose
+ *   classes are not in the inventory: a base imported from one is not followed.
  * @returns {object[]} Missing methods and unresolved or cyclic base references.
  */
-export function auditBaseMethods(classes)
+export function auditBaseMethods(classes, isExternalModule = () => false)
 {
     const byName = new Map(), issues = [], actualCache = new Map(), requiredCache = new Map();
     for (const record of classes)
@@ -26,7 +30,9 @@ export function auditBaseMethods(classes)
     function resolve(record, name)
     {
         if (!name) return null;
-        const imported = record.imports.flatMap(item => item.specifiers).find(item => item.local === name);
+        const imported = record.imports.flatMap(item => item.specifiers.map(specifier => ({ ...specifier, module: item.module })))
+            .find(item => item.local === name);
+        if (imported && isExternalModule(imported.module)) return null;
         const candidates = byName.get(imported?.imported ?? name) ?? [];
         if (!imported && !candidates.length && PLATFORM_BASES.has(name)) return null;
         const local = candidates.find(item => item.source === record.source);
@@ -97,8 +103,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
 {
     const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
     const inventory = inventoryRuntime(root);
+    const { imports } = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+    /** Whether a specifier is a package's name, or a "#" import package.json maps to one. */
+    const isExternalModule = module =>
+    {
+        if (!module.startsWith("#")) return !module.startsWith(".");
+        const entry = matchingImportEntry(module, imports);
+        return entry !== null && !entry[1].startsWith("./");
+    };
     const classes = inventory.classes.filter(record => !record.dropped);
-    const issues = [ ...inventory.diagnostics.filter(item => item.kind === "parse-error"), ...auditBaseMethods(classes) ];
+    const issues = [ ...inventory.diagnostics.filter(item => item.kind === "parse-error"), ...auditBaseMethods(classes, isExternalModule) ];
     for (const issue of issues) console.error(JSON.stringify(issue));
     console.log(`Base methods: ${classes.length} classes, ${issues.length} findings.`);
     if (issues.length) process.exitCode = 1;

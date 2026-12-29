@@ -7,20 +7,6 @@
     "src/audio/internal/CjsMusicEngineScheduledSegment.js": 23,
     "src/audio/internal/MusicInstance.js": 38
   },
-  "defineProperty": {
-    "src/resource/formats/fsd/64/core/CjsFsd64SchemaDecoder.js": 1,
-    "src/resource/formats/gr2/core/reader.js": 1,
-    "src/resource/formats/gr2/core/shared.js": 1,
-    "src/resource/formats/pickle/core/pickleCommon.js": 2,
-    "src/resource/formats/yaml/core/CjsYamlReader.js": 1,
-    "src/resource/formats/yaml/core/helpers.js": 1
-  },
-  "held": {
-    "src/resource/formats/fsd/64/core/CjsFsd64SchemaDecoder.js": "Extend the JSON-output-record exemption to decoded output records (keys stay data, e.g. __proto__), or build the record with Object.create(null), which changes its prototype for every consumer.",
-    "src/resource/formats/pickle/core/pickleCommon.js": "Extend the JSON-output-record exemption to decoded output records (keys stay data, e.g. __proto__), or build the record with Object.create(null), which changes its prototype for every consumer.",
-    "src/resource/formats/yaml/core/CjsYamlReader.js": "Extend the JSON-output-record exemption to decoded output records (keys stay data, e.g. __proto__), or build the record with Object.create(null), which changes its prototype for every consumer.",
-    "src/resource/formats/yaml/core/helpers.js": "Extend the JSON-output-record exemption to decoded output records (keys stay data, e.g. __proto__), or build the record with Object.create(null), which changes its prototype for every consumer.",
-    "src/resource/formats/gr2/core/reader.js": "Return the reflected type beside the array (or a WeakMap side table) instead of a non-enumerable __type expando on it.",
-    "src/resource/formats/gr2/core/shared.js": "Return the reflected type beside the array (or a WeakMap side table) instead of a non-enumerable __type expando on it."
-  }
+  "defineProperty": {},
+  "held": {}
 }

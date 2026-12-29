@@ -4,6 +4,7 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { matchingImportEntry } from "./scripts/layering.js";
 import { isUnshippedSource } from "./scripts/lib/unshipped-source.js";
 import { resolveBrowserModule } from "./rollup.browser-shared.mjs";
 
@@ -75,21 +76,11 @@ function packageName(id)
     return id.startsWith("@") ? parts.slice(0, 2).join("/") : parts[0];
 }
 
-/** The package a `#` import maps to, with the subpath asked for, or null where it maps to a file of this package. */
+/** The package subpath a `#` import maps to, or null where it maps to a file of this package. */
 function importTarget(source)
 {
-    let target = manifest.imports[source];
-    if (target === undefined)
-    {
-        let length = -1;
-        for (const key of Object.keys(manifest.imports))
-        {
-            if (!key.endsWith("/*") || key.length <= length || !source.startsWith(key.slice(0, -1))) continue;
-            length = key.length;
-            target = manifest.imports[key].replace("*", source.slice(key.length - 1));
-        }
-    }
-    return target.startsWith("./") ? null : target;
+    const [ , target, replacement ] = matchingImportEntry(source, manifest.imports);
+    return target.startsWith("./") ? null : target.replace("*", replacement);
 }
 
 // Package `#` imports and the dependencies resolve to files: a browser does not read package.json

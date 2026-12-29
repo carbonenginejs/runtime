@@ -16,12 +16,6 @@ import { UNSHIPPED_SOURCE_DIRS } from "./lib/unshipped-source.js";
 const DEFAULT_ROOT = fileURLToPath(new URL("..", import.meta.url));
 const NODE_BUILTINS = new Set(builtinModules.map(name => name.replace(/^node:/u, "")));
 
-/**
- * The target of an import into a `standalone` path (layers.json), which any
- * layer may import: a single format is importable by anything.
- */
-const STANDALONE = Symbol("standalone");
-
 function slash(value)
 {
     return value.split(sep).join("/");
@@ -76,7 +70,7 @@ function collectTargetStrings(value, label, problems, out = [])
     return out;
 }
 
-function validatePackageMap(field, map, root, problems)
+function validatePackageMap(field, map, root, problems, externalImports = new Set())
 {
     if (map === undefined) return;
     if (!map || typeof map !== "object" || Array.isArray(map))
@@ -99,6 +93,8 @@ function validatePackageMap(field, map, root, problems)
         const targets = collectTargetStrings(value, `package.json ${field} "${key}"`, problems);
         for (const target of targets)
         {
+            // An import may name a subpath of an external package layers.json allows (the resources library).
+            if (field === "imports" && externalImports.has(externalPackageName(target))) continue;
             if (!target.startsWith("./"))
             {
                 problems.push(`package.json ${field}: "${key}" target "${target}" must be package-relative`);
@@ -280,7 +276,14 @@ function parseSpecifiers(source, shown, problems, allowExternalDynamicImport = f
     return found;
 }
 
-function matchingImportEntry(specifier, imports)
+/**
+ * The package.json `imports` entry a "#" specifier matches: its key, its target and what its `*` stands for.
+ *
+ * @param {string} specifier The "#" specifier.
+ * @param {object} imports The package.json `imports` map.
+ * @returns {Array|null} `[ key, target, replacement ]`, or null where no entry matches.
+ */
+export function matchingImportEntry(specifier, imports)
 {
     if (Object.hasOwn(imports, specifier)) return [ specifier, imports[specifier], "" ];
 
@@ -310,8 +313,8 @@ function resolveSpecifierLayers(specifier, file, context)
 {
     const { root, sourceRoot, layerNames, surfaces, imports, externalImports, problems, shown } = context;
 
-    // An organization package layers.json names as external (the maths library) is a dependency; any other
-    // @carbonenginejs specifier names the runtime itself, which is reached through "#" imports.
+    // An organization package layers.json names as external (the maths and resources libraries) is a dependency;
+    // any other @carbonenginejs specifier names the runtime itself, which is reached through "#" imports.
     if (specifier.startsWith("@carbonenginejs/") && !externalImports.has(externalPackageName(specifier)))
     {
         problems.push(`${shown}: imports "${specifier}" — use a "#" specifier inside the combined runtime`);
@@ -371,11 +374,6 @@ function resolveSpecifierLayers(specifier, file, context)
         if (!target.startsWith("./")) continue;
         const path = resolve(root, target);
         const surfacePath = slash(relative(sourceRoot, path));
-        if (context.standalone.some(prefix => surfacePath === prefix || surfacePath.startsWith(`${prefix}/`)))
-        {
-            result.push(STANDALONE);
-            continue;
-        }
         if (surfaces[surfacePath])
         {
             result.push(...surfaces[surfacePath].mayImport);
@@ -402,10 +400,13 @@ export async function validateLayering(options = {})
     const problems = [];
     const config = JSON.parse(await readFile(join(root, "layers.json"), "utf8"));
     const manifest = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
+    // The organization's packages are peers of the published package (npm.package.json), not dependencies.
+    const peers = existsSync(join(root, "npm.package.json"))
+        ? JSON.parse(await readFile(join(root, "npm.package.json"), "utf8")).peerDependencies ?? {}
+        : {};
     const layers = config.layers ?? {};
     expandGlobalAlias(config.layers ?? {});
     const surfaces = config.surfaces ?? {};
-    const standalone = config.standalone?.paths ?? [];
     const imports = manifest.imports ?? {};
     const externalImportValues = config.externalImports ?? [];
     const externalImports = new Set(Array.isArray(externalImportValues) ? externalImportValues : []);
@@ -424,7 +425,7 @@ export async function validateLayering(options = {})
         {
             problems.push("layers.json externalImports entries must be non-empty package names");
         }
-        else if (!Object.hasOwn(manifest.dependencies ?? {}, packageName))
+        else if (!Object.hasOwn(manifest.dependencies ?? {}, packageName) && !Object.hasOwn(peers, packageName))
         {
             problems.push(`layers.json externalImports names undeclared dependency "${packageName}"`);
         }
@@ -453,14 +454,8 @@ export async function validateLayering(options = {})
     }
 
     validatePackageMap("exports", manifest.exports, root, problems);
-    validatePackageMap("imports", imports, root, problems);
+    validatePackageMap("imports", imports, root, problems, externalImports);
     const layerNames = validateGraph(layers, sourceRoot, problems);
-
-    if (!Array.isArray(standalone)) problems.push("layers.json standalone.paths must be an array");
-    for (const path of standalone)
-    {
-        if (!existsSync(join(sourceRoot, path))) problems.push(`layers.json standalone path "${path}" does not exist`);
-    }
 
     for (const [ path, rule ] of Object.entries(surfaces))
     {
@@ -499,7 +494,6 @@ export async function validateLayering(options = {})
                 sourceRoot,
                 layerNames,
                 surfaces,
-                standalone,
                 imports,
                 externalImports,
                 problems,
@@ -507,7 +501,6 @@ export async function validateLayering(options = {})
             });
             for (const to of targets)
             {
-                if (to === STANDALONE) continue;
                 if (!surface && to === from) continue;
                 if (!allowed.has(to))
                 {

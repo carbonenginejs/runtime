@@ -25,27 +25,6 @@ function slash(value)
     return value.replaceAll(path.sep, "/");
 }
 
-function checkFormatBoundary(relativeFile, source, problems)
-{
-    if (!relativeFile.startsWith("src/resource/formats/")) return;
-
-    const code = source
-        .replace(/\/\*[\s\S]*?\*\//gu, "")
-        .replace(/^[ \t]*\/\/.*$/gmu, "");
-
-    if (/^\s*@[A-Za-z_$]/mu.test(code))
-    {
-        problems.push(`${relativeFile}: runtime format readers must remain decorator-free`);
-    }
-    for (const match of code.matchAll(/from\s+["']([^"']+)["']/gu))
-    {
-        if (/(^|\/)CjsResourceProbe(\.js)?$/u.test(match[1]))
-        {
-            problems.push(`${relativeFile}: formats report plain probes and may not import ${match[1]}`);
-        }
-    }
-}
-
 /** Reject the retired rationale decorator; explanations belong in JSDoc. */
 function rejectReasonDecorator()
 {
@@ -93,8 +72,6 @@ for (const file of await sourceFiles(sourceRoot))
     {
         problems.push(`${relativeFile}: generated Carbon source requires an exact source header`);
     }
-
-    checkFormatBoundary(relativeFile, source, problems);
 
     try
     {
