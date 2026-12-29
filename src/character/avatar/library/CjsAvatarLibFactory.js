@@ -70,6 +70,9 @@ export class CjsAvatarLibFactory
     /** The consumer group of the nude body carriers, whose areas take the foundation's body maps. */
     static CARRIER_CONSUMER = "bodyCarriers";
 
+    /** The consumer group of the brow carrier, whose areas take the brow maps (`getBrowMaps`). */
+    static BROW_CONSUMER = "browCarrier";
+
     /** `TriBatchType` names by value, as the generic's area shader rules name batches. */
     static batchNames = Object.fromEntries(Object.entries(TriBatchType).map(entry => [ entry[1], entry[0] ]));
 
@@ -221,6 +224,7 @@ export class CjsAvatarLibFactory
     {
         const generic = plan.genericData, partType = slot.reads[0].partType, moves = [], consumers = new Map();
         const support = CjsAvatarLibFactory.getPlanSupportMaps(plan);
+        const brow = partType.consumer === CjsAvatarLibFactory.BROW_CONSUMER ? CjsAvatarLibFactory.getPlanBrowMaps(plan) : null;
         const carrier = partType.consumer === CjsAvatarLibFactory.CARRIER_CONSUMER, nude = carrier && !generic.bodyCarrierGarmentDependants.includes(partType.name);
         if (carrier) CjsAvatarLibFactory.clearBackingCutout(generic, meshes);
         for (let i = 0; i < meshes.length; i++)
@@ -249,7 +253,8 @@ export class CjsAvatarLibFactory
                     if (drawBatchType !== batchType) moves.push({ mesh, area, batchType, drawBatchType });
 
                     const consumer = CjsAvatarLibFactory.getConsumer(plan.sexData, partType, mesh.name, values === null ? null : values.region, drawBatchType);
-                    if (support !== null) dollSlot.SetEffectTextures(area.effect, CjsAvatarLibFactory.getAreaMaps(generic, support, partType, consumer));
+                    if (brow !== null) dollSlot.SetEffectTextures(area.effect, CjsAvatarLibFactory.unboundMaps(generic, partType.consumer, brow));
+                    else if (support !== null) dollSlot.SetEffectTextures(area.effect, CjsAvatarLibFactory.getAreaMaps(generic, support, partType, consumer));
                     if (consumer === null) area.display = false;
                     else if (consumer !== "")
                     {
@@ -273,8 +278,8 @@ export class CjsAvatarLibFactory
     }
 
     /**
-     * The swap table an area's part type draws its areas by: the body's (`bodyEffects`) for the archetype's head and
-     * the carriers, the garments' (`garmentEffects`) for any other part.
+     * The swap table an area's part type draws its areas by: the body's (`bodyEffects`) for the archetype's head, the
+     * carriers and the brow carrier, the garments' (`garmentEffects`) for any other part.
      *
      * Ours: the old build's per-class tables (`CjsAvatarBuildBody`, `CjsAvatarFactory._ReadPartSource`).
      * @param {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibGenericData} generic The plan's generic.
@@ -283,7 +288,8 @@ export class CjsAvatarLibFactory
      */
     static getSwapEffects(generic, partType)
     {
-        return partType.archetype || partType.consumer === CjsAvatarLibFactory.CARRIER_CONSUMER ? generic.bodyEffects : generic.garmentEffects;
+        const body = partType.archetype || partType.consumer === CjsAvatarLibFactory.CARRIER_CONSUMER || partType.consumer === CjsAvatarLibFactory.BROW_CONSUMER;
+        return body ? generic.bodyEffects : generic.garmentEffects;
     }
 
     /**
@@ -441,6 +447,26 @@ export class CjsAvatarLibFactory
             }
         }
         return null;
+    }
+
+    /**
+     * The brow carrier's maps for a plan (`getBrowMaps`): from its archetype's part and the drawn part whose part type
+     * dresses the brow carrier (`carrier`), or none, at the character texture quality.
+     *
+     * @param {CjsAvatarPlan} plan The plan, which shows the brow carrier only with an archetype.
+     * @returns {Object<string, string>} Each map's res path, by parameter.
+     */
+    static getPlanBrowMaps(plan)
+    {
+        let archetype = null, dresser = null;
+        for (const slot of plan.slots.values())
+        {
+            if (slot.part === null) continue;
+            const partType = slot.reads[0].partType;
+            if (partType.archetype) archetype = slot.part;
+            if (partType.carrier) dresser = slot.part;
+        }
+        return CjsAvatarLibFactory.getBrowMaps(plan.genericData, archetype, dresser, CjsAvatarLibFactory.characterTextureQuality);
     }
 
     /**

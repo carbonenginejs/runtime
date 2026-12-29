@@ -58,7 +58,8 @@ import { CjsAvatar } from "../CjsAvatar.js";
  * and baking nothing; a garment body piece shows only while a drawn part lists it; a part's dependants (an archetype's
  * nude body carriers) fill the slots of their own part types where no drawn part fills, occludes, copies or replaces
  * them (`carrierShown`, `carrierCopied`, `carrierReplaced`); and the archetype's head shows unless a drawn part
- * occludes it (`foundationShown`). A part whose part type names a bake is also read by that
+ * occludes it (`foundationShown`), as the brow carrier (the archetype's dependant of the generic's `browCarrier` part
+ * type) does while a drawn part's part type dresses it (`carrier`). A part whose part type names a bake is also read by that
  * bake's slot, with its colour set and colours: a colour a bake consumes is a read of the bake, so changing it rebuilds
  * the bake alone. A colour that feeds a shader input is a value: it is in no read, and changing it builds nothing.
  * The morph slot holds the fitting weights: the part list's own utility shapes, then every slot's part's, resolved
@@ -140,7 +141,7 @@ export class CjsAvatarPlan
         {
             const partType = slot.reads[0].partType, part = slot.part;
             if (partType.archetype) continue;
-            worn.push({ name: slot.name, category: partType.partCategory, path: part.partPath, occludes: part.occludes, dependants: part.modifierDependants });
+            worn.push({ name: slot.name, category: partType.partCategory, path: part.partPath, occludes: part.occludes, dependants: part.modifierDependants, carrier: partType.carrier });
             for (let i = 0; i < part.meshCopies.length; i++) copies.push({ owner: slot.name, carrier: part.meshCopies[i].carrier, share: part.meshCopies[i].share });
         }
         const suppressed = CjsAvatarPlan.suppress(worn), drawn = worn.filter(item => !suppressed.has(item.name));
@@ -169,9 +170,17 @@ export class CjsAvatarPlan
                     CcpLog.CCP_LOGERR("Couldn't find the dependant part %s of %s", dependants[i], slot.part.name);
                     continue;
                 }
-                const carrier = { part: part.partPath, category: this.sexData.partTypes.get(part.category).partCategory, path: part.partPath, garment: false };
-                if (!CjsAvatarPlan.carrierShown(carrier, drawn) || CjsAvatarPlan.carrierCopied(carrier, drawn, copies, generic.meshCopyShare)
-                    || CjsAvatarPlan.carrierReplaced(carrier, pieces, copies, generic.meshReplaceShare)) continue;
+                if (part.category === generic.browCarrier)
+                {
+                    // The brow carrier shows while a drawn part dresses it and none occludes it.
+                    if (!drawn.some(item => item.carrier) || !CjsAvatarPlan.foundationShown(part.partPath, drawn)) continue;
+                }
+                else
+                {
+                    const carrier = { part: part.partPath, category: this.sexData.partTypes.get(part.category).partCategory, path: part.partPath, garment: false };
+                    if (!CjsAvatarPlan.carrierShown(carrier, drawn) || CjsAvatarPlan.carrierCopied(carrier, drawn, copies, generic.meshCopyShare)
+                        || CjsAvatarPlan.carrierReplaced(carrier, pieces, copies, generic.meshReplaceShare)) continue;
+                }
                 if (!this.slots.has(part.category)) this._AddSlot(part.category, part.name, null, dataMgr);
             }
             if (slot.reads[0].partType.archetype) slot.reads[0].shown = CjsAvatarPlan.foundationShown(this.sexData.genericHead, drawn);

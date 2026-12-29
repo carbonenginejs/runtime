@@ -282,6 +282,40 @@ test("a hood suppresses the shirt it occludes and hides the generic head; the ca
     assert.equal(plan.GetSlot("archetype").reads[0].shown, true);
 });
 
+test("the brow carrier shows while a drawn part dresses it and none occludes it", () =>
+{
+    const mgr = new CjsAvatarLibDataMgr();
+    assert.equal(mgr.SetData(CjsAvatarLibData.from({
+        female: {
+            name: "female",
+            genericHead: "head/head_generic",
+            partTypes: [
+                { name: "archetype", buildKind: "skinnedMesh", archetype: true, partCategory: "archetypes" },
+                { name: "eyebrows", buildKind: "", carrier: true, partCategory: "makeup/eyebrows" },
+                { name: "accessories/browbase", buildKind: "skinnedMesh", partCategory: "accessories/browbase", consumer: "browCarrier" },
+                { name: "mask", buildKind: "skinnedMesh", partCategory: "accessories/masks" }
+            ],
+            parts: [
+                { name: "base", category: "archetype", partPath: "archetypes/cdshape", dependants: [ "brow" ] },
+                { name: "brow", category: "accessories/browbase", partPath: "accessories/browbase/cd" },
+                { name: "thin", category: "eyebrows", partPath: "makeup/eyebrows/thin" },
+                { name: "paint", category: "mask", partPath: "accessories/masks/paint", occludes: [ "accessories/browbase" ] }
+            ]
+        },
+        generic: { browCarrier: "accessories/browbase" }
+    }, { source: "json" })), true);
+    const plan = entries =>
+    {
+        const resolved = new CjsAvatarPlan();
+        resolved.Setup(CjsAvatarPartData.from({ sex: "female", parts: entries }, { source: "json" }), mgr);
+        return resolved;
+    };
+    const base = { category: "archetype", name: "base" }, thin = { category: "eyebrows", name: "thin" }, paint = { category: "mask", name: "paint" };
+    assert.equal(plan([ base ]).GetSlot("accessories/browbase"), null, "nothing dresses it");
+    assert.equal(plan([ base, thin ]).GetSlot("accessories/browbase").part.name, "brow");
+    assert.equal(plan([ base, thin, paint ]).GetSlot("accessories/browbase"), null, "a face paint occludes it");
+});
+
 test("an unknown worn part leaves its slot for the carrier", () =>
 {
     const parts = recipe();

@@ -119,7 +119,13 @@ async function Library()
             carriers.push(name);
             sexData.parts.push(Part(name, category, await Model(sex, path)));
         }
-        sexData.parts.push(Part("cdshape", "archetype", await Model(sex, "head/head_generic/head_generic.black"), carriers));
+        const brow = Part("browbase_cd", "accessories/browbase", await Model(sex, "accessories/browbase/cd/cd.black"));
+        brow.partPath = "accessories/browbase/cd";
+        sexData.parts.push(brow);
+        const eyebrows = Part("eyebrows_01", "eyebrows", null);
+        eyebrows.partPath = "makeup/eyebrows/eyebrows_01";
+        sexData.parts.push(eyebrows);
+        sexData.parts.push(Part("cdshape", "archetype", await Model(sex, "head/head_generic/head_generic.black"), [ ...carriers, "browbase_cd" ]));
         sexData.parts.push(Part(content.boots[0], "feet", await Model(sex, content.boots[1])));
         sexData.parts.push(Part(content.hair[0], "hair", await Model(sex, content.hair[1])));
     }
@@ -133,6 +139,7 @@ function Recipe(sex)
         sex,
         parts: [
             { category: "archetype", name: "cdshape" },
+            { category: "eyebrows", name: "eyebrows_01" },
             { category: "feet", name: SEXES[sex].boots[0] },
             { category: "hair", name: SEXES[sex].hair[0] }
         ]
@@ -177,7 +184,7 @@ test("the factory builds both sexes on real content, setting up every area from 
         const hair = sources.find(part => part.category === "hair").model, boots = sources.find(part => part.name === SEXES[sex].boots[0]).model;
         assert.equal(model.geometryResPath, data[sex].skeletonResFilePath);
         assert.equal(model.meshes[0].name, hair.meshes[0].name, sex + ": the hair draws first");
-        for (const mesh of model.meshes) for (const part of sources) assert.equal(part.model.meshes.includes(mesh), false, sex + ": " + mesh.name + " is a copy");
+        for (const mesh of model.meshes) for (const part of sources) if (part.model !== null) assert.equal(part.model.meshes.includes(mesh), false, sex + ": " + mesh.name + " is a copy");
         assert.deepEqual(doll.GetSlot("feet").built.map(mesh => mesh.name), boots.meshes.map(mesh => mesh.name), sex + ": the boots take the feet slot");
         assert.equal(model.meshes.some(mesh => mesh.name === "FeetShape"), false, sex + ": the feet carrier is not drawn under boots");
         assert.ok(model.meshes.some(mesh => mesh.name === "meshShape"), sex + ": the generic head is drawn");
@@ -228,6 +235,18 @@ test("the factory builds both sexes on real content, setting up every area from 
         }
         assert.ok(drawn > 0, sex + ": the hair draws");
         assert.equal(group("headSkinMeshes").includes(built.GetAreas(TriBatchType.TRIBATCHTYPE_TRANSPARENT)[0].effect), false);
+
+        // The brow carrier, dressed by the eyebrows: its areas join its group and draw the body's baked effects.
+        const browSlot = doll.GetSlot("accessories/browbase");
+        assert.notEqual(browSlot, null, sex + ": the brow carrier is built");
+        for (const mesh of browSlot.built)
+        {
+            for (const { area } of Areas(mesh))
+            {
+                assert.ok(group("browCarrier").includes(area.effect), sex + ": a brow area joins browCarrier");
+                assert.equal(generic.bodyEffects.some(row => row.name === area.effect.effectFilePath.toLowerCase()), false, sex + ": a brow area draws the body's baked effect");
+            }
+        }
 
         // Bindings: each binding row's composed output is bound to its parameter on every effect of its group.
         let bound = 0;
