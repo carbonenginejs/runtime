@@ -39,6 +39,12 @@ export class CjsAvatarLibFactory
         [CjsAvatarPlan.MORPH]: "SetupMorph"
     };
 
+    /**
+     * The consumer groups the archetype's head meshes join, by the sex's mesh lists they are chosen by (skin, eyes,
+     * lashes) and the head's other meshes; the binding table's rows name these groups (`outputBindings`).
+     */
+    static HEAD_CONSUMERS = { skin: "headSkinMeshes", eyes: "headEyeMeshes", lashes: "headLashMeshes", head: "headMeshes" };
+
     /** `TriBatchType` names by value, as the generic's area shader rules name batches. */
     static batchNames = Object.fromEntries(Object.entries(TriBatchType).map(entry => [ entry[1], entry[0] ]));
 
@@ -137,7 +143,7 @@ export class CjsAvatarLibFactory
     {
         const source = slot.part.model.meshes, meshes = [];
         for (let i = 0; i < source.length; i++) meshes.push(blue.classes.CloneTo(source[i]));
-        this.SetupShaders(plan, slot, meshes);
+        this.SetupShaders(plan, slot, meshes, doll);
 
         const dollSlot = new CjsAvatarDollSlot();
         doll.AddMeshes(dollSlot, meshes);
@@ -147,8 +153,10 @@ export class CjsAvatarLibFactory
 
     /**
      * Sets up the areas of a slot's copied meshes: each area's effect takes the generic's area shader data for its
-     * shader (`getAreaValues`, `setupEffect`), and an area its part type's batch rows pick is drawn in their batch type
-     * (`getDrawBatchType`); hair's row draws its `^hairshader_` areas transparent.
+     * shader (`getAreaValues`, `setupEffect`), an area its part type's batch rows pick is drawn in their batch type
+     * (`getDrawBatchType`; hair's row draws its `^hairshader_` areas transparent), and each effect joins the consumer
+     * group the binding table binds composed outputs to (`getConsumer`, `CjsAvatarDoll.AddConsumers`); an area its part
+     * type routes to no group is not drawn.
      *
      * Modelled on: EveSOF::SetupShaders (trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp:2364-2389)
      * Carbon fills each batch's areas with new effects from the hull's data (`FillMeshAreaVector`, EveSOF.cpp:816-883);
@@ -156,11 +164,12 @@ export class CjsAvatarLibFactory
      * @param {CjsAvatarPlan} plan The plan: the generic it was set up against.
      * @param {import("./CjsAvatarPlan.js").CjsAvatarPlanSlot} slot The slot.
      * @param {import("../../../trinity/core/mesh/Tr2Mesh.js").Tr2Mesh[]} meshes Its copied meshes.
+     * @param {CjsAvatarDoll} doll The doll, whose consumer groups the areas' effects join.
      * @returns {void}
      */
-    SetupShaders(plan, slot, meshes)
+    SetupShaders(plan, slot, meshes, doll)
     {
-        const generic = plan.genericData, partType = slot.reads[0].partType, moves = [];
+        const generic = plan.genericData, partType = slot.reads[0].partType, moves = [], consumers = new Map();
         for (let i = 0; i < meshes.length; i++)
         {
             const mesh = meshes[i];
@@ -179,6 +188,14 @@ export class CjsAvatarLibFactory
 
                     const drawBatchType = CjsAvatarLibFactory.getDrawBatchType(partType.areaBatches, area.effect.name, batchType);
                     if (drawBatchType !== batchType) moves.push({ mesh, area, batchType, drawBatchType });
+
+                    const consumer = CjsAvatarLibFactory.getConsumer(plan.sexData, partType, mesh.name, values === null ? null : values.region, drawBatchType);
+                    if (consumer === null) area.display = false;
+                    else if (consumer !== "")
+                    {
+                        if (!consumers.has(consumer)) consumers.set(consumer, []);
+                        consumers.get(consumer).push(area.effect);
+                    }
                 }
             }
         }
@@ -189,6 +206,42 @@ export class CjsAvatarLibFactory
             move.mesh.RemoveArea(move.batchType, move.area);
             move.mesh.AddArea(move.drawBatchType, move.area);
         }
+        if (consumers.size > 0) doll.AddConsumers(consumers);
+    }
+
+    /**
+     * The consumer group an area's effect joins: for the archetype, the head group its mesh is listed in by the sex
+     * (`HEAD_CONSUMERS`); for a part type with area rows, the group of the first row whose region is the area's atlas
+     * region and whose batch type, where it names one, is the one the area is drawn in, or null for none, so the area is
+     * not drawn; for any other, its part type's group ("" for none).
+     *
+     * Ours: the binding table's groups are data, as `CjsAvatarBuildLayer.addAreaConsumers` and
+     * `CjsAvatarBuildBody.setupHead` routed them.
+     * @param {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibSexData} sexData The sex: its head mesh lists.
+     * @param {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibPartTypeData} partType The area's part type.
+     * @param {string} meshName The name of the area's mesh.
+     * @param {string|null} region The area's atlas region, or null for none.
+     * @param {number} drawBatchType The batch type the area is drawn in.
+     * @returns {string|null} The group, "" for none, or null for an area not drawn.
+     */
+    static getConsumer(sexData, partType, meshName, region, drawBatchType)
+    {
+        const head = CjsAvatarLibFactory.HEAD_CONSUMERS;
+        if (partType.archetype)
+        {
+            if (sexData.headSkinMeshes.includes(meshName)) return head.skin;
+            if (sexData.headEyeMeshes.includes(meshName)) return head.eyes;
+            if (sexData.headLashMeshes.includes(meshName)) return head.lashes;
+            return head.head;
+        }
+        if (partType.areaConsumers.length === 0) return partType.consumer;
+
+        for (let i = 0; i < partType.areaConsumers.length; i++)
+        {
+            const row = partType.areaConsumers[i];
+            if (row.region === region && (row.batchType === "" || TriBatchType[row.batchType] === drawBatchType)) return row.consumer;
+        }
+        return null;
     }
 
     /**
@@ -203,8 +256,9 @@ export class CjsAvatarLibFactory
      * @param {import("../../../trinity/shader/Tr2Effect.js").Tr2Effect} effect The area's effect.
      * @param {string} category The part type of the part the area belongs to.
      * @param {number} batchType The batch type the area authors.
-     * @returns {{ textures: Object<string, string>, parameters: Object<string, number[]> }|null} What to set, or null
-     *   when the generic has no data for the effect's shader.
+     * @returns {{ region: string|null, textures: Object<string, string>, parameters: Object<string, number[]> }|null}
+     *   The atlas region its placement lies in (null for none) and what to set; null when the generic has no data for
+     *   the effect's shader.
      */
     static getAreaValues(generic, effect, category, batchType)
     {
@@ -256,7 +310,7 @@ export class CjsAvatarLibFactory
             for (let j = 0; j < rule.parameters.length; j++) parameters[rule.parameters[j].name] = rule.parameters[j].value;
         }
 
-        const values = { textures: {}, parameters: {} };
+        const values = { region, textures: {}, parameters: {} };
         for (const name in textures) if (authoredTextures[name] !== textures[name]) values.textures[name] = textures[name];
         for (const name in parameters)
         {

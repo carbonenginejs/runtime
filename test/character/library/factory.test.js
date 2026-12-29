@@ -4,7 +4,9 @@
 // the default document gives it. The carriers' part types (`topinner`, `bottominner`, `hands`) are not in the document
 // yet, so the test adds them. Checked: the skinned-mesh and hair Setups (copied meshes, hair first, the slot a worn part
 // takes from its carrier), and each area's effect set up from the generic (its placement moved into its atlas region,
-// the rules' `DecalClip`, the default textures) and its batch (a hair style's hair-shader areas drawn transparent).
+// the rules' `DecalClip`, the default textures), its batch (a hair style's hair-shader areas drawn transparent) and
+// the consumer group it joins on the doll (the head's by the sex's mesh lists, a carrier's, a garment's, hair's by
+// region).
 //
 // Headless and GPU-free. Game files are never committed (org rule): the test reads through tools-core's service and
 // skips when it is not running (CJS_TOOLS_SERVER, default http://127.0.0.1:5510); the build is the one the service
@@ -104,6 +106,7 @@ async function Library()
             partType.name = name;
             partType.buildKind = "skinnedMesh";
             partType.bake = "composition";
+            partType.consumer = "bodyCarriers";
             sexData.partTypes.push(partType);
         }
 
@@ -205,6 +208,25 @@ test("the factory builds both sexes on real content, setting up every area from 
         for (const { area } of clipped) assert.deepEqual(Vector(area.effect, "DecalClip"), [ 1, 0, 0, 0 ], sex + ": " + area.effect.name + " clips");
         for (const { area } of Areas(model.meshes.find(mesh => mesh.name === boots.meshes[0].name))) assert.equal(Vector(area.effect, "DecalClip"), null, sex + ": the boots do not clip");
 
+        // Routing: each area's effect joins its group on the doll.
+        const group = name => doll.consumers.get(name) ?? [];
+        const effectsOf = mesh => Areas(mesh).map(({ area }) => area.effect);
+        const joined = (name, mesh) => effectsOf(mesh).every(effect => group(name).includes(effect));
+        assert.ok(joined("headSkinMeshes", model.meshes.find(mesh => mesh.name === "meshShape")), sex + ": the head's skin mesh joins headSkinMeshes");
+        assert.ok(joined("headEyeMeshes", model.meshes.find(mesh => mesh.name === "Eyeball_Left_GeoShape")), sex + ": an eye joins headEyeMeshes");
+        for (const mesh of torso) assert.ok(joined("bodyCarriers", mesh), sex + ": " + mesh.name + " joins bodyCarriers");
+        assert.ok(joined("garment", model.meshes.find(mesh => mesh.name === boots.meshes[0].name)), sex + ": the boots join garment");
+        const hairGroups = data[sex].partTypes.find(type => type.name === "hair").areaConsumers.map(row => row.consumer).filter((name, i, all) => all.indexOf(name) === i);
+        // A hair area drawn joins one of hair's groups; one its rows route nowhere (a whole-texture placement) is hidden.
+        let drawn = 0;
+        for (const { area } of Areas(built))
+        {
+            assert.equal(hairGroups.filter(name => group(name).includes(area.effect)).length, area.display ? 1 : 0, sex + ": " + area.effect.effectFilePath);
+            if (area.display) drawn++;
+        }
+        assert.ok(drawn > 0, sex + ": the hair draws");
+        assert.equal(group("headSkinMeshes").includes(built.GetAreas(TriBatchType.TRIBATCHTYPE_TRANSPARENT)[0].effect), false);
+
         // Default textures: every BRDF area holds its shader's default lookup maps, unless it authors its own.
         for (const mesh of model.meshes)
         {
@@ -222,6 +244,7 @@ test("the factory builds both sexes on real content, setting up every area from 
     }
 
     // The female hair's head-shell BRDF area lies in the body region, where the hair rule clips it.
+
     const female = factory.BuildFromPlan(factory.CreatePlan(Recipe("female"))).visualModel;
     const shell = female.meshes.find(mesh => mesh.name === "DaShape");
     assert.ok(shell !== undefined);
