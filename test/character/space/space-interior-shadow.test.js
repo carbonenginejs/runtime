@@ -1,7 +1,7 @@
 // A space interior's characters as sun-cascade shadow casters, in EveSwarm's shape: the interior is an EveEntity the
 // scene registers, and it registers each character's renderable as a shadow caster while its castShadow is on, as
 // EveSwarm registers its swarmers (EveSwarm.cpp:912-924, :946-963, :1000-1030); a renderable casts when its world
-// sphere passes the interior's size threshold in the shadow map, never in reflections, as EveSwarmRenderable does
+// sphere passes the interior's size threshold in the shadow map, in reflections only while it reflects, as EveSwarmRenderable does
 // (EveSwarm.cpp:242-267); it casts its opaque areas as Carbon's swarmer does, and also its decal areas and the
 // transparent areas that write depth.
 //
@@ -241,4 +241,41 @@ test("a cascade asks a transparent area's effect before filling the area: one th
     assert.equal(renderable._areaData.has(lashes), false, "no joints are copied for an area the cascade leaves out");
     assert.equal(renderable._areaData.has(hair), true);
     assert.equal(lashes.GetMaterialInterface().asked, asked + 1, "its effect is still asked, so it renews");
+});
+
+// EveChildMesh's reflection mode (EveChildMesh.cpp:189-194, :244-247, :296): a character registers as a reflection
+// renderable while its mode reflects at the scene's reflection setting, re-registers when the mode changes, and casts
+// in a reflection pass only then. Carbon's default, REFLECT_NEVER, keeps it out.
+test("a character's reflection mode decides its reflection registration and its shadow in reflections", async t =>
+{
+    const { blue } = await import("../../../npm/dist/blue/index.js");
+    const { EntityComponents } = await import("../../../npm/dist/trinity/eve/EntityComponents.js");
+    const setting = blue.settings.eveReflectionSetting;
+    blue.settings.eveReflectionSetting = EntityComponents.ReflectionSetting.REFLECTION_SETTING_HIGH;
+    const scene = new EveSpaceScene();
+    const interior = new CjsSpaceInterior();
+    t.after(() =>
+    {
+        End(scene, [ interior ]);
+        blue.settings.eveReflectionSetting = setting;
+    });
+    scene.objects.Append(interior);
+    const character = AddAvatar(interior, Updatable());
+    const reflected = () => Array.from(scene.componentRegistry.GetComponents(EveComponentType.ReflectionRenderable));
+    const mode = value =>
+    {
+        character.reflectionMode = value;
+        character._OnNotifyMember("reflectionMode");
+    };
+
+    assert.equal(character.reflectionMode, 3, "REFLECT_NEVER by default");
+    assert.deepEqual(reflected(), []);
+    mode(2);
+    assert.deepEqual(reflected(), [ character ], "REFLECT_LOW_MEDIUM_HIGH at the high setting: registered");
+    assert.deepEqual(Casters(scene), [ character ], "still one shadow caster");
+    interior.UpdateSyncronous({ GetTime: () => 0 });
+    assert.equal(character.IsCastingShadow__ShadowFrustum(null, ShadowFrustum(50), Tr2RenderReason.TR2RENDERREASON_REFLECTION, [ 0 ]), true, "casts in reflections while it reflects");
+    mode(3);
+    assert.deepEqual(reflected(), [], "back to REFLECT_NEVER: unregistered");
+    assert.equal(character.IsCastingShadow__ShadowFrustum(null, ShadowFrustum(50), Tr2RenderReason.TR2RENDERREASON_REFLECTION, [ 0 ]), false);
 });

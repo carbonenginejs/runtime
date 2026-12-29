@@ -17,7 +17,7 @@ import { EveSpaceObjectChild } from "../../trinity/eve/child/EveSpaceObjectChild
 import { ITr2Pickable } from "../../trinity/core/ITr2Pickable.js";
 import { IEveShadowCaster } from "../../trinity/eve/IEveShadowCaster.js";
 import { EveEntity } from "../../trinity/eve/EveEntity.js";
-import { EveComponentType } from "../../trinity/eve/EntityComponents.js";
+import { EveComponentType, EntityComponents } from "../../trinity/eve/EntityComponents.js";
 import { Tr2RenderReason } from "../../trinity/generated/trinityCore/enums.js";
 import { EveSpaceObject2 } from "../../trinity/eve/spaceObject/EveSpaceObject2.js";
 import { Tr2Renderer } from "../../trinity/core/Tr2Renderer.js";
@@ -92,6 +92,7 @@ const SHADOW_TECHNIQUES = [DEPTH_TECHNIQUE, SHADOW_TECHNIQUE];
     [ meta.ATTR, "dynamic", meta.READWRITE | meta.PERSIST ],
     [ meta.ATTR, "display", meta.READWRITE | meta.PERSIST | meta.NOTIFY ],
     [ meta.ATTR, "castShadow", meta.READWRITE | meta.PERSIST ],
+    [ meta.ATTR_CHOOSER, "reflectionMode", meta.READWRITE | meta.PERSIST | meta.NOTIFY | meta.ENUM, "trinity.EntityComponents.ReflectionMode" ],
     [ meta.ATTR, "objects", meta.READ | meta.PERSIST ]
   ]
 })
@@ -120,6 +121,15 @@ export class CjsEveChildInteriorAvatar extends EveSpaceObjectChild
    */
   @type.boolean
   castShadow = true;
+
+  /**
+   * At which reflection settings it draws in the scene's reflection probe, as `EveChildMesh`'s reflectionMode
+   * (EveChildMesh_Blue.cpp:67; `EntityComponents::ReflectionMode`, Eve/EveEntity.h:9-15): Carbon's default,
+   * `REFLECT_NEVER`, keeps it out.
+   */
+  @type.int32
+  @type.enum("trinity.EntityComponents.ReflectionMode")
+  reflectionMode = 3;
 
   /**
    * Whether it shows: hidden, it and its children are not culled, collected or registered, as Carbon's children each
@@ -626,7 +636,8 @@ export class CjsEveChildInteriorAvatar extends EveSpaceObjectChild
   }
 
   /**
-   * Whether it casts into a sun cascade: not in reflections, and only while its world sphere is in the shadow frustum
+   * Whether it casts into a sun cascade: in a reflection pass only while its reflection mode reflects, as
+   * `EveChildMesh::IsCastingShadow` (EveChildMesh.cpp:296), and only while its world sphere is in the shadow frustum
    * and larger there than its holder's `shadowSizeThreshold` in pixels, which it writes as its size in the shadow.
    * Modelled on: EveSwarmRenderable::IsCastingShadow (EveSwarm.cpp:242-267).
    *
@@ -642,7 +653,8 @@ export class CjsEveChildInteriorAvatar extends EveSpaceObjectChild
   IsCastingShadow__ShadowFrustum(cameraFrustum, shadowFrustum, renderReason, sizeInShadow)
   {
     if (this._owner === null) return false;
-    if (renderReason === Tr2RenderReason.TR2RENDERREASON_REFLECTION) return false;
+    const reflection = renderReason === Tr2RenderReason.TR2RENDERREASON_REFLECTION;
+    if (reflection && !EntityComponents.shouldReflect(this.reflectionMode)) return false;
 
     const sphere = this._worldBoundingSphere;
     if (sphere[3] <= 0) return false;
@@ -687,7 +699,8 @@ export class CjsEveChildInteriorAvatar extends EveSpaceObjectChild
   }
 
   /**
-   * Registers itself as a shadow caster in its registry while it casts (`castShadow`). Modelled on:
+   * Registers itself as a shadow caster in its registry while it casts (`castShadow`), and as a reflection renderable
+   * while its reflection mode reflects, as `EveChildMesh::RegisterComponents` (EveChildMesh.cpp:244-247). Modelled on:
    * EveSwarmRenderable::RegisterComponents (EveSwarm.cpp:306-313).
    *
    * @returns {void}
@@ -696,6 +709,7 @@ export class CjsEveChildInteriorAvatar extends EveSpaceObjectChild
   {
     const registry = this.GetComponentRegistry();
     if (registry === null || !this.display) return;
+    if (EntityComponents.shouldReflect(this.reflectionMode)) registry.RegisterComponent(EveComponentType.ReflectionRenderable, this);
     if (this.castShadow) registry.RegisterComponent(EveComponentType.ShadowCaster, this);
 
     // Its children join its registry, as EveChildContainer registers its objects (EveChildContainer.cpp:262-292).
@@ -708,15 +722,15 @@ export class CjsEveChildInteriorAvatar extends EveSpaceObjectChild
   }
 
   /**
-   * Registers again when it is shown or hidden, as `EveChildMesh` re-registers on a change of `display`
-   * (EveChildMesh.cpp:189-194).
+   * Registers again when it is shown or hidden or its reflection mode changes, as `EveChildMesh` re-registers on a
+   * change of `display` or `reflectionMode` (EveChildMesh.cpp:189-194).
    *
    * @param {string} propertyName The member that changed.
    * @returns {boolean}
    */
   _OnNotifyMember(propertyName)
   {
-    if (IsMatch(propertyName, "display")) this.ReRegister();
+    if (IsMatch(propertyName, "display") || IsMatch(propertyName, "reflectionMode")) this.ReRegister();
     return true;
   }
 
