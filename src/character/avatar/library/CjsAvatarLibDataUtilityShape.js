@@ -3,7 +3,7 @@ import { IRoot } from "#blue";
 
 /**
  * One utility shape a part requests or occludes, decoded from its metadata by the library builder: the modifier's
- * path below the utility-shape folder, the morph target it drives, and its weight. A part lists its own requests and
+ * lower-case path from the sex root, the morph target it drives, and its weight. A part lists its own requests and
  * occlusions and its dependants' (`CjsAvatarLibDataPart.utilityRequests` and the others); the plan resolves every
  * worn part's into the morph slot's weights.
  *
@@ -22,7 +22,7 @@ import { IRoot } from "#blue";
 export class CjsAvatarLibDataUtilityShape extends IRoot
 {
 
-    /** The modifier's path below the utility-shape folder. */
+    /** Its lower-case path from the sex root, starting with the utility-shape folder; the plan keys it by this. */
     @type.string
     modifierPath = "";
 
