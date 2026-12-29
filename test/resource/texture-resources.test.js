@@ -50,7 +50,7 @@ async function managerServing(path, bytes, options = {})
 test("resource declarations preserve Carbon's list and explicitly mark unsupported routes", async () =>
 {
   assert.deepEqual(TriTextureRes.extensions, ["dds", "png", "sdd", "tga", "jpg", "jpeg", "bmp", "ecs", "ctr", "vta"]);
-  assert.deepEqual(Object.keys(TriTextureRes.unroutedExtensions), ["sdd", "ecs", "ctr"]);
+  assert.deepEqual(Object.keys(TriTextureRes.unroutedExtensions), ["sdd", "ecs"]);
   assert.deepEqual(Tr2ImageRes.extensions, ["pngraw", "ddsraw", "sddraw", "tgaraw"]);
 });
 
@@ -176,6 +176,104 @@ test("a pipeline whose input fails leaves the texture prepared without a bitmap,
   assert.equal(await texture.LoadPipeline(pipeline, resMan), false);
   assert.equal(texture.IsPrepared(), true, "Carbon sets m_isGood regardless (TriTextureRes.cpp:337)");
   assert.equal(texture.GetBitmap(), null, "so the parameter binds its fallback");
+});
+
+/** The .ctr tests' pipeline: one pack step taking red's and mask's red channels into BGRA. */
+async function packPipeline()
+{
+  const { Tr2TexturePipeline, Tr2TexturePipelineStepPack, Tr2TexturePackChannel } = await import("../../npm/dist/trinity/resources/index.js");
+  const pack = new Tr2TexturePipelineStepPack();
+  pack.format = PixelFormat.PIXEL_FORMAT_B8G8R8A8_UNORM;
+  pack.r = Object.assign(new Tr2TexturePackChannel(), { path: "res:/x/red.dds", channel: 0 });
+  pack.a = Object.assign(new Tr2TexturePackChannel(), { path: "res:/x/mask.dds", channel: 0 });
+  const pipeline = new Tr2TexturePipeline();
+  pipeline.steps.push(pack);
+  return pipeline;
+}
+
+/** An object as the bytes of a Black file. */
+async function blackBytes(object)
+{
+  const { BlackWriter } = await import("../../npm/dist/blue/formats/black/BlackWriter.js");
+  const { CjsByteWriter } = await import("../../npm/dist/resource/format/CjsByteWriter.js");
+  const out = new CjsByteWriter();
+  new BlackWriter().WriteObjectToStream(object, { Write(bytes, size) { out.bytes(bytes.subarray(0, size)); return size; } });
+  return out.toBytes();
+}
+
+test("a .ctr path loads its Tr2TexturePipeline with LoadObject, from Black or YAML bytes, and makes LoadPipeline's texture", async () =>
+{
+  const { YamlWriter, getMotherLodeKey } = await import("../../npm/dist/blue/index.js");
+  const { BlackReader } = await import("../../npm/dist/blue/formats/black/BlackReader.js");
+  const { YamlReader } = await import("../../npm/dist/blue/formats/yaml/YamlReader.js");
+  const { Tr2TexturePipeline } = await import("../../npm/dist/trinity/resources/index.js");
+  const pipeline = await packPipeline();
+  const files = {
+    "res:/x/red.dds": legacyDds(2, 1, [ 0, 0, 200, 255, 0, 0, 100, 255 ]),
+    "res:/x/mask.dds": legacyDds(2, 1, [ 0, 0, 7, 255, 0, 0, 9, 255 ]),
+    "res:/x/black.ctr": await blackBytes(pipeline),
+    "res:/x/yaml.ctr": new TextEncoder().encode(new YamlWriter().WriteObjectToString(pipeline))
+  };
+  const resMan = new BlueResMan();
+  blue.resMan = resMan;
+  resMan.Register({ source: { Read: path => Promise.resolve(files[path]) } });
+  await configureResourceManager(resMan);
+
+  // The same pipeline handed to LoadPipeline directly.
+  const direct = new TriTextureRes();
+  assert.equal(await direct.LoadPipeline(pipeline, resMan), true);
+  const expected = direct.GetBitmap();
+  assert.deepEqual([ ...expected.GetRawData() ], [ 0, 0, 200, 7, 0, 0, 100, 9 ]);
+
+  for (const [ path, Reader ] of [ [ "res:/x/black.ctr", BlackReader ], [ "res:/x/yaml.ctr", YamlReader ] ])
+  {
+    // TriTextureRes.cpp:238-257: the resource for a .ctr is a texture, made by the pipeline the file holds.
+    const texture = await resMan.FetchResource(path);
+    assert.ok(texture instanceof TriTextureRes, path);
+    assert.equal(texture.IsGood(), true, path);
+    const bitmap = texture.GetBitmap();
+    assert.equal(bitmap.GetFormat(), expected.GetFormat(), path);
+    assert.equal(bitmap.GetWidth(), expected.GetWidth(), path);
+    assert.equal(bitmap.GetHeight(), expected.GetHeight(), path);
+    assert.deepEqual([ ...bitmap.GetRawData() ], [ ...expected.GetRawData() ], path);
+    assert.ok(resMan.GetResource("res:/x/red.dds", { ex: "raw" }) instanceof Tr2ImageRes, "inputs are Carbon's raw images (cpp:248)");
+
+    // The file was read as an object, by the reader its bytes select, and LoadObject still answers with the pipeline.
+    assert.equal(resMan.loadObjectCache.Lookup(getMotherLodeKey(path, "")).constructor, Reader, path);
+    assert.ok(await resMan.LoadObject(path) instanceof Tr2TexturePipeline, path);
+    assert.equal(resMan.GetResource(path), texture, "and GetResource with the texture");
+  }
+});
+
+test("a .ctr that gives no Tr2TexturePipeline is loaded as an image file, which fails, as Carbon's falls through", async () =>
+{
+  const { Tr2TexturePipelineStepLoad } = await import("../../npm/dist/trinity/resources/index.js");
+  const files = {
+    // No reader reads these bytes: LoadObject answers null (BlueResMan.cpp:762-768).
+    "res:/x/unreadable.ctr": new Uint8Array([ 0xff, 0xfe, 0x00, 0x01, 0x02 ]),
+    // An object file of another class: LoadObject<Tr2TexturePipeline> answers null (TriTextureRes.cpp:240).
+    "res:/x/step.ctr": await blackBytes(new Tr2TexturePipelineStepLoad())
+  };
+  const resMan = new BlueResMan();
+  blue.resMan = resMan;
+  resMan.Register({ source: { Read: path => Promise.resolve(files[path]) } });
+  await configureResourceManager(resMan);
+
+  for (const path of Object.keys(files))
+  {
+    const texture = resMan.GetResource(path);
+    assert.ok(texture instanceof TriTextureRes, path);
+    assert.equal(texture.IsLoading(), true, path);
+    // The attempt the object load ran in ends when the image file load starts its own.
+    await assert.rejects(resMan.Ready(texture), { code: "CJS_RESOURCE_LOAD_CANCELLED" }, path);
+    // TriTextureRes.cpp:262-293: the image file load, which no image handler can read.
+    assert.equal(texture._mipLevelMaxCount, 255, path);
+    await assert.rejects(resMan.Ready(texture), error => error.code !== "CJS_RESOURCE_LOAD_CANCELLED", path);
+    assert.equal(texture.IsPrepared(), true, path);
+    assert.equal(texture.IsGood(), false, path);
+    assert.equal(texture.IsLoading(), false, path);
+    assert.equal(texture.GetBitmap(), null, path);
+  }
 });
 
 test("dynamic:/texturepack builds a recipe and packs channels from separate images", async () =>

@@ -38,6 +38,7 @@ import { BlueAsyncRes, IBlueResource, ICacheable } from "#blue";
 import { IsSolidColorTexturePath, RasterizeSolidColor } from "../procedural/solidColorTexture.js";
 import { Tr2Event } from "#trinity/core/Tr2Event";
 import { ITriTextureRes } from "./ITriTextureRes.js";
+import { Tr2TexturePipeline } from "../../texturePipeline/Tr2TexturePipeline.js";
 import { ITr2TextureProvider } from "../../core/ITr2TextureProvider.js";
 import { CpuDataMode } from "../cpuDataMode.js";
 import {
@@ -92,8 +93,9 @@ export class TriTextureRes extends BlueAsyncRes
   static additionalExtensions = ["gif"];
 
   /**
-   * Formats for the declared extensions. Null means no format route is implemented;
+   * Formats for the declared extensions. Null means no image format reads the extension;
    * it does not advertise a decoder. ImageIO still selects registered image handlers.
+   * A .ctr is an object file, a Tr2TexturePipeline, which Initialize loads with LoadObject.
    */
   static extensionFormats = {
     dds: CjsDdsFormat, png: CjsPngFormat, sdd: null, tga: CjsTgaFormat,
@@ -101,17 +103,25 @@ export class TriTextureRes extends BlueAsyncRes
     ecs: null, ctr: null, vta: CjsVtaFormat, gif: CjsGifFormat
   };
 
-  /**
-   * Declared by Carbon, not routed here. The .ctr behavior is implemented by
-   * LoadPipeline with a pipeline supplied by our dynamic constructors; the
-   * shipped builds contain no .ctr files. Carbon loads that object itself
-   * (trinity/trinity/Resources/TriTextureRes.cpp:238-260).
-   */
+  /** Declared by Carbon, not routed here. */
   static unroutedExtensions = {
     sdd: "declared by Carbon, not routed here: no image handler",
-    ecs: "declared by Carbon, not routed here: no image handler",
-    ctr: "declared by Carbon, not routed here: dynamic constructors supply LoadPipeline's object"
+    ecs: "declared by Carbon, not routed here: no image handler"
   };
+
+  /**
+   * Whether a path names a texture pipeline file.
+   *
+   * Carbon: IsCtrPath (trinity/trinity/Resources/TriTextureRes.cpp:58-62).
+   *
+   * @implemented
+   * @param {string} name Resource path.
+   * @returns {boolean} True for a path longer than its ".ctr" ending.
+   */
+  static _isCtrPath(name)
+  {
+    return name.length > 4 && name.endsWith(".ctr");
+  }
 
   /**
    * Installs the compressed formats the selected device allows, for this manager's subsequent texture loads.
@@ -527,10 +537,11 @@ export class TriTextureRes extends BlueAsyncRes
 
 
   /**
-   * Carbon Initialize (TriTextureRes.cpp:223-236): procedural colors are built
-   * directly; other paths use BlueAsyncRes. GPU creation is deferred in JS.
+   * Carbon Initialize (TriTextureRes.cpp:214-294): procedural colors are built
+   * directly, a .ctr path loads its texture pipeline, and other paths use
+   * BlueAsyncRes. GPU creation is deferred in JS.
    *
-   * @adapted
+   * @adapted returns this resource; a .ctr path's LoadObject is awaited in _InitializeCtr, and a resource whose pipeline a dynamic constructor supplied runs that pipeline again. The .vta low-detail path swap (cpp:268-291) is not ported.
    * @param {string} path Resource path.
    * @param {string} [ext=""] Native factory suffix.
    * @returns {TriTextureRes} This resource.
@@ -544,6 +555,12 @@ export class TriTextureRes extends BlueAsyncRes
       this.ext = ext;
       this._RasterizeProceduralTexture(path.startsWith(GradientPrefix) ? RasterizeGradient : RasterizeSolidColor);
     }
+    else if (TriTextureRes._isCtrPath(path))
+    {
+      this.path = path;
+      this.ext = ext;
+      this._InitializeCtr(path, ext);
+    }
     else if (this._pipeline)
     {
       this.path = path;
@@ -552,13 +569,54 @@ export class TriTextureRes extends BlueAsyncRes
     }
     else
     {
-      // cpp:262-266: Tr2Renderer, through TriDevice, as for CreateFromHostBitmap.
-      this._mipLevelMaxCount = 255;
-      this._isTextureResizable = TriDevice.Tr2Renderer.isTextureToResize(path);
-      this._isTextureLoadDisabled = TriDevice.Tr2Renderer.isTextureLoadDisabled();
-      super.Initialize(path, ext);
+      this._InitializeFile(path, ext);
     }
     return this;
+  }
+
+  /**
+   * Initialize for a .ctr path: the file is a Tr2TexturePipeline, loaded as an object, and LoadPipeline makes the
+   * texture from it. A file that gives no pipeline is loaded as an image file instead, which fails: no image handler
+   * reads a .ctr.
+   *
+   * Carbon: TriTextureRes::Initialize (trinity/trinity/Resources/TriTextureRes.cpp:238-260).
+   *
+   * @adapted LoadObject is awaited, so this branch of Initialize is its own method. The load attempt starts before the wait, and LoadPipeline goes on with it; the image file load after a failed LoadObject starts its own, which ends this one as cancelled.
+   * @param {string} path Resource path.
+   * @param {string} ext Native factory suffix.
+   * @returns {Promise<void>} Settles once the pipeline has run, or the image file load has started.
+   */
+  async _InitializeCtr(path, ext)
+  {
+    const resMan = blueService.resMan;
+    // cpp:220.
+    this._pipeline = null;
+    this._isLoading = true;
+    this._isGood = this._isPrepared = false;
+    const attempt = resMan._StartResourceLoad(this);
+    const pipeline = BeClasses.DynamicCast(await resMan.LoadObject(path), Tr2TexturePipeline);
+    if (!resMan._IsResourceLoadCurrent(this, attempt)) return;
+    if (pipeline) await this.LoadPipeline(pipeline, resMan, "raw", attempt);
+    else this._InitializeFile(path, ext);
+  }
+
+  /**
+   * Initialize for an image file: the load's limits from Tr2Renderer, through TriDevice as for CreateFromHostBitmap,
+   * then BlueAsyncRes's load.
+   *
+   * Carbon: TriTextureRes::Initialize (trinity/trinity/Resources/TriTextureRes.cpp:262-293).
+   *
+   * @adapted its own method, as a .ctr path reaches it after an awaited LoadObject. The .vta low-detail path swap (cpp:268-291) is not ported.
+   * @param {string} path Resource path.
+   * @param {string} ext Native factory suffix.
+   * @returns {void}
+   */
+  _InitializeFile(path, ext)
+  {
+    this._mipLevelMaxCount = 255;
+    this._isTextureResizable = TriDevice.Tr2Renderer.isTextureToResize(path);
+    this._isTextureLoadDisabled = TriDevice.Tr2Renderer.isTextureLoadDisabled();
+    super.Initialize(path, ext);
   }
 
   /**
@@ -735,12 +793,13 @@ export class TriTextureRes extends BlueAsyncRes
    * m_pipelineFence does; ResourcePrepFinished then makes the texture.
    *
    * @adapted Browser inputs and optional, explicitly tagged pack encoding await before guarded publication.
-   * @param {Tr2TexturePipeline} pipeline Recipe supplied by a dynamic constructor.
+   * @param {Tr2TexturePipeline} pipeline Recipe a .ctr file holds, or one supplied by a dynamic constructor.
    * @param {BlueResMan} resourceManager Global manager used by existing callers.
    * @param {string} [ex="raw"] Input image factory suffix.
+   * @param {object} [attempt] The load attempt to go on with, as a .ctr path's has started; a new one otherwise.
    * @returns {Promise<boolean>} Whether execution produced a bitmap.
    */
-  async LoadPipeline(pipeline, resourceManager, ex = "raw")
+  async LoadPipeline(pipeline, resourceManager, ex = "raw", attempt = blueService.resMan._StartResourceLoad(this))
   {
     this._pipeline = pipeline;
     this._pipelineEx = ex;
@@ -748,7 +807,6 @@ export class TriTextureRes extends BlueAsyncRes
       : snapshotLoadCompression(resourceManager, this._pipelineTextureRole);
     this._isLoading = true;
     this._isGood = this._isPrepared = false;
-    const attempt = blueService.resMan._StartResourceLoad(this);
 
     try
     {
@@ -1722,8 +1780,9 @@ export class TriTextureRes extends BlueAsyncRes
   }
 
   /**
-   * m_pipeline: custom dynamic paths supply the recipe that Carbon reads from
-   * .ctr. Keep that small recipe so native Reload can refill this same handle.
+   * m_pipeline: the recipe read from a .ctr file, or supplied by a custom dynamic
+   * path. A dynamic path's is kept so native Reload can refill this same handle;
+   * a .ctr path's is read again.
    *
    * @carbon
    */
