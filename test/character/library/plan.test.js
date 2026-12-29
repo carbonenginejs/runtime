@@ -102,7 +102,8 @@ test("hair colours are values while tattoo colours change only the skin bake", (
     const before = resolve(parts);
     parts.GetPart("hair").colorSet = "blue";
     const hair = resolve(parts);
-    assert.deepEqual(Array.from(hair.GetSlot("hair").colors[0]), [ 0, 0, 1, 1 ]);
+    assert.equal(hair.GetSlot("hair").colorSet.name, "blue");
+    assert.deepEqual(hair.GetSlot("hair").colors, []);
     assert.deepEqual(CjsAvatarPlan.compare(before, hair), []);
 
     parts.GetPart("hair").colors = [ [ 0, 1, 0, 1 ] ];

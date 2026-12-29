@@ -31,8 +31,8 @@ import { CjsAvatar } from "../CjsAvatar.js";
  * @property {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibPartData|null} part The part, or null for a bake.
  * @property {import("./CjsAvatarLibDataMgr.js").CjsAvatarLibColorSetData|null} colorSet The colour set it takes, or
  *   null for a part that takes none, and for a bake.
- * @property {Array<ArrayLike<number>>} colors The colours of areas 1 to 3 it shows: its own where its part list gives
- *   them, else its colour set's; empty for a part that takes none, and for a bake.
+ * @property {Array<ArrayLike<number>>} colors Its own colours of areas 1 to 3, as its part list gives them; empty where it
+ *   takes its colour set's (`colorSet`), and for a bake.
  * @property {number} weight Its part's weight (`CjsAvatarPartDataEntry.weight`); 1 for a bake and the morph.
  * @property {number} strength Its part's strength; 1 for a bake and the morph.
  * @property {Array<{ name: string, value: number }>} sculpt Its part's sculpt, copied; empty for a bake and the morph.
@@ -283,7 +283,7 @@ export class CjsAvatarPlan
             buildKind: partType.buildKind,
             part,
             colorSet,
-            colors: colors.length > 0 ? colors : colorSet !== null ? colorSet.colors : [],
+            colors,
             weight: entry === null ? 1 : entry.weight,
             strength: entry === null ? 1 : entry.strength,
             sculpt: entry === null ? [] : CjsAvatarPlan.sculptOf(entry.sculpt),
