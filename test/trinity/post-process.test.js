@@ -361,9 +361,8 @@ test("maintained post-process renderer owns quality and a ported Execute", () =>
   assertEquals(MarkerTag("Tr2PostProcessRenderer", "GetPostProcessingQuality"), "implemented");
   assertEquals(MarkerTag("Tr2PostProcessRenderer", "SetPostProcessingQuality"), "implemented");
   assertEquals(MarkerTag("Tr2PostProcessRenderer", "Execute"), "adapted");
-  // The passes still to port stay explicit; each runs only when the scene's
-  // post process enables it (post-process-renderer.test.js runs the chain).
-  assertEquals(MarkerTag("Tr2PostProcessRenderer", "RenderUpscaling"), "notImplemented");
+  // Ported, taking the renderer its mask draws go through.
+  assertEquals(MarkerTag("Tr2PostProcessRenderer", "RenderUpscaling"), "adapted");
 });
 
 test("CE-230: postprocessDofCarryForegroundBlur carries the authored foreground blur through the merge", () =>

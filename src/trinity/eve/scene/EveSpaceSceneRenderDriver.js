@@ -30,7 +30,7 @@ import { mat4 } from "#math/mat4";
 import { vec3 } from "#math/vec3";
 import { CjsDofLayerPass, DepthStencilFormat, INVALID_UPSCALING_CONTEXT_ID, PixelFormat, TextureType, Tr2GpuUsage, Tr2LoadAction, Tr2StoreAction, UpscalingSetting, UpscalingTechnique } from "#consts/render-context";
 import { TriStorageFlags } from "#consts/graphics";
-import { Tr2ColorAttachment, Tr2DepthAttachment, Tr2SubresourceData, Tr2TextureSubresource, Tr2TextureAL } from "#trinityal";
+import { CjsRenderScaleUpscalingContext, Tr2ColorAttachment, Tr2DepthAttachment, Tr2SubresourceData, Tr2TextureSubresource, Tr2TextureAL } from "#trinityal";
 import { Tr2Effect } from "../../shader/Tr2Effect.js";
 import { AmbientOcclusionQuality, AntiAliasingQuality, EveVisualizeMethod } from "../../generated/eve/enums.js";
 import { ShadowQuality, SSAOQuality, Tr2VolumerticQuality } from "../../generated/trinityCore/enums.js";
@@ -685,10 +685,6 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * (EveSpaceSceneRenderDriver.cpp:48-56): detaches the HUD-less texture and
    * deletes the context through the main-thread render context.
    *
-   * Waiting: Tr2UpscalingContextAL (Tr2UpscalingAL.h:166-190) is not in the
-   * AL, and every backend's CreateUpscalingContext returns null, so no
-   * context reaches this today; the body is Carbon's for when one does.
-   *
    * @implemented
    * @param {object|null} context A Tr2UpscalingContextAL, or null.
    * @returns {void}
@@ -707,16 +703,13 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * Carbon's private SetupUpscaling (EveSpaceSceneRenderDriver.cpp:181-210):
    * with upscaling enabled, (re)creates the context whenever the display
    * size differs from the context's; with it disabled, deletes any context.
-   *
-   * Waiting: Tr2UpscalingAL::UpscalingContextParams (Tr2UpscalingAL.h:110-121,
-   * constructor Tr2UpscalingAL.cpp:89-97) and Tr2UpscalingContextAL
-   * (Tr2UpscalingAL.h:166-190) are not in the AL. The params are written as
-   * a record of Carbon's members, and the AL's CreateUpscalingContext returns
-   * null on every backend, so `_upscalingContext` stays null.
+   * The params are a record of Carbon's UpscalingContextParams members
+   * (Tr2UpscalingAL.h:110-121).
    *
    * @adapted Carbon's Tr2RenderContext is its AL context, so the AL calls go
    *   through GetRenderContextAL(). Tr2UpscalingContextAL's out-parameter
-   *   GetDisplayDimensions becomes a returned { width, height }.
+   *   GetDisplayDimensions becomes a returned { width, height }. A context made
+   *   for another cjsRenderScale is made again, as for a new display size.
    * @param {TextureSize2D} displaySize The destination size.
    * @returns {void}
    * @carbon
@@ -733,7 +726,9 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
       {
         ({ width, height } = this._upscalingContext.GetDisplayDimensions());
       }
-      if (width !== displaySize.width || height !== displaySize.height)
+      // Ours: a context made for another render scale is made again (CjsRenderScaleUpscalingTechnique).
+      const rescaled = this._upscalingContext !== null && this._upscalingContext.GetUpscalingAmount() !== Math.fround(1 / CjsRenderScaleUpscalingContext.renderScale);
+      if (width !== displaySize.width || height !== displaySize.height || rescaled)
       {
         const al = renderContext.GetRenderContextAL();
         const params = {
@@ -763,8 +758,7 @@ export class EveSpaceSceneRenderDriver extends ITr2RenderNode
    * the upscaling context's render size, or the display size without one.
    *
    * @adapted Tr2UpscalingContextAL's out-parameter GetRenderDimensions
-   *   becomes a returned { width, height }. Waiting: that class is not in the
-   *   AL (Tr2UpscalingAL.h:174), so today this is always the display size.
+   *   becomes a returned { width, height }.
    * @param {TextureSize2D} displaySize The destination size.
    * @returns {TextureSize2D} The size the scene renders at.
    * @carbon

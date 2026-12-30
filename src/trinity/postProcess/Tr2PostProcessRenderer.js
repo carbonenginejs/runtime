@@ -27,6 +27,8 @@ import {
   Tr2LoadAction,
   Tr2StoreAction,
   UpscalingTechnique,
+  UpscalingResult,
+  DispatchRequirements,
   CjsDofLayerPass
 } from "#consts/render-context";
 import { RenderingMode } from "#consts/graphics";
@@ -39,6 +41,7 @@ import { GPU_REGION, GPU_REGION_END } from "../core/Tr2GpuProfilerZone.js";
 import { Tr2VariableStore } from "../core/variable/Tr2VariableStore.js";
 import { EveSpaceScene } from "../eve/scene/EveSpaceScene.js";
 import { mat4 } from "#math/mat4";
+import { CcpTime } from "#blue/CcpTime";
 import { Tr2PPTonemappingEffect } from "./effect/Tr2PPTonemappingEffect.js";
 import { Tr2PPTaaEffect } from "./effect/Tr2PPTaaEffect.js";
 import { BlurContext } from "./BlurContext.js";
@@ -56,6 +59,13 @@ import { TrinityTelemetryCategory } from "../../global/statistics/trinityTelemet
 
 /** `RENDER_TARGET` in Carbon's anonymous namespace (cpp:150). */
 const RENDER_TARGET = Tr2GpuUsage.RENDER_TARGET | Tr2GpuUsage.SHADER_RESOURCE;
+
+/** Carbon's file-scope s_lastUpscalingResult (cpp:37): the last upscaling dispatch result, so a failure is logged once. */
+let lastUpscalingResult = UpscalingResult.OK;
+
+/** RenderUpscaling's scratch: the inverse projection and the inverse reprojection. */
+const UPSCALING_INVERSE_PROJECTION = mat4.create();
+const UPSCALING_INVERSE_REPROJECTION = mat4.create();
 
 /** `MAX_LUTS` (Tr2PostProcessRenderer.h). */
 const MAX_LUTS = 4;
@@ -148,6 +158,9 @@ export class Tr2PostProcessRenderer extends IRoot
   /** m_tonemappingEffect (Tr2EffectPtr) [READWRITE] */
   @type.object.ref("Tr2Effect")
   tonemappingEffect = effectAt(PostProcessEffectPaths.ToneMapping);
+
+  /** m_lastFrameTime (Be::Time): the frame time of the last upscaling dispatch. */
+  _lastFrameTime = 0;
 
   /** @carbon */
   _reactiveMaskEffect = effectAt(PostProcessEffectPaths.ReactiveMask);
@@ -473,7 +486,7 @@ export class Tr2PostProcessRenderer extends IRoot
         if (upscalingContext && upscalingInfo.temporal)
         {
           upscalingContext.SetHudLessTexture(output.Get());
-          upscaledSource = this.RenderUpscaling(nonMsaaSource.Get(), Tr2PostProcessRenderer._textureOf(depthMap), Tr2PostProcessRenderer._textureOf(velocity), Tr2PostProcessRenderer._textureOf(opaqueColor), scene.GetReprojectionMatrix(), gpuResourcePool, renderContext, upscalingContext, dynamicExposure);
+          upscaledSource = this.RenderUpscaling(nonMsaaSource.Get(), Tr2PostProcessRenderer._textureOf(depthMap), Tr2PostProcessRenderer._textureOf(velocity), Tr2PostProcessRenderer._textureOf(opaqueColor), scene.GetReprojectionMatrix(), gpuResourcePool, renderContext, upscalingContext, dynamicExposure, renderer);
           nonMsaaSource = release(nonMsaaSource);
           depthMap = release(depthMap);
           velocity = release(velocity);
@@ -532,7 +545,7 @@ export class Tr2PostProcessRenderer extends IRoot
 
             this.RenderTonemapping(tonemappedOutput.Get(), postProcess, renderContext, renderer);
 
-            const upscaled = this.RenderUpscaling(tonemappedOutput.Get(), Tr2PostProcessRenderer._textureOf(depthMap), Tr2PostProcessRenderer._textureOf(velocity), Tr2PostProcessRenderer._textureOf(opaqueColor), scene.GetReprojectionMatrix(), gpuResourcePool, renderContext, upscalingContext, dynamicExposure);
+            const upscaled = this.RenderUpscaling(tonemappedOutput.Get(), Tr2PostProcessRenderer._textureOf(depthMap), Tr2PostProcessRenderer._textureOf(velocity), Tr2PostProcessRenderer._textureOf(opaqueColor), scene.GetReprojectionMatrix(), gpuResourcePool, renderContext, upscalingContext, dynamicExposure, renderer);
             release(tonemappedOutput);
             // Kept for the effects after the tonemap (cpp:814-819).
             if (!postProcess || postProcess.genericEffects.effects[Tr2PPGenericEffect.ExecutionSlot.AFTER_TONEMAP].length === 0)
@@ -1639,21 +1652,131 @@ export class Tr2PostProcessRenderer extends IRoot
   }
 
   /**
-   * Carbon RenderUpscaling (cpp:1287-1390).
+   * Carbon RenderUpscaling (cpp:1333-1430): a display-size output in a UAV-compatible format, the exposure, reactive and
+   * transparency inputs the context's dispatch requirements ask for, the camera and reprojection parameters, then the
+   * context's dispatch. A result that is not OK and differs from the last one is logged.
    * Carbon declaration: Tr2PostProcessRenderer::RenderUpscaling (trinity/trinity/PostProcess/Tr2PostProcessRenderer.h:213).
    *
-   * @notImplemented the AL has no upscaling contexts: no backend creates one (Tr2PrimaryRenderContextDx11.h:50-52), and
-   *   Tr2UpscalingContextAL (Tr2UpscalingAL.h:164-190) is not ported. Not yet ported: applies the fullscreen states,
-   *   takes a display-size output texture in a UAV-compatible format from the pool, sets up the exposure conversion,
-   *   builds the exposure, reactive and transparency inputs the context's dispatch requirements ask for, fills the
-   *   camera, projection, reprojection, clip, field-of-view and frame-time dispatch parameters, dispatches the
-   *   upscaling context, logs a result that is not OK and differs from the last one, and returns the output texture;
-   *   Carbon's nine parameters are not taken
+   * @adapted the renderer is taken, for the mask draws (drawInto); Carbon reaches its own. The dispatch parameters are a
+   *   record; Carbon's camera vectors and matrices are copied in as arrays.
+   * @param {object} source The render-size image, a `Tr2TextureAL`.
+   * @param {object|null} depth The depth map.
+   * @param {object|null} velocity The velocity map.
+   * @param {object|null} opaqueColor The opaque colour.
+   * @param {mat4} reprojection The scene's reprojection matrix.
+   * @param {Tr2GpuResourcePool} gpuResourcePool The frame's pool.
+   * @param {Tr2RenderContext} renderContext The context to render with.
+   * @param {object} upscalingContext The upscaling context.
+   * @param {object|null} dynamicExposure The dynamic exposure effect, or null.
+   * @param {object} renderer The renderer the mask draws go through.
+   * @returns {GpuResourceHandle} The display-size output.
    * @carbon
    */
-  RenderUpscaling()
+  RenderUpscaling(source, depth, velocity, opaqueColor, reprojection, gpuResourcePool, renderContext, upscalingContext, dynamicExposure, renderer)
   {
-    throw new Error("Tr2PostProcessRenderer.RenderUpscaling is not ported yet.");
+    GPU_REGION(renderContext, "Upscaling");
+
+    renderContext.GetEffectStateManager().ApplyStandardStates(RenderingMode.RM_FULLSCREEN);
+    const { width, height } = upscalingContext.GetDisplayDimensions();
+
+    const dispatchRequirements = upscalingContext.GetDispatchRequirements();
+    const dest = gpuResourcePool.GetTempTexture__WidthHeight("Upscaled Output", width, height, Tr2PostProcessRenderer.getUavCompatibleFormat(source.GetFormat()), RENDER_TARGET | Tr2GpuUsage.UNORDERED_ACCESS);
+    const dispatchParameters = { input: null, opaqueOnly: null, output: dest.Get(), depth: null, velocity: null, exposure: null, reactive: null, transparency: null };
+
+    const wantsExposure = (dispatchRequirements & DispatchRequirements.OPTIONAL_EXPOSURE) !== 0;
+    const canHaveExposure = dynamicExposure !== null;
+    this.SetupExposureConversion(wantsExposure && canHaveExposure, canHaveExposure ? dynamicExposure.middleValue : 0);
+
+    let exposureTexture = null;
+    if (wantsExposure && canHaveExposure)
+    {
+      GPU_REGION(renderContext, "ExposureToTexture");
+      this.dynamicExposureToTextureShader.SetParameter__BufferAL("ExposureBuffer", this.GetExposureBuffer(gpuResourcePool).Get());
+      exposureTexture = gpuResourcePool.GetTempTexture__WidthHeight("Exposure", 1, 1, PixelFormat.PIXEL_FORMAT_R32_FLOAT, Tr2GpuUsage.SHADER_RESOURCE | Tr2GpuUsage.UNORDERED_ACCESS);
+      this.dynamicExposureToTextureShader.SetParameter__TextureAL("ExposureTexture", exposureTexture.Get());
+      Tr2Renderer.runComputeShader(this.dynamicExposureToTextureShader, 1, 1, 1, renderContext);
+      this.dynamicExposureToTextureShader.SetParameter__TextureAL("ExposureTexture", null);
+      this.dynamicExposureToTextureShader.SetParameter__BufferAL("ExposureBuffer", null);
+      dispatchParameters.exposure = exposureTexture.Get();
+      GPU_REGION_END(renderContext);
+    }
+
+    let reactiveMask = null;
+    if (dispatchRequirements & DispatchRequirements.REACTIVE)
+    {
+      GPU_REGION(renderContext, "ReactiveMask");
+      reactiveMask = gpuResourcePool.GetTempTexture__WidthHeight("ReactiveMask", source.GetWidth(), source.GetHeight(), PixelFormat.PIXEL_FORMAT_R8_UNORM, RENDER_TARGET);
+      this._reactiveMaskEffect.SetParameter__TextureAL("OpaqueOnly", opaqueColor);
+      this._reactiveMaskEffect.SetParameter__TextureAL("OpaqueAndTransparency", source);
+      Tr2PostProcessRenderer.drawInto(reactiveMask.Get(), Tr2LoadAction.DONT_CARE, this._reactiveMaskEffect, renderContext, renderer);
+      this._reactiveMaskEffect.SetParameter__TextureAL("OpaqueOnly", null);
+      this._reactiveMaskEffect.SetParameter__TextureAL("OpaqueAndTransparency", null);
+      dispatchParameters.reactive = reactiveMask.Get();
+      GPU_REGION_END(renderContext);
+    }
+
+    let transparencyMask = null;
+    if (dispatchRequirements & DispatchRequirements.TRANSPARENCY)
+    {
+      GPU_REGION(renderContext, "Transparency");
+      transparencyMask = gpuResourcePool.GetTempTexture__WidthHeight("TransparencyMask", source.GetWidth(), source.GetHeight(), PixelFormat.PIXEL_FORMAT_R8_UNORM, RENDER_TARGET);
+      this._transparencyMaskEffect.SetParameter__TextureAL("OpaqueOnly", opaqueColor);
+      this._transparencyMaskEffect.SetParameter__TextureAL("OpaqueAndTransparency", source);
+      Tr2PostProcessRenderer.drawInto(transparencyMask.Get(), Tr2LoadAction.DONT_CARE, this._transparencyMaskEffect, renderContext, renderer);
+      this._transparencyMaskEffect.SetParameter__TextureAL("OpaqueOnly", null);
+      this._transparencyMaskEffect.SetParameter__TextureAL("OpaqueAndTransparency", null);
+      dispatchParameters.transparency = transparencyMask.Get();
+      GPU_REGION_END(renderContext);
+    }
+
+    const view = Tr2Renderer.GetViewTransform();
+    const projection = Tr2Renderer.GetProjectionTransform();
+    const viewPosition = Tr2Renderer.GetViewPosition();
+    const frameTime = blue.os.GetCurrentFrameTime();
+
+    dispatchParameters.aspectRatio = Tr2Renderer.GetAspectRatio();
+    dispatchParameters.backClip = Tr2Renderer.GetBackClip();
+    dispatchParameters.frontClip = Tr2Renderer.GetFrontClip();
+    dispatchParameters.fieldOfView = Tr2Renderer.GetFieldOfView();
+    dispatchParameters.frameTimeDelta = CcpTime.timeAsFloat(frameTime - this._lastFrameTime) * 1000;
+    dispatchParameters.preExposure = 0.4;
+    dispatchParameters.currentFrameIndex = Tr2Renderer.GetCurrentFrameCounter();
+    dispatchParameters.reset = false;
+    // Carbon's view.GetX/GetY/GetZ are the matrix's first three rows (gl indices 0-2, 4-6, 8-10).
+    dispatchParameters.cameraPos = [ viewPosition[0], viewPosition[1], viewPosition[2] ];
+    dispatchParameters.cameraRight = [ view[0], view[1], view[2] ];
+    dispatchParameters.cameraUp = [ view[4], view[5], view[6] ];
+    dispatchParameters.cameraForward = [ view[8], view[9], view[10] ];
+    dispatchParameters.projection = Array.from(projection);
+    dispatchParameters.invProjection = Array.from(mat4.invert(UPSCALING_INVERSE_PROJECTION, projection));
+    dispatchParameters.clipToPrevClip = Array.from(reprojection);
+    dispatchParameters.prevClipToClip = Array.from(mat4.invert(UPSCALING_INVERSE_REPROJECTION, reprojection));
+
+    dispatchParameters.depth = depth;
+    dispatchParameters.input = source;
+    dispatchParameters.opaqueOnly = opaqueColor;
+    dispatchParameters.velocity = velocity;
+
+    dispatchParameters.upscalingDebugView = false;
+    dispatchParameters.frameGenDebugView = false;
+
+    this._lastFrameTime = frameTime;
+
+    GPU_REGION(renderContext, "UpscalingTechnique");
+    const result = upscalingContext.Dispatch(dispatchParameters);
+    if (result !== UpscalingResult.OK && lastUpscalingResult !== result)
+    {
+      CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("trinity"), "Upscaling dispatch failed: %d", result);
+    }
+    lastUpscalingResult = result;
+    GPU_REGION_END(renderContext);
+
+    if (exposureTexture !== null) gpuResourcePool.Free(exposureTexture);
+    if (reactiveMask !== null) gpuResourcePool.Free(reactiveMask);
+    if (transparencyMask !== null) gpuResourcePool.Free(transparencyMask);
+
+    GPU_REGION_END(renderContext);
+    return dest;
   }
 
   /**
