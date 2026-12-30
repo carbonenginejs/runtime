@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import * as CcpLog from "../../../npm/dist/global/logging/ccpLog.js";
 import {
   CjsLibrarySOF,
   EveSOFDNA,
@@ -365,7 +366,31 @@ test("full record queries use the same root installed by LoadData and return det
   hull.name = "edited";
   assert.equal((await sof.FetchHull("test")).name, "test");
   assert.equal(root.hull[0].name, "test");
+
+  const replacement = record(EveSOFDataHull, { name: "replacement" });
+  assert.equal(sof.factory.dataMgr.UpdateHull("test", replacement), true);
+  assert.equal(sof.factory.dataMgr.GetHullData("test"), replacement);
+  assert.equal((await sof.FetchHull("test")).name, "test");
   assert.deepEqual(requests, [ CjsLibrarySOF.dataPath ]);
+});
+
+test("a failed full catalogue install logs Carbon's notice and error once", async t =>
+{
+  const { requests } = installSofResMan(() => catalogue());
+  const sof = fullDoor();
+  const messages = [];
+  const echo = (channel, logType, userData, message) => messages.push([ logType, message ]);
+  CcpLog.RegisterLogEcho(echo);
+  t.after(() => CcpLog.UnregisterLogEcho(echo));
+  t.mock.method(sof.factory.dataMgr, "SetData", () => false);
+
+  await sof.LoadData();
+  assert.equal(await sof.FetchHull("test"), null);
+  assert.deepEqual(requests, [ CjsLibrarySOF.dataPath ]);
+  assert.deepEqual(messages, [
+    [ CcpLog.LogType.LOGTYPE_NOTICE, "SOF: start loading data from: " + CjsLibrarySOF.dataPath ],
+    [ CcpLog.LogType.LOGTYPE_ERR, "resource set SOF db data resource file: " + CjsLibrarySOF.dataPath ]
+  ]);
 });
 
 test("a missing or wrong full catalogue cannot supply named or generic values", async () =>

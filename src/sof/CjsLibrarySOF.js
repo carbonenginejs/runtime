@@ -37,7 +37,8 @@ const KINDS = {
  * `Initialize` loads nothing: the door is async so that nothing waits on SOF data. `LoadData` is an optional
  * prewarm; without it each door loads what it needs on its first call. Every door's first need is `LoadData`'s, and
  * its data comes one of two ways, chosen by `lazyData` when the door is made:
- * - full: LoadData installs data.black once with SetData. Named requests read that same root;
+ * - full: LoadData installs data.black once with SetData. Named fetches read the retained data.black root,
+ *   so replacing a record through `Update*` changes the manager but leaves the fetched record unchanged;
  * - lazy: `LoadData` reads generic.black and its generic wreck materials when the manager lacks them, and each door
  *   also reads, before it calls the factory, the records its DNA names that the manager lacks: hulls, faction, race,
  *   materials, pattern, the faction's default pattern and area materials, and each layout's placements, recursively.
@@ -400,13 +401,19 @@ export class CjsLibrarySOF
    */
   async _LoadCatalogue()
   {
+    CcpLog.CCP_LOGNOTICE("SOF: start loading data from: %s", CjsLibrarySOF.dataPath);
     const data = BeClasses.DynamicCast(await this._LoadObject(CjsLibrarySOF.dataPath), EveSOFData);
     if (!data)
     {
       CcpLog.CCP_LOGERR("Couldn't find SOF db data resource file %s or it is not of correct type!", CjsLibrarySOF.dataPath);
       return null;
     }
-    return this.factory.dataMgr.SetData(data) ? data : null;
+    if (!this.factory.dataMgr.SetData(data))
+    {
+      CcpLog.CCP_LOGERR("resource set SOF db data resource file: %s", CjsLibrarySOF.dataPath);
+      return null;
+    }
+    return data;
   }
 
   /**
