@@ -2880,9 +2880,10 @@ export class EveSOF extends IRoot
     {
       const emitter = soundEmitters[i];
       const position = vec3.transformMat4(vec3.create(), emitter.position, parentOffset);
-      // Carbon (row-vector): cit->rotation * parentRotation - the emitter's rotation first.
+      // EveSOF.cpp:2287-2294 applies the emitter rotation first (row vectors, operands reversed here).
       const rotation = quat.multiply(quat.create(), parentRotation, emitter.rotation);
-      const front = vec3.transformQuat(vec3.create(), [0, 0, 1], rotation);
+      // TriMath.cpp:29-55 uses q * v * conjugate(q), preserving non-unit magnitude.
+      const front = vec3.applyQuaternion(vec3.create(), [0, 0, 1], rotation);
       // The emitter is a declared node in the observer's own `observer` slot,
       // not a descriptor hidden beside it. TriObserverLocal exists to hold "an
       // audio or placement observer" and forwards placement to it through

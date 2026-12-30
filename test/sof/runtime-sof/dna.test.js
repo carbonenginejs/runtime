@@ -2604,6 +2604,31 @@ test("legacy child animations bind through self-describing model-values fragment
   assert.equal(referencedNode(document, binding.destinationObject)._type, "Tr2DynamicEmitter");
 });
 
+test("SOF emitter fronts retain the magnitude of the authored quaternion", async () => {
+  const data = createData();
+  const q = Math.SQRT1_2;
+  const rotations = [[0, 0, 0, 1], [0, 0, 0, 0], [0, q, 0, q], [0, 180, 0, 1]];
+  data.hull[0].soundEmitters = rotations.map((rotation, i) => hullSoundEmitter({
+    name: `emitter${i}`, position: [1, 2, 3], rotation,
+  }));
+  const sof = new EveSOF();
+  assert.equal(sof.dataMgr.SetData(data), true);
+  const values = await sof.BuildValuesFromDNA("rifter:minmatar:minmatar");
+  const expected = [[0, 0, 1], [0, 0, 0], [1, 0, 0], [360, 0, -32399]];
+  for (let i = 0; i < expected.length; i++) {
+    const front = values.observers[i].front;
+    for (let j = 0; j < 3; j++) assert.ok(Math.abs(front[j] - expected[i][j]) < 1e-6, `emitter${i} front[${j}]`);
+  }
+
+  // Local Y quarter turn sends +Z to +X, then the parent's Z quarter turn sends +X to +Y.
+  const owner = { observers: [] };
+  const parent = [0, 2, 0, 0, -3, 0, 0, 0, 0, 0, 4, 0, 10, 20, 30, 1];
+  sof.SetupAudio(owner, { GetHullSoundEmitters: () => data.hull[0].soundEmitters }, parent);
+  assert.deepEqual(owner.observers[2].position, [4, 22, 42]);
+  const front = owner.observers[2].front;
+  assert.ok(Math.abs(front[0]) < 1e-6 && Math.abs(front[1] - 1) < 1e-6 && Math.abs(front[2]) < 1e-6);
+});
+
 test("SOF emits first-hull audio, filtered controllers, and model curve resources", {
   skip: !hasHydrationConsumerBundles,
 }, async () => {
