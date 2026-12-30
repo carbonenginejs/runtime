@@ -1,5 +1,7 @@
 import { meta, SettingCategory, SettingApplies } from "#schema";
 import { blue } from "#blue";
+import * as CcpLog from "#logging";
+import { EveSOFData } from "./EveSOFData.js";
 import { EveSOF } from "./EveSOF.js";
 import { EveSOFDNA } from "./EveSOFDNA.js";
 import { CjsSOFUpdater } from "./CjsSOFUpdater.js";
@@ -35,8 +37,7 @@ const KINDS = {
  * `Initialize` loads nothing: the door is async so that nothing waits on SOF data. `LoadData` is an optional
  * prewarm; without it each door loads what it needs on its first call. Every door's first need is `LoadData`'s, and
  * its data comes one of two ways, chosen by `lazyData` when the door is made:
- * - full: `LoadData` is Carbon's `LoadData` with `CjsLibrarySOF.dataPath`, made once; every door awaits that one load,
- *   and named record requests also read that catalogue through LoadObject;
+ * - full: LoadData installs data.black once with SetData. Named requests read that same root;
  * - lazy: `LoadData` reads generic.black and its generic wreck materials when the manager lacks them, and each door
  *   also reads, before it calls the factory, the records its DNA names that the manager lacks: hulls, faction, race,
  *   materials, pattern, the faction's default pattern and area materials, and each layout's placements, recursively.
@@ -89,11 +90,8 @@ export class CjsLibrarySOF
   /** The live updater, over the same factory. */
   _updater = new CjsSOFUpdater(this.factory);
 
-  /** Full mode's one data load, made by the first `LoadData`; every later call answers it. */
+  /** Full mode retains the single LoadData promise and the installed catalogue it resolves to. */
   _dataLoad = null;
-
-  /** A full record request shares only the outstanding read of data.black. */
-  _catalogueRead = null;
 
   /**
    * Sets the door up. It loads nothing, so nothing waits on the SOF: `LoadData` prewarms, and otherwise each door
@@ -119,7 +117,7 @@ export class CjsLibrarySOF
   {
     if (!this.lazyData)
     {
-      this._dataLoad ??= this.factory.LoadData(CjsLibrarySOF.dataPath);
+      this._dataLoad ??= this._LoadCatalogue();
       await this._dataLoad;
       return;
     }
@@ -394,8 +392,25 @@ export class CjsLibrarySOF
   }
 
   /**
-   * Looks up one authored record in data.black by its exact name. Concurrent requests can share
-   * a read. The door releases the graph when the read settles. LoadObject caches the parsed file.
+   * Installs data.black once and retains the same root for authored values. A second LoadObject
+   * could reuse the reader but would build the whole graph again (BlueResMan.cpp:722-786).
+   *
+   * @adapted The door keeps the object passed to SetData (EveSOFDataMgr.cpp:592-610) for full-mode lookups.
+   * @returns {Promise<?EveSOFData>} The installed catalogue, or null if it could not be loaded.
+   */
+  async _LoadCatalogue()
+  {
+    const data = BeClasses.DynamicCast(await this._LoadObject(CjsLibrarySOF.dataPath), EveSOFData);
+    if (!data)
+    {
+      CcpLog.CCP_LOGERR("Couldn't find SOF db data resource file %s or it is not of correct type!", CjsLibrarySOF.dataPath);
+      return null;
+    }
+    return this.factory.dataMgr.SetData(data) ? data : null;
+  }
+
+  /**
+   * Looks up an authored record in the installed catalogue by its exact name.
    *
    * @param {string} kind One of the six named record kinds.
    * @param {string} name Exact record name.
@@ -403,14 +418,7 @@ export class CjsLibrarySOF
    */
   async _FetchPublished(kind, name)
   {
-    if (this._catalogueRead === null)
-    {
-      this._catalogueRead = Promise.resolve(this._LoadObject(CjsLibrarySOF.dataPath)).finally(() =>
-      {
-        this._catalogueRead = null;
-      });
-    }
-    const data = await this._catalogueRead;
+    const data = await this._dataLoad;
     if (!data) return null;
     for (const record of data[kind])
     {
