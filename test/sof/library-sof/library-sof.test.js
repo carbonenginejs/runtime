@@ -285,6 +285,33 @@ test("a full door with no prior LoadData loads data.black; one during an in-flig
   assert.deepEqual(reads, [ CjsLibrarySOF.dataPath ]);
 });
 
+test("FetchGeneric returns generic values in either mode and honours the caller's options", async () =>
+{
+  const reads = serveFiles();
+  const lazy = lazyDoor();
+  const first = await lazy.FetchGeneric();
+  assert.equal(first._type, "EveSOFDataGeneric");
+  assert.deepEqual(first, lazy.factory.dataMgr.GetGenericData().GetValues({ skipGUIDs: true }));
+  assert.deepEqual(await lazy.FetchGeneric({ skipGUIDs: false }),
+    lazy.factory.dataMgr.GetGenericData().GetValues({ skipGUIDs: false }));
+  assert.deepEqual(reads, [ `${BASE}/generic.black`, `${BASE}/materials/wreck.black` ]);
+
+  const full = fullDoor();
+  const requests = installSofResMan(path => path === CjsLibrarySOF.dataPath ? catalogue() : null).requests;
+  assert.equal((await full.FetchGeneric())._type, "EveSOFDataGeneric");
+  assert.deepEqual(requests, [ CjsLibrarySOF.dataPath ]);
+});
+
+test("FetchGeneric returns null while the lazy generic record is missing and retries on demand", async () =>
+{
+  let attempts = 0;
+  installSofResMan(() => ++attempts === 1 ? null : genericRecord({}));
+  const sof = lazyDoor();
+  assert.equal(await sof.FetchGeneric(), null);
+  assert.equal((await sof.FetchGeneric())._type, "EveSOFDataGeneric");
+  assert.equal(attempts, 2);
+});
+
 test("Fetch[Kind] installs the record and answers its values; a file of another name installs under its own", async () =>
 {
   serveFiles();

@@ -244,6 +244,20 @@ export class CjsLibrarySOF
   }
 
   /**
+   * Returns the generic record installed by LoadData, or null when it could not be read.
+   *
+   * @param {import("#exposure/CjsBlueClassesGraph").CjsBlueClassesGraphOptions} [options={}] As `FetchHull`.
+   * @returns {Promise<?object>} Generic values with the caller's GetValues options, or null.
+   */
+  async FetchGeneric(options = {})
+  {
+    await this.LoadData();
+    const dataMgr = this.factory.dataMgr;
+    if (!dataMgr.HasGenericData()) return null;
+    return dataMgr.GetGenericData().GetValues({ skipGUIDs: true, ...options });
+  }
+
+  /**
    * Fetches one hull record, installs it and answers its values.
    *
    * @param {string} name The record file's name.
