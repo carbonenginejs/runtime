@@ -21,6 +21,7 @@
 // walks outward. That is how a scene-local pool shares the global one's
 // resources without owning them.
 
+import { Tr2TextureAL } from "../../../trinityal/index.js";
 import { fail } from "./Tr2GpuResourcePool.js";
 
 /**
@@ -33,7 +34,7 @@ import { fail } from "./Tr2GpuResourcePool.js";
  */
 export class GpuResourceHandle
 {
-  /** The pool record this handle locks, or null once freed. */
+  /** The pool record this handle locks, or null for an empty or released handle. */
   _record = null;
 
   /** Explicit copy of the native template value; Get borrows this handle’s value. */
@@ -41,8 +42,9 @@ export class GpuResourceHandle
 
   /**
    * @param {object} [record] The pool record this handle locks.
+   * @param {Function} [Resource] Carbon's template type for an empty handle. Default handles are textures.
    */
-  constructor(record = null)
+  constructor(record = null, Resource = Tr2TextureAL)
   {
     this._record = record;
 
@@ -50,6 +52,11 @@ export class GpuResourceHandle
     {
       record.lockCount += 1;
       this._resource = new record.resource.constructor({ copy: record.resource });
+    }
+    else
+    {
+      // Carbon keeps a default T even without a record (Tr2GpuResourcePool.h:73,189-192).
+      this._resource = new Resource();
     }
   }
 
@@ -93,7 +100,13 @@ export class GpuResourceHandle
    */
   Detach()
   {
-    if (!this._record) fail("a handle freed twice");
+    // A default handle never took a lock (Tr2GpuResourcePool.h:180-186).
+    // Only releasing a real claim clears the resource as well as the record.
+    if (!this._record)
+    {
+      if (this._resource) return false;
+      fail("a handle freed twice");
+    }
 
     const record = this._record;
     record.lockCount -= 1;

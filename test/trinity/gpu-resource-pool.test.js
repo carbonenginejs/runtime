@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import * as CcpLog from "../../npm/dist/global/logging/ccpLog.js";
 import { blue } from "../../npm/dist/blue/index.js";
 
 // The Trinity index hands TriDevice its classes, as a host that builds a device loads it.
@@ -141,12 +142,14 @@ test("a size can be taken from texture dimensions", () =>
   assert.deepEqual([ size.width, size.height ], [ 1920, 1080 ]);
 });
 
-test("an empty handle holds nothing", () =>
+test("a default texture handle has a value but no claim", () =>
 {
   const handle = new GpuResourceHandle();
 
   assert.equal(handle.IsValid(), false);
   assert.throws(() => handle.GetName(), TypeError);
+  assert.equal(handle.Get().IsValid(), false);
+  assert.equal(handle.Detach(), false);
 });
 
 // The buffer accessors had no coverage at all, which is how a two-argument call
@@ -186,7 +189,7 @@ test("initial bytes reach Create, which a buffer the CPU cannot write needs", ()
   const pool = pooled();
   const description = Tr2BufferDescriptionAL.create__Format(PixelFormat.PIXEL_FORMAT_R32_FLOAT, 8, Tr2GpuUsage.SHADER_RESOURCE, Tr2CpuUsage.READ);
 
-  assert.equal(pool.GetPersistentBuffer("no bytes", description).Get(), null);
+  assert.equal(pool.GetPersistentBuffer("no bytes", description).Get().IsValid(), false);
   assert.equal(pool.GetPersistentBuffer("zeroes", description, new Float32Array(8)).Get().IsValid(), true);
 });
 
@@ -285,4 +288,92 @@ test("device tick sweeps a registered pool once and destruction unregisters it",
   blue.desMan.FinalDelete(pool);
   device.OnTick(0, 0);
   assert.equal(sweeps, 1);
+});
+
+test("failed temporary, outer and persistent requests retain typed values without acquiring a lock", () =>
+{
+  const outer = pooled();
+  const inner = new Tr2GpuResourcePool(outer);
+  // The stub refuses unwritable resources without initial data.
+  const format = PixelFormat.PIXEL_FORMAT_R32_FLOAT;
+  const usage = Tr2GpuUsage.SHADER_RESOURCE;
+  const desc = Tr2BufferDescriptionAL.create__Format(format, 8, usage, Tr2CpuUsage.READ);
+
+  for (const pool of [ outer, inner ])
+  {
+    const texture = pool.GetTempTexture__WidthHeight("packed", 64, 48, format, usage);
+    const persistent = pool.GetPersistentTexture__WidthHeight("empty", 64, 48, format, usage, null);
+    const buffer = pool.GetTempBuffer("counter", desc);
+    const fixed = pool.GetPersistentBuffer("empty", desc);
+
+    for (const handle of [ texture, persistent, buffer, fixed ])
+    {
+      assert.equal(handle.IsValid(), false);
+      const value = handle.Get();
+      assert.equal(value.IsValid(), false);
+      assert.equal(pool.Free(handle), false);
+      assert.equal(pool.Free(handle), false);
+      assert.equal(handle.Get(), value);
+    }
+    assert.equal(texture.Get().GetWidth(), 0);
+    assert.equal(persistent.Get().GetHeight(), 0);
+    assert.equal(buffer.Get().GetSize(), 0);
+    assert.equal(fixed.Get().GetSize(), 0);
+    assert.notEqual(texture.Get(), persistent.Get());
+    assert.notEqual(buffer.Get(), fixed.Get());
+    assert.equal(pool._tempTextures.length + pool._tempBuffers.length, 0);
+    assert.equal(pool._persistentTextures.length + pool._persistentBuffers.length, 0);
+  }
+});
+
+test("an empty input cannot create a zero-sized post-process target", () =>
+{
+  const pool = pooled();
+  const input = new GpuResourceHandle().Get();
+  const usage = Tr2GpuUsage.RENDER_TARGET;
+  const format = PixelFormat.PIXEL_FORMAT_R8G8B8A8_UNORM;
+
+  assert.equal(pool.GetTempTexture__WidthHeight("AA", input.GetWidth(), input.GetHeight(), format, usage).IsValid(), false);
+  assert.equal(pool.GetPersistentTexture__WidthHeight("zero", 1, 0, format, usage, null).IsValid(), false);
+  assert.equal(pool.GetTempTexture__WidthHeight("unknown", 1, 1, input.GetFormat(), usage).IsValid(), false);
+  assert.equal(pool._tempTextures.length + pool._persistentTextures.length, 0);
+});
+
+test("the pool reports invalid descriptions and failed creation once at the refusing pool", () =>
+{
+  const pool = pooled();
+  const inner = new Tr2GpuResourcePool(pool);
+  const format = PixelFormat.PIXEL_FORMAT_R32_FLOAT;
+  const usage = Tr2GpuUsage.SHADER_RESOURCE;
+  const desc = Tr2BufferDescriptionAL.create__Format(format, 8, usage, Tr2CpuUsage.READ);
+  const errors = [];
+  const sink = (channel, type, userData, message) =>
+  {
+    if (type === CcpLog.LogType.LOGTYPE_ERR) errors.push(message);
+  };
+
+  CcpLog.RegisterLogEcho(sink);
+  try
+  {
+    inner.GetTempTexture__WidthHeight("zero", 0, 4, format, usage);
+    pool.GetPersistentTexture__WidthHeight("flat", 8, 0, format, usage, null);
+    inner.GetTempTexture__WidthHeight("packed", 64, 48, format, usage);
+    pool.GetPersistentTexture__WidthHeight("lookup", 8, 4, format, usage, null);
+    inner.GetTempBuffer("counter", desc);
+    pool.GetPersistentBuffer("exposure", desc);
+    pool.Free(inner.GetTempTexture__WidthHeight("valid", ...square()));
+  }
+  finally
+  {
+    CcpLog.UnregisterLogEcho(sink);
+  }
+
+  assert.deepEqual(errors, [
+    `Invalid texture description for a temporary texture zero (2D 0x4 fmt=${format})`,
+    `Invalid texture description for a persistent texture flat (2D 8x0 fmt=${format})`,
+    `Failed to create a temporary texture packed (2D 64x48 fmt=${format} usage=${usage})`,
+    `Failed to create a persistent texture lookup (2D 8x4 fmt=${format} usage=${usage})`,
+    `Failed to create a temporary buffer counter (elements=8, stride=${desc.stride}, format=${format})`,
+    `Failed to create a temporary buffer exposure (elements=8, stride=${desc.stride}, format=${format})`
+  ]);
 });

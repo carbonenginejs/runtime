@@ -214,3 +214,48 @@ test("lowest downsampled CACAO runs the half-depth prepare, the sparse kernel, t
   ]);
   pool.Free(result);
 });
+
+// The pool returns an empty handle on creation failure (Tr2GpuResourcePool.cpp:127-137).
+// It never acquired a lock. Only the valid locals have a claim to release.
+for (const failed of [ "cortao_packed", "cortao_output", "cortao_blur", null ])
+{
+  test(`CORTAO preserves ownership on ${failed ? failed + " failure" : "success"}`, (t) =>
+  {
+    const context = stubContext();
+    const pool = new Tr2GpuResourcePool();
+    Tr2Renderer.prepareDeviceResources(context);
+    const dispatches = recordDispatches(t);
+    const depth = depthTexture(pool);
+    const ssao = new Tr2SSAO();
+
+    const create = pool._CreateTexture;
+    const attempts = [];
+    t.mock.method(pool, "_CreateTexture", function(name, ...args)
+    {
+      attempts.push(name);
+      return name === failed ? null : create.call(this, name, ...args);
+    });
+
+    const result = ssao.Filter(depth.Get(), null, pool, context, false);
+    const names = [ "cortao_packed", "cortao_output", "cortao_blur" ];
+    assert.deepEqual(attempts, names);
+    assert.equal(result.IsValid(), failed !== "cortao_output");
+    assert.deepEqual(dispatches.map((entry) => entry.split(" ")[0]),
+      [ "Pack", "MainPass", "Blur", "Blur" ]);
+    if (result.IsValid())
+    {
+      assert.equal(result.GetName(), "cortao_output");
+      pool.Free(result);
+      assert.throws(() => pool.Free(result), /freed twice/);
+    }
+    else
+    {
+      assert.equal(result.Get().GetWidth(), 0);
+      assert.equal(pool.Free(result), false);
+    }
+    assert.equal(depth.IsValid(), true);
+    pool.Free(depth);
+    assert.equal(pool._tempTextures.every((record) => record.lockCount === 0), true);
+    ssao.Destruct();
+  });
+}

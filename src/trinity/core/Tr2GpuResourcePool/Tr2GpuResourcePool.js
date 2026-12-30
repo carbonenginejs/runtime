@@ -1,3 +1,4 @@
+import * as CcpLog from "#logging";
 import { meta } from "#schema";
 import { TriDevice } from "../device/TriDevice.js";
 // Source: trinity/trinity/Tr2GpuResourcePool.h
@@ -22,8 +23,8 @@ import { TriDevice } from "../device/TriDevice.js";
 // walks outward. That is how a scene-local pool shares the global one's
 // resources without owning them.
 
-import { Failed, Tr2BitmapDimensions, Tr2TextureAL } from "../../../trinityal/index.js";
-import { Tr2CpuUsage } from "#consts/render-context";
+import { Failed, Tr2BitmapDimensions, Tr2BufferAL, Tr2TextureAL } from "../../../trinityal/index.js";
+import { PixelFormat, TextureType, Tr2CpuUsage } from "#consts/render-context";
 import { isFunction } from "#utils/is";
 import { TriStorageFlags } from "#consts/graphics";
 import { GpuResourceHandle } from "./GpuResourceHandle.js";
@@ -165,6 +166,12 @@ export class Tr2GpuResourcePool extends Tr2DeviceResource
    */
   GetTempTexture(name, desc, gpuUsage)
   {
+    if (!IsValid(desc))
+    {
+      CcpLog.CCP_LOGERR("Invalid texture description for a temporary texture %s (%s)", name, ToString(desc));
+      return new GpuResourceHandle();
+    }
+
     return this._Borrow(this._tempTextures, name, { desc, gpuUsage }, SameTexture, () => this._CreateTexture(name, desc, gpuUsage, null, false));
   }
 
@@ -210,6 +217,12 @@ export class Tr2GpuResourcePool extends Tr2DeviceResource
    */
   GetPersistentTexture(name, desc, gpuUsage, initializer)
   {
+    if (!IsValid(desc))
+    {
+      CcpLog.CCP_LOGERR("Invalid texture description for a persistent texture %s (%s)", name, ToString(desc));
+      return new GpuResourceHandle();
+    }
+
     const description = { desc, gpuUsage };
     const existing = this._Find(this._persistentTextures, name, description, SameTexture, false);
 
@@ -218,7 +231,12 @@ export class Tr2GpuResourcePool extends Tr2DeviceResource
     const initFunc = isFunction(initializer) ? initializer : null;
     const texture = this._CreateTexture(name, desc, gpuUsage, initFunc ? null : initializer, true);
 
-    if (!texture) return new GpuResourceHandle();
+    if (!texture)
+    {
+      CcpLog.CCP_LOGERR("Failed to create a persistent texture %s (%s usage=%u)", name, ToString(desc), gpuUsage);
+      return new GpuResourceHandle();
+    }
+
     if (initFunc) initFunc(texture, Tr2RenderContext_GetMainThreadRenderContext());
 
     return new GpuResourceHandle(this._Add(this._persistentTextures, name, description, texture));
@@ -260,7 +278,14 @@ export class Tr2GpuResourcePool extends Tr2DeviceResource
     const initialData = ArrayBuffer.isView(initializer) ? initializer : null;
     const buffer = this._CreateBuffer(description, initialData);
 
-    if (!buffer) return new GpuResourceHandle();
+    if (!buffer)
+    {
+      // Quirk (Tr2GpuResourcePool.cpp:243; Carbon known defect CE-516) logs temporary buffer for a persistent buffer.
+      CcpLog.CCP_LOGERR("Failed to create a temporary buffer %s (elements=%u, stride=%u, format=%u)",
+        name, description.count, description.stride, description.format);
+      return new GpuResourceHandle(null, Tr2BufferAL);
+    }
+
     if (typeof initializer === "function") initializer(buffer);
 
     return new GpuResourceHandle(this._Add(this._persistentBuffers, name, description, buffer));
@@ -498,7 +523,21 @@ export class Tr2GpuResourcePool extends Tr2DeviceResource
       ? this._outer._tempTextures
       : this._outer._tempBuffers, name, description, same, create);
 
-    return new GpuResourceHandle(this._Add(list, name, description, create()));
+    const record = this._Add(list, name, description, create());
+    if (!record)
+    {
+      if (list === this._tempBuffers)
+      {
+        CcpLog.CCP_LOGERR("Failed to create a temporary buffer %s (elements=%u, stride=%u, format=%u)",
+          name, description.count, description.stride, description.format);
+        return new GpuResourceHandle(null, Tr2BufferAL);
+      }
+
+      CcpLog.CCP_LOGERR("Failed to create a temporary texture %s (%s usage=%u)", name, ToString(description.desc), description.gpuUsage);
+      return new GpuResourceHandle();
+    }
+
+    return new GpuResourceHandle(record);
   }
 
   /**
@@ -540,6 +579,57 @@ export class Tr2GpuResourcePool extends Tr2DeviceResource
     list.push(record);
 
     return record;
+  }
+}
+
+/**
+ * Rejects invalid texture descriptions before asking the backend to create them.
+ * Carbon: Tr2GpuResourcePool.cpp:34-53,113,155.
+ *
+ * @param {Tr2BitmapDimensions} desc The requested dimensions and format.
+ * @returns {boolean} Whether the pool can request this texture.
+ * @carbon
+ */
+function IsValid(desc)
+{
+  if (desc.GetFormat() === PixelFormat.PIXEL_FORMAT_UNKNOWN) return false;
+
+  switch (desc.GetType())
+  {
+    case TextureType.TEX_TYPE_1D:
+      return desc.GetWidth() > 0;
+    case TextureType.TEX_TYPE_2D:
+      return desc.GetWidth() > 0 && desc.GetHeight() > 0;
+    case TextureType.TEX_TYPE_3D:
+      return desc.GetWidth() > 0 && desc.GetHeight() > 0 && desc.GetDepth() > 0;
+    case TextureType.TEX_TYPE_CUBE:
+      return desc.GetWidth() > 0 && desc.GetHeight() === desc.GetWidth();
+    default:
+      return false;
+  }
+}
+
+/**
+ * Formats the dimensions and format for pool errors (Tr2GpuResourcePool.cpp:55-76).
+ *
+ * @param {Tr2BitmapDimensions} desc The texture description.
+ * @returns {string} The description for the log.
+ * @carbon
+ */
+function ToString(desc)
+{
+  switch (desc.GetType())
+  {
+    case TextureType.TEX_TYPE_1D:
+      return `1D ${desc.GetWidth()} fmt=${desc.GetFormat() >>> 0}`;
+    case TextureType.TEX_TYPE_2D:
+      return `2D ${desc.GetWidth()}x${desc.GetHeight()} fmt=${desc.GetFormat() >>> 0}`;
+    case TextureType.TEX_TYPE_3D:
+      return `3D ${desc.GetWidth()}x${desc.GetHeight()}x${desc.GetDepth()} fmt=${desc.GetFormat() >>> 0}`;
+    case TextureType.TEX_TYPE_CUBE:
+      return `Cube ${desc.GetWidth()}x${desc.GetHeight()} fmt=${desc.GetFormat() >>> 0}`;
+    default:
+      return "Invalid type";
   }
 }
 
