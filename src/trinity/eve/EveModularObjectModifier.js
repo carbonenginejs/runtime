@@ -296,7 +296,7 @@ export class EveModularObjectModifier extends IRoot
   /**
    * Replaces a modular part transform and updates its attached children.
    *
-   * @adapted
+   * @adapted Transforms the sphere centre through the inverse old and new matrices in two steps.
    * @param {number} partId The part's tag.
    * @param {vec3} position The part's new position.
    * @param {quat} rotation The part's new rotation.
@@ -342,7 +342,6 @@ export class EveModularObjectModifier extends IRoot
       }
     }
     this._object.InvalidateMergedLocators("partMoved");
-    this.ApplyBounds();
     return true;
   }
 

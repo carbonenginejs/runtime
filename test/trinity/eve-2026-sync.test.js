@@ -610,8 +610,16 @@ test("EveModularObjectModifier adds, transforms, bounds and removes parts", asyn
     [ 1, 0, 0, 2 ],
     "AddHull leaves the SOF's sphere on the object");
 
+  const shieldCenter = Array.from(object.shapeEllipsoidCenter);
+  const shieldRadius = Array.from(object.shapeEllipsoidRadius);
   modifier.SetTransform(id, [ 4, 5, 6 ], [ 0, 0, 0, 1 ], [ 2, 3, 4 ]);
   assertVectorClose(builtChildren[0].translation, [ 4, 5, 6 ], "child transform");
+  // SetTransform moves the part but leaves the owner's bounds alone (EveModularObjectModifier.cpp:194-213).
+  assertVectorClose(partData.parts[0].boundingSphere, [ 2, 5, 6, 8 ], "transformed part bounds");
+  assertVectorClose(object.boundingSphereCenter, [ 1, 0, 0 ], "last applied sphere centre");
+  assert.equal(object.boundingSphereRadius, 2);
+  assertVectorClose(object.shapeEllipsoidCenter, shieldCenter, "last applied shield centre");
+  assertVectorClose(object.shapeEllipsoidRadius, shieldRadius, "last applied shield radii");
   const bounds = modifier.ApplyBounds();
   assertVectorClose(bounds, partData.parts[0].boundingSphere, "modular bounds");
   assertVectorClose(
