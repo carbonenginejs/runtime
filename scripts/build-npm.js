@@ -72,6 +72,7 @@ const npmManifest = {
     imports: rewriteTargets(sourceManifest.imports),
     files: [
         "dist",
+        "client-builds.json",
         "docs",
         "format-notices",
         "migration",
@@ -88,7 +89,7 @@ delete npmManifest.scripts;
 
 await fs.writeFile(path.join(npmRoot, "package.json"), `${JSON.stringify(npmManifest, null, 2)}\n`, "utf8");
 
-for (const name of [ "README.md", "LICENSE", "NOTICE", "THIRD-PARTY-NOTICES.md", "REFERENCES.md" ])
+for (const name of [ "client-builds.json", "README.md", "LICENSE", "NOTICE", "THIRD-PARTY-NOTICES.md", "REFERENCES.md" ])
 {
     await fs.copyFile(path.join(root, name), path.join(npmRoot, name));
 }

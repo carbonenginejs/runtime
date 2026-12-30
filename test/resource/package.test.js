@@ -22,7 +22,8 @@ test("published package exposes every declared subpath", async () =>
         assert.ok((await readFile(targetPath)).length > 0, `${resolved.subpath} must contain CSS`);
         continue;
       }
-      const exports = await import(pathToFileURL(targetPath).href);
+      const options = resolved.target.endsWith(".json") ? { with: { type: "json" } } : undefined;
+      const exports = await import(pathToFileURL(targetPath).href, options);
 
       assert.ok(
         exports && typeof exports === "object",
