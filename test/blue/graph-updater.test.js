@@ -429,6 +429,28 @@ test("a live object hears OnModified once per changed NOTIFY member and is never
   assert.equal(initializing.initialized, 0);
 });
 
+test("a persisted alias can supply NOTIFY for the member read through its first name", () =>
+{
+  class AliasNode extends ICjsGraphRoot
+  {
+    value = 0;
+    seen = [];
+    OnModified(keys) { this.seen.push(keys); return true; }
+  }
+  meta.decorateField(AliasNode, "value", type.int32);
+  meta.define(AliasNode, { name: "GraphUpdaterAliasNotifyNode", interfaces: [ INotify ], members: [
+    [ be.ATTR, "value", be.READWRITE | be.PERSIST ],
+    [ be.ATTR, "otherName", be.READWRITE | be.PERSIST | be.NOTIFY, "value" ]
+  ] });
+
+  const object = new AliasNode();
+  assert.equal(blue.classes.graph.SetValues(object, { value: 9, otherName: 3 }, { isStrict: true }), true);
+  assert.equal(object.value, 9);
+  assert.deepEqual(object.seen, [[ "value" ]]);
+  assert.equal(blue.classes.graph.SetValues(object, { value: 9 }), false);
+  assert.equal(object.seen.length, 1);
+});
+
 test("an object Update makes hears nothing and is initialized once its members are set, unless skipInitialize", () =>
 {
   const holder = new InitializeHolder(), values = { child: { _type: "GraphUpdaterInitializeNode", a: 1 } };

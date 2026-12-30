@@ -307,7 +307,7 @@ export class GraphUpdater
   {
     if (this._skipDefaults && defaultInstance === null) defaultInstance = ClassInfo.getDefaults(instance.constructor);
 
-    const rows = GraphUpdater._ValueRows(ClassInfo.exposeToBlue(instance.constructor).GetEntries(EDITFLAGS.PERSIST, this.mask));
+    const rows = GraphUpdater._ValueRows(ClassInfo.exposeToBlue(instance.constructor).GetEntries(EDITFLAGS.PERSIST, this.mask)).rows;
     for (let i = 0; i < rows.length; i++)
     {
       const entry = rows[i];
@@ -347,44 +347,47 @@ export class GraphUpdater
    * @adapted one row per member, so a member with two PERSIST names keeps its first, and an element row is left out
    *   beside a persisted row of its whole array; Carbon writes every PERSIST row.
    * @param {import("./VarEntry.js").VarEntry[]} rows The class's persisted rows, `GetEntries(PERSIST, mask)`.
-   * @returns {import("./VarEntry.js").VarEntry[]} The rows values carry.
+   * @returns {{rows: import("./VarEntry.js").VarEntry[], names: Set<string>, notify: Set<string>}} The rows values carry,
+   *   all accepted names and all member keys with a NOTIFY row, including aliases.
    */
   static _ValueRows(rows)
   {
-    let list = GraphUpdater._valueRows.get(rows);
-    if (list !== undefined) return list;
+    const cached = GraphUpdater._valueRows.get(rows);
+    if (cached !== undefined) return cached;
 
     const whole = new Set();
-    for (const entry of rows) if (entry.index < 0 && GraphUpdater._IsInteresting(entry)) whole.add(entry.key);
+    const accepted = new Set();
+    const notify = new Set();
+    for (let i = 0; i < rows.length; i++)
+    {
+      const entry = rows[i];
+      accepted.add(entry.name);
+      if (entry.notify) notify.add(entry.key);
+      if (entry.index < 0 && GraphUpdater._IsInteresting(entry)) whole.add(entry.key);
+    }
     const members = new Set();
     const names = new Set();
-    list = [];
-    for (const entry of rows)
+    const list = [];
+    for (let i = 0; i < rows.length; i++)
     {
+      const entry = rows[i];
       const member = entry.index < 0 ? entry.key : `${entry.key}[${entry.index}]`;
       if (!GraphUpdater._IsInteresting(entry) || members.has(member) || names.has(entry.name) || (entry.index >= 0 && whole.has(entry.key))) continue;
       members.add(member);
       names.add(entry.name);
       list.push(entry);
     }
-    GraphUpdater._valueRows.set(rows, list);
-    return list;
+    const selection = { rows: list, names: accepted, notify };
+    GraphUpdater._valueRows.set(rows, selection);
+    return selection;
   }
 
   /**
-   * Ours: `_ValueRows`' lists, by the row list they were made from.
+   * Ours: each selected row list and its key sets expire together when GetEntries replaces the list.
    *
-   * @type {WeakMap<Array, Array>}
+   * @type {WeakMap<object[], ReturnType<typeof GraphUpdater._ValueRows>>}
    */
   static _valueRows = new WeakMap();
-
-  /**
-   * Ours: the names in each persisted rows list `_CheckMemberKeys` checks a record's keys against, made on its first
-   * ask. A class change makes new lists, which are new keys, so a set made before it is never read.
-   *
-   * @type {WeakMap<object[], Set<string>>}
-   */
-  static _rowNames = new WeakMap();
 
   /**
    * Carbon: IRootWriter::WriteMembers' switch on the member's type (blue/src/IRootWriter.cpp:76-210): a value, an
@@ -713,7 +716,8 @@ export class GraphUpdater
     const info = ClassInfo.exposeToBlue(dest.constructor);
     if (Object.hasOwn(values, "_type") && values._type !== info.classId)
       throw new TypeError(`GraphUpdater: values of ${values._type} cannot go into a ${info.classId}`);
-    this._CheckMemberKeys(dest, values, info);
+    const selection = GraphUpdater._ValueRows(info.GetEntries(EDITFLAGS.PERSIST, this.mask));
+    this._CheckMemberKeys(dest, values, info, selection.names);
     if (Object.hasOwn(values, "_id")) this._ids.set(values._id, dest);
     // DictReader.cpp:186-189: the metadata is not a member; it goes to the object metadata store. A copy leaves it, as
     // Carbon's Copier copies no metadata (blueexposure/Copier.cpp).
@@ -723,27 +727,28 @@ export class GraphUpdater
     // notification off (DictReader.cpp:163-168, Copier.cpp:138-146) whether or not it is then initialized.
     const init = this._copying || createdOwner ? this._QueryThisInterface(dest, IInitialize) : null;
 
-    const changed = [];
-    const entries = info.GetEntries(EDITFLAGS.PERSIST, this.mask);
-    const rows = GraphUpdater._ValueRows(entries);
+    const notify = init === null && selection.notify.size !== 0 && this._QueryThisInterface(dest, INotify) !== null;
+    let changed = false;
+    let keys = null;
+    const rows = selection.rows;
     for (let i = 0; i < rows.length; i++)
     {
       const entry = rows[i];
       if (!Object.hasOwn(values, entry.name) || !this._UpdateMember(dest, entry, values[entry.name], undefined, undefined, createdOwner)) continue;
-      changed.push(entry.key);
+      changed = true;
+      if (!notify || !selection.notify.has(entry.key)) continue;
+      if (keys === null) keys = [entry.key];
+      else if (!keys.includes(entry.key)) keys.push(entry.key);
     }
-    if (changed.length !== 0) this._changed = true;
+    if (changed) this._changed = true;
 
     // @adapted graph copies and updates tell changed NOTIFY members after all values are set;
     // Carbon's Copier tells every changed member inline (Copier.cpp:141-146, :187).
     // Only an INotify destination is told: Carbon casts for it (Copier.cpp:140-145, BluePyWrap.cpp:944-945).
     // Quirk (Copier.cpp:140-145; Carbon known defect CE-315): the cast reads the interface table only, so a class
     // that inherits INotify without mapping it is never told.
-    if (changed.length !== 0 && init === null && this._QueryThisInterface(dest, INotify) !== null)
-    {
-      const keys = [ ...new Set(changed) ].filter(key => entries.some(entry => entry.key === key && entry.notify));
-      if (keys.length !== 0 && dest.OnModified(keys) === false) throw GraphUpdater._FAILED;
-    }
+    if (keys !== null && dest.OnModified(keys) === false)
+      throw GraphUpdater._FAILED;
 
     if (this._copying)
     {
@@ -752,7 +757,7 @@ export class GraphUpdater
         throw GraphUpdater._FAILED;
     }
     if (init !== null && (this._copying || this._initialize) && init.Initialize() === false && this._copying) throw GraphUpdater._FAILED;
-    return changed.length !== 0;
+    return changed;
   }
 
 
@@ -769,21 +774,15 @@ export class GraphUpdater
    * @param {object} object The resolved destination whose class supplies the declarations.
    * @param {object} values The original input record or alias.
    * @param {ClassInfo} [info] The destination class's record, when the caller has it.
+   * @param {Set<string>} [names] All selected names, including aliases.
    * @returns {void}
    * @throws {TypeError} When `_isStrict` and a key is unknown.
    */
-  _CheckMemberKeys(object, values, info = ClassInfo.exposeToBlue(object.constructor))
+  _CheckMemberKeys(object, values, info = ClassInfo.exposeToBlue(object.constructor),
+    names = GraphUpdater._ValueRows(info.GetEntries(EDITFLAGS.PERSIST, this.mask)).names)
   {
     // A live object's own keys are its class's fields, not values.
     if (this._copying || !isPlainObject(values)) return;
-    const rows = info.GetEntries(EDITFLAGS.PERSIST, this.mask);
-    let names = GraphUpdater._rowNames.get(rows);
-    if (names === undefined)
-    {
-      names = new Set();
-      for (let i = 0; i < rows.length; i++) names.add(rows[i].name);
-      GraphUpdater._rowNames.set(rows, names);
-    }
     const keys = Object.keys(values);
     for (let i = 0; i < keys.length; i++)
     {
