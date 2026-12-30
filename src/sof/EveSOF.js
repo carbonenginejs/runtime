@@ -1154,11 +1154,19 @@ export class EveSOF extends IRoot
     {
       // Interim, until values can force a write through a setter, as in BuildObjectFromValues.
       const overlay = owner.impactOverlay;
+      const firstChild = owner.effectChildren.length;
       const { values: built, taken } = TakeInstanceData(WithoutChildPartTags(values));
       owner.SetValues(built);
       ApplyChildPartTags(values, owner);
       ApplyInstanceData(owner, taken);
       AddSharedMeshes(values, owner, source);
+      // SetupAudio runs for this part only (EveSOF.cpp:500,2309-2310). Keep older emitters in place.
+      const container = blue.classes.GetClassRegistration("EveChildContainer").type;
+      for (let i = firstChild; i < owner.effectChildren.length; i++)
+      {
+        const child = owner.effectChildren.GetAt(i);
+        if (blue.classes.DynamicCast(child, container) !== null) initializeSofEmitters(child);
+      }
       if (overlay === null && owner.impactOverlay !== null)
       {
         const dna = this._CreateDna(dnaString);

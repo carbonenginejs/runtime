@@ -6343,6 +6343,23 @@ test("values projection carries the audio emitter as a declared node", {
   const fromValues = getRegisteredConstructor(values._type).from(JSON.parse(JSON.stringify(values)));
   assert.equal(getRegisteredClassName(fromValues.observers[0].observer.constructor), "AudEmitter");
   assert.equal(fromValues.observers[0].observer.eventPrefix, "ship_");
+
+  // A newly added part gets the emitter's local start position before its first placement update.
+  const host = await sof.BuildFromDNA("rifter2:minmatar:minmatar");
+  const placement = [[1, 1, 1], [0, 0, 0, 1], [5, 6, 7]];
+  assert.equal(await sof.BuildChild(host, "rifter:minmatar:minmatar", 7, ...placement), true);
+  const first = host.effectChildren.find(child => child.GetPartTag() === 7);
+  const emitter = first.observers[0].observer;
+  assert.deepEqual(Array.from(emitter.position), [1, 2, 3]);
+  assert.equal(emitter.eventPrefix, "ship_");
+  assert.equal(emitter.scalingFactor, 2.5);
+
+  // Adding the next part must leave an existing emitter at its current position.
+  emitter.position[1] = 123;
+  assert.equal(await sof.BuildChild(host, "rifter:minmatar:minmatar", 8, ...placement), true);
+  const second = host.effectChildren.find(child => child.GetPartTag() === 8);
+  assert.deepEqual(Array.from(second.observers[0].observer.position), [1, 2, 3]);
+  assert.equal(emitter.position[1], 123);
 });
 
 test("SOF builds load documents through resMan and diagnose failed resolution", async () => {
