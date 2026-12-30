@@ -118,6 +118,14 @@ export class CjsWebgpuMipGenerator
   _renderMips = new WeakMap();
 
   /**
+   * Per destination texture, the resample pass descriptor and bind group, and the source they read: a destination
+   * resampled into every frame from the same source makes no views or bind groups again.
+   *
+   * @type {WeakMap<GPUTexture, {source: GPUTexture, descriptor: object, bindGroup: GPUBindGroup}>}
+   */
+  _resamples = new WeakMap();
+
+  /**
    * @param {GPUDevice} device The device the textures belong to.
    */
   constructor(device)
@@ -290,6 +298,40 @@ export class CjsWebgpuMipGenerator
     });
     this._unorderedAccessPipelines.set(format, pipeline);
     return pipeline;
+  }
+
+  /**
+   * Resamples the top level of one 2D texture into another of any size: the blit pass the mips use, from the source to
+   * the destination. At half size each destination texel's centre is the corner four source texels share, so one
+   * linear sample is their exact average. Ours: the render-scale upscaling technique's dispatch
+   * (CjsRenderScaleUpscalingContext.Dispatch).
+   *
+   * @param {GPUCommandEncoder} commandEncoder Encoder outside any pass.
+   * @param {GPUTexture} source The texture read, with TEXTURE_BINDING usage and a filterable format.
+   * @param {GPUTexture} destination The texture written, with RENDER_ATTACHMENT usage.
+   * @returns {void}
+   */
+  EncodeResample(commandEncoder, source, destination)
+  {
+    const pipeline = this._Pipeline(destination.format);
+    let record = this._resamples.get(destination);
+
+    if (record === undefined || record.source !== source)
+    {
+      const level = texture => texture.createView({ dimension: "2d", baseMipLevel: 0, mipLevelCount: 1, baseArrayLayer: 0, arrayLayerCount: 1 });
+      record = {
+        source,
+        descriptor: { label: "Tr2TextureAL resample", colorAttachments: [ { view: level(destination), loadOp: "clear", storeOp: "store", clearValue: [ 0, 0, 0, 0 ] } ] },
+        bindGroup: this._device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [ { binding: 0, resource: level(source) }, { binding: 1, resource: this._sampler } ] })
+      };
+      this._resamples.set(destination, record);
+    }
+
+    const pass = commandEncoder.beginRenderPass(record.descriptor);
+    pass.setPipeline(pipeline);
+    pass.setBindGroup(0, record.bindGroup);
+    pass.draw(3);
+    pass.end();
   }
 
   /**

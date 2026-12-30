@@ -7,7 +7,7 @@ import { ITriDevice } from "./ITriDevice.js";
 import * as CcpLog from "#logging";
 import { meta, type, SettingCategory } from "#schema";
 import { BeClasses } from "#exposure/registry";
-import { INVALID_UPSCALING_CONTEXT_ID, PresentInterval, SwapEffect, UpscalingSetting, UpscalingTechnique } from "#consts/render-context";
+import { INVALID_UPSCALING_CONTEXT_ID, PresentInterval, SwapEffect, UpscalingResult, UpscalingSetting, UpscalingTechnique } from "#consts/render-context";
 import { convertProjectionCoordToWorldPickRay } from "../view/pickRay.js";
 import { vec2 } from "#math/vec2";
 import { vec3 } from "#math/vec3";
@@ -1311,8 +1311,8 @@ export class TriDevice extends ITriDevice
    *
    * @adapted the render context is kept rather than destroyed and rebuilt (see
    *   HandleRenderTick), so the device is created through the kept abstraction
-   *   layer's `CreateDevice`. `Tr2SyncToGpu::Flush`, `CreateUpscalingTechnique`
-   *   and the display-mode read have no counterpart here. A creation still
+   *   layer's `CreateDevice`. `Tr2SyncToGpu::Flush` and the display-mode read have no
+   *   counterpart here. A creation still
    *   pending (`E_DEVICELOST`, WebGPU's asynchronous device request) returns
    *   false without logging, so the next tick asks again.
    * @param {number} adapter Which adapter.
@@ -1337,6 +1337,8 @@ export class TriDevice extends ITriDevice
 
     if (this.DeviceExists()) this.ReleaseDeviceResources(TriStorageFlags.TRISTORAGE_ALL);
 
+    // cpp:374: the upscaling technique, then the device.
+    this.CreateUpscalingTechnique(adapter);
     const result = Tr2RenderContext_GetMainThreadRenderContext().GetRenderContextAL().CreateDevice(pp);
     if (Failed(result))
     {
@@ -1492,9 +1494,9 @@ export class TriDevice extends ITriDevice
       variableRefreshRateSupported: this.IsVariableRefreshRateSupported()
     };
 
-    // Carbon: CreateUpscalingTechnique( adapter ) then CreateDeviceInt. No
-    // backend here offers upscaling, and CreateDeviceInt is the abstraction
-    // layer's CreateDevice.
+    // Carbon: CreateUpscalingTechnique( adapter ) then CreateDeviceInt, the
+    // abstraction layer's CreateDevice (cpp:274-275).
+    this.CreateUpscalingTechnique(adapter);
     Tr2RenderContext_GetMainThreadRenderContext().GetRenderContextAL().CreateDevice(pp);
 
     if (!this.DeviceExists())
@@ -2047,6 +2049,34 @@ export class TriDevice extends ITriDevice
   SupportsRaytracing()
   {
     return TriDevice.raytracingEnabled && Tr2RenderContext_GetMainThreadRenderContext().GetCaps().SupportsRaytracing();
+  }
+
+  /**
+   * Carbon: TriDevice::CreateUpscalingTechnique (trinity/trinity/TriDevice.cpp:1330-1344): enables the device's
+   * upscaling technique on the render context, then takes back what was applied.
+   *
+   * @adapted the render-scale technique (CjsRenderScaleUpscalingTechnique) is enabled where the device asks for none. It makes
+   *   no context while the cjsRenderScale setting is 1, so a view renders exactly as with none, and the setting can
+   *   change while the page runs.
+   * @param {number} adapter The adapter.
+   * @returns {void}
+   */
+  CreateUpscalingTechnique(adapter)
+  {
+    const renderContext = Tr2RenderContext_GetMainThreadRenderContext().GetRenderContextAL();
+    const technique = this.upscalingTechnique === UpscalingTechnique.NONE ? UpscalingTechnique.CJS_RENDER_SCALE : this.upscalingTechnique;
+
+    if (renderContext.EnableUpscaling(technique, this.upscalingSetting, this.frameGeneration, adapter) !== UpscalingResult.OK)
+    {
+      CcpLog.CCP_LOGWARN_CH(CcpLog.GetModuleChannel("trinity"), "Could not enable upscaling");
+    }
+    // What was applied, when the request was refused or corrected.
+    const setup = renderContext.GetUpscalingSetup();
+    this.upscalingTechnique = setup.technique;
+    this.upscalingSetting = setup.setting;
+    this.frameGeneration = setup.frameGeneration;
+
+    this._upscalingChanged = false;
   }
 
   /**

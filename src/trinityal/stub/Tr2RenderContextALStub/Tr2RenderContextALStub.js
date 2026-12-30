@@ -1824,6 +1824,18 @@ export class Tr2RenderContextALStub extends Tr2RenderContextAL
       temporal: false
     };
   }
+
+  /**
+   * Resamples one texture into another; the stub draws nothing.
+   *
+   * @implemented
+   * @param {object} _source The texture read.
+   * @param {object} _destination The texture written.
+   * @returns {void}
+   */
+  ResampleTexture(_source, _destination)
+  {
+  }
 }
 
 // DECLARED AS A CALL, NOT A DECORATOR, for the reason recorded in

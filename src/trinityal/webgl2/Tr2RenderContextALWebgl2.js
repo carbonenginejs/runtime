@@ -63,7 +63,7 @@ import { Tr2PipelineStatsQueryALWebgl2 } from "./Tr2PipelineStatsQueryALWebgl2.j
 import { meta } from "#schema";
 import { BeClasses } from "#exposure/registry";
 import { Tr2RenderContextAL } from "../Tr2RenderContextAL.js";
-import { CompareFunc, CullMode, FillMode, HasFlag, PixelFormat, RenderState, ShaderType, TextureType, Topology, Tr2CpuUsage, Tr2GpuUsage, UpscalingResult, UpscalingSetting, UpscalingTechnique } from "#consts/render-context";
+import { CompareFunc, CullMode, FillMode, HasFlag, PixelFormat, RenderState, ShaderType, TextureType, Topology, Tr2CpuUsage, Tr2GpuUsage } from "#consts/render-context";
 import { dwordToFloat } from "#math/num";
 import { ALResult, Failed } from "../ALResult.js";
 import { Tr2DrawUPHelper } from "../Tr2DrawUPHelper.js";
@@ -1116,6 +1116,29 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
     }
 
     return ALResult.S_OK;
+  }
+
+  /**
+   * Resamples one texture into another with linear filtering: a framebuffer blit between the scratch read and draw
+   * framebuffers the dispatches' UAV copies use. Ours: the render-scale upscaling technique's dispatch.
+   *
+   * @param {object} source The `Tr2TextureAL` read.
+   * @param {object} destination The `Tr2TextureAL` written, a render target.
+   * @returns {void}
+   */
+  ResampleTexture(source, destination)
+  {
+    const gl = this._gl;
+    this._uavCopyFramebuffers ??= [ gl.createFramebuffer(), gl.createFramebuffer() ];
+    // Scissor clips blits.
+    gl.disable(gl.SCISSOR_TEST);
+    this._dirty.rasterizer = true;
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this._uavCopyFramebuffers[0]);
+    source.TrinityALImpl_GetObject().AttachToFramebuffer(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, 0, 0);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this._uavCopyFramebuffers[1]);
+    destination.TrinityALImpl_GetObject().AttachToFramebuffer(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, 0, 0);
+    gl.blitFramebuffer(0, 0, source.GetWidth(), source.GetHeight(), 0, 0, destination.GetWidth(), destination.GetHeight(), gl.COLOR_BUFFER_BIT, gl.LINEAR);
+    this._RebindFramebuffer();
   }
 
   // RENDER TARGETS AND DEPTH.
@@ -3235,80 +3258,12 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   }
 
   /**
-   * @adapted
-   * @returns {number} `OK`, as the stub answers, creating nothing.
-   */
-  EnableUpscaling()
-  {
-    return UpscalingResult.OK;
-  }
-
-  /**
-   * @implemented
-   * @returns {null} None exists.
-   */
-  GetUpscalingContext()
-  {
-    return null;
-  }
-
-  /**
-   * @implemented
-   * @returns {null} None is created.
-   */
-  CreateUpscalingContext()
-  {
-    return null;
-  }
-
-  /**
-   * There are none to delete.
-   *
-   * @implemented
-   */
-  DeleteUpscalingContext()
-  {
-  }
-
-  /**
-   * @implemented
-   * @returns {object} "No upscaling", as the stub answers.
-   */
-  GetUpscalingInfo()
-  {
-    return {
-      displayWidth: 0,
-      displayHeight: 0,
-      renderWidth: 0,
-      renderHeight: 0,
-      technique: UpscalingTechnique.NONE,
-      setting: UpscalingSetting.NATIVE,
-      frameGeneration: false,
-      temporal: false,
-      hasSharpening: false,
-      upscalingAmount: 1,
-      jitterX: 0,
-      jitterY: 0,
-      mipLevelBias: 0
-    };
-  }
-
-  /**
    * @implemented
    * @returns {Array} Empty.
    */
   GetSupportedUpscalingTechniques()
   {
     return [];
-  }
-
-  /**
-   * @adapted JavaScript has no out-parameters, so the setup comes back as a record; there is no technique.
-   * @returns {object} "No upscaling".
-   */
-  GetUpscalingSetup()
-  {
-    return { technique: UpscalingTechnique.NONE, setting: UpscalingSetting.NATIVE, frameGeneration: false, temporal: false };
   }
 
   /**

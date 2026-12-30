@@ -293,7 +293,43 @@ const EXEMPT = new Map([
         + "an unstamped stub accessor of ours" ],
     [ "webgl2:Tr2VertexLayoutALWebgl2.GetDefinition",
         "not Carbon: no backend declares it (Tr2VertexLayoutALDx11.h:24-56, Tr2VertexLayoutALStub.h:13-38); "
-        + "an unstamped stub accessor of ours, which the WebGPU backend reads off the stub layout" ]
+        + "an unstamped stub accessor of ours, which the WebGPU backend reads off the stub layout" ],
+    [ "webgl2:Tr2RenderContextALWebgl2.EnableUpscaling",
+        "inherited: Tr2RenderContextAL holds the primary context's upscaling for every backend, as dx11 and dx12 "
+        + "share it (Tr2PrimaryRenderContextDx11.cpp:720-812)" ],
+    [ "webgl2:Tr2RenderContextALWebgl2.GetUpscalingContext",
+        "inherited: Tr2RenderContextAL holds the primary context's upscaling for every backend, as dx11 and dx12 "
+        + "share it (Tr2PrimaryRenderContextDx11.cpp:720-812)" ],
+    [ "webgl2:Tr2RenderContextALWebgl2.CreateUpscalingContext",
+        "inherited: Tr2RenderContextAL holds the primary context's upscaling for every backend, as dx11 and dx12 "
+        + "share it (Tr2PrimaryRenderContextDx11.cpp:720-812)" ],
+    [ "webgl2:Tr2RenderContextALWebgl2.DeleteUpscalingContext",
+        "inherited: Tr2RenderContextAL holds the primary context's upscaling for every backend, as dx11 and dx12 "
+        + "share it (Tr2PrimaryRenderContextDx11.cpp:720-812)" ],
+    [ "webgl2:Tr2RenderContextALWebgl2.GetUpscalingInfo",
+        "inherited: Tr2RenderContextAL holds the primary context's upscaling for every backend, as dx11 and dx12 "
+        + "share it (Tr2PrimaryRenderContextDx11.cpp:720-812)" ],
+    [ "webgl2:Tr2RenderContextALWebgl2.GetUpscalingSetup",
+        "inherited: Tr2RenderContextAL holds the primary context's upscaling for every backend, as dx11 and dx12 "
+        + "share it (Tr2PrimaryRenderContextDx11.cpp:720-812)" ],
+    [ "webgpu:CjsWebgpuRenderContextAL.EnableUpscaling",
+        "inherited: Tr2RenderContextAL holds the primary context's upscaling for every backend, as dx11 and dx12 "
+        + "share it (Tr2PrimaryRenderContextDx11.cpp:720-812)" ],
+    [ "webgpu:CjsWebgpuRenderContextAL.GetUpscalingContext",
+        "inherited: Tr2RenderContextAL holds the primary context's upscaling for every backend, as dx11 and dx12 "
+        + "share it (Tr2PrimaryRenderContextDx11.cpp:720-812)" ],
+    [ "webgpu:CjsWebgpuRenderContextAL.CreateUpscalingContext",
+        "inherited: Tr2RenderContextAL holds the primary context's upscaling for every backend, as dx11 and dx12 "
+        + "share it (Tr2PrimaryRenderContextDx11.cpp:720-812)" ],
+    [ "webgpu:CjsWebgpuRenderContextAL.DeleteUpscalingContext",
+        "inherited: Tr2RenderContextAL holds the primary context's upscaling for every backend, as dx11 and dx12 "
+        + "share it (Tr2PrimaryRenderContextDx11.cpp:720-812)" ],
+    [ "webgpu:CjsWebgpuRenderContextAL.GetUpscalingInfo",
+        "inherited: Tr2RenderContextAL holds the primary context's upscaling for every backend, as dx11 and dx12 "
+        + "share it (Tr2PrimaryRenderContextDx11.cpp:720-812)" ],
+    [ "webgpu:CjsWebgpuRenderContextAL.GetUpscalingSetup",
+        "inherited: Tr2RenderContextAL holds the primary context's upscaling for every backend, as dx11 and dx12 "
+        + "share it (Tr2PrimaryRenderContextDx11.cpp:720-812)" ]
 ]);
 const exemptionsUsed = new Set();
 

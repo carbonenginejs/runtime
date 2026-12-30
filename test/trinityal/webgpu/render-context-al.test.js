@@ -762,22 +762,25 @@ test("read-only depth reads back, and the rest report what WebGPU can honestly s
   assert.equal(al.DrawIndexedInstancedIndirect({ IsValid: () => false }, 0), ALResult.E_INVALIDARG);
 });
 
-test("the upscaling family answers exactly as Carbon's stub does", () =>
+test("the upscaling family follows Carbon's primary context: only the render-scale technique, no context at scale 1", () =>
 {
   const al = ready();
+  const params = { displayWidth: 64, displayHeight: 64, sourceFormat: 0, depthFormat: 0, allowFramegen: false, renderContext: al };
 
-  // Carbon SUCCEEDS at enabling and then hands back no context. Both halves
-  // are Carbon's, and a port does not tidy the pairing.
-  assert.equal(al.EnableUpscaling(), 0);
-  assert.equal(al.GetUpscalingContext(), null);
-  assert.equal(al.CreateUpscalingContext(), null);
+  // NONE enables nothing; a technique the backend lacks is refused (Tr2PrimaryRenderContextDx11.cpp:720-747).
+  assert.equal(al.EnableUpscaling(0, 1, false), 0);
+  assert.equal(al.CreateUpscalingContext(params, 0xffffffff), null);
+  assert.equal(al.EnableUpscaling(1, 4, false), 1);
   assert.deepEqual(al.GetSupportedUpscalingTechniques(), []);
 
-  const info = al.GetUpscalingInfo();
+  // The render-scale technique (7) is enabled, and at the default scale of 1 makes no context.
+  assert.equal(al.EnableUpscaling(7, 1, false), 0);
+  assert.equal(al.GetUpscalingSetup().technique, 7);
+  assert.equal(al.CreateUpscalingContext(params, 0xffffffff), null);
+
+  const info = al.GetUpscalingInfo(0xffffffff);
   assert.equal(info.upscalingAmount, 1, "not zero, and neither is setting");
   assert.equal(info.frameGeneration, false);
-
-  assert.equal(al.GetUpscalingSetup().frameGeneration, false);
 });
 
 test("BeginScene resets the render targets, as Carbon's does", () =>

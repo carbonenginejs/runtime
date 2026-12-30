@@ -363,6 +363,24 @@ export class CjsWebgpuWorkQueue
   }
 
   /**
+   * Resamples one texture into another on the command encoder (the mip generator's blit pass), releasing the open
+   * pass first as GenerateMipMaps does. Ours: the render-scale upscaling technique's dispatch.
+   *
+   * @param {GPUTexture} source The texture read.
+   * @param {GPUTexture} destination The texture written, with RENDER_ATTACHMENT usage.
+   * @param {CjsWebgpuMipGenerator} generator The context's generator.
+   * @returns {void}
+   */
+  Resample(source, destination, generator)
+  {
+    if (!this._inFrame) fail("Resample outside a frame");
+
+    this._ReleaseEncoder();
+
+    if (this._commandEncoder) generator.EncodeResample(this._commandEncoder, source, destination);
+  }
+
+  /**
    * Regenerates a texture's mips on DX12's unordered-access path
    * (`Tr2TextureALDx12.cpp:1286-1289`). Like `GenerateMipMaps`, it encodes on
    * the command encoder, so the open pass is released first.

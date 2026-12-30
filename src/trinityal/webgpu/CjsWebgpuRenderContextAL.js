@@ -90,7 +90,7 @@ import { Tr2RenderContextAL, g_ccpStatistics_gpuFrameTime } from "../Tr2RenderCo
 import * as CcpLog from "#logging";
 import { CjsWebgpuResourceBindings } from "./CjsWebgpuResourceBindings.js";
 import { num } from "#math/num";
-import { PixelFormat, RenderState, ShaderType, TextureType, Topology, Tr2CpuUsage, Tr2GpuUsage, Tr2LoadAction, Tr2StoreAction, UpscalingResult, UpscalingSetting, UpscalingTechnique } from "#consts/render-context";
+import { PixelFormat, RenderState, ShaderType, TextureType, Topology, Tr2CpuUsage, Tr2GpuUsage, Tr2LoadAction, Tr2StoreAction } from "#consts/render-context";
 import { Tr2ColorAttachment, Tr2ConstantUsageAL, Tr2DepthAttachment, Tr2VertexLayoutALStub, resolveBindingPlan, ALResult, Failed, Tr2DrawUPHelper } from "#trinityal";
 import { CjsWebgpuWorkQueue, DEPTH_WRITING_PIPELINES, EncoderType } from "./core/CjsWebgpuWorkQueue.js";
 import { RegisterBindingUse, UnregisterBindingUse } from "./core/bindingIndex.js";
@@ -1773,6 +1773,19 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   {
     this._mipGenerator ??= new CjsWebgpuMipGenerator(this._webgpu.GetDevice());
     return this._mipGenerator;
+  }
+
+  /**
+   * Resamples one texture into another with linear filtering, on the frame's command encoder (the mip generator's
+   * blit pass). Ours: the render-scale upscaling technique's dispatch.
+   *
+   * @param {object} source The `Tr2TextureAL` read.
+   * @param {object} destination The `Tr2TextureAL` written, a render target.
+   * @returns {void}
+   */
+  ResampleTexture(source, destination)
+  {
+    this.GetWorkQueue().Resample(source.TrinityALImpl_GetObject().GetDeviceTexture(), destination.TrinityALImpl_GetObject().GetDeviceTexture(), this.GetMipGenerator());
   }
 
   /**
@@ -4125,75 +4138,6 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   // upscaler to reach, so these are complete rather than pending.
 
   /**
-   * Enables upscaling.
-   *
-   * @implemented
-   * @returns {number} `UpscalingResult.OK` - Carbon's stub succeeds WITHOUT
-   *   creating anything, so a caller that then asks for a context gets null.
-   *   That pairing is Carbon's and both halves are kept.
-   */
-  EnableUpscaling()
-  {
-    return UpscalingResult.OK;
-  }
-
-  /**
-   * An existing upscaling context.
-   *
-   * @implemented
-   * @returns {null} Null; none is kept.
-   */
-  GetUpscalingContext()
-  {
-    return null;
-  }
-
-  /**
-   * Creates an upscaling context.
-   *
-   * @implemented
-   * @returns {null} Null; none is created.
-   */
-  CreateUpscalingContext()
-  {
-    return null;
-  }
-
-  /**
-   * Destroys an upscaling context; there are none.
-   *
-   * @implemented
-   */
-  DeleteUpscalingContext()
-  {
-  }
-
-  /**
-   * What an upscaling context is doing.
-   *
-   * @implemented
-   * @returns {object} A default `UpscalingInfo`; two of its values are not zero.
-   */
-  GetUpscalingInfo()
-  {
-    return {
-      displayWidth: 0,
-      displayHeight: 0,
-      renderWidth: 0,
-      renderHeight: 0,
-      technique: UpscalingTechnique.NONE,
-      setting: UpscalingSetting.NATIVE,
-      frameGeneration: false,
-      temporal: false,
-      hasSharpening: false,
-      upscalingAmount: 1,
-      jitterX: 0,
-      jitterY: 0,
-      mipLevelBias: 0
-    };
-  }
-
-  /**
    * The techniques an adapter supports.
    *
    * @implemented
@@ -4202,22 +4146,6 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   GetSupportedUpscalingTechniques()
   {
     return [];
-  }
-
-  /**
-   * The upscaling currently set up.
-   *
-   * @adapted JavaScript has no out-parameters, so the four values come back as a record; there is no technique
-   * @returns {object} "No upscaling", in the four fields Carbon fills.
-   */
-  GetUpscalingSetup()
-  {
-    return {
-      technique: UpscalingTechnique.NONE,
-      setting: UpscalingSetting.NATIVE,
-      frameGeneration: false,
-      temporal: false
-    };
   }
 
   // THE PRIMARY RENDER CONTEXT. Carbon keeps one per process as a static and

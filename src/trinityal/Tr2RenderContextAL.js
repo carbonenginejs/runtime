@@ -12,6 +12,9 @@
 import { meta } from "#schema";
 import { CcpStaticStatisticsEntry } from "../global/statistics/CcpStaticStatisticsEntry.js";
 import { CcpStatisticsType_t } from "../global/consts/ccpStatistics.js";
+import { UpscalingResult, UpscalingSetting, UpscalingTechnique } from "./consts/upscaling.js";
+import { CreateUpscalingInfo } from "./upscaling/upscalingAL.js";
+import { CjsRenderScaleUpscalingTechnique } from "./upscaling/CjsRenderScaleUpscalingTechnique.js";
 
 // Tr2RenderContextDx11.cpp:22-24 (and each backend's): the draws a frame makes. Each Carbon backend declares them in
 // its own file, as only one is built; ours are all built, so they are declared once, here, for every backend.
@@ -22,6 +25,9 @@ export const g_ccpStatistics_sceneDrawcallCount = new CcpStaticStatisticsEntry("
 // Tr2PrimaryRenderContextDx11.cpp:32 (and dx12's :33, Metal's MetalWorkQueue.mm:22): the GPU time of a frame, set at
 // Present from the primary context's frame timer.
 export const g_ccpStatistics_gpuFrameTime = new CcpStaticStatisticsEntry("Trinity/AL/GpuFrameTime", false, CcpStatisticsType_t.CST_TIME, "Time spent on GPU processing a frame");
+
+/** Carbon's default UpscalingInfo, the values GetUpscalingInfo starts from. */
+const DEFAULT_UPSCALING_INFO = Object.freeze(CreateUpscalingInfo());
 
 /**
  * The base every abstraction-layer backend context extends: Carbon's platform `Tr2RenderContextAL`. It declares,
@@ -155,29 +161,6 @@ export class Tr2RenderContextAL
   }
 
   /**
-   * Carbon: Tr2RenderContextAL::CreateUpscalingContext (trinity/trinityal/stub/Tr2RenderContextStub.h:286). Each backend overrides it.
-   *
-   * @abstract
-   * @returns {null} None is created.
-   * @carbon
-   */
-  @meta.abstract
-  CreateUpscalingContext()
-  {
-  }
-
-  /**
-   * Carbon: Tr2RenderContextAL::DeleteUpscalingContext (trinity/trinityal/stub/Tr2RenderContextStub.h:287). Each backend overrides it.
-   *
-   * @abstract
-   * @carbon
-   */
-  @meta.abstract
-  DeleteUpscalingContext()
-  {
-  }
-
-  /**
    * Carbon: Tr2RenderContextAL::Destroy (trinity/trinityal/stub/Tr2RenderContextStub.h:57). Each backend overrides it.
    *
    * @abstract
@@ -255,18 +238,6 @@ export class Tr2RenderContextAL
    */
   @meta.abstract
   DrawPrimitiveUP(_primitiveCount, _vertexStreamZeroData, _vertexStreamZeroStride)
-  {
-  }
-
-  /**
-   * Carbon: Tr2RenderContextAL::EnableUpscaling (trinity/trinityal/stub/Tr2RenderContextStub.h:284). Each backend overrides it.
-   *
-   * @abstract
-   * @returns {number} An `ALResult`.
-   * @carbon
-   */
-  @meta.abstract
-  EnableUpscaling()
   {
   }
 
@@ -461,42 +432,6 @@ export class Tr2RenderContextAL
    */
   @meta.abstract
   GetTotalVideoMemory()
-  {
-  }
-
-  /**
-   * Carbon: Tr2RenderContextAL::GetUpscalingContext (trinity/trinityal/stub/Tr2RenderContextStub.h:285). Each backend overrides it.
-   *
-   * @abstract
-   * @returns {null} None exists.
-   * @carbon
-   */
-  @meta.abstract
-  GetUpscalingContext()
-  {
-  }
-
-  /**
-   * Carbon: Tr2RenderContextAL::GetUpscalingInfo (trinity/trinityal/stub/Tr2RenderContextStub.h:288). Each backend overrides it.
-   *
-   * @abstract
-   * @returns {object} "No upscaling", as the stub answers.
-   * @carbon
-   */
-  @meta.abstract
-  GetUpscalingInfo()
-  {
-  }
-
-  /**
-   * Carbon: Tr2RenderContextAL::GetUpscalingSetup (trinity/trinityal/stub/Tr2RenderContextStub.h:290). Each backend overrides it.
-   *
-   * @abstract
-   * @returns {object} "No upscaling".
-   * @carbon
-   */
-  @meta.abstract
-  GetUpscalingSetup()
   {
   }
 
@@ -890,6 +825,142 @@ export class Tr2RenderContextAL
   UseResources(_destination, _usage, _resources)
   {
   }
+
+  // UPSCALING. Carbon keeps the enabled technique on the primary render context (Tr2PrimaryRenderContextDx11.cpp:720-805,
+  // the same in dx12's); every backend here shares these bodies. The stub overrides them with Carbon's stub answers.
+
+  /** m_upscalingTechnique (Tr2UpscalingTechniqueAL*): the enabled technique, or null. */
+  _upscalingTechnique = null;
+
+  /** The info record GetUpscalingInfo rewrites on each call, so a caller asking every frame allocates nothing. */
+  _upscalingInfo = CreateUpscalingInfo();
+
+  /**
+   * Carbon: Tr2PrimaryRenderContextAL::EnableUpscaling (trinityal/dx11/Tr2PrimaryRenderContextDx11.cpp:720-747): drops
+   * the enabled technique, then enables the one asked for.
+   *
+   * @adapted the only technique a backend here offers is the render-scale technique (CjsRenderScaleUpscalingTechnique); any
+   *   other is refused as Carbon refuses one its platform lacks. The adapter is not taken.
+   * @param {number} technique A `UpscalingTechnique`.
+   * @param {number} setting A `UpscalingSetting`.
+   * @param {boolean} frameGeneration Whether frame generation is asked for.
+   * @returns {number} A `UpscalingResult`.
+   */
+  EnableUpscaling(technique, setting, frameGeneration)
+  {
+    this._upscalingTechnique = null;
+
+    if (technique === UpscalingTechnique.NONE) return UpscalingResult.OK;
+    if (technique !== UpscalingTechnique.CJS_RENDER_SCALE) return UpscalingResult.TECHNIQUE_NOT_SUPPORTED;
+
+    this._upscalingTechnique = new CjsRenderScaleUpscalingTechnique(this, setting, frameGeneration);
+    return UpscalingResult.OK;
+  }
+
+  /**
+   * Carbon: Tr2PrimaryRenderContextAL::GetUpscalingContext (trinityal/dx11/Tr2PrimaryRenderContextDx11.cpp:749-757).
+   *
+   * @param {number} upscalingContextId The context id.
+   * @returns {object|null} The context, or null.
+   */
+  GetUpscalingContext(upscalingContextId)
+  {
+    if (this._upscalingTechnique === null) return null;
+    return this._upscalingTechnique.GetContext(upscalingContextId);
+  }
+
+  /**
+   * Carbon: Tr2PrimaryRenderContextAL::CreateUpscalingContext (trinityal/dx11/Tr2PrimaryRenderContextDx11.cpp:759-767).
+   *
+   * @param {object} params The context params: displayWidth, displayHeight, sourceFormat, depthFormat, allowFramegen,
+   *   renderContext.
+   * @param {number} existingContext A context id to reuse, or `INVALID_UPSCALING_CONTEXT_ID`.
+   * @returns {object|null} The context, or null.
+   */
+  CreateUpscalingContext(params, existingContext)
+  {
+    if (this._upscalingTechnique === null) return null;
+    return this._upscalingTechnique.CreateContext(params, existingContext);
+  }
+
+  /**
+   * Carbon: Tr2PrimaryRenderContextAL::DeleteUpscalingContext (trinityal/dx11/Tr2PrimaryRenderContextDx11.cpp:770-778).
+   *
+   * @param {number} contextId The context id.
+   * @returns {void}
+   */
+  DeleteUpscalingContext(contextId)
+  {
+    if (this._upscalingTechnique === null) return;
+    this._upscalingTechnique.DeleteContext(contextId);
+  }
+
+  /**
+   * Carbon: Tr2PrimaryRenderContextAL::GetUpscalingSetup (trinityal/dx11/Tr2PrimaryRenderContextDx11.cpp:781-793).
+   *
+   * @adapted Carbon's four out-parameters become a returned record.
+   * @returns {{technique: number, setting: number, frameGeneration: boolean, temporal: boolean}} What is enabled.
+   */
+  GetUpscalingSetup()
+  {
+    if (this._upscalingTechnique === null)
+    {
+      return { technique: UpscalingTechnique.NONE, setting: UpscalingSetting.NATIVE, frameGeneration: false, temporal: false };
+    }
+    const state = this._upscalingTechnique.GetState();
+    return { technique: state.technique, setting: state.setting, frameGeneration: state.frameGeneration, temporal: this._upscalingTechnique.IsTemporal() };
+  }
+
+  /**
+   * Carbon: Tr2PrimaryRenderContextAL::GetUpscalingInfo (trinityal/dx11/Tr2PrimaryRenderContextDx11.cpp:795-812).
+   *
+   * @adapted Carbon returns a new value; this rewrites one record per render context and returns it, so a caller that
+   *   asks every frame allocates nothing. A caller keeps the values it needs, not the record.
+   * @param {number} upscalingContextId The context id.
+   * @returns {object} The context's upscaling info, or Carbon's defaults without a context.
+   */
+  GetUpscalingInfo(upscalingContextId)
+  {
+    const info = Object.assign(this._upscalingInfo, DEFAULT_UPSCALING_INFO);
+    const context = this.GetUpscalingContext(upscalingContextId);
+
+    if (context !== null)
+    {
+      info.temporal = this._upscalingTechnique.IsTemporal();
+      info.upscalingAmount = context.GetUpscalingAmount();
+      info.mipLevelBias = context.GetMipLevelBias(info.temporal);
+      info.hasSharpening = context.HasSharpening();
+      const jitter = context.GetJitter();
+      info.jitterX = jitter.x;
+      info.jitterY = jitter.y;
+      const render = context.GetRenderDimensions();
+      info.renderWidth = render.width;
+      info.renderHeight = render.height;
+      const display = context.GetDisplayDimensions();
+      info.displayWidth = display.width;
+      info.displayHeight = display.height;
+      const state = this._upscalingTechnique.GetState();
+      info.technique = state.technique;
+      info.setting = state.setting;
+      info.frameGeneration = state.frameGeneration;
+    }
+    return info;
+  }
+
+  /**
+   * Ours: resamples a texture into another of a different size with linear filtering, for the render-scale
+   * technique's dispatch (CjsRenderScaleUpscalingContext.Dispatch). Each backend overrides it.
+   *
+   * @abstract
+   * @param {object} _source The `Tr2TextureAL` to read, at the render size.
+   * @param {object} _destination The `Tr2TextureAL` to write, at the display size, a render target.
+   * @returns {void}
+   */
+  @meta.abstract
+  ResampleTexture(_source, _destination)
+  {
+  }
+
 }
 
 meta.define("Tr2RenderContextAL")(Tr2RenderContextAL);
