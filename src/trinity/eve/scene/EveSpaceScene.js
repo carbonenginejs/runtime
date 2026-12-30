@@ -5347,6 +5347,28 @@ export class EveSpaceScene extends ITr2Scene
   }
 
   /**
+   * Carbon EveSpaceScene::ApplyUpscalingToPerFrameData (cpp:843-856): after the upscale, both per-frame blocks'
+   * TargetResolution and ViewportSize become the display size, and both blocks are uploaded and bound again.
+   *
+   * @implemented
+   * @param {number} width The display width.
+   * @param {number} height The display height.
+   * @param {Tr2RenderContext} renderContext The context to bind on.
+   * @returns {void}
+   * @carbon
+   */
+  ApplyUpscalingToPerFrameData(width, height, renderContext)
+  {
+    PER_FRAME_VEC2[0] = width;
+    PER_FRAME_VEC2[1] = height;
+    this._perFrameVS.Set("TargetResolution", PER_FRAME_VEC2);
+    this._perFrameVS.Set("ViewportSize", PER_FRAME_VEC2);
+    this._perFramePS.Set("TargetResolution", PER_FRAME_VEC2);
+    this._perFramePS.Set("ViewportSize", PER_FRAME_VEC2);
+    this.ApplyPerFrameData(renderContext);
+  }
+
+  /**
    * Carbon EveSpaceScene::ApplyPerFrameData (cpp:858-868): uploads and binds
    * both per-frame blocks. The VERTEX block is bound for every non-pixel
    * stage the backend has - vertex always, compute, geometry, hull and domain

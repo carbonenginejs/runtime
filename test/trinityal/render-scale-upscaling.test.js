@@ -4,6 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { CjsRenderScaleUpscalingContext, ConvertDisplaySizeToRenderSize, Tr2RenderContextAL } from "../../npm/dist/trinityal/index.js";
 import { INVALID_UPSCALING_CONTEXT_ID, UpscalingResult, UpscalingSetting, UpscalingTechnique } from "../../npm/dist/trinityal/consts/index.js";
+import { EveSpaceScene } from "../../npm/dist/trinity/index.js";
 
 /** A render context that records resamples, with the primary context's upscaling bodies. */
 class RecordingContext extends Tr2RenderContextAL
@@ -95,4 +96,19 @@ test("a technique the backends lack is refused, and NONE leaves no technique", (
   assert.equal(al.GetUpscalingSetup().technique, UpscalingTechnique.NONE);
   assert.equal(al.EnableUpscaling(UpscalingTechnique.NONE, UpscalingSetting.NATIVE, false), UpscalingResult.OK);
   assert.equal(al.CreateUpscalingContext(params(al), INVALID_UPSCALING_CONTEXT_ID), null);
+});
+
+test("EveSpaceScene.ApplyUpscalingToPerFrameData puts the display size in both per-frame blocks and binds them", t =>
+{
+  const scene = new EveSpaceScene();
+  const apply = t.mock.method(scene, "ApplyPerFrameData", () => {});
+  const context = {};
+  scene.ApplyUpscalingToPerFrameData(1536, 768, context);
+  for (const block of [ scene.GetPerFrameVSData(), scene.GetPerFramePSData() ])
+  {
+    assert.deepEqual(Array.from(block.Get("TargetResolution")), [ 1536, 768 ]);
+    assert.deepEqual(Array.from(block.Get("ViewportSize")), [ 1536, 768 ]);
+  }
+  assert.equal(apply.mock.callCount(), 1);
+  assert.equal(apply.mock.calls[0].arguments[0], context);
 });
