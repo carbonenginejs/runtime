@@ -199,9 +199,12 @@ const desManClaims = blue.scheduler.AddClaims(blue.desMan, 5000, 10000);
 registerSetting(desManClaims, "maxWait", { name: "desManClaimsMaxWait", category: SettingCategory.RESOURCES }, false);
 registerSetting(desManClaims, "maxWaiting", { name: "desManClaimsMaxWaiting", category: SettingCategory.RESOURCES }, false);
 
-// resMan's main-queue slice, Carbon's 5 ms (BlueResMan.cpp:78), is the scheduler's: written at each frame start.
+// RecordUse charges resMan's first slice, the main queue. Each LoadObject reader has its own yield interval.
+// Carbon defaults both to 5 ms (BlueResMan.cpp:73,78). The scheduler writes them in seconds at frame start.
 registerSetting(blue.scheduler.AddManager(blue.resMan, "_mainThreadTimeSlice", 5, 1000), "slice",
   { name: "resManMainThreadTimeSlice", category: SettingCategory.RESOURCES }, false);
+registerSetting(blue.scheduler.AddManager(blue.resMan, "_loadObjectTimeSlice", 5, 1000), "slice",
+  { name: "resManLoadObjectTimeSlice", category: SettingCategory.RESOURCES }, false);
 
 // resMan's byte caches housekeep each frame, as Carbon's MotherLode does on its own tick (MotherLode.cpp:320-323), and
 // its file watch runs each frame. Its inactivity sweep runs every resManPurgeInterval milliseconds of its purge clock.

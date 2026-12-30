@@ -385,10 +385,30 @@ export class BlueResMan extends IBlueResMan
   _loadingThreadCount = 6;
 
   /**
-   * `m_loadObjectTimeSlice( 0.005f )` (BlueResMan.cpp:73) [READWRITE]: the seconds a LoadObject build runs before it
-   * yields and goes on in a later frame; each build's reader takes it (`SetTimeSlice`, BlueResMan.cpp:780).
+   * Seconds a LoadObject reader may run before yielding (BlueResMan.cpp:73,781, BlueResMan_Blue.cpp:100-104).
+   *
+   * @adapted the scheduler converts resManLoadObjectTimeSlice from milliseconds to seconds at frame start
+   * @returns {number} Seconds.
    */
-  loadObjectTimeSlice = 0.005;
+  get loadObjectTimeSlice()
+  {
+    return this._loadObjectTimeSlice;
+  }
+
+  /**
+   * Changes the reader slice immediately and keeps it for subsequent frames.
+   *
+   * @adapted the scheduler stores the slice in milliseconds
+   * @param {number} value Seconds.
+   */
+  set loadObjectTimeSlice(value)
+  {
+    setSettingValue("resManLoadObjectTimeSlice", value * 1000);
+    this._loadObjectTimeSlice = value;
+  }
+
+  /** Carbon's m_loadObjectTimeSlice starts at 0.005 seconds (BlueResMan.cpp:73). */
+  _loadObjectTimeSlice = 0.005;
 
   /**
    * `m_backgroundLoadMemoryBudget( 256*1024*1024 )` (BlueResMan.cpp:76) [READWRITE]: the bytes background loads may

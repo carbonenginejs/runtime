@@ -143,10 +143,38 @@ test("LoadObject's init flag sets a reader builder's initialization per call, ea
     resMan.LoadObject("res:/data/join.reader", LDOBJ_DONT_INITIALIZE)
   ]);
   assert.deepEqual(joined.map(object => object.initialized), [ false, true, false ], "callers sharing one load each build with their own flag");
-  // BlueResMan.cpp:780: the reader yields on resMan's loadObjectTimeSlice.
+});
+
+test("the scheduler supplies the LoadObject slice in seconds to a cached reader", async t =>
+{
+  const resMan = blue.resMan, setting = "resManLoadObjectTimeSlice";
+  const before = blue.settings.GetValue(setting);
+  t.after(() =>
+  {
+    blue.settings.SetValue(setting, before);
+    blue.scheduler.Tick();
+  });
+
+  const path = "res:/data/slice.reader";
+  const options = { source: { Read() { return new Uint8Array([ 1 ]); } } };
+  CjsLoadingObject.registerObjectBuilder("reader", () => new InitRecordingReader());
+  assert.equal(blue.settings.GetDefault(setting), 5);
+  await resMan.LoadObject(path, LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE, options);
+  const reader = objectLoad(resMan, path);
+  assert.equal(reader.timeSlice, 0.005);
+
+  blue.settings.SetValues({ resources: { resManLoadObjectTimeSlice: 12 } });
+  blue.scheduler.Tick();
+  await resMan.LoadObject(path, LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE, options);
+  assert.equal(reader.timeSlice, 0.012);
+  assert.equal(resMan.mainThreadTimeSlice, 0.005, "the prepare queue keeps its own slice");
+
   resMan.loadObjectTimeSlice = 0.25;
-  await resMan.LoadObject(path);
-  assert.equal(objectLoad(resMan, path).timeSlice, 0.25);
+  assert.equal(resMan.loadObjectTimeSlice, 0.25, "direct writes take effect before the next tick");
+  assert.equal(blue.settings.GetValue(setting), 250);
+  blue.scheduler.Tick();
+  await resMan.LoadObject(path, LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE, options);
+  assert.equal(reader.timeSlice, 0.25);
 });
 
 test("a builder that is not a reader builds as it is, whatever the flag", async () =>
