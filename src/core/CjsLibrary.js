@@ -140,7 +140,9 @@ export class CjsLibrary
    * Every other key is a setting, as `blue.settings.SetValues` takes them: a category holding `{ <name>: value }`, or
    * a name directly.
    *
-   * @adapted Browser backend selection and the browser's configuration precede Carbon-shaped Blue startup.
+   * @adapted Browser backend selection and the browser's configuration precede Carbon-shaped Blue startup. The
+   *   backend creates the device, not TriDevice's ChangeDevice or CreateSimpleDevice, so the upscaling technique
+   *   those enable first (TriDevice.cpp:274, :374) is enabled here, once the device and render context exist.
    * @param {object} [options={}] The library section and the settings.
    * @param {object} [options.library={}] Configuration sections over `DefaultConfiguration`, and the backend inputs.
    * @param {object|null} [options.library.canvas=null] The page canvas; none selects GPU-free.
@@ -173,6 +175,7 @@ export class CjsLibrary
     // that set up the device tells it (TriDevice::SetPresentation, TriDevice.cpp:669-685).
     const device = new TriDevice();
     device.SetPresentation(0, this.backend.presentParameters);
+    device.CreateUpscalingTechnique(device.adapter);
     trinity.SetDevice(device);
 
     await this.sof.Initialize();

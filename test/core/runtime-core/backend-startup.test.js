@@ -9,6 +9,7 @@ import { CjsWebgpuDevice } from "../../../npm/dist/trinityal/webgpu/CjsWebgpuDev
 import { blue, BlueResMan, BluePaths, BlueOS } from "../../../npm/dist/blue/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/stub/Tr2RenderContextALStub/Tr2RenderContextALStub.js";
 import { Tny } from "../../../npm/dist/wrap/services/Tny.js";
+import { UpscalingTechnique } from "../../../npm/dist/trinityal/consts/upscaling.js";
 import { registerSetting, SettingCategory } from "../../../npm/dist/blue/exposure/meta.js";
 import { GetEffectPathDefaults } from "../../../npm/dist/trinity/shader/effectPath.js";
 import { Tr2EffectRes } from "../../../npm/dist/trinity/shader/Tr2EffectRes.js";
@@ -82,6 +83,18 @@ test("Initialize automatically realizes the live stub without any graphics API a
     assert.equal(destroy.mock.callCount(), 1, "Shutdown releases the backend's AL");
     assert.equal(library.backend.al, null);
     assert.equal(library.backend.GetDecision().committed, false);
+});
+
+test("Initialize enables the device's upscaling technique on the backend's render context", async t =>
+{
+    gpuHost(t, null);
+    const enable = t.mock.method(Tr2RenderContextALStub.prototype, "EnableUpscaling");
+    const library = cjs;
+    t.after(() => library.Shutdown());
+    await initialize(library, services());
+    assert.equal(enable.mock.callCount(), 1);
+    assert.equal(enable.mock.calls[0].this, library.backend.al);
+    assert.equal(enable.mock.calls[0].arguments[0], UpscalingTechnique.CJS_RENDER_SCALE);
 });
 
 test("Initialize awaits backend selection before publishing completion", async t =>
