@@ -201,25 +201,11 @@ export class GraphUpdater
    */
   _definitions = new Map();
 
-  /** The reader's budget in seconds, refreshed when a yielding walk starts. */
+  /** Slice checks follow BlackReader.cpp:424-433. Reset after resumption to exclude time waiting in the queue. */
   _timeSlice = 0.005;
 
   /** @type {?BeTimer} Null for synchronous walks, including CopyTo. */
   _timeSinceYield = null;
-
-  /**
-   * Give the queue a turn after the budget is spent. Time waiting in the queue belongs to neither slice.
-   * Modelled on: BlackReader::ReadMembers (blue/src/BlackReader.cpp:424-433).
-   * @returns {Generator<undefined, void>} The pause, if due.
-   */
-  *_CheckTimeSlice()
-  {
-    if (this._timeSinceYield.GetSeconds() > this._timeSlice)
-    {
-      yield;
-      this._timeSinceYield.Reset();
-    }
-  }
 
   /**
    * Ours: an object's values: every persisted member of the mask's rows, defaults included unless `skipDefaults`,
@@ -797,8 +783,20 @@ export class GraphUpdater
     {
       const entry = rows[i];
       if (!Object.hasOwn(values, entry.name)) continue;
-      if (this._timeSinceYield !== null) yield* this._CheckTimeSlice();
-      if (!(yield* this._UpdateMember(dest, entry, values[entry.name], undefined, undefined, createdOwner))) continue;
+      if (this._timeSinceYield !== null && this._timeSinceYield.GetSeconds() > this._timeSlice)
+      {
+        yield;
+        this._timeSinceYield.Reset();
+      }
+      // Only an object edge can suspend the walk. Scalar and array values need no generator.
+      const type = entry.type;
+      const edge = type === VARTYPE.IROOTPTR || type === VARTYPE.IROOTWEAKREF || type === VARTYPE.RAWSTRUCT
+        || (type === VARTYPE.IROOT && entry.wrapped === null)
+        || ((type === VARTYPE.STD_VECTOR || type === VARTYPE.VALUES) && GraphUpdater._HoldsObjects(entry.item));
+      const updated = edge
+        ? yield* this._UpdateObjectMember(dest, entry, values[entry.name], createdOwner)
+        : this._UpdateMember(dest, entry, values[entry.name]);
+      if (!updated) continue;
       changed = true;
       if (!notify || !selection.notify.has(entry.key)) continue;
       if (keys === null) keys = [entry.key];
@@ -896,46 +894,58 @@ export class GraphUpdater
   }
 
   /**
-   * Ours: one member from its values, by its type as `_WriteMember` writes it: a value converted and stored when it
-   * differs, an embedded object updated in place, a pointer matched or made, a list or structure list updated
-   * through its own doors. CHARARRAY, which the writer cannot write, is not read; a PYOBJECTPTR member throws through
-   * its variable.
-   *
-   * Carbon's Copier compares the member's bytes and copies them (Copier.cpp:165-188); a value here is converted by
-   * its row's `ConvertFromValues`, a binary block's by its member's own variable (`options.storage`), and compared with what is held exactly, as memcmp compares the stored bytes, never
-   * within `AreEqual`'s tolerance, which is the writers' (BlueMemberIterator::IsEqual, BlueMemberIterator.cpp:143-148).
-   * So a float member holding a default its class wrote as a JavaScript double, such as 0.01, takes the float Carbon
-   * stores. Our containers of values and a wrapped member, whose `AreEqual` never answers equal, are compared by their
-   * values.
-   *
-   * @adapted JavaScript values retain the declaring owner and creation fact; held lists edit items while creation and copying retain population.
-   * @adapted An embedded member refuses null, a `_delete`, and an object's values whose `_guid` is not its own: values never release or replace an embed.
+   * Ours: store a changed value using the member's variable.
+   * Compare after conversion to the storage type, using exact equality as in Copier.cpp:165-188.
+   * @adapted Value containers and wrapped members compare their converted values. CHARARRAY has no writer.
    * @param {object} object The object.
    * @param {import("./VarEntry.js").VarEntry} entry The row.
    * @param {*} value The member's values.
-   * @param {object} [holder=beMapMemberOffset(object, entry)] What holds the member: the object, or an element row's
-   *   array.
-   * @param {string|number} [slot=entry.slot] The member's place in its holder.
-   * @param {boolean} [createdOwner=false] Whether this list belongs to a newly made object or its embedded storage.
-   * @returns {Generator<undefined, boolean>} Whether the member changed.
-   * @throws {TypeError} When the row's variable refuses the value, or the values release or replace an embedded member.
+   * @returns {boolean} Whether the member changed.
    */
-  *_UpdateMember(object, entry, value, holder = beMapMemberOffset(object, entry), slot = entry.slot, createdOwner = false)
+  _UpdateMember(object, entry, value)
   {
+    const holder = beMapMemberOffset(object, entry);
+    const slot = entry.slot;
+    const current = holder[slot];
+    if (entry.type === VARTYPE.CHARARRAY) return false;
+    if (entry.type === VARTYPE.STD_VECTOR || entry.type === VARTYPE.VALUES || entry.type === VARTYPE.IROOT)
+      return this._UpdateByValues(entry, holder, slot, current, value);
+
+    // A binary block's values are its member's storage type, taken by the member's own variable. Departure
+    // (Copier.cpp:164-175; Carbon known defect CE-298): Carbon's Copier skips a BINARYBLOCK row (mSize 0); ours
+    // copies it so.
+    const variable = entry.type === VARTYPE.BINARYBLOCK ? entry.options.storage : entry.variable;
+    let scratch = this._scratch.get(entry);
+    if (scratch === undefined) this._scratch.set(entry, scratch = {});
+    if (!this._ConvertFrom(variable, entry, scratch, slot, value)) throw new TypeError(`GraphUpdater: ${entry.name} refuses ${value}`);
+    if (GraphUpdater._SameValues(current, scratch[slot])) return false;
+    this._ConvertFrom(variable, entry, holder, slot, value);
+    return true;
+  }
+
+  /**
+   * Apply a pointer, an embedded object or an object collection in member order (Copier.cpp:150-188).
+   * @adapted A live list edits items while creation and copying retain population. An embedded object stays in place.
+   * @param {object} object The object.
+   * @param {import("./VarEntry.js").VarEntry} entry The row.
+   * @param {*} value The member's values.
+   * @param {boolean} createdOwner Whether the owner is new.
+   * @returns {Generator<undefined, boolean>} Whether the member changed.
+   */
+  *_UpdateObjectMember(object, entry, value, createdOwner)
+  {
+    const holder = beMapMemberOffset(object, entry);
+    const slot = entry.slot;
     const current = holder[slot];
     switch (entry.type)
     {
-      case VARTYPE.CHARARRAY:
-        return false;
       case VARTYPE.IROOTPTR: case VARTYPE.IROOTWEAKREF:
         return this._Store(object, entry, holder, slot, current, yield* this._UpdateObject(current ?? null, value, value, entry.edgeType, entry.key));
       case VARTYPE.RAWSTRUCT:
         return yield* this._CopyToInternal(current, value, false, createdOwner);
       case VARTYPE.STD_VECTOR: case VARTYPE.VALUES:
-        if (GraphUpdater._HoldsObjects(entry.item)) return yield* this._UpdateObjectArray(object, holder, slot, current, value, entry, createdOwner);
-        return this._UpdateByValues(entry, holder, slot, current, value);
+        return yield* this._UpdateObjectArray(object, holder, slot, current, value, entry, createdOwner);
       case VARTYPE.IROOT:
-        if (entry.wrapped !== null) return this._UpdateByValues(entry, holder, slot, current, value);
         // ConvertFromPython<IROOT> refuses None (BlueVariable.cpp:318-327): an embedded member stays with its owner.
         if (value === null || value._delete === true) throw new TypeError(`GraphUpdater: ${entry.key} is embedded and cannot be released`);
         // Carbon's embedded Copy<IROOT> recurses through the copier, including the container's AssignTo.
@@ -952,19 +962,6 @@ export class GraphUpdater
         if (Object.hasOwn(value, "_guid") && !this._Matches(current, value))
           throw new TypeError(`GraphUpdater: ${entry.key} is embedded and cannot be replaced`);
         return yield* this._CopyToInternal(current, value, false, createdOwner);
-      default:
-      {
-        // A binary block's values are its member's storage type, taken by the member's own variable. Departure
-        // (Copier.cpp:164-175; Carbon known defect CE-298): Carbon's Copier skips a BINARYBLOCK row (mSize 0); ours
-        // copies it so.
-        const variable = entry.type === VARTYPE.BINARYBLOCK ? entry.options.storage : entry.variable;
-        let scratch = this._scratch.get(entry);
-        if (scratch === undefined) this._scratch.set(entry, scratch = {});
-        if (!this._ConvertFrom(variable, entry, scratch, slot, value)) throw new TypeError(`GraphUpdater: ${entry.name} refuses ${value}`);
-        if (GraphUpdater._SameValues(current, scratch[slot])) return false;
-        this._ConvertFrom(variable, entry, holder, slot, value);
-        return true;
-      }
     }
   }
 
@@ -1021,7 +1018,11 @@ export class GraphUpdater
    */
   *_IndexValues(values)
   {
-    if (this._timeSinceYield !== null) yield* this._CheckTimeSlice();
+    if (this._timeSinceYield !== null && this._timeSinceYield.GetSeconds() > this._timeSlice)
+    {
+      yield;
+      this._timeSinceYield.Reset();
+    }
     // A live object is not walked: it is stored as given, and its references are not definitions. A value that is
     // not an object is passed over before the call, and an array is walked in place.
     if (Array.isArray(values))
@@ -1267,7 +1268,11 @@ export class GraphUpdater
     const next = [];
     for (let i = 0; i < values.length; i++)
     {
-      if (this._timeSinceYield !== null) yield* this._CheckTimeSlice();
+      if (this._timeSinceYield !== null && this._timeSinceYield.GetSeconds() > this._timeSlice)
+      {
+        yield;
+        this._timeSinceYield.Reset();
+      }
       const value = this._ResolveValues(values[i]);
       const guid = GraphUpdater._ItemGuid(values[i], value);
       let held = null;
@@ -1382,7 +1387,11 @@ export class GraphUpdater
     let changed = false;
     for (let i = 0; i < values.length; i++)
     {
-      if (this._timeSinceYield !== null) yield* this._CheckTimeSlice();
+      if (this._timeSinceYield !== null && this._timeSinceYield.GetSeconds() > this._timeSlice)
+      {
+        yield;
+        this._timeSinceYield.Reset();
+      }
       const value = this._ResolveValues(values[i]);
       const guid = GraphUpdater._ItemGuid(values[i], value);
       if (guid !== undefined)
