@@ -1315,8 +1315,8 @@ export class BlueResMan extends IBlueResMan
    * done.
    *
    * @adapted Carbon blocks; here each pass pumps both queues as `Update` does
-   *   (its statistics included) and then yields, since a load's slot frees only
-   *   when its fetch settles. Paused queues stay paused, and `Wait` waits for
+   *   (its statistics included). Even initially empty queues need a turn so
+   *   chained promise handlers can publish more work. Paused queues stay paused, and `Wait` waits for
    *   them. With `pump: false` it only checks the count between yields, leaving
    *   the pumping to whoever ticks the manager.
    * @param {CjsResManWaitOptions} [options={}] Pumping and cooperative-yield controls.
@@ -1349,9 +1349,8 @@ export class BlueResMan extends IBlueResMan
       {
         if (this.GetPendingLoads() + this.GetPendingPrepares() === 0)
         {
-          // Even a manual Update immediately before Wait can have resolved Ready.
-          // Let its LoadObject callers publish their steps before confirming the queues are empty.
-          await Promise.resolve();
+          // A manual Update may already have resolved Ready. Let dependent loads queue their next step.
+          await yieldQueue();
           if (this.GetPendingLoads() + this.GetPendingPrepares() === 0) return this;
         }
         if (options.pump !== false)

@@ -261,6 +261,48 @@ test("Wait after manually pumping the final prepare sees the reader it wakes", a
   assert.equal(counter.objects, 1);
 });
 
+test("Wait lets a loader start its next object through nested async helpers", async t =>
+{
+  const { resMan, counter } = builderManager();
+  const path = "res:/data/follow.obj";
+  await resMan.LoadObject(path);
+  HoldFrameLoop(t);
+  resMan._mainThreadTimeSlice = 0;
+  async function read()
+  {
+    return await resMan.LoadObject(path);
+  }
+  async function load()
+  {
+    await read();
+    return resMan.LoadObject(path);
+  }
+  const request = load();
+  // Finish the first step just before Wait sees two empty queues.
+  resMan.Update();
+  assert.equal(resMan.GetPendingPrepares(), 0);
+  await resMan.Wait();
+  assert.equal(counter.objects, 3);
+  assert.equal(resMan.GetPendingPrepares(), 0);
+  await request;
+});
+
+test("Wait confirms an empty queue after a synchronous custom yield", async t =>
+{
+  HoldFrameLoop(t);
+  const { resMan } = builderManager();
+  let prepared = false;
+  resMan.AddToQueue(BlueResManQueue.BRMQ_MAIN, () =>
+  {
+    Promise.resolve().then(() => {}).then(() =>
+    {
+      resMan.AddToQueue(BlueResManQueue.BRMQ_MAIN, () => { prepared = true; });
+    });
+  });
+  await resMan.Wait({ yield: () => 0 });
+  assert.equal(prepared, true);
+});
+
 test("ReloadObject reads a cached builder's file again, and later loads build from the new builder", async () =>
 {
   const { resMan, counter } = builderManager();
