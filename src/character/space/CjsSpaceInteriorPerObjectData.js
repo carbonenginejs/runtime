@@ -4,7 +4,6 @@ import { ShaderType } from "#consts/render-context";
 import { Tr2PerObjectData } from "../../trinity/core/rawData/perObjectData/Tr2PerObjectData.js";
 import { Tr2RenderUtils } from "../../trinity/core/Tr2RenderUtils.js";
 import { PER_OBJECT_PS } from "../../trinity/core/Tr2Renderer.js";
-import { TR2_MAX_BONES_PER_MESHAREA } from "../trinity/trinityCore/Tr2PerObjectDataSkinned.js";
 
 /**
  * The per-object data of a character drawn in a space scene: its world transform and joint palette for this frame and
@@ -13,9 +12,9 @@ import { TR2_MAX_BONES_PER_MESHAREA } from "../trinity/trinityCore/Tr2PerObjectD
  * the joints it uses into a `CjsSpaceInteriorPerAreaData`, which asks this object for the world transforms, as
  * Carbon's skinned area asks its object (Tr2PerObjectData.cpp:147-182).
  *
- * The vertex block is `CharacterSkinnedObjectDataVS`, 427 registers: joints from register 0, the world transform at
- * 207, registers 211-215 kept from Carbon's WorldPos and mirror matrix, of which 211 holds a cloth area's bone ring
- * offsets (`CjsSpaceInteriorPerAreaData.SetBoneOffsets`), last frame's joints from 216 and its world transform at 423.
+ * The vertex block is `CharacterSkinnedObjectDataVS`, 475 registers: joints from register 0, the world transform at
+ * 231, registers 235-239 kept from Carbon's WorldPos and mirror matrix, of which 235 holds a cloth area's bone ring
+ * offsets (`CjsSpaceInteriorPerAreaData.SetBoneOffsets`), last frame's joints from 240 and its world transform at 471.
  * The last frame's pair feeds the velocity map.
  *
  * Its renderable advances it once per update, so the depth, opaque, transparent and pick passes of a frame see the
@@ -31,19 +30,22 @@ import { TR2_MAX_BONES_PER_MESHAREA } from "../trinity/trinityCore/Tr2PerObjectD
 })
 export class CjsSpaceInteriorPerObjectData extends Tr2PerObjectData
 {
-  /** Float offset of the world transform in the vertex block, register 207. */
-  static WORLD = TR2_MAX_BONES_PER_MESHAREA * 12;
+  /** Capacity of one custom character area, matching CharacterSkinnedObjectDataVS. Carbon areas retain 69. */
+  static MAX_JOINTS = 77;
 
-  /** Float offset of the bone ring offsets in the vertex block, register 211 (`_reserved[0]`): this frame's, last frame's and the joint count. */
+  /** Float offset of the world transform in the vertex block, register 231. */
+  static WORLD = CjsSpaceInteriorPerObjectData.MAX_JOINTS * 12;
+
+  /** Float offset of the bone ring offsets in the vertex block, register 235 (`_reserved[0]`): this frame's, last frame's and the joint count. */
   static BONE_OFFSETS = CjsSpaceInteriorPerObjectData.WORLD + 16;
 
-  /** Float offset of last frame's joints in the vertex block, register 216. */
-  static JOINTS_LAST = (TR2_MAX_BONES_PER_MESHAREA * 3 + 9) * 4;
+  /** Float offset of last frame's joints in the vertex block, register 240. */
+  static JOINTS_LAST = CjsSpaceInteriorPerObjectData.BONE_OFFSETS + 5 * 4;
 
-  /** Float offset of last frame's world transform in the vertex block, register 423. */
-  static WORLD_LAST = CjsSpaceInteriorPerObjectData.JOINTS_LAST + TR2_MAX_BONES_PER_MESHAREA * 12;
+  /** Float offset of last frame's world transform in the vertex block, register 471. */
+  static WORLD_LAST = CjsSpaceInteriorPerObjectData.JOINTS_LAST + CjsSpaceInteriorPerObjectData.MAX_JOINTS * 12;
 
-  /** The vertex block's size in floats, 427 registers. */
+  /** The vertex block's size in floats, 475 registers. */
   static VERTEX_FLOATS = CjsSpaceInteriorPerObjectData.WORLD_LAST + 16;
 
   /** This frame's world transform: the holder's world times the character's skinning transform. */

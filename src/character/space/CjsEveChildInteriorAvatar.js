@@ -26,7 +26,6 @@ import { Tr2RenderContext_GetMainThreadRenderContext } from "../../trinity/core/
 import { CreateLodAllocations } from "../../trinity/core/mesh/TriGeometryResAllocations.js";
 import { TriRenderBatchAccumulator } from "../../trinity/core/batch/TriRenderBatch/TriRenderBatchAccumulator.js";
 import { Tr2RenderBatch } from "../../trinity/core/batch/TriRenderBatch/Tr2RenderBatch.js";
-import { TR2_MAX_BONES_PER_MESHAREA } from "../trinity/trinityCore/Tr2PerObjectDataSkinned.js";
 import { CjsSpaceInteriorPerAreaData } from "./CjsSpaceInteriorPerAreaData.js";
 import { CjsSpaceInteriorPerObjectData } from "./CjsSpaceInteriorPerObjectData.js";
 import { Tr2IntSkinnedObject } from "../trinity/interior/Tr2IntSkinnedObject.js";
@@ -432,7 +431,7 @@ export class CjsEveChildInteriorAvatar extends EveSpaceObjectChild
         // Asked before the area is filled, so an area the list leaves out costs no joint copy.
         if (techniques !== null && !CjsEveChildInteriorAvatar._HasTechniques(effect, techniques)) continue;
         const count = area.GetJointCount();
-        if (count > TR2_MAX_BONES_PER_MESHAREA) continue;
+        if (!CjsSpaceInteriorPerObjectData.fitsBoneBlock(count, CjsSpaceInteriorPerObjectData.MAX_JOINTS, "CjsEveChildInteriorAvatar")) continue;
 
         let data = this._areaData.get(area);
         if (data === undefined) this._areaData.set(area, data = new CjsSpaceInteriorPerAreaData());

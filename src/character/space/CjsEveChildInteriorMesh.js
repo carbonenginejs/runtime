@@ -5,7 +5,6 @@ import { EveChildMesh } from "../../trinity/eve/child/EveChildMesh.js";
 import { Tr2RenderContext_GetMainThreadRenderContext } from "../../trinity/core/context/Tr2RenderContext.js";
 import { CreateLodAllocations } from "../../trinity/core/mesh/TriGeometryResAllocations.js";
 import { Tr2RenderBatch } from "../../trinity/core/batch/TriRenderBatch/Tr2RenderBatch.js";
-import { TR2_MAX_BONES_PER_MESHAREA } from "../trinity/trinityCore/Tr2PerObjectDataSkinned.js";
 import { CjsSpaceInteriorPerAreaData } from "./CjsSpaceInteriorPerAreaData.js";
 import { CjsSpaceInteriorPerObjectData } from "./CjsSpaceInteriorPerObjectData.js";
 
@@ -176,7 +175,7 @@ export class CjsEveChildInteriorMesh extends EveChildMesh
       const area = areas[index], effect = area.GetMaterialInterface();
       if (!area.GetDisplay() || !effect) continue;
       const count = area.GetJointCount();
-      if (count > TR2_MAX_BONES_PER_MESHAREA) continue;
+      if (!CjsSpaceInteriorPerObjectData.fitsBoneBlock(count, CjsSpaceInteriorPerObjectData.MAX_JOINTS, "CjsEveChildInteriorMesh")) continue;
 
       let data = this._interiorAreaData.get(area);
       if (data === undefined) this._interiorAreaData.set(area, data = new CjsSpaceInteriorPerAreaData());

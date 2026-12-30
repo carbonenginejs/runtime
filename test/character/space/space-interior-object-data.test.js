@@ -1,5 +1,5 @@
 // The space per-object data a CjsEveChildInteriorAvatar draws its character with: the V5 character entries'
-// 427-register vertex block (joints from register 0, world at 207, last frame's joints from 216 and world at 423) and
+// 475-register vertex block (joints from register 0, world at 231, last frame's joints from 240 and world at 471) and
 // their SH pixel block. The holder advances it once a frame; each area copies its joints of both frames through its
 // own joint mapping.
 //
@@ -75,7 +75,7 @@ test("the world transform is the holder's times the dynamic's skinning transform
     assert.ok(vec3.distance(head, [ 100, 1.8, -50.5 ]) < 1e-5, "the skinning offset under the holder's rotation and translation");
 
     const { floats } = Upload(Collect(renderable, OPAQUE)[0], VS_BIT);
-    assert.deepEqual(Array.from(floats(VS).subarray(WORLD, WORLD + 16)), Array.from(new Float32Array(first)), "world at register 207");
+    assert.deepEqual(Array.from(floats(VS).subarray(WORLD, WORLD + 16)), Array.from(new Float32Array(first)), "world at register 231");
     assert.deepEqual(Array.from(floats(VS).subarray(WORLD_LAST, WORLD_LAST + 16)), Array.from(new Float32Array(first)),
         "the first frame's last world is its own");
 
@@ -83,7 +83,7 @@ test("the world transform is the holder's times the dynamic's skinning transform
     renderable.UpdateSyncronous(null, { localToWorldTransform: moved });
     const second = Upload(Collect(renderable, OPAQUE)[0], VS_BIT).floats(VS);
     assert.deepEqual(Array.from(second.subarray(WORLD, WORLD + 16)), Array.from(new Float32Array(mat4.multiply(mat4.create(), moved, skinning))));
-    assert.deepEqual(Array.from(second.subarray(WORLD_LAST, WORLD_LAST + 16)), Array.from(new Float32Array(first)), "last world at register 423");
+    assert.deepEqual(Array.from(second.subarray(WORLD_LAST, WORLD_LAST + 16)), Array.from(new Float32Array(first)), "last world at register 471");
 
     const eye = Tr2Renderer.GetViewPosition();
     const distance = Math.hypot(eye[0] - 110.5, eye[1] - Math.fround(1.8), eye[2] + 50);
@@ -104,7 +104,7 @@ test("the palette is copied each frame; a new rig starts both frames from its ow
     palette.set(Palette(2, 100)); // the animator rewrites its palette in place
     renderable.UpdateSyncronous(null, { localToWorldTransform: mat4.create() });
     assert.deepEqual(joints(Upload(Collect(renderable, OPAQUE)[0], VS_BIT).floats(VS)), [ Array.from(Palette(2, 100)), Array.from(Palette(2, 0)) ],
-        "this frame's joints from register 0, last frame's from 216");
+        "this frame's joints from register 0, last frame's from 240");
 
     dynamic.palette = Palette(2, 500); // a rig swap mid-motion replaces the palette
     renderable.UpdateSyncronous(null, { localToWorldTransform: mat4.create() });
@@ -165,7 +165,7 @@ test("each area copies its own joints through its own mapping, both frames; an u
     for (const [ batch, mapping ] of [ [ batches[0], [ 2, 0 ] ], [ batches[1], [ 1, 2, 0xffffffff ] ] ])
     {
         const floats = Upload(batch, VS_BIT).floats(VS);
-        assert.equal(floats.length, VERTEX_FLOATS, "427 registers");
+        assert.equal(floats.length, VERTEX_FLOATS, "475 registers");
         mapping.forEach((ix, j) =>
         {
             assert.deepEqual(Array.from(floats.subarray(j * 12, j * 12 + 12)), joint(1000, ix), `${batch.shader.label} joint ${j}, this frame`);
@@ -222,4 +222,26 @@ test("no per-object data while the dynamic shows no model or is hidden", () =>
     dynamic.DoDisplay = () => true;
     dynamic.visualModel = null;
     assert.equal(renderable.GetPerObjectData(null), null);
+});
+
+test("the custom area admits 77 joints in both frames and refuses the 78th", () =>
+{
+    assert.equal(CjsSpaceInteriorPerObjectData.MAX_JOINTS, 77);
+    assert.deepEqual([ WORLD, CjsSpaceInteriorPerObjectData.BONE_OFFSETS, JOINTS_LAST, WORLD_LAST, VERTEX_FLOATS ],
+        [ 231 * 4, 235 * 4, 240 * 4, 471 * 4, 475 * 4 ]);
+    const mapping = Uint32Array.from({ length: 78 }, (_, i) => i);
+    const areas = [ 69, 70, 73, 77, 78 ].map(n => Area(String(n), { mapping: mapping.slice(0, n) }));
+    const palette = Palette(78, 0);
+    const renderable = Renderable(Dynamic([ Mesh({ [OPAQUE]: areas }) ], { palette }));
+    renderable.UpdateSyncronous(null, { localToWorldTransform: mat4.create() });
+    palette.set(Palette(78, 1000));
+    renderable.UpdateSyncronous(null, { localToWorldTransform: mat4.create() });
+    const batches = Collect(renderable, OPAQUE);
+    assert.deepEqual(batches.map(batch => batch.shader.label), [ "69", "70", "73", "77" ]);
+    const floats = Upload(batches[3], VS_BIT).floats(VS);
+    assert.equal(floats.byteLength, 7600);
+    assert.deepEqual(floats.slice(0, WORLD), Palette(77, 1000));
+    assert.deepEqual(floats.slice(JOINTS_LAST, WORLD_LAST), Palette(77, 0));
+    assert.deepEqual(floats.slice(WORLD, WORLD + 16), mat4.create());
+    assert.deepEqual(floats.slice(WORLD_LAST), mat4.create());
 });
