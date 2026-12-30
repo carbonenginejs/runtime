@@ -134,34 +134,40 @@ const CHILD_TRANSFORM_KINDS = new Set([
   "EveMissileWarhead"
 ]);
 
-const SPACE_OBJECT_CHILD_KINDS = new Set([
-  "EveChildAudio",
+// These children call or inherit a Setup that delegates to EveChildTransform
+// (EveChildContainer.cpp:839-842, EveChildMesh.cpp:1267-1274).
+const CHILD_TRANSFORM_SETUP_KINDS = new Set([
   "EveChildBehaviorSystem",
-  "EveChildBulletStorm",
-  "EveChildCloud",
-  "EveChildCloud2",
   "EveChildContainer",
   "EveChildEffectPropagator",
   "EveChildExplosion",
   "EveChildFogVolume",
   "EveChildInstanceContainer",
   "EveChildInstanceMeshRenderer",
-  "EveChildInstancedMeshes",
   "EveChildLightingOverride",
   "EveChildLineSet",
   "EveChildLink",
   "EveChildMesh",
-  "EveChildParticleSphere",
   "EveChildParticleSystem",
-  "EveChildPlug",
   "EveChildPostProcessVolume",
   "EveChildProceduralContainer",
   "EveChildQuad",
   "EveChildRef",
-  "EveChildSmartLightSet",
   "EveChildSocket",
   "EveChildSpherePin",
   "EveEllipseSet"
+]);
+
+const SPACE_OBJECT_CHILD_KINDS = new Set([
+  ...CHILD_TRANSFORM_SETUP_KINDS,
+  "EveChildAudio",
+  "EveChildBulletStorm",
+  "EveChildCloud",
+  "EveChildCloud2",
+  "EveChildInstancedMeshes",
+  "EveChildParticleSphere",
+  "EveChildPlug",
+  "EveChildSmartLightSet"
 ]);
 
 const OBJECT_RESOURCE_ROLE_GATES = {
@@ -2836,6 +2842,15 @@ export class EveSOF extends IRoot
       };
     }
     Object.assign(transformedChild, cloneValue(descriptor.raw));
+
+    // EveSOF.cpp:2055-2061,2219-2225 calls Setup after placement. EveChildTransform.cpp:27-45
+    // composes the local SRT immediately, before UpdateTransform applies the parent.
+    if (CHILD_TRANSFORM_SETUP_KINDS.has(descriptor.kind) && transformedChild.useSRT !== false)
+    {
+      transformedChild.localTransform = Array.from(mat4.fromRotationTranslationScale(
+        scratch.mat4_0, transformedChild.rotation, transformedChild.translation, transformedChild.scaling
+      ));
+    }
 
     const owner = descriptor.target === "children" ? obj : childOwner;
     owner[descriptor.target].push(transformedChild);

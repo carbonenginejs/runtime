@@ -1836,6 +1836,44 @@ test("SOF projects first-hull legacy children, faction visibility, and animation
   assert.equal(hydrated.root.curveSets[0].bindings[0].destinationObject, hydrated.root.modelRotationCurve);
 });
 
+test("SOF places static effect children before their first transform update", async () => {
+  const sentinel = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -1, -2, -3, 1];
+  const parent = [0, 2, 0, 0, -3, 0, 0, 0, 0, 0, 4, 0, 10, 20, 30, 1];
+  const local = [-2, 0, 0, 0, 0, 3, 0, 0, 0, 0, -4, 0, 5, 6, 7, 1];
+  const world = [0, -4, 0, 0, -9, 0, 0, 0, 0, 0, -16, 0, -8, 30, 58, 1];
+  for (const sof6 of [false, true]) {
+    const data = createData();
+    const items = ["container", "mesh", "matrix"].map(name => ({
+      redFilePath: `res:/${name}.red`, scaling: [2, 3, 4], rotation: [0, 1, 0, 0], translation: [5, 6, 7],
+    }));
+    data.hull[0].sof6 = sof6;
+    if (sof6) {
+      data.hull[0].childSets = [childSet({ items })];
+      data.faction[0].visibilityGroupSet = factionVisibilityGroupSet({ visibilityGroups: [{ str: "primary" }] });
+    } else {
+      data.hull[0].children = items.map(item => hullChild(item));
+    }
+    const sof = new EveSOF();
+    assert.equal(sof.dataMgr.SetData(data), true);
+    const fields = { staticTransform: true, localTransform: sentinel };
+    await sof.SetChildResourceResolver(path => {
+      if (path === "res:/mesh.red") return { kind: "EveChildMesh", fields };
+      return { _type: "EveChildContainer", ...fields, useSRT: path !== "res:/matrix.red" };
+    });
+    const values = await sof.BuildValuesFromDNA("rifter:minmatar:minmatar");
+    const children = values.effectChildren;
+    assert.deepEqual(children[0].localTransform, local);
+    assert.deepEqual(children[1].localTransform, local);
+    assert.deepEqual(children[2].localTransform, sentinel);
+    const built = await sof.BuildObjectFromValues(values);
+    for (const child of built.effectChildren) {
+      child.UpdateTransform(parent);
+      assert.deepEqual(Array.from(child.localTransform), child.useSRT ? local : sentinel);
+      assert.deepEqual(Array.from(child.worldTransform), child.useSRT ? world : [0, 2, 0, 0, -3, 0, 0, 0, 0, 0, 4, 0, 16, 18, 18, 1]);
+    }
+  }
+});
+
 test("SOF6 child sets apply primary visibility and standalone filters", async () => {
   const data = createData();
   data.hull[0].sof6 = true;
