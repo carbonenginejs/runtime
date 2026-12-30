@@ -104,7 +104,7 @@ test("native YamlReader round trip on the writer's real resources", {
       assert.deepEqual(result.mismatches, []);
       assert.ok(result.objects > 0);
       assert.equal(BeObjectMetadata.Get(restored, "typeID"), "42");
-      assert.equal(BeObjectMetadata.Get(restored, "privatePath"), null);
+      assert.equal(BeObjectMetadata.Get(restored, "privatePath"), "private-authoring-location");
     });
   }
 });

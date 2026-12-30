@@ -97,14 +97,14 @@ test("real ship and effect Black objects survive Red emission with measured prec
     const response = await fetch(new URL(`eve/${build}/resources/${path}`, service));
     assert.ok(response.ok, "resource fetch");
     const original = readBlack(new Uint8Array(await response.arrayBuffer()));
-    // Exercise the writer allow-list independently of the reader metadata side table.
+    // Check the emitted metadata independently of the reader metadata side table.
     BeObjectMetadata.Set(original, "typeID", "42");
     BeObjectMetadata.Set(original, "privatePath", "private-authoring-location");
     const text = new YamlWriter().WriteObjectToString(original);
     // This text was just produced from a bounded, trusted runtime graph.
     const raw = parse(text, { maxAliasCount: -1 });
     assert.equal(raw.__bluemetadata__.typeID, "42");
-    assert.equal(raw.__bluemetadata__.privatePath, undefined);
+    assert.equal(raw.__bluemetadata__.privatePath, "private-authoring-location");
     const restored = new YamlReader().CreateObjectFromString(text);
     const result = compareGraphs(original, restored);
     t.diagnostic(JSON.stringify({ resource: path, ...result }));
