@@ -716,6 +716,9 @@ export const genericDefaults = {
     // and a little RightUpLeg where their partners on the right carry 13 to 20% RightUpLeg; with the hips flexed they
     // stand out of the skin by up to 18 mm while their partners sink by up to 5 mm (2026-12-30).
 
+    // The paper doll draws legs_nude. Its PlugShape and LegsShape share three affected positions, including
+    // a duplicate on the plug. Three trousers keep the same fault on reshaped copies with different indices.
+    // Their right partners lie up to 1.81 mm from the mirrored positions (client 3857798).
     weightCorrections: [
         {
             name: "female-body-weight-hip",
@@ -723,6 +726,41 @@ export const genericDefaults = {
             mesh: "BasenudeShape",
             vertices: [ 194, 196, 197, 883, 884 ],
             mirrorTolerance: 0.0005, cell: 0.0005
+        },
+        {
+            name: "female-legs-weight-hip",
+            model: "res:/graphics/character/female/paperdoll/bottominner/legs_nude/legs_nude.gr2",
+            mesh: "LegsShape",
+            vertices: [ 194, 196, 197, 883, 884 ],
+            mirrorTolerance: 0.0005, cell: 0.0005
+        },
+        {
+            name: "female-plug-weight-hip",
+            model: "res:/graphics/character/female/paperdoll/bottominner/legs_nude/legs_nude.gr2",
+            mesh: "PlugShape",
+            vertices: [ 1, 3, 4, 22, 23, 40 ],
+            mirrorTolerance: 0.0005, cell: 0.0005
+        },
+        {
+            name: "female-pantsalf_01-weight-hip",
+            model: "res:/graphics/character/female/paperdoll/bottomouter/pantsalf_01/pantsalf_01.gr2",
+            mesh: "LegsShape",
+            vertices: [ 70, 178 ],
+            mirrorTolerance: 0.002, cell: 0.002
+        },
+        {
+            name: "female-pantscorpbusinessf01-weight-hip",
+            model: "res:/graphics/character/female/paperdoll/bottomouter/pantscorpbusinessf01/pantscorpbusinessf01.gr2",
+            mesh: "LegsShape",
+            vertices: [ 162 ],
+            mirrorTolerance: 0.002, cell: 0.002
+        },
+        {
+            name: "female-pantsslf_01-weight-hip",
+            model: "res:/graphics/character/female/paperdoll/bottomouter/pantsslf_01/pantsslf_01.gr2",
+            mesh: "LegsShape",
+            vertices: [ 70, 178 ],
+            mirrorTolerance: 0.002, cell: 0.002
         }
     ],
 

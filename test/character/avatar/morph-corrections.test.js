@@ -134,14 +134,29 @@ test("a vertex with no partner, a vertex the mesh lacks or a mirrored bone it do
     assert.throws(() => CjsAvatarBuildMorph.mirrorWeights({ ...weights, bones: [ "Hips", "x", "RightUpLeg" ] }, [ 0 ], partners), /does not bind: LeftUpLeg/);
 });
 
-test("the weight rules come from data: the shipped female body row, and a row that would compute nothing throws", () =>
+// The vertex indices belong to each GR2. PlugShape shares its rim with LegsShape.
+const root = "res:/graphics/character/female/paperdoll/";
+const bodyPairs = [ [ 194, 600 ], [ 196, 601 ], [ 197, 602 ], [ 883, 889 ], [ 884, 890 ] ];
+const hips = [
+    [ "female-body-weight-hip", "basenude/basenude.gr2", "BasenudeShape", 0, 0.0005, bodyPairs ],
+    [ "female-legs-weight-hip", "bottominner/legs_nude/legs_nude.gr2", "LegsShape", 0, 0.0005, bodyPairs ],
+    [ "female-plug-weight-hip", "bottominner/legs_nude/legs_nude.gr2", "PlugShape", 1, 0.0005, [ [ 1, 11 ], [ 3, 12 ], [ 4, 13 ], [ 22, 28 ], [ 23, 29 ], [ 40, 12 ] ] ],
+    [ "female-pantsalf_01-weight-hip", "bottomouter/pantsalf_01/pantsalf_01.gr2", "LegsShape", 1, 0.002, [ [ 70, 147 ], [ 178, 198 ] ] ],
+    [ "female-pantscorpbusinessf01-weight-hip", "bottomouter/pantscorpbusinessf01/pantscorpbusinessf01.gr2", "LegsShape", 1, 0.002, [ [ 162, 181 ] ] ],
+    [ "female-pantsslf_01-weight-hip", "bottomouter/pantsslf_01/pantsslf_01.gr2", "LegsShape", 1, 0.002, [ [ 70, 147 ], [ 178, 198 ] ] ]
+];
+
+test("the weight rules come from the shipped models, and a row that would compute nothing throws", () =>
 {
-    assert.deepEqual(Mgr().GetWeightCorrectionData(), {
-        "female-body-weight-hip": {
-            model: "res:/graphics/character/female/paperdoll/basenude/basenude.gr2", mesh: "BasenudeShape", vertices: [ 194, 196, 197, 883, 884 ],
-            parameters: { mirrorTolerance: Math.fround(0.0005), cell: Math.fround(0.0005) }
-        }
-    });
+    const rules = Mgr().GetWeightCorrectionData();
+    assert.equal(Object.keys(rules).length, hips.length);
+    for (const [ name, model, mesh, , tolerance, pairs ] of hips)
+    {
+        assert.deepEqual(rules[name], {
+            model: root + model, mesh, vertices: pairs.map(pair => pair[0]),
+            parameters: { mirrorTolerance: Math.fround(tolerance), cell: Math.fround(tolerance) }
+        });
+    }
     const correction = Object.assign(new CjsCharacterDataWeightCorrection(), { name: "custom", model: "res:/custom.gr2", mesh: "meshShape" });
     const mgr = Mgr(generic => generic.weightCorrections.push(correction));
     assert.throws(() => mgr.GetWeightCorrectionData(), /Weight correction custom needs every tuning number above 0/);
@@ -151,34 +166,37 @@ test("the weight rules come from data: the shipped female body row, and a row th
 
 const resources = await clientResources();
 
-test("on the shipped female body, the bake's vertex order is the file's, and the five vertices take their partners' influences mirrored", { skip: resources.skip ?? false }, async () =>
+for (const [ name, model, mesh, index, , mirrors ] of hips)
 {
-    const path = "res:/graphics/character/female/paperdoll/basenude/basenude.gr2";
-    const bytes = await resources.Read(path);
-    // The source as TriGrannyRes holds it: the gr2 read with its options, the bake's data its CMF projection.
-    const payload = new CjsGr2Format(TriGrannyRes.formatOptions).Read(bytes);
-    const source = { GetMeshName: () => "BasenudeShape", GetGrannyFile: () => payload, GetVertexWeights: TriGrannyRes.prototype.GetVertexWeights };
-    const own = source.GetVertexWeights(0);
-
-    // A row names vertices by index in the file, so the bake's data keeps the file's vertex and bone order.
-    const file = CjsGr2Format.read(CjsGr2Format.readRaw(bytes), { emit: "json" }).meshes[0];
-    assert.deepEqual(own.base, Float32Array.from(Object.values(file.vertex.position)));
-    assert.deepEqual(own.bones, file.boneBindings.map(binding => binding.name));
-
-    const result = CjsAvatarBuildMorph.skinWeightsFor(source, path, 0, Mgr().GetWeightCorrectionData());
-    const pairs = new Map([ [ 194, 600 ], [ 196, 601 ], [ 197, 602 ], [ 883, 889 ], [ 884, 890 ] ]);
-    const mirror = name => name.replace(/Left|Right/gu, word => word === "Left" ? "Right" : "Left");
-    for (let vertex = 0; vertex < own.base.length / 3; vertex++)
+    test(name + " replaces just the listed vertices with their mirrored influences", { skip: resources.skip ?? false }, async () =>
     {
-        const partner = pairs.get(vertex);
-        for (let k = 0; k < 4; k++)
+        const path = root + model;
+        const bytes = await resources.Read(path);
+        // The source as TriGrannyRes holds it: the gr2 read with its options, the bake's data its CMF projection.
+        const payload = new CjsGr2Format(TriGrannyRes.formatOptions).Read(bytes);
+        const source = { GetMeshName: () => mesh, GetGrannyFile: () => payload, GetVertexWeights: TriGrannyRes.prototype.GetVertexWeights };
+        const own = source.GetVertexWeights(index);
+
+        // A row names vertices by index in the file, so the bake's data keeps the file's vertex and bone order.
+        const file = CjsGr2Format.read(CjsGr2Format.readRaw(bytes), { emit: "json" }).meshes[index];
+        assert.equal(file.name, mesh);
+        assert.deepEqual(own.base, Float32Array.from(Object.values(file.vertex.position)));
+        assert.deepEqual(own.bones, file.boneBindings.map(binding => binding.name));
+
+        const result = CjsAvatarBuildMorph.skinWeightsFor(source, path, index, Mgr().GetWeightCorrectionData());
+        assert.ok(result, path + " " + mesh);
+        const pairs = new Map(mirrors);
+        const mirror = name => name.replace(/Left|Right/gu, word => word === "Left" ? "Right" : "Left");
+        for (let vertex = 0; vertex < own.base.length / 3; vertex++)
         {
-            const got = [ own.bones[result.blendIndice[vertex * 4 + k]], result.blendWeight[vertex * 4 + k] ];
-            if (partner === undefined) assert.deepEqual(got, [ own.bones[own.blendIndice[vertex * 4 + k]], own.blendWeight[vertex * 4 + k] ]);
-            else assert.deepEqual(got, [ mirror(own.bones[own.blendIndice[partner * 4 + k]]), own.blendWeight[partner * 4 + k] ], "vertex " + vertex);
+            const partner = pairs.get(vertex);
+            for (let k = 0; k < 4; k++)
+            {
+                const got = [ own.bones[result.blendIndice[vertex * 4 + k]], result.blendWeight[vertex * 4 + k] ];
+                if (partner === undefined) assert.deepEqual(got, [ own.bones[own.blendIndice[vertex * 4 + k]], own.blendWeight[vertex * 4 + k] ]);
+                else assert.deepEqual(got, [ mirror(own.bones[own.blendIndice[partner * 4 + k]]), own.blendWeight[partner * 4 + k] ], "vertex " + vertex);
+            }
         }
-    }
-    // 197 had RightUpLeg 0.004 on the left; it now has LeftUpLeg as 602 has RightUpLeg.
-    assert.equal(own.bones[result.blendIndice[197 * 4 + 1]], "LeftUpLeg");
-    assert.equal(CjsAvatarBuildMorph.skinWeightsFor(source, "res:/other.gr2", 0, Mgr().GetWeightCorrectionData()), null);
-});
+        assert.equal(CjsAvatarBuildMorph.skinWeightsFor(source, "res:/other.gr2", index, Mgr().GetWeightCorrectionData()), null);
+    });
+}

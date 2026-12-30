@@ -412,3 +412,31 @@ test("a paper doll mesh holds no geometry until its bake gives it the doll's; a 
     own++;
     t.diagnostic(baked + " meshes baked, " + own + " with their own geometry");
 });
+
+test("the female leg and its adjoining plug switch hip corrections together without editing the shared source", { skip: resources.skip ?? false, timeout: 3600000 }, async t =>
+{
+    await Content(t);
+    const device = Device(t), written = Uploads(t);
+    const { doll } = await Default(t, device, "female");
+    const legs = Sources(doll).find(source => source.path.toLowerCase().endsWith("/legs_nude.gr2"));
+    const geometry = legs.slot.built[0], source = legs.entry.resource;
+    const corrected = [ 0, 1 ].map(index => Vertices(written, geometry, index));
+
+    doll.SetMorphCorrection(false);
+    for (const [ index, expected ] of [ [ 0, [ 194, 196, 197, 883, 884 ] ], [ 1, [ 1, 3, 4, 22, 23, 40 ] ] ])
+    {
+        const original = Vertices(written, geometry, index);
+        const count = source.GetVertexWeights(index).base.length / 3;
+        const stride = original.length / count;
+        const changed = [];
+        for (let i = 0; i < count; i++)
+        {
+            const offset = i * stride;
+            if (!original.subarray(offset, offset + stride).every((byte, k) => byte === corrected[index][offset + k])) changed.push(i);
+        }
+        assert.deepEqual(changed, expected, source.GetMeshName(index));
+    }
+    doll.SetMorphCorrection(true);
+    for (const index of [ 0, 1 ]) assert.deepEqual(Vertices(written, geometry, index), corrected[index]);
+    assert.equal(source._vertexWeightOverrides.size, 0);
+});
