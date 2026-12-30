@@ -2507,6 +2507,8 @@ test("SOF rejects malformed self-describing model-values fragments", async () =>
   })), /duplicate _id 2/);
   await assert.rejects((await build({ _type: "EveTransform", children: [{ _id: 3 }] })), /_type on every identified model/);
   await assert.rejects((await build({ _type: "EveTransform", children: [{ _ref: 4, extra: true }] })), /must contain only _ref/);
+  await assert.rejects((await build({ _type: "EveTransform", children: [{ _ref: 4, _guid: 9, extra: true }] })), /must contain only _ref/);
+  await assert.rejects((await build({ _type: "EveTransform", children: [{ _ref: 4, _guid: 9 }] })), /_ref 4 does not exist/);
   await assert.rejects((await build(Object.create({ _type: "EveTransform" }))), /self-describing root with _type/);
 });
 
@@ -6245,7 +6247,7 @@ test("an extension root keeps its effects when nothing else needs its container"
   assert.deepEqual(extension.objects[1].objects[0].translation, [0, 0, 3]);
 });
 
-test("BuildValuesFromDNA emits plain model values that hydrate with shared identity", {
+test("BuildValuesFromDNA and BuildChild preserve shared identity on plain and hydrated owners", {
   skip: !hasHydrationConsumerBundles,
 }, async () => {
   const data = createData();
@@ -6285,6 +6287,16 @@ test("BuildValuesFromDNA emits plain model values that hydrate with shared ident
   const fromValues = getRegisteredConstructor(transported._type).from(transported);
   const hydratedSets = fromValues.attachments.filter(item => getRegisteredClassName(item.constructor) === "EveSpriteSet");
   assert.equal(hydratedSets[0].effect, hydratedSets[1].effect);
+
+  // GetValues includes a session GUID on the alias when BuildChild reads a live owner.
+  const sets = fromValues.GetValues().attachments.filter(item => item._type === "EveSpriteSet");
+  assert.deepEqual(sets[1].effect, { _ref: sets[0].effect._id, _guid: hydratedSets[0].effect.GetGuid() });
+  const part = ["rifter:minmatar:minmatar", 7, [1, 1, 1], [0, 0, 0, 1], [0, 0, 0]];
+  assert.equal(await sof.BuildChild(transported, ...part), true);
+  assert.equal(await sof.BuildChild(fromValues, ...part), true);
+  const updated = fromValues.attachments.filter(item => getRegisteredClassName(item.constructor) === "EveSpriteSet");
+  assert.equal(updated[0].effect, hydratedSets[0].effect);
+  assert.equal(updated[1].effect, updated[0].effect);
 });
 
 test("values projection carries the audio emitter as a declared node", {

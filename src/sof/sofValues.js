@@ -48,11 +48,12 @@ export function IsModelValuesReference(value)
  * call is a separate copy.
  *
  * Ours: Carbon copies the loaded object and shares by pointer (EveSOF.cpp:2040-2046); values share by object identity.
+ * An alias resolves by _ref alone. Its session _guid is ignored.
  *
  * @param {object} values A values root carrying `_type`, with fragment-local `_id`/`_ref` labels.
  * @returns {object} The plain values, sharing by identity.
- * @throws {TypeError} For an `_id` without `_type`, a repeated `_id`, a `{ _ref }` with other keys, or a `_ref`
- *   with no `_id`.
+ * @throws {TypeError} For an `_id` without `_type`, a repeated `_id`, a reference with keys beyond `_ref` and
+ *   optional `_guid`, or a `_ref` with no `_id`.
  */
 export function ResolveValuesIdentity(values)
 {
@@ -68,9 +69,16 @@ export function ResolveValuesIdentity(values)
       for (let i = 0; i < value.length; i++) result.push(copy(value[i], result, i));
       return result;
     }
+    const keys = Object.keys(value);
     if (Object.hasOwn(value, "_ref"))
     {
-      if (Object.keys(value).length !== 1) throw new TypeError("EveSOF values fragment reference must contain only _ref");
+      for (let i = 0; i < keys.length; i++)
+      {
+        if (keys[i] !== "_ref" && keys[i] !== "_guid")
+        {
+          throw new TypeError("EveSOF values fragment reference must contain only _ref and an optional _guid");
+        }
+      }
       const target = byId.get(value._ref);
       if (target !== undefined) return target;
       forward.push(holder, key, value._ref);
@@ -78,7 +86,6 @@ export function ResolveValuesIdentity(values)
     }
 
     const result = {};
-    const keys = Object.keys(value);
     for (let i = 0; i < keys.length; i++)
     {
       const name = keys[i];
