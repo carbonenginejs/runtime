@@ -1980,7 +1980,9 @@ export class EveSOF extends IRoot
     const instanceBox = transformLayoutEllipsoid(dna.GetHullShapeEllipsoid(), instanceSphere, transform);
     if (instanceBox)
     {
-      // include the instance box in the ellipsoid, a default one, centre and radii zero (EveSOF.cpp:487-490)
+      // Bug (AxisAlignedEllipsoid_inline.h:12-15,77-93; Carbon known defect CE-517):
+      // The fresh ellipsoid in EveSOF.cpp:487-490 includes the local origin as a point,
+      // so an offset instance grows the shield towards the origin.
       const updatedEllipsoid = { center: [ 0, 0, 0 ], radius: [ 0, 0, 0 ] };
       includeBoxInEllipsoid(updatedEllipsoid, instanceBox);
       newObj.shapeEllipsoidCenter = updatedEllipsoid.center;
