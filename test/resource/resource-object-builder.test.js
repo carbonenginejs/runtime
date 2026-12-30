@@ -241,6 +241,26 @@ test("Wait drains the yielded builds that a shared file's last prepare starts", 
   assert.notEqual(await first, await second);
 });
 
+test("Wait after manually pumping the final prepare sees the reader it wakes", async t =>
+{
+  HoldFrameLoop(t);
+  const { resMan, counter } = builderManager();
+  resMan._mainThreadTimeSlice = 0;
+  const request = resMan.LoadObject("res:/data/manual.obj");
+  for (let pass = 0; pass < 32 && !resMan.GetPendingPrepares(); pass++)
+  {
+    await new Promise(resolve => setImmediate(resolve));
+  }
+  assert.equal(resMan.GetPendingPrepares(), 1);
+  resMan.Update();
+  assert.equal(resMan.GetPendingPrepares(), 0);
+  assert.equal(resMan.GetPendingLoads(), 0);
+  await resMan.Wait();
+  assert.equal(resMan.GetPendingPrepares(), 0);
+  await request;
+  assert.equal(counter.objects, 1);
+});
+
 test("ReloadObject reads a cached builder's file again, and later loads build from the new builder", async () =>
 {
   const { resMan, counter } = builderManager();

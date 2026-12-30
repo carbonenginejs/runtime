@@ -1345,17 +1345,22 @@ export class BlueResMan extends IBlueResMan
       }
 
       const yieldQueue = options.yield || BlueResMan._defaultQueueYield;
-      while (this.GetPendingLoads() + this.GetPendingPrepares() > 0)
+      for (;;)
       {
+        if (this.GetPendingLoads() + this.GetPendingPrepares() === 0)
+        {
+          // Even a manual Update immediately before Wait can have resolved Ready.
+          // Let its LoadObject callers publish their steps before confirming the queues are empty.
+          await Promise.resolve();
+          if (this.GetPendingLoads() + this.GetPendingPrepares() === 0) return this;
+        }
         if (options.pump !== false)
         {
           this.PumpBackgroundQueue();
           this._UpdateStatistics(this._RunMainThreadQueue());
         }
-        // The last prepare can resolve Ready. Let LoadObject enqueue a yielded build before checking both queues again.
         await yieldQueue();
       }
-      return this;
     }
     finally
     {
