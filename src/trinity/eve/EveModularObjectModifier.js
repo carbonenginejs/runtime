@@ -45,7 +45,7 @@ export class EveModularObjectModifier extends IRoot
    */
   _Destructor()
   {
-    if (this._object) this.ApplyBounds();
+    this.ApplyBounds();
   }
 
   /** @carbon */
