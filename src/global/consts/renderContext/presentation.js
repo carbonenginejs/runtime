@@ -65,3 +65,13 @@ blueEnums.Create("trinity.Tr2RenderContextEnum_DisplayScaling_Chooser", DisplayS
     { name: "STRETCHED", value: DisplayScaling.DISPLAY_SCALING_STRETCHED, description: "" }
   ]
 });
+
+/** When a frame's phases begin and end, as the device marks them. Carbon's `Tr2RenderContextEnum::FrameEvent` (Tr2RenderContextEnum.h:424-432). */
+export const FrameEvent = Object.freeze({
+    FRAME_EVENT_UPDATE_STARTED: 0,
+    FRAME_EVENT_UPDATE_FINISHED: 1,
+    FRAME_EVENT_PRESENT_STARTED: 2,
+    FRAME_EVENT_PRESENT_FINISHED: 3,
+    FRAME_EVENT_RENDERING_STARTED: 4,
+    FRAME_EVENT_RENDERING_FINISHED: 5
+});

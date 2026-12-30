@@ -8,7 +8,10 @@ export const UpscalingTechnique = {
     FSR3: 3,
     DLSS: 4,
     XESS: 5,
-    METALFX: 6
+    METALFX: 6,
+    // Ours, not Carbon's: the render-scale technique (CjsRenderScaleUpscalingTechnique), which renders at the display size times
+    // the cjsRenderScale setting and resamples to the display.
+    CJS_RENDER_SCALE: 7
 };
 
 /** Upscaling quality setting flags. */
@@ -30,6 +33,16 @@ export const UpscalingResult = Object.freeze({
     INCORRECT_INPUT: 4
 });
 
+/** The textures an upscaling dispatch needs, as bits. Carbon's `DispatchRequirements` (Tr2UpscalingAL.h:73-81). */
+export const DispatchRequirements = Object.freeze({
+    VELOCITY: 1,
+    OPAQUE_ONLY: 2,
+    DEPTH: 4,
+    REACTIVE: 8,
+    OPTIONAL_EXPOSURE: 16,
+    TRANSPARENCY: 32
+});
+
 /**
  * Carbon's `INVALID_CONTEXT_ID`, `numeric_limits<uint32_t>::max()`.
  *
@@ -41,7 +54,7 @@ export const INVALID_UPSCALING_CONTEXT_ID = 0xffffffff;
 // Registered as Carbon registers it (trinity/trinity/TriDevice_Blue.cpp:191).
 blueEnums.Create("trinity.Tr2UpscalingAL.Technique", UpscalingTechnique, {
   exposedName: "UPSCALING_TECHNIQUE", exposure: EnumRegistrationType.ENUM_REG_ENUM_OBJECT_ON_MODULE,
-  chooser: [ "NONE", "FSR1", "FSR2", "FSR3", "DLSS", "XESS", "METALFX" ].map(name => ({ name, value: UpscalingTechnique[name], description: "" }))
+  chooser: [ "NONE", "FSR1", "FSR2", "FSR3", "DLSS", "XESS", "METALFX", "CJS_RENDER_SCALE" ].map(name => ({ name, value: UpscalingTechnique[name], description: "" }))
 });
 // Registered as Carbon registers it (trinity/trinity/TriDevice_Blue.cpp:197).
 blueEnums.Create("trinity.Tr2UpscalingAL.Setting", UpscalingSetting, {
