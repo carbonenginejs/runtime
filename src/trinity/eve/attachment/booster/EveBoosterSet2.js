@@ -369,7 +369,7 @@ export class EveBoosterSet2 extends IInitialize
   /**
    * m_singleBoosters (h:284); read by the friend EveBoosterSet2Renderable.
    * Carbon does not map it; it persists here so values carry the boosters,
-   * and Initialize derives the flares, bounds and max size from it.
+   * and Initialize derives missing flares, bounds and max size from it.
    *
    * @carbon
    */
@@ -495,11 +495,9 @@ export class EveBoosterSet2 extends IInitialize
   /**
    * Carbon Initialize (cpp:654-658) prepares the device resources.
    *
-   * @adapted a set whose boosters arrived as records rather than through Add
-   *   derives what Add derives from them: the flares, the bounding sphere and
-   *   the max size. Every renderable instance is bound back to this set. Nothing
-   *   prepares here: the first use (IsGood) does, so a build that fails or is
-   *   never drawn holds no device objects.
+   * @adapted derives bounds and max size from booster records. Current SOF values carry the flares.
+   *   Older ready-made records with an empty glow set still need them rebuilt.
+   *   Each renderable instance is bound back to this set. First use (IsGood) prepares device objects.
    * @carbon
    * @returns {boolean} Always true.
    */
@@ -816,14 +814,14 @@ export class EveBoosterSet2 extends IInitialize
 
   /**
    * Re-derives from the booster records what Add derives beside them: the
-   * flares (cleared and recreated), the bounding sphere and the max size.
+   * missing flares, the bounding sphere and the max size.
    * The trails keep their own records.
    *
    * @param {EveBoosterSet2} owner The set to derive for.
    */
   static _DeriveFromBoosters(owner)
   {
-    if (owner.glows)
+    if (owner.glows && owner.glows.GetSprites().length === 0)
     {
       owner.glows.Clear();
       for (const booster of owner._singleBoosters)

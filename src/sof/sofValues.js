@@ -134,6 +134,57 @@ export function WithoutChildPartTags(values)
 }
 
 /**
+ * Takes SetupAudio's requests out of the reader's copy (WithoutChildPartTags). Until values can force a
+ * setter call, the applied factor must start at one (AudGameObjResource.cpp:30,551-569).
+ * @param {object} values Copied SOF holders, whose observer records may still be shared.
+ * @param {number} [firstChild] For BuildChild, the first new effect child. Skip the owner's own observers.
+ * @returns {Array<{path: Array<string|number>, scalingFactor: number}>} New observers and their requested factors.
+ */
+export function TakeSofEmitterScaling(values, firstChild)
+{
+  const requests = [];
+  function visit(holder, path)
+  {
+    if (holder.observers)
+    {
+      holder.observers = holder.observers.map((local, index) =>
+      {
+        const emitter = local.observer;
+        if (!emitter || emitter._type !== "AudEmitter") return local;
+        const { scalingFactor, ...observer } = emitter;
+        requests.push({ path: path.concat("observers", index), scalingFactor });
+        return { ...local, observer };
+      });
+    }
+    visitChildren(holder, path, 0);
+  }
+
+  function visitChildren(holder, path, start)
+  {
+    for (let j = 0; j < CHILD_LIST_KEYS.length; j++)
+    {
+      const key = CHILD_LIST_KEYS[j];
+      const children = holder[key];
+      if (!children) continue;
+      for (let i = start; i < children.length; i++)
+      {
+        const child = children[i];
+        if (child._type !== "EveChildContainer") continue;
+        // Loaded children are stamped SOF (EveSOF.cpp:2060,2224). Only the generated placement roots
+        // also carry that stamp (:226-228,282-283). Leave loaded subtrees' persisted factors alone
+        // (AudGameObjResource_Blue.cpp:22), including their nested observers.
+        if (child.origin === 1 && !child.isPlacementRoot) continue;
+        visit(child, path.concat(key, i));
+      }
+    }
+  }
+
+  if (firstChild === undefined) visit(values, []);
+  else visitChildren(values, [], firstChild);
+  return requests;
+}
+
+/**
  * Sets each built child's part tag from its values with Carbon's SetPartTag, as Carbon's SOF does
  * (EveSOF.cpp:370, :396, :4006). The object's child lists hold the values' children in the same order.
  *

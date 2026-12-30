@@ -418,10 +418,9 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    * Carbon Initialize (cpp:72-76) prepares the device resources.
    *
    * @returns {boolean} Always true.
-   * @adapted a set whose boosters arrived as records rather than through Add
-   *   derives what Add derives from them: the flares, the bounding sphere and
-   *   the max size. Only a prepared set prepares again; one not yet used is
-   *   prepared by its first use.
+   * @adapted derives bounds and max size from booster records. Current SOF values carry the flares.
+   *   Older ready-made records with an empty glow set still need them rebuilt.
+   *   Only a prepared set prepares again. First use prepares an unused set.
    * @carbon
    */
   Initialize()
@@ -437,7 +436,7 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
   _DeriveFromBoosters()
   {
     // EveChildBoosterSet.cpp:173-181 creates each flare in Add. SOF values already carry
-    // those sprites, so only reconstruct missing flares for records without them.
+    // those sprites. Older ready-made values can still contain boosters with an empty glow set.
     if (this.glows && this.glows.GetSprites().length === 0)
     {
       this.glows.Clear();

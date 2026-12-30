@@ -1878,7 +1878,8 @@ test("SOF places static and dynamic effect children before their first transform
 });
 
 test("SOF retains authored transforms when the child's Setup does nothing", async () => {
-  const types = ["EveChildCloud", "EveChildCloud2", "EveChildPlug", "EveChildContainer"];
+  const types = ["EveChildCloud", "EveChildCloud2", "EveChildPlug", "EveChildContainer", "EveChildPartData", "EveChildBoosterSet"];
+  const sentinel = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 21, 22, 23, 1];
   const authored = { scaling: [7, 8, 9], rotation: [0, 1, 0, 0], translation: [10, 11, 12] };
   const placement = { scaling: [2, 3, 4], rotation: [0, 0, 0, 1], translation: [5, 6, 7] };
   const data = createData();
@@ -1887,10 +1888,15 @@ test("SOF retains authored transforms when the child's Setup does nothing", asyn
   assert.equal(sof.dataMgr.SetData(data), true);
   await sof.SetChildResourceResolver(path => {
     const i = types.findIndex((type, index) => path === `res:/child${index}.red`);
+    if (i === 2 || i >= 4) return { _type: types[i] };
     return i % 2 ? { kind: types[i], fields: authored } : { _type: types[i], ...authored };
   });
   const values = await sof.BuildValuesFromDNA("rifter:minmatar:minmatar");
   for (const child of values.effectChildren) {
+    if (child._type === "EveChildPlug" || child._type === "EveChildPartData" || child._type === "EveChildBoosterSet") {
+      assert.equal(Object.hasOwn(child, "translation"), false);
+      continue;
+    }
     const expected = child._type === "EveChildContainer" ? placement : authored;
     assert.deepEqual(child.scaling, expected.scaling);
     assert.deepEqual(child.rotation, expected.rotation);
@@ -1898,6 +1904,12 @@ test("SOF retains authored transforms when the child's Setup does nothing", asyn
   }
   const root = await sof.BuildObjectFromValues(values);
   assert.equal(root.effectChildren.length, types.length);
+  assert.deepEqual(values.effectChildren.map(child => child._type), types);
+  // The plug's local transform is internal, so exercise the empty Setup directly.
+  const plug = root.effectChildren[2];
+  plug.localTransform.set(sentinel);
+  plug.Setup(placement.scaling, placement.rotation, placement.translation, 0);
+  assert.deepEqual(Array.from(plug.localTransform), sentinel);
   const cloud = root.effectChildren[0];
   cloud.UpdateSyncronous({ GetTime: () => 0 }, { spaceObjectParent: root });
   assert.deepEqual(Array.from(cloud.localTransform), [-7, 0, 0, 0, 0, 8, 0, 0, 0, 0, -9, 0, 10, 11, 12, 1]);
@@ -6515,6 +6527,24 @@ test("SOF separates requested and applied attenuation for new emitters", async t
   const shared = await sof.BuildObjectFromValues(values);
   assert.equal(shared.effectChildren.at(-1).observers[0], shared.observers[0]);
   assert.equal(accepted.mock.callCount(), 4);
+
+  // AudGameObjResource_Blue.cpp:22 persists a loaded emitter's actual factor. Only the hull issues a request.
+  manager._state = "disabled";
+  const loadedData = createData();
+  loadedData.hull[0].children = [hullChild({ redFilePath: "res:/audio.red" })];
+  const loadedSof = new EveSOF();
+  assert.equal(loadedSof.dataMgr.SetData(loadedData), true);
+  await loadedSof.SetChildResourceResolver(() => ({
+    _type: "EveChildContainer",
+    observers: [{ _type: "TriObserverLocal", observer: { _type: "AudEmitter", name: "loaded", scalingFactor: 5 } }],
+  }));
+  const initialize = t.mock.method(AudEmitter.prototype, "Initialize__WithParameters");
+  apply.mock.resetCalls();
+  const stored = await loadedSof.BuildValuesFromDNA(dna);
+  const loaded = await loadedSof.BuildObjectFromValues(JSON.parse(JSON.stringify(stored)));
+  assert.equal(loaded.effectChildren[0].observers[0].observer.scalingFactor, 5);
+  assert.equal(initialize.mock.callCount(), 0);
+  assert.equal(apply.mock.callCount(), 0);
 });
 
 test("SOF builds load documents through resMan and diagnose failed resolution", async () => {
@@ -6981,10 +7011,35 @@ function childBoosterData() {
   return data;
 }
 
+test("SOF root boosters draw a light and flare per item and reuse the sprites on load", async () => {
+  const data = childBoosterData();
+  const item = data.hull[0].booster.items[0];
+  data.hull[0].booster.items = [item, { ...item }];
+  data.hull[0].children = [hullChild({ redFilePath: "res:/root-effect.red" })];
+  const { requests } = installSofResMan(() => documentObject({ _type: "EveChildContainer" }));
+  const sof = new EveSOF();
+  assert.equal(sof.dataMgr.SetData(data), true);
+  random.crtSrand(1);
+  const draws = Array.from({ length: 5 }, () => random.triFloatRandom01());
+  random.crtSrand(1);
+  const values = await sof.BuildValuesFromDNA("rifter:minmatar:minmatar");
+  assert.deepEqual(requests, ["res:/root-effect.red"]);
+  const host = await sof.BuildObjectFromValues(values);
+  assert.equal(random.triFloatRandom01(), draws[4]);
+  for (const set of [values.boosters, host.boosters]) {
+    assert.equal(set.glows.sprites.length, 6);
+    for (let i = 0; i < 2; i++) {
+      assert.equal(set._singleBoosters[i].lightPhase, 128 * draws[i * 2]);
+      assert.ok(Math.abs(set.glows.sprites[3 * i].blinkRate - 0.7 * draws[i * 2 + 1]) < 1e-7);
+    }
+  }
+});
+
 test("SOF child booster draws run once in light, wave, flare order", async () => {
   const data = childBoosterData();
   const item = data.hull[0].booster.items[0];
   data.hull[0].booster.items = Array.from({ length: 6 }, () => ({ ...item }));
+  data.hull[0].children = [hullChild({ redFilePath: "res:/late-effect.red" })];
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
   const host = await sof.BuildFromDNA("rifter2:minmatar:minmatar");
@@ -6993,9 +7048,12 @@ test("SOF child booster draws run once in light, wave, flare order", async () =>
   const draws = Array.from({ length: 19 }, () => random.triFloatRandom01());
   const dna = "rifter:minmatar:minmatar";
   const source = host.GetValues();
+  // SetupEffects follows SetupChildBoosters. A document miss there must not draw phases twice.
+  const { requests } = installSofResMan(() => documentObject({ _type: "EveChildContainer" }));
   random.crtSrand(1);
   const values = await sof.BuildChildValues(source, dna, 5, ...placement);
   assert.equal(random.triFloatRandom01(), draws[18]);
+  assert.deepEqual(requests, ["res:/late-effect.red"]);
   const prepared = values.effectChildren.find(child => child.name === "rifter");
   const glow = prepared.objects.find(child => child.name === "Boosters").glows;
   assert.equal(glow.sprites.length, 18);

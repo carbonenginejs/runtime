@@ -43,7 +43,7 @@ import { CjsSofLibraryBuilder } from "./CjsSofLibraryBuilder.js";
 import { EveSOFData } from "./EveSOFData.js";
 import { isPlainObject } from "#exposure/type";
 import { SofValuesBuilder } from "./SofValuesBuilder.js";
-import { AddSharedMeshes, ApplyChildPartTags, ApplyInstanceData, IsModelValuesRoot, ResolveValuesIdentity, TakeInstanceData, WithoutChildPartTags } from "./sofValues.js";
+import { AddSharedMeshes, ApplyChildPartTags, ApplyInstanceData, IsModelValuesRoot, ResolveValuesIdentity, TakeInstanceData, TakeSofEmitterScaling, WithoutChildPartTags } from "./sofValues.js";
 
 
 const BUILD_CLASS_TYPES = Object.freeze({
@@ -166,10 +166,12 @@ const CHILD_TRANSFORM_SETUP_KINDS = new Set([
 // (EveChildPlug.cpp:355-357, EveChildParticleSphere.cpp:134-136, EveChildInstancedMeshes.cpp:487-489).
 const EMPTY_CHILD_SETUP_KINDS = new Set([
   "EveChildAudio",
+  "EveChildBoosterSet",
   "EveChildBulletStorm",
   "EveChildCloud",
   "EveChildCloud2",
   "EveChildInstancedMeshes",
+  "EveChildPartData",
   "EveChildParticleSphere",
   "EveChildPlug",
   "EveChildSmartLightSet"
@@ -1167,21 +1169,13 @@ export class EveSOF extends IRoot
       const overlay = owner.impactOverlay;
       const firstChild = owner.effectChildren.length;
       const { values: built, taken } = TakeInstanceData(WithoutChildPartTags(values));
-      for (let i = firstChild; i < built.effectChildren.length; i++)
-      {
-        omitSofEmitterScaling(built.effectChildren[i]);
-      }
+      const requests = TakeSofEmitterScaling(built, firstChild);
       owner.SetValues(built);
       ApplyChildPartTags(values, owner);
       ApplyInstanceData(owner, taken);
       AddSharedMeshes(values, owner, source);
       // SetupAudio runs for this part only (EveSOF.cpp:500,2309-2310). Keep older emitters in place.
-      const container = blue.classes.GetClassRegistration("EveChildContainer").type;
-      for (let i = firstChild; i < owner.effectChildren.length; i++)
-      {
-        const child = owner.effectChildren.GetAt(i);
-        if (blue.classes.DynamicCast(child, container) !== null) initializeSofEmitters(child, values.effectChildren[i]);
-      }
+      initializeSofEmitters(owner, requests);
       if (overlay === null && owner.impactOverlay !== null)
       {
         const dna = this._CreateDna(dnaString);
@@ -1574,7 +1568,7 @@ export class EveSOF extends IRoot
     const locatorSets = Object.hasOwn(values, "locatorSets") ? values.locatorSets : [];
     const withoutSets = locatorSets.length === 0 ? values : { ...values, locatorSets: [] };
     const { values: built, taken } = TakeInstanceData(WithoutChildPartTags(withoutSets));
-    omitSofEmitterScaling(built);
+    const requests = TakeSofEmitterScaling(built);
     const object = blue.classes.GetClassRegistration(values._type).type.from(built);
     ApplyChildPartTags(values, object);
     ApplyInstanceData(object, taken);
@@ -1594,7 +1588,7 @@ export class EveSOF extends IRoot
       object.impactOverlay.SetDamageLocatorCount(dna.GetLocatorCount("damage"));
       setImpactOverlayShape(object.impactOverlay, dna);
     }
-    initializeSofEmitters(object, values);
+    initializeSofEmitters(object, requests);
     this.KeepLayoutTime(values, object);
     return object;
   }
@@ -1760,11 +1754,11 @@ export class EveSOF extends IRoot
     this.SetupLayout(rootFields, layoutContainer, sharedMeshes, armorDamageEffectCache, dna, [ identityMatrix() ],
       [ identityMatrix() ], partTag, true);
     if (layoutContainer.objects.length !== 0) rootFields.effectChildren.push(layoutContainer);
+    // The collection pass only gathers requests. Draw booster phases once, after discovery.
+    if (this._collectingResources) return null;
     if (hasShipInterface) this.SetupBoosters(rootFields, dna);
     const root = document.AddNode(typeName, rootFields);
     document.AddRoot("default", root);
-    // The collection pass only gathers requests, and _ResolveResources discards its result.
-    if (this._collectingResources) return null;
     const values = document.ToValues(options);
     // The SOF keeps the time the scrambled layouts added, for an update to repeat them (SetupLayout).
     if (this._layoutTimeUsed) this._layoutTimes.set(values, layoutTime);
@@ -2874,7 +2868,8 @@ export class EveSOF extends IRoot
    * Adds a local observer holding an audio emitter for each hull sound emitter, placed by the offset.
    *
    * @adapted Pushes plain TriObserverLocal and AudEmitter values where Carbon creates them and initializes the
-   *   emitter; the emitter's Initialize and attenuation scaling run after the object build (initializeSofEmitters).
+   *   emitter. The values carry the requested scalingFactor. After the build, initializeSofEmitters calls
+   *   Initialize and requests attenuation. The backend determines the applied factor.
    * @internal Prepared assembly; called only behind asynchronous public entries.
    * @param {object} newObj The emitter owner's values, whose `observers` take the observers.
    * @param {EveSOFDNA} dna The hull's DNA.
@@ -3940,6 +3935,8 @@ export class EveSOF extends IRoot
       const lightOffset = race.lightOffset;
       const singleBoosters = [];
       const trailData = [];
+      const sprites = [];
+      const flares = boosterFlareWriter(sprites);
       const boosterLocators = [];
       const hullOffset = [0, 0, 0];
       // Fix (EveSOF.cpp:2974-3013, EveBoosterSet2.cpp:770-801; Carbon known defect CE-373): Carbon sets the set's data,
@@ -3988,6 +3985,8 @@ export class EveSOF extends IRoot
             atlasIndex0: item.atlasIndex0 >>> 0,
             atlasIndex1: item.atlasIndex1 >>> 0
           });
+          // EveSOF.cpp:2995-2996 sets the glow before Add draws the light and flare (EveBoosterSet2.cpp:779-789).
+          CreateBoosterFlares(flares, transform, race);
           // Add takes the item's hasTrail (EveSOF.cpp:3038, EveBoosterSet2.cpp:792-800).
           if (item.hasTrail)
           {
@@ -4009,6 +4008,7 @@ export class EveSOF extends IRoot
         alwaysOn,
         _singleBoosters: singleBoosters
       };
+      ship.boosters.glows.sprites = sprites;
     }
     finally
     {
@@ -4184,17 +4184,8 @@ export class EveSOF extends IRoot
 
       const glows = createGlow();
 
-      // EveSOF.cpp:3123-3147 supplies the glow set before adding boosters. Record each
-      // EveSpriteSet::Add as values so hydration preserves its authored blink seed.
-      const flares = {
-        Add__Blink(position, blinkRate, blinkPhase, minScale, maxScale, falloff, color, warpColor)
-        {
-          glows.sprites.push({
-            _type: "EveSpriteSetItem", position: Array.from(position), blinkRate, blinkPhase,
-            minScale, maxScale, falloff, color: Array.from(color), warpColor: Array.from(warpColor), boneIndex: 0
-          });
-        }
-      };
+      // EveSOF.cpp:3124-3148 supplies the glow set before adding boosters.
+      const flares = boosterFlareWriter(glows.sprites);
       const lightOffset = race.lightOffset;
       const singleBoosters = [];
       const hullOffset = [0, 0, 0];
@@ -6769,73 +6760,23 @@ function stampChildPartTag(child, partTag)
   for (let i = 0; i < child.objects.length; i++) stampChildPartTag(child.objects[i], partTag);
 }
 
-/** The lists that hold a space object's or container's child objects. */
-const CHILD_LIST_KEYS = [ "effectChildren", "objects" ];
-
 /**
- * AudGameObjResource.cpp:30,551-569,875 stores the applied factor, initially one. Omit the
- * request from the reader's copy of each new holder so only a successful setter can change it.
- * WithoutChildPartTags already copied the holders. The observer records are still shared.
+ * Applies the requests from SetupAudio in their original order (EveSOF.cpp:2306-2310).
+ * @param {object} owner The built space object.
+ * @param {Array<{path: Array<string|number>, scalingFactor: number}>} requests Taken by TakeSofEmitterScaling.
  */
-function omitSofEmitterScaling(holder)
+function initializeSofEmitters(owner, requests)
 {
-  if (holder.observers)
+  for (let i = 0; i < requests.length; i++)
   {
-    holder.observers = holder.observers.map(local =>
-    {
-      const emitter = local.observer;
-      if (!emitter || emitter._type !== "AudEmitter") return local;
-      const observer = { ...emitter };
-      delete observer.scalingFactor;
-      return { ...local, observer };
-    });
-  }
-  for (let j = 0; j < CHILD_LIST_KEYS.length; j++)
-  {
-    const children = holder[CHILD_LIST_KEYS[j]];
-    if (!children) continue;
-    for (let i = 0; i < children.length; i++)
-    {
-      if (children[i]._type === "EveChildContainer") omitSofEmitterScaling(children[i]);
-    }
-  }
-}
-
-/**
- * Carbon's SOF initializes each hull audio emitter it builds with its name, prefix and placed position, then sets its
- * attenuation scaling (EveSOF.cpp:2306-2310). Ours runs it on the built emitters, found in the observers of the
- * root and of its placement containers; the name, prefix and scaling came from the values, the position from the
- * emitter's TriObserverLocal, which the SOF placed at the same point. The emitter's own Initialize already ran when
- * the values were built; registration is once only, and SOF emitters post no event.
- */
-function initializeSofEmitters(holder, values)
-{
-  if (Object.hasOwn(values, "_ref")) return;
-  const container = blue.classes.GetClassRegistration("EveChildContainer").type;
-  for (let i = 0; i < holder.observers.length; i++)
-  {
-    // Loaded effects can reference an observer owned by another node. Only a declared
-    // emitter here carries a new SOF request (EveSOF.cpp:2282-2310).
-    const request = values.observers[i].observer;
-    if (!request || request._type !== "AudEmitter") continue;
-    const observer = holder.observers[i];
-    // Asked only here: an emitter exists only where audio's classes are registered.
+    const { path, scalingFactor } = requests[i];
+    let observer = owner;
+    for (let j = 0; j < path.length; j++) observer = observer[path[j]];
     const emitter = blue.classes.DynamicCast(observer.observer, blue.classes.GetClassRegistration("ITr2AudEmitter").type);
     if (emitter === null) continue;
     emitter.Initialize__WithParameters(emitter.name, emitter.eventPrefix, observer.position);
     // AudEmitter.cpp:102-111 remaps the original request before asking the backend to apply it.
-    emitter.SetAttenuationScalingFactor(request.scalingFactor ?? emitter.scalingFactor);
-  }
-  for (let j = 0; j < CHILD_LIST_KEYS.length; j++)
-  {
-    const key = CHILD_LIST_KEYS[j];
-    if (holder[key] === undefined) continue;
-    const childList = holder[key];
-    for (let i = 0; i < childList.length; i++)
-    {
-      const child = childList[i];
-      if (blue.classes.DynamicCast(child, container) !== null) initializeSofEmitters(child, values[key][i]);
-    }
+    emitter.SetAttenuationScalingFactor(scalingFactor);
   }
 }
 
@@ -7236,6 +7177,24 @@ function createInstancedMeshArea(dna, source, shaderData, resolveTexturePath)
     reversed: false,
     useSHLighting: false,
     effect
+  };
+}
+
+/**
+ * Records EveSpriteSet::Add (EveSpriteSet.cpp:226-249) as values so hydration keeps each flare's blink seed.
+ * @param {object[]} sprites The glow set's sprite records.
+ * @returns {object} The Add__Blink target for CreateBoosterFlares.
+ */
+function boosterFlareWriter(sprites)
+{
+  return {
+    Add__Blink(position, blinkRate, blinkPhase, minScale, maxScale, falloff, color, warpColor)
+    {
+      sprites.push({
+        _type: "EveSpriteSetItem", position: Array.from(position), blinkRate, blinkPhase,
+        minScale, maxScale, falloff, color: Array.from(color), warpColor: Array.from(warpColor), boneIndex: 0
+      });
+    }
   };
 }
 

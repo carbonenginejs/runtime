@@ -1,4 +1,6 @@
 // Source: trinity/trinity/Eve/SpaceObject/Utils/EveBoosterUtilities.cpp:106-131
+// Both SOF values and live Trinity sets need the same flare positions and random draw.
+// SOF cannot import Trinity, so this sits beside GenerateBoosterLightPhase in global utils.
 import { random as carbonRandom } from "#math/random";
 import { vec3 } from "#math/vec3";
 
