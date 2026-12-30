@@ -19,7 +19,7 @@ const ALL_ROWS = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | Clas
  *   `"json"`. `"red"` and `"black"` are named but not built, and throw.
  * @property {number} [mask] The rows walked, as `ClassInfo.RowMask` bits. Blue rows by default.
  * @property {boolean} [skipDefaults=false] Reading values out: members equal to their class default are left out.
- * @property {boolean} [skipGUIDs=false] Reading values out: `_guid` is left out.
+ * @property {boolean} [skipGUIDs=false] Reading values out: omit `_guid` and `_buildID`.
  * @property {boolean} [skipInitialize=false] Creating: the objects made are not initialized.
  * @property {boolean} [isStrict=false] SetValues and ClassFrom: a key no selected row takes throws; by default it is
  *   logged as a warning and skipped. Carbon: YamlReader::m_isStrict (blue/src/YamlReader.h:196).
@@ -31,6 +31,7 @@ const ALL_ROWS = ClassInfo.RowMask.BLUE | ClassInfo.RowMask.BLUE_IMPOSTER | Clas
 /**
  * Ours: the values doors of the graph root, reached as `blue.classes.graph`.
  *
+ * Internal values carry a builder source as `_buildID` on the definition only. JSON omits it.
  * Values are plain objects keyed by each member's exposed name. Every object carries its class as `_type`; a graph
  * root held where it can be replaced (a pointer member, a reference array's item, a list item; not an embedded
  * member, which is changed in place) carries its session id as `_guid`. An object met twice is written once with an

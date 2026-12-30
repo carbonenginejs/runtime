@@ -22,6 +22,7 @@ import { IInitialize } from "./interfaces/IInitialize.js";
 import { IList } from "./interfaces/IList.js";
 import { INotify } from "./interfaces/INotify.js";
 import { IRoot } from "./IRoot.js";
+import { CjsGraphState } from "./graph/CjsGraphState.js";
 import { ICjsGraphRoot } from "./graph/ICjsGraphRoot.js";
 import { CjsBlueClassesGraph } from "./CjsBlueClassesGraph.js";
 
@@ -62,7 +63,7 @@ export class GraphUpdater
   _skipDefaults = false;
 
   /**
-   * Ours: whether values leave out the `_guid` of each object-list item that is a graph root.
+   * Ours: whether values omit session guids and build IDs.
    *
    * @type {boolean}
    */
@@ -242,6 +243,7 @@ export class GraphUpdater
    * Carbon: YamlWriter::WriteIRoot( const IRoot& instance, IRoot* defaultInstance ) (blue/src/YamlWriter.cpp:322-345):
    * the object recorded before its members, its class name, then its members.
    *
+   * @adapted Internal definitions carry the builder's source ID outside the persisted member table.
    * @adapted values in place of mapping events, `_type` for the `type` key.
    * @adapted the object's metadata (`__bluemetadata__`, :329-342) comes from the store Blue composes on the graph
    *   (BeObjectMetadata), as this layer does not import Blue's services (layers.json, blue/exposure), and is copied
@@ -254,6 +256,8 @@ export class GraphUpdater
   {
     const values = { _type: ClassInfo.exposeToBlue(instance.constructor).classId };
     this._classEventMap.set(instance, values);
+    if (!this._skipGUIDs && !this._jsonOut && instance.__cjs != null && instance.__cjs.buildID !== null)
+      values._buildID = instance.__cjs.buildID;
 
     const store = BeClasses.graph.metadata;
     const metadata = store === null ? null : store.GetMetadata(instance);
@@ -743,6 +747,7 @@ export class GraphUpdater
    *
    * Copies keep notification off for an IInitialize destination, then call the source's
    * ICopierCustomAssignment::AssignTo and Initialize (Copier.cpp:141-146, :195-210). A false answer fails the copy.
+   * @adapted The input definition can stamp its source in session state without changing a member or its guid.
    * @adapted graph copies select changed NOTIFY members after storing all values, as updates do; Carbon's Copier
    *   notifies every changed member inline. Native copying remains in Copier.js.
    *   Outside copying there is no source object for custom assignment.
@@ -767,6 +772,11 @@ export class GraphUpdater
     const selection = GraphUpdater._ValueRows(info.GetEntries(EDITFLAGS.PERSIST, this.mask));
     this._CheckMemberKeys(dest, values, info, selection.names);
     if (Object.hasOwn(values, "_id")) this._ids.set(values._id, dest);
+    if (!this._jsonIn && Object.hasOwn(values, "_buildID") && GraphUpdater._IsGraphRoot(dest))
+    {
+      const state = dest.__cjs ??= new CjsGraphState();
+      state.buildID = values._buildID;
+    }
     // DictReader.cpp:186-189: the metadata is not a member; it goes to the object metadata store. A copy leaves it, as
     // Carbon's Copier copies no metadata (blueexposure/Copier.cpp).
     if (!this._copying && Object.hasOwn(values, GRAPH_METADATA_KEY)) this._ReadMetadata(dest, values[GRAPH_METADATA_KEY]);

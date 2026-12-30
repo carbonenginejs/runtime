@@ -100,12 +100,12 @@ export const GRAPH_METADATA_KEY = "__bluemetadata__";
 /**
  * Ours: the values keys the graph reserves for itself, which no member may be declared with and no reader treats as a
  * member: `_type`, `_id` and `_ref` (the class, anchor and alias), `_guid` (a graph root's GUID, which GraphUpdater
- * writes into its values and matches list items by), and `_meta`, unused yet.
+ * writes into its values and matches list items by), `_buildID` (the source of a built object), and `_meta`, unused yet.
  * `GRAPH_METADATA_KEY` is Carbon's and not among them.
  *
  * @type {Set<string>}
  */
-export const GRAPH_RESERVED_KEYS = new Set([ "_type", "_id", "_ref", "_meta", "_guid" ]);
+export const GRAPH_RESERVED_KEYS = new Set([ "_type", "_id", "_ref", "_meta", "_guid", "_buildID" ]);
 
 
 /**

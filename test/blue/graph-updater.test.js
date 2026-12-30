@@ -6,6 +6,9 @@ import { EveTransform } from "../../npm/dist/trinity/eve/spaceObject/EveTransfor
 import { BeClasses, createInstance, getClassRegistrations } from "../../npm/dist/blue/exposure/registry.js";
 import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
 import { EDITFLAGS, VARTYPE } from "../../npm/dist/blue/exposure/consts/index.js";
+import { YamlWriter } from "../../npm/dist/blue/formats/yaml/YamlWriter.js";
+import { BlackWriter } from "../../npm/dist/blue/formats/black/BlackWriter.js";
+import { MemStream } from "../../npm/dist/blue/io/MemStream.js";
 import { GraphWriter as LibraryGraphWriter } from "../../npm/dist/blue/formats/graph/GraphWriter.js";
 import { ImportAllDistModules } from "../support/allDistClasses.js";
 import { clientResources } from "../support/clientResources.js";
@@ -980,4 +983,60 @@ test("only object-bearing rows enter the yielding member routes", () =>
     assert.equal(route({ type }), null);
   const updater = new GraphUpdater();
   assert.throws(() => updater._UpdateObjectMember(-1, {}, { slot: "x", index: -1 }, 4, false).next(), /unknown object member operation/);
+});
+
+test("a build ID follows its definition, keeping alias and list matching on the held guid", () =>
+{
+  const source = new GuidNode();
+  const stamp = source.GetGuid();
+  const root = GuidNode.from({
+    _buildID: stamp,
+    child: { _type: "GraphUpdaterGuidNode", _id: 1, _buildID: stamp, value: 7 },
+    items: [ { _ref: 1 } ]
+  }, { isStrict: true });
+  const held = root.child;
+  const values = root.GetValues();
+  assert.equal(values._buildID, stamp);
+  assert.equal(values.child._buildID, stamp);
+  assert.notEqual(values.child._guid, stamp);
+  assert.deepEqual(values.items[0], { _ref: values.child._id, _guid: held.GetGuid() });
+  assert.equal(root.SetValues({ items: [ { _guid: held.GetGuid(), value: 8 } ] }), true);
+  assert.equal(root.items[0], held);
+  assert.equal(held.GetValues()._buildID, stamp);
+  root.SetValues({ items: [ { _type: "GraphUpdaterGuidNode", _buildID: stamp, value: 9 } ] });
+  assert.equal(root.items.length, 2);
+  assert.equal(held.value, 8);
+  assert.equal(root.items[1].GetValues()._buildID, stamp);
+  assert.equal(JSON.stringify(root.GetValues({ skipGUIDs: true })).includes("_buildID"), false);
+  assert.equal(JSON.stringify(root.GetValues({ target: "json" })).includes("_buildID"), false);
+});
+
+test("a sliced build and update carry session IDs without adding a persisted field", () =>
+{
+  const updater = new GraphUpdater();
+  const node = finishApply(updater.FromValuesWithYield({ _type: "GraphUpdaterGuidNode", _buildID: 12 }, { isStrict: true }));
+  assert.equal(node.GetValues()._buildID, 12);
+  finishApply(updater.UpdateWithYield(node, { _buildID: 33 }, { isStrict: true }));
+  assert.equal(node.GetValues({ skipDefaults: true })._buildID, 33);
+  assert.equal(Object.hasOwn(node, "_buildID"), false);
+  assert.equal("_buildID" in GuidNode.from({ _buildID: 12 }, { source: "json" }).GetValues(), false);
+  assert.equal("_buildID" in new GuidNode().GetValues(), false);
+});
+
+test("a build ID leaves Red, Black and Graph output byte identical", () =>
+{
+  const item = new EveTransform();
+  item.name = "locator";
+  const save = () =>
+  {
+    const out = new MemStream();
+    new BlackWriter().WriteObjectToStream(item, out);
+    const black = out.LockData().slice(0, out.GetSize());
+    out.UnlockData();
+    return [ black, new YamlWriter().WriteObjectToString(item), new LibraryGraphWriter().WriteObjectToString(item) ];
+  };
+  const before = save();
+  item.SetValues({ _buildID: 731 }, { isStrict: true });
+  assert.equal(item.GetValues()._buildID, 731);
+  assert.deepEqual(save(), before);
 });

@@ -5,7 +5,7 @@
  * A guid or lifetime operation creates the `__cjs` record on demand. Before then, the object is active.
  *
  * Carbon keeps weak and wrapper state in native objects and uses the C++ reference count for lifetime.
- * The JavaScript record is runtime bookkeeping outside the member table, so value operations do not carry it.
+ * The JavaScript record is runtime bookkeeping outside the member table, so only internal values carry the session identifiers.
  */
 export class CjsGraphState
 {
@@ -27,6 +27,12 @@ export class CjsGraphState
    * @type {number}
    */
   guid = 0;
+
+  /**
+   * The source record's session guid for a built object. Independent of this object's own guid.
+   * @type {?number}
+   */
+  buildID = null;
 
   /**
    * The weak references registered with the object, null until the first one: Carbon's `BlueWeakAdapter::mWeak`
