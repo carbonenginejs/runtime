@@ -57,6 +57,41 @@ test("at scale 2 the context renders twice the display size, with Carbon's mip b
   });
 });
 
+test("scale 2 keeps a full two by two footprint for odd display dimensions", () =>
+{
+  withScale(2, () =>
+  {
+    const al = new RecordingContext();
+    al.EnableUpscaling(UpscalingTechnique.CJS_RENDER_SCALE, UpscalingSetting.NATIVE, false);
+    const display = params(al);
+    display.displayWidth = 1281;
+    display.displayHeight = 845;
+    const context = al.CreateUpscalingContext(display, INVALID_UPSCALING_CONTEXT_ID);
+    assert.deepEqual(context.GetRenderDimensions(), { width: 2562, height: 1690 });
+    assert.deepEqual(context.GetDisplayDimensions(), { width: 1281, height: 845 });
+    const info = al.GetUpscalingInfo(context.GetID());
+    assert.equal(info.renderWidth, 2562);
+    assert.equal(info.renderHeight, 1690);
+  });
+});
+
+test("fractional render scales keep the display parity for odd dimensions", () =>
+{
+  for (const scale of [ 0.5, 0.75 ])
+  {
+    withScale(scale, () =>
+    {
+      const al = new RecordingContext();
+      al.EnableUpscaling(UpscalingTechnique.CJS_RENDER_SCALE, UpscalingSetting.NATIVE, false);
+      const display = params(al);
+      display.displayWidth = 1281;
+      display.displayHeight = 845;
+      const context = al.CreateUpscalingContext(display, INVALID_UPSCALING_CONTEXT_ID);
+      assert.deepEqual(context.GetRenderDimensions(), scale === 0.5 ? { width: 641, height: 423 } : { width: 961, height: 633 });
+    });
+  }
+});
+
 test("at scale 1 no context is made, so the view renders as with no technique", () =>
 {
   withScale(1, () =>

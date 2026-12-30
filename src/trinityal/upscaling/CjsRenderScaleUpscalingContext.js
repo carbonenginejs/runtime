@@ -31,6 +31,7 @@ export class CjsRenderScaleUpscalingContext extends Tr2UpscalingContextAL
 
   /**
    * As Tr2Fsr1UpscalingContext's constructor (Tr2Fsr1Upscaling.cpp:84-108), with the upscaling amount from the scale.
+   * @adapted The 2x supersampler needs exactly two render texels per display texel on each axis.
    *
    * @param {number} setting A `UpscalingSetting`.
    * @param {object} params The context params.
@@ -41,8 +42,18 @@ export class CjsRenderScaleUpscalingContext extends Tr2UpscalingContextAL
     super(setting, false, params);
     this._scale = scale;
     this._upscaling = Math.fround(1 / scale);
-    this._renderWidth = ConvertDisplaySizeToRenderSize(this._displayWidth, this._upscaling);
-    this._renderHeight = ConvertDisplaySizeToRenderSize(this._displayHeight, this._upscaling);
+
+    // Preserving odd display parity would add a texel and shift the sampling grid across the image.
+    if (scale === 2)
+    {
+      this._renderWidth = this._displayWidth * 2;
+      this._renderHeight = this._displayHeight * 2;
+    }
+    else
+    {
+      this._renderWidth = ConvertDisplaySizeToRenderSize(this._displayWidth, this._upscaling);
+      this._renderHeight = ConvertDisplaySizeToRenderSize(this._displayHeight, this._upscaling);
+    }
   }
 
   /**
