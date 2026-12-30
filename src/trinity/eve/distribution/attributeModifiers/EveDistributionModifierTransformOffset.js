@@ -88,7 +88,7 @@ export class EveDistributionModifierTransformOffset extends IEveDistributionModi
     {
       vec3.copy(translation, this.translation);
     }
-    vec3.transformQuat(translation, translation, combinedRotation);
+    vec3.applyQuaternion(translation, translation, combinedRotation);
     vec3.add(placement.additionalTranslation, placement.additionalTranslation, translation);
 
     const rotation = quat.create();

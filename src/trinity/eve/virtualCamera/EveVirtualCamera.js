@@ -281,7 +281,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
     const right = vec3.normalize(vec3.create(), vec3.cross(vec3.create(), view, vec3.fromValues(0, 1, 0)));
     vec3.normalize(out, vec3.cross(out, right, view));
     const rotation = quat.setAxisAngle(quat.create(), view, -this.roll * Math.PI / 180);
-    return vec3.normalize(out, vec3.transformQuat(out, out, rotation));
+    return vec3.normalize(out, vec3.applyQuaternion(out, out, rotation));
   }
 
   /**
@@ -777,7 +777,7 @@ export class EveVirtualCamera extends ITr2DebugRenderable
       const anchor = anchors[i];
       anchor.GetLocalToWorldTransform(mat4.identity(mat4_0));
       quat.fromRotationMatrixCarbon(quat_0, mat4_0);
-      vec3.transformQuat(vec3_0, FORWARD, quat_0);
+      vec3.applyQuaternion(vec3_0, FORWARD, quat_0);
       vec3.normalizeCarbon(vec3_0, vec3_0);
       x += vec3_0[0];
       z += vec3_0[2];

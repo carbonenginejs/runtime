@@ -134,7 +134,7 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
     {
       vec3.copy(this.currentValue, this.value);
     }
-    vec3.transformQuat(this.currentValue, this.currentValue, this.rotationOffset);
+    vec3.applyQuaternion(this.currentValue, this.currentValue, this.rotationOffset);
     return vec3.copy(out, this.currentValue);
   }
 
@@ -331,7 +331,7 @@ export class Tr2TranslationAdapter extends ITriVectorFunction
     {
       vec3.copy(this.currentValue, this.value);
     }
-    vec3.transformQuat(this.currentValue, this.currentValue, this.rotationOffset);
+    vec3.applyQuaternion(this.currentValue, this.currentValue, this.rotationOffset);
     return vec3.copy(out, this.currentValue);
   }
 

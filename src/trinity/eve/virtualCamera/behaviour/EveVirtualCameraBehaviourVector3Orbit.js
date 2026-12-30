@@ -122,7 +122,7 @@ export class EveVirtualCameraBehaviourVector3Orbit extends EveVirtualCameraBehav
     }
     const amount = this.orbitCurve ? this.orbitCurve.GetValue(time) : time;
     const angle = (this.start + (this.end - this.start) * amount) * Math.PI / 180;
-    vec3.transformQuat(out, out, quat.setAxisAngle(quat.create(), vec3.fromValues(0, 1, 0), angle));
+    vec3.applyQuaternion(out, out, quat.setAxisAngle(quat.create(), vec3.fromValues(0, 1, 0), angle));
     let range = this.distance;
     if (this.proportional)
     {

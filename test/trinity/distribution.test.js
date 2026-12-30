@@ -187,6 +187,23 @@ test("distribution spawn modifiers reproduce Carbon placement transforms", () =>
   assert.equal(placement.lifeTime, 3.5);
 });
 
+test("spawn and lifetime offsets retain the scale of a non-unit placement rotation", () =>
+{
+  const placement = new PlacementDataWithIdentifier();
+  // A quarter turn about Z with squared length two maps (1, 2, 3) to (-4, 2, 6).
+  placement.initialRotation.set([0, 0, 1, 1]);
+  const spawn = new EveDistributionSpawnModifierRandomOffset();
+  spawn.minOffset.set([1, 2, 3]);
+  spawn.maxOffset.set([1, 2, 3]);
+  spawn.ProcessSpawnModifier(placement, 1);
+  assert.deepEqual(Array.from(placement.initialTranslation), [-4, 2, 6]);
+
+  const transform = new EveDistributionModifierTransformOffset();
+  transform.translation.set([1, 2, 3]);
+  transform.ProcessDistributionModifier(placement, 0, {});
+  assert.deepEqual(Array.from(placement.additionalTranslation), [-4, 2, 6]);
+});
+
 test("distribution lifetime modifiers update Carbon transform and kill state", () =>
 {
   const placement = new PlacementDataWithIdentifier();

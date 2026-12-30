@@ -82,7 +82,7 @@ export class EveDistributionSpawnerTriggerPlane extends IEveDistributionSpawner
       return;
     }
 
-    const normal = vec3.transformQuat(vec3.create(), vec3.fromValues(0, 1, 0), this.planeRotation);
+    const normal = vec3.applyQuaternion(vec3.create(), vec3.fromValues(0, 1, 0), this.planeRotation);
     this._distSortedIndexes.length = 0;
     for (let i = 0; i < placements.length; i++)
     {

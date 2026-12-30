@@ -413,7 +413,7 @@ export class Formation extends IBehavior
       {
         const r = 2.5 * radius;
         const slot = vec3.fromValues((-(num / 2) + i) * r, 0, (-(num / 2) + j) * r);
-        vec3.transformQuat(slot, slot, ROTATION_QUAT);
+        vec3.applyQuaternion(slot, slot, ROTATION_QUAT);
         this._formationGrid.push(slot);
         this._formationGridReserver.push(false);
       }
@@ -530,13 +530,13 @@ export class Formation extends IBehavior
         quat.setAxisAngle(ROTATION_QUAT, ROTATION_AXIS, angle);
         // Carbon rotates last frame's (unit) formation acceleration into the
         // working acceleration (TriVectorRotateQuaternion, cpp:314-315).
-        vec3.transformQuat(acceleration, this._lastFormationAcceleration, ROTATION_QUAT);
+        vec3.applyQuaternion(acceleration, this._lastFormationAcceleration, ROTATION_QUAT);
 
         const formationGrid = this._formationGrid;
         for (let i = 0; i < formationGrid.length; i++)
         {
           const slot = formationGrid[i];
-          vec3.transformQuat(slot, slot, ROTATION_QUAT);
+          vec3.applyQuaternion(slot, slot, ROTATION_QUAT);
         }
       }
     }

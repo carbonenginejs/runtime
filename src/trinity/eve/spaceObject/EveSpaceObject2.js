@@ -3937,7 +3937,7 @@ export class EveSpaceObject2 extends IInitialize
     const zone = TelemetryZone.begin(TrinityTelemetryCategory(), "EveSpaceObject2::RefreshDamageLocatorMask");
     this._damageLocatorEnabled = damageLocators.map(locator =>
     {
-      const direction = vec3.transformQuat(vec3.create(), EveSpaceObject2._unitY, locator.direction);
+      const direction = vec3.applyQuaternion(vec3.create(), EveSpaceObject2._unitY, locator.direction);
       const origin = vec3.scaleAndAdd(vec3.create(), locator.position, direction, 0.1);
       let occluded = false;
       let backfacing = false;

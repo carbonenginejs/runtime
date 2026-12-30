@@ -278,7 +278,7 @@ export class EveLocalPositionCurve extends ITriVectorFunction
     if (this.parentRotationCurve)
     {
       this.parentRotationCurve.GetValueAt__Ticks(time, EveLocalPositionCurve._rotation);
-      vec3.transformQuat(out, out, EveLocalPositionCurve._rotation);
+      vec3.applyQuaternion(out, out, EveLocalPositionCurve._rotation);
     }
     if (this.parentPositionCurve)
     {

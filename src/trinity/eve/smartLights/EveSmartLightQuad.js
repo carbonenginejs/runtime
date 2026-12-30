@@ -329,12 +329,11 @@ export class EveSmartLightQuad extends EveSmartLightBaseGroup
       const offset = this.staticOffsetTranslation;
       if (offset[0] !== 0 || offset[1] !== 0 || offset[2] !== 0)
       {
-        // TriVectorRotateQuaternion == vec3.transformQuat (q v q* on both sides).
-        vec3.transformQuat(position, offset, rotation);
+        vec3.applyQuaternion(position, offset, rotation);
       }
 
       vec3.set(direction, 0, 1, 0);
-      vec3.transformQuat(direction, direction, rotation);
+      vec3.applyQuaternion(direction, direction, rotation);
       // TriVectorRotateMatrix: rotate by the world basis only (no translation).
       statics._TransformNormal(direction, direction, m);
 

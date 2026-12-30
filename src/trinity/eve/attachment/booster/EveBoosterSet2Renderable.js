@@ -694,7 +694,7 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
    */
   _UpdatePhysicsTrailOffsets(deltaTime)
   {
-    const movement = vec3.transformQuat(
+    const movement = vec3.applyQuaternion(
       vec3.create(),
       EveBoosterSet2Renderable._zAxis,
       this.parentRotation

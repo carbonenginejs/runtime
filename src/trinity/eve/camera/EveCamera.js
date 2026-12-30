@@ -786,7 +786,7 @@ export class EveCamera extends INotify
 
     fromYawPitchRollCarbon(this.rotationAroundParent, this.yaw, this.pitch, 0);
     vec3.set(CAMERA_TRANSLATION, 0, 0, this.translationFromParent);
-    vec3.transformQuat(CAMERA_POSITION, CAMERA_TRANSLATION, this.rotationAroundParent);
+    vec3.applyQuaternion(CAMERA_POSITION, CAMERA_TRANSLATION, this.rotationAroundParent);
     vec3.add(CAMERA_POSITION, CAMERA_POSITION, parentPosition);
 
     this._idleTheta += deltaTime * this.idleSpeed;
@@ -887,7 +887,7 @@ export class EveCamera extends INotify
     }
     fromYawPitchRollCarbon(this.rotationOfInterest, this._yawInt, this._pitchInt, 0);
 
-    vec3.transformQuat(CAMERA_REAL_UP, this.alignment, this.rotationAroundParent);
+    vec3.applyQuaternion(CAMERA_REAL_UP, this.alignment, this.rotationAroundParent);
     vec3.normalize(CAMERA_REAL_UP, CAMERA_REAL_UP);
     if (!isFiniteVector(CAMERA_REAL_UP) || vec3.squaredLength(CAMERA_REAL_UP) === 0)
     {

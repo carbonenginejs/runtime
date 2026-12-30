@@ -770,7 +770,7 @@ export class BehaviorGroup extends IInitialize
 
         vec3.scaleAndAdd(agent.velocity, agent.velocity, agent.acceleration, deltaTime);
 
-        vec3.transformQuat(INTEREST_POINT, Z_AXIS, agent.rotation);
+        vec3.applyQuaternion(INTEREST_POINT, Z_AXIS, agent.rotation);
         vec3.lerp(ACTUAL_FACING, INTEREST_POINT, agent.velocity, vec3.squaredLength(agent.velocity) / maxVelocitySq);
 
         // Carbon TriQuaternionRotationArc(&rotation, &zAxis, &actualFacingDir)

@@ -294,7 +294,7 @@ export class EveSmartLightMesh extends EveChildInstanceMeshRenderer
         firstPlacement.additionalRotation,
         firstPlacement.initialRotation
       );
-      vec3.transformQuat(firstRotation, firstRotation, firstRotationQuaternion);
+      vec3.applyQuaternion(firstRotation, firstRotation, firstRotationQuaternion);
       EveSmartLightMesh._TransformNormal(firstRotation, firstRotation, this.worldTransform);
       const center = distribution.GetPlacementDataCenter();
       for (let i = 0; i < this.attributeModifiers.length; i++)

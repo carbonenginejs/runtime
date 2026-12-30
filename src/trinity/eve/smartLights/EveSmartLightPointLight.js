@@ -421,8 +421,7 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
       const offset = this.staticOffsetTranslation;
       if (offset[0] !== 0 || offset[1] !== 0 || offset[2] !== 0)
       {
-        // TriVectorRotateQuaternion == vec3.transformQuat (q v q* on both sides).
-        vec3.transformQuat(position, offset, rotation);
+        vec3.applyQuaternion(position, offset, rotation);
       }
 
       vec3.add(position, position, placement.initialTranslation);
@@ -434,7 +433,7 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
       // Carbon (row-vector): rotation * staticOffsetRotation - rotation first.
       quat.multiply(rotation, this.staticOffsetRotation, rotation);
       vec3.set(direction, 0, 1, 0);
-      vec3.transformQuat(direction, direction, rotation);
+      vec3.applyQuaternion(direction, direction, rotation);
       vec3.scale(direction, direction, -1);
       // TriVectorRotateMatrix: rotate by the world basis only (no translation).
       statics._TransformNormal(direction, direction, m);
@@ -510,7 +509,7 @@ export class EveSmartLightPointLight extends EveSmartLightBaseGroup
       // Carbon (row-vector): initialRotation * additionalRotation - initialRotation first.
       const lightRotation = quat.multiply(statics._debugRotation, placement.additionalRotation, placement.initialRotation);
       // Carbon's own spelling of the local (cpp:147).
-      const ligtPosition = vec3.transformQuat(statics._debugPosition, this.staticOffsetTranslation, lightRotation);
+      const ligtPosition = vec3.applyQuaternion(statics._debugPosition, this.staticOffsetTranslation, lightRotation);
       vec3.add(ligtPosition, ligtPosition, vec3.add(statics._debugTranslation, placement.initialTranslation, placement.additionalTranslation));
 
       let perLightScaling = Math.max(placement.initialScale[0], placement.initialScale[1], placement.initialScale[2]);

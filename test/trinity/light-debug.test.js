@@ -285,6 +285,16 @@ test("EveSmartLightPointLight debug: two spheres per placement behind smartLight
   }
 });
 
+test("point light debug applies the squared length of the placement quaternion to the offset", () =>
+{
+  // EveSmartLightPointLight.cpp:156 calls TriVectorRotateQuaternion. A scalar 2 scales by four.
+  const light = new EveSmartLightPointLight();
+  light.staticOffsetTranslation.set([ 1, 2, -3 ]);
+  const renderer = fakeRenderer([ "smartLightSets" ], [ "DrawSphere__TransformCenterRadius" ]);
+  light.RenderDebugInfo(renderer, [ placement({ initialRotation: [ 0, 0, 0, 2 ] }) ], 1);
+  assertVec(renderer.calls[0][3], [ 4, 8, -12 ]);
+});
+
 test("EveSmartLightSpotLight debug: two cones per placement, arc from forward (cpp:13-56)", () =>
 {
   const light = new EveSmartLightSpotLight();

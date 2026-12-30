@@ -71,8 +71,6 @@ export class EveDistributionSpawnModifierRandomOffset extends IEveDistributionSp
    * initial translation, rotated into the placement's initial orientation first.
    *
    * @adapted JavaScript has no std::minstd_rand: the seed and the draws come from the CjsDistributionRandom helpers.
-   *   vec3.transformQuat rotates the offset where Carbon calls TriVectorRotateQuaternion; the two agree for a unit
-   *   rotation only.
    * @carbon
    * @param {PlacementDataWithIdentifier} placement The spawning placement whose initial translation is offset; its unique id seeds the draw.
    * @param {number} _numPlacements The pool size; unused.
@@ -95,7 +93,7 @@ export class EveDistributionSpawnModifierRandomOffset extends IEveDistributionSp
       }
     }
 
-    vec3.transformQuat(offset, offset, placement.initialRotation);
+    vec3.applyQuaternion(offset, offset, placement.initialRotation);
     vec3.add(placement.initialTranslation, placement.initialTranslation, offset);
   }
 

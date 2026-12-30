@@ -170,7 +170,7 @@ export class Inertia extends IBehavior
             quat.setAxisAngle(ROTATION_QUAT, ROTATION_AXIS, angle);
             // Carbon rotates last frame's unit acceleration into the agent's
             // acceleration (TriVectorRotateQuaternion, cpp:65-67).
-            vec3.transformQuat(agent.acceleration, LAST_ACCEL_NORMALIZED, ROTATION_QUAT);
+            vec3.applyQuaternion(agent.acceleration, LAST_ACCEL_NORMALIZED, ROTATION_QUAT);
           }
 
           const agentVelocityLength = vec3.length(agent.velocity);

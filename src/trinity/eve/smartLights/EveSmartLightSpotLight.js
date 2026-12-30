@@ -146,14 +146,14 @@ export class EveSmartLightSpotLight extends EveSmartLightPointLight
 
       if (!vec3.exactEquals(this.staticOffsetTranslation, ligtPosition))
       {
-        vec3.transformQuat(ligtPosition, this.staticOffsetTranslation, rotation);
+        vec3.applyQuaternion(ligtPosition, this.staticOffsetTranslation, rotation);
       }
 
       vec3.add(ligtPosition, ligtPosition, vec3.add(statics._debugTranslation, placement.initialTranslation, placement.additionalTranslation));
 
       const lightRotation = vec3.set(statics._debugLightRotation, 0, 1, 0);
       const rot = statics._debugArc;
-      vec3.transformQuat(lightRotation, lightRotation, rotation);
+      vec3.applyQuaternion(lightRotation, lightRotation, rotation);
       vec3.scale(lightRotation, vec3.normalize(lightRotation, lightRotation), -1);
       quat.arcFromForwardCarbon(rot, lightRotation);
       // Carbon (row-vector): rot *= m_staticOffsetRotation - rot first.
