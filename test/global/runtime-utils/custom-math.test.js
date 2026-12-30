@@ -86,6 +86,20 @@ test("quaternion unit-vector rotation is safe when output aliases input", () =>
     almostEqualArray(from, [ 0, 0, Math.SQRT1_2, Math.SQRT1_2 ]);
 });
 
+test("TriVectorRotateQuaternion preserves squared quaternion scale, including in place", () =>
+{
+    // TriMath.cpp:29-56 uses q * v * conjugate(q). For (1,2,3,4) the rows are
+    // [4,-20,22], [28,10,4], [-10,20,20]. The unit shortcut gives a different result.
+    const v = vec3.fromValues(2, -3, 5);
+    assert.equal(vec3.applyQuaternion(v, v, [ 1, 2, 3, 4 ]), v);
+    assert.deepEqual(Array.from(v), [ 178, 46, 20 ]);
+    const out = vec3.create();
+    vec3.applyQuaternion(out, v, [ 0, 0, 0, 0 ]);
+    assert.deepEqual(Array.from(out), [ 0, 0, 0 ]);
+    vec3.applyQuaternion(out, [ 0, 0, 1 ], [ 0, Math.SQRT1_2, 0, Math.SQRT1_2 ]);
+    almostEqualArray(out, [ 1, 0, 0 ]);
+});
+
 test("vec3.maxComponentCarbon reduces to the largest component, not a component-wise max", () =>
 {
     assert.equal(vec3.maxComponentCarbon([ 1, 5, 3 ]), 5);

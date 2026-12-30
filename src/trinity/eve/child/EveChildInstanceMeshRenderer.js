@@ -437,7 +437,7 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
 
       // Carbon row-vector: additionalRotation * initialRotation.
       quat.multiply(ROTATION, placement.initialRotation, placement.additionalRotation);
-      EveChildInstanceMeshRenderer._RotateVectorQuaternion(
+      vec3.applyQuaternion(
         LOCAL_POSITION,
         this.staticOffsetTranslation,
         ROTATION
@@ -458,7 +458,7 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
         // scaled 3x3. mat4.getRotation normalizes scale and is not equivalent.
         EveChildInstanceMeshRenderer._RotationQuaternionRaw(ORIGIN_ROTATION, this.worldTransform);
         quat.invert(ORIGIN_ROTATION, ORIGIN_ROTATION);
-        EveChildInstanceMeshRenderer._RotateVectorQuaternion(
+        vec3.applyQuaternion(
           OBJECT_DIRECTION,
           UP,
           ORIGIN_ROTATION
@@ -501,7 +501,7 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
       }
       else
       {
-        EveChildInstanceMeshRenderer._RotateVectorQuaternion(
+        vec3.applyQuaternion(
           MESH_DIRECTION,
           UP,
           ROTATION
@@ -618,40 +618,6 @@ export class EveChildInstanceMeshRenderer extends EveChildMesh
     const maxScale = resource.SetTransformInstances(instances);
     mesh.SetDynamicScaledBounds(maxScale);
     return true;
-  }
-
-  /**
-   * Carbon TriVectorRotateQuaternion, including non-unit quaternion scale.
-   *
-   * @param {vec3} out Receives the rotated vector.
-   * @param {vec3} value The vector to rotate.
-   * @param {quat} quaternion The rotation; a non-unit quaternion also scales.
-   * @returns {vec3} The out vector.
-   */
-  static _RotateVectorQuaternion(out, value, quaternion)
-  {
-    const x = value[0];
-    const y = value[1];
-    const z = value[2];
-    const qx = quaternion[0];
-    const qy = quaternion[1];
-    const qz = quaternion[2];
-    const qw = quaternion[3];
-    const ww = qw * qw;
-    const wx = qw * qx;
-    const wy = qw * qy;
-    const wz = qw * qz;
-    const xx = qx * qx;
-    const xy = qx * qy;
-    const xz = qx * qz;
-    const yy = qy * qy;
-    const yz = qy * qz;
-    const zz = qz * qz;
-
-    out[0] = x * (ww + xx - yy - zz) + 2 * (y * (xy - wz) + z * (xz + wy));
-    out[1] = y * (ww - xx + yy - zz) + 2 * (x * (xy + wz) + z * (yz - wx));
-    out[2] = z * (ww - xx - yy + zz) + 2 * (x * (xz - wy) + y * (yz + wx));
-    return out;
   }
 
   /**

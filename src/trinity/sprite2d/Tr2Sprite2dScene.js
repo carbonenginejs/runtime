@@ -1382,14 +1382,8 @@ export class Tr2Sprite2dScene extends ITr2Scene
       const dot = this._dotVectorValue;
       try
       {
-        // TriMath.cpp: q*v*conjugate(q), retaining the non-unit tweak's scale.
-        const [x, y, z, w] = Tr2Sprite2dScene._viewTweak;
-        const vx = view[2], vy = view[6], vz = view[10];
-        const ww = w * w, xx = x * x, yy = y * y, zz = z * z;
-        vec3.set(direction,
-          vx * (ww + xx - yy - zz) + 2 * (vy * (x * y - w * z) + vz * (x * z + w * y)),
-          vy * (ww - xx + yy - zz) + 2 * (vx * (x * y + w * z) + vz * (y * z - w * x)),
-          vz * (ww - xx - yy + zz) + 2 * (vx * (x * z - w * y) + vy * (y * z + w * x)));
+        vec3.set(direction, view[2], view[6], view[10]);
+        vec3.applyQuaternion(direction, direction, Tr2Sprite2dScene._viewTweak);
         vec4.set(dot, direction[0], direction[1], direction[2], 1);
         if (this._dotVectorVar) this._dotVectorVar.SetValue(dot);
       }

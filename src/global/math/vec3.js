@@ -542,8 +542,13 @@ vec3.fromMat3Column = function (out, m, index)
 };
 
 /**
- * Three js
- * Todo: replace with glMatrix
+ * Carbon: TriVectorRotateQuaternion (TriMath.cpp:29-55)
+ * Computes q * v * conjugate(q). A non-unit quaternion scales the result by its squared length.
+ *
+ * @param {vec3} out Destination, which can also be the input vector.
+ * @param {ArrayLike<number>} a Vector to rotate.
+ * @param {ArrayLike<number>} q Quaternion in x, y, z, w order.
+ * @returns {vec3} The destination.
  */
 vec3.applyQuaternion = function (out, a, q)
 {
@@ -564,7 +569,7 @@ vec3.applyQuaternion = function (out, a, q)
         iz = qw * z + qx * y - qy * x,
         iw = -qx * x - qy * y - qz * z;
 
-    // calculate result * inverse quat
+    // Multiply by the conjugate without normalizing.
     out[0] = ix * qw + iw * -qx + iy * -qz - iz * -qy;
     out[1] = iy * qw + iw * -qy + iz * -qx - ix * -qz;
     out[2] = iz * qw + iw * -qz + ix * -qy - iy * -qx;
