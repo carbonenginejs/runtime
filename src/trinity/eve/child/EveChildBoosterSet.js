@@ -436,7 +436,9 @@ export class EveChildBoosterSet extends EveSpaceObjectChild
    */
   _DeriveFromBoosters()
   {
-    if (this.glows)
+    // EveChildBoosterSet.cpp:173-181 creates each flare in Add. SOF values already carry
+    // those sprites, so only reconstruct missing flares for records without them.
+    if (this.glows && this.glows.GetSprites().length === 0)
     {
       this.glows.Clear();
       const singleBoosters = this._singleBoosters;

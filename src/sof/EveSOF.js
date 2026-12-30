@@ -5,6 +5,7 @@ import { random as carbonRandom } from "#math/random";
 import * as CcpLog from "#logging";
 import { normalizeResourcePath } from "#utils/path";
 import { GenerateBoosterLightPhase } from "#utils/boosterLightPhase";
+import { CreateBoosterFlares } from "#utils/boosterFlares";
 
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOF.h
 // Source: trinity/trinity/Eve/SpaceObjectFactory/EveSOF.cpp
@@ -1213,8 +1214,9 @@ export class EveSOF extends IRoot
     const placement = createPartPlacement(scale, rotation, translation);
     if (!await this._EnsureDnaData(dnaString, options)) return null;
     const layoutTime = options.layoutTime ?? (blue.os.GetActualTime() >>> 0);
-    return this._ResolveResources(() => this._BuildChildValues(ownerValues, dnaString, partTag, placement, options,
-      layoutTime));
+    // A later child may need a document. Collect separately so a retry cannot spend booster draws.
+    const build = () => this._BuildChildValues(ownerValues, dnaString, partTag, placement, options, layoutTime);
+    return this._ResolveResources(build, () => build());
   }
 
   /**
@@ -2000,7 +2002,7 @@ export class EveSOF extends IRoot
     // And last but not least! AUDIO!
     this.SetupAudio(placementContainer, dna, identityMatrix());
 
-    if (hasBoosters)
+    if (hasBoosters && !this._collectingResources)
     {
       this.SetupChildBoosters(placementContainer, dna);
     }
@@ -4174,6 +4176,17 @@ export class EveSOF extends IRoot
 
       const glows = createGlow();
 
+      // EveSOF.cpp:3123-3147 supplies the glow set before adding boosters. Record each
+      // EveSpriteSet::Add as values so hydration preserves its authored blink seed.
+      const flares = {
+        Add__Blink(position, blinkRate, blinkPhase, minScale, maxScale, falloff, color, warpColor)
+        {
+          glows.sprites.push({
+            _type: "EveSpriteSetItem", position: Array.from(position), blinkRate, blinkPhase,
+            minScale, maxScale, falloff, color: Array.from(color), warpColor: Array.from(warpColor), boneIndex: 0
+          });
+        }
+      };
       const lightOffset = race.lightOffset;
       const singleBoosters = [];
       const hullOffset = [0, 0, 0];
@@ -4199,6 +4212,9 @@ export class EveSOF extends IRoot
             atlasIndex1: item.atlasIndex1 >>> 0,
             wavePhase: carbonRandom.triFloatRandom01()
           });
+          // EveChildBoosterSet.cpp:173-181, EveBoosterUtilities.cpp:121,158-160 draw
+          // light, wave and the shared flare seed before moving to the next item.
+          CreateBoosterFlares(flares, transform, race);
         }
         addOffset(hullOffset, dna.GetHullNextSubsystemOffset(hullIndex));
       }

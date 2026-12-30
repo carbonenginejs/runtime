@@ -6854,7 +6854,7 @@ test("typed EveSOFDataParameter subclasses flatten with Carbon's GetValue rules"
 });
 
 
-test("BuildChildValues emits the child booster set into the placement container", async () => {
+function childBoosterData() {
   const data = createData();
   data.hull[0].boundingSphere = [0, 0, 0, 4];
   data.hull[0].booster = hullBooster({
@@ -6912,6 +6912,49 @@ test("BuildChildValues emits the child booster set into the placement container"
     lightColor: [1, 0, 0, 1],
     lightWarpColor: [0, 0, 1, 1],
   });
+  return data;
+}
+
+test("SOF child booster draws run once in light, wave, flare order", async () => {
+  const data = childBoosterData();
+  const item = data.hull[0].booster.items[0];
+  data.hull[0].booster.items = Array.from({ length: 6 }, () => ({ ...item }));
+  const sof = new EveSOF();
+  assert.equal(sof.dataMgr.SetData(data), true);
+  const host = await sof.BuildFromDNA("rifter2:minmatar:minmatar");
+  const placement = [[1, 1, 1], [0, 0, 0, 1], [5, 6, 7]];
+  random.crtSrand(1);
+  const draws = Array.from({ length: 19 }, () => random.triFloatRandom01());
+  const dna = "rifter:minmatar:minmatar";
+  const source = host.GetValues();
+  random.crtSrand(1);
+  const values = await sof.BuildChildValues(source, dna, 5, ...placement);
+  assert.equal(random.triFloatRandom01(), draws[18]);
+  const prepared = values.effectChildren.find(child => child.name === "rifter");
+  const glow = prepared.objects.find(child => child.name === "Boosters").glows;
+  assert.equal(glow.sprites.length, 18);
+  random.crtSrand(1);
+  assert.equal(await sof.BuildChild(host, dna, 5, ...placement), true);
+  const container = host.effectChildren.find(child => child.GetPartTag() === 5);
+  const set = container.objects.find(child => child.name === "Boosters");
+  assert.equal(set._singleBoosters.length, 6);
+  for (let i = 0; i < 6; i++) {
+    const row = set._singleBoosters[i];
+    assert.equal(row.lightPhase, 128 * draws[3 * i]);
+    assert.equal(row.wavePhase, draws[3 * i + 1]);
+    assert.ok(Math.abs(set.glows.sprites[3 * i].blinkRate - draws[3 * i + 2] * 0.7) < 1e-7);
+  }
+  assert.equal(set.glows.sprites.length, 18);
+  assert.equal(random.triFloatRandom01(), draws[18]);
+  const BoosterSet = getRegisteredConstructor("EveChildBoosterSet");
+  const bare = new BoosterSet();
+  random.crtSrand(1);
+  bare.Add(item.transform, 0, 0);
+  assert.equal(random.triFloatRandom01(), draws[2]);
+});
+
+test("BuildChildValues emits the child booster set into the placement container", async () => {
+  const data = childBoosterData();
 
   const sof = new EveSOF();
   assert.equal(sof.dataMgr.SetData(data), true);
