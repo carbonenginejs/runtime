@@ -174,3 +174,67 @@ test("ClearUav clears every layer of a UAV texture to the value, and refuses a b
     buffer.Create(Tr2BufferDescriptionAL.create__Stride(16, 1, Tr2GpuUsage.SHADER_RESOURCE, Tr2CpuUsage.NONE), null, context);
     assert.equal(context.ClearUav(buffer, [ 0, 0, 0, 0 ]), ALResult.E_FAIL);
 });
+
+test("TAA clears the R32UI cooldown as unsigned and restores the normalized accumulation target", () =>
+{
+    const { gl, calls, context } = device();
+    gl.extensions = { EXT_texture_norm16: { RGBA16_EXT: 0x805b } };
+    const target = new Tr2TextureAL();
+    const cooldown = new Tr2TextureAL();
+    const dims = format => Tr2BitmapDimensions.create__WidthHeightMipCountFormat(64, 32, 1, format);
+    const sampled = Tr2GpuUsage.SHADER_RESOURCE;
+    assert.equal(target.Create__GpuUsage(dims(PixelFormat.PIXEL_FORMAT_R16G16B16A16_UNORM),
+        sampled | Tr2GpuUsage.RENDER_TARGET, context), ALResult.S_OK);
+    assert.equal(cooldown.Create__GpuUsage(dims(PixelFormat.PIXEL_FORMAT_R32_UINT),
+        sampled | Tr2GpuUsage.UNORDERED_ACCESS, context), ALResult.S_OK);
+    assert.equal(calledWith(calls, "texStorage2D").at(-1)[2], gl.R32UI);
+
+    // Tr2PostProcessRenderer.cpp:1486-1516 initializes both histories with Clear and the cooldown with uint zeroes.
+    context.SetRenderTarget(0, target);
+    calls.length = 0;
+    assert.equal(context.Clear({ clearColor: true, color: 0 }), ALResult.S_OK);
+    assert.equal(context.ClearUav(cooldown, new Uint32Array(4)), ALResult.S_OK);
+    assert.deepEqual(calledWith(calls, "clearBufferuiv"), [ [ gl.COLOR, 0, [ 0, 0, 0, 0 ] ] ]);
+    assert.deepEqual(calledWith(calls, "clearBufferfv"), [ [ gl.COLOR, 0, [ 0, 0, 0, 0 ] ] ]);
+    assert.ok(context.GetRenderTarget(0).Equals(target));
+});
+
+test("integer clears retain the low bits in each lane and respect the bound colour slot", () =>
+{
+    const { gl, calls, context } = device();
+    const words = new Uint32Array([ 0xffffffff, 0x8000, 0x180, 0x107 ]);
+    for (const [ format, call, expected ] of [
+        [ PixelFormat.PIXEL_FORMAT_R8G8B8A8_UINT, "clearBufferuiv", [ 255, 0, 128, 7 ] ],
+        [ PixelFormat.PIXEL_FORMAT_R16G16B16A16_SINT, "clearBufferiv", [ -1, -32768, 384, 263 ] ],
+        [ PixelFormat.PIXEL_FORMAT_R32G32_UINT, "clearBufferuiv", [ 0xffffffff, 32768, 384, 263 ] ]
+    ])
+    {
+        const target = new Tr2TextureAL();
+        const dims = Tr2BitmapDimensions.create__WidthHeightMipCountFormat(8, 4, 1, format);
+        assert.equal(target.Create__GpuUsage(dims, Tr2GpuUsage.UNORDERED_ACCESS, context), ALResult.S_OK);
+        calls.length = 0;
+        assert.equal(context.ClearUav(target, words), ALResult.S_OK);
+        assert.deepEqual(calledWith(calls, call), [ [ gl.COLOR, 0, expected ] ]);
+        assert.equal(context.SetRenderTarget(1, target), ALResult.S_OK);
+        assert.equal(context.Clear({ slot: 1, clearColor: true, color: 0 }), ALResult.S_OK);
+        assert.deepEqual(calledWith(calls, call).at(-1), [ gl.COLOR, 1, [ 0, 0, 0, 0 ] ]);
+        assert.equal(calledWith(calls, "clearBufferfv").length, 0);
+        context.SetRenderTarget(1, null);
+    }
+});
+
+test("a non-UAV or a mismatched clear leaves the current attachment untouched", () =>
+{
+    const { calls, context } = device();
+    const floats = volume(context, 8, 4, 3);
+    const integers = new Tr2TextureAL();
+    const dims = Tr2BitmapDimensions.create__WidthHeightMipCountFormat(8, 4, 1, PixelFormat.PIXEL_FORMAT_R32_UINT);
+    assert.equal(integers.Create__GpuUsage(dims, Tr2GpuUsage.UNORDERED_ACCESS, context), ALResult.S_OK);
+    const sampled = new Tr2TextureAL();
+    assert.equal(sampled.Create__GpuUsage(dims, Tr2GpuUsage.SHADER_RESOURCE, context), ALResult.S_OK);
+    calls.length = 0;
+    assert.equal(context.ClearUav(sampled, new Uint32Array(4)), ALResult.E_INVALIDARG);
+    assert.equal(context.ClearUav(floats, new Uint32Array(4)), ALResult.E_FAIL);
+    assert.equal(context.ClearUav(integers, new Float32Array(4), true), ALResult.E_FAIL);
+    assert.equal(calls.length, 0);
+});

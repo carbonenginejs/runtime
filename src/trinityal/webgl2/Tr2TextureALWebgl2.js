@@ -1578,6 +1578,17 @@ export class Tr2TextureALWebgl2 extends Tr2DeviceResourceAL
   }
 
   /**
+   * Identifies the integer component type that Clear and ClearUav use to select the GL clear call.
+   * @returns {number} The integer component type, or zero for a floating-point clear.
+   */
+  GetIntegerColorType()
+  {
+    const gl = this._gl;
+    const format = this._layout.format;
+    return format === gl.RED_INTEGER || format === gl.RG_INTEGER || format === gl.RGBA_INTEGER ? this._layout.type : 0;
+  }
+
+  /**
    * The attachment point a depth-stencil texture takes: depth with stencil,
    * or depth alone.
    *

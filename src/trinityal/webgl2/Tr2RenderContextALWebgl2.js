@@ -1594,7 +1594,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
    * `clearStencil` are dx11's `CLEARFLAGS_TARGET`, `_ZBUFFER` and `_STENCIL`;
    * a call naming none of them clears the target and depth.
    *
-   * @adapted Restores target draw-buffer selection and opens GL masks for Carbon's clear semantics.
+   * @adapted WebGL2 matches the clear to the attachment type, restores draw buffers and opens GL masks.
    * @param {object} [options] `{ color, depth, stencil, clearColor, clearDepth, clearStencil, slot }`.
    * @returns {number} `S_OK`.
    */
@@ -1618,7 +1618,25 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
     {
       this._ApplyDrawBuffers(0xff);
       gl.colorMask(true, true, true, true);
-      gl.clearBufferfv(gl.COLOR, slot, ClearColor(options.color ?? 0));
+      const type = this._boundRenderTargets[slot].texture.TrinityALImpl_GetObject().GetIntegerColorType();
+      const color = ClearColor(options.color ?? 0);
+      if (type === 0)
+      {
+        gl.clearBufferfv(gl.COLOR, slot, color);
+      }
+      else
+      {
+        // ClearUnorderedAccessViewUint takes the low bits of each channel, including signed lanes.
+        const signed = type === gl.BYTE || type === gl.SHORT || type === gl.INT;
+        const shift = type === gl.BYTE || type === gl.UNSIGNED_BYTE ? 24 : type === gl.SHORT || type === gl.UNSIGNED_SHORT ? 16 : 0;
+        for (let i = 0; i < 4; i++)
+        {
+          const bits = color[i] << shift;
+          color[i] = signed ? bits >> shift : bits >>> shift;
+        }
+        if (signed) gl.clearBufferiv(gl.COLOR, slot, color);
+        else gl.clearBufferuiv(gl.COLOR, slot, color);
+      }
     }
 
     const depth = this._depthStencil;
@@ -1640,19 +1658,21 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   }
 
   /**
-   * Clears mip 0 of a UAV texture to a float value, every layer of it
-   * (`Tr2RenderContextDx11.cpp:2010-2019`).
+   * Clears mip 0 of every layer with a float or integer value
+   * (`Tr2RenderContextDx11.cpp:2010-2030`).
    *
-   * @adapted WebGL2 has no unordered-access views: the UAV texture is a render target, cleared one layer at a time;
-   *   a buffer cannot be a UAV here.
+   * @adapted WebGL2 clears each layer as a render target and rejects a float or integer type mismatch before binding.
+   *   A buffer cannot be a UAV here.
    * @param {Tr2TextureAL|Tr2BufferAL} resource The UAV.
    * @param {ArrayLike<number>} value The four channels.
-   * @param {boolean} [_clearWithFloat] Carbon's float overload; WebGL2 clears its float targets with floats.
+   * @param {boolean} [clearWithFloat] Selects Carbon's float overload for float and normalized targets.
    * @returns {number} An `ALResult` value.
    */
-  ClearUav(resource, value, _clearWithFloat = false)
+  ClearUav(resource, value, clearWithFloat = false)
   {
     if (!this._isValid || !BeClasses.DynamicCast(resource, Tr2TextureAL) || !resource.IsValid()) return ALResult.E_FAIL;
+    if (!HasFlag(resource.GetGpuUsage(), Tr2GpuUsage.UNORDERED_ACCESS)) return ALResult.E_INVALIDARG;
+    if (clearWithFloat !== (resource.TrinityALImpl_GetObject().GetIntegerColorType() === 0)) return ALResult.E_FAIL;
 
     const layers = resource.GetType() === TextureType.TEX_TYPE_3D ? resource.GetDepth() : resource.GetArraySize();
     this.PushRenderTarget(0);
