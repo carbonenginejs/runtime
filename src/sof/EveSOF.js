@@ -135,8 +135,10 @@ const CHILD_TRANSFORM_KINDS = new Set([
   "EveMissileWarhead"
 ]);
 
-// These children call or inherit a Setup that delegates to EveChildTransform
-// (EveChildContainer.cpp:839-842, EveChildMesh.cpp:1267-1274).
+// These children override EveSpaceObjectChild::Setup (EveSpaceObjectChild.h:171) directly or
+// by inheritance and delegate to EveChildTransform.cpp:27-45. EveChildTurret.h:17 inherits
+// EveChildMesh.cpp:1267-1274. EveChildAudio and EveChildSmartLightSet inherit the empty
+// virtual Setup because their other base's Setup is nonvirtual (EveChildTransform.h:14).
 const CHILD_TRANSFORM_SETUP_KINDS = new Set([
   "EveChildBehaviorSystem",
   "EveChildContainer",
@@ -156,6 +158,7 @@ const CHILD_TRANSFORM_SETUP_KINDS = new Set([
   "EveChildRef",
   "EveChildSocket",
   "EveChildSpherePin",
+  "EveChildTurret",
   "EveEllipseSet"
 ]);
 
@@ -2887,7 +2890,7 @@ export class EveSOF extends IRoot
       const position = vec3.transformMat4(vec3.create(), emitter.position, parentOffset);
       // EveSOF.cpp:2287-2294 applies the emitter rotation first (row vectors, operands reversed here).
       const rotation = quat.multiply(quat.create(), parentRotation, emitter.rotation);
-      // TriMath.cpp:29-55 uses q * v * conjugate(q), preserving non-unit magnitude.
+      // TriMath.cpp:29-55 uses q * v * conjugate(q), scaling the front by the squared quaternion length.
       const front = vec3.applyQuaternion(vec3.create(), [0, 0, 1], rotation);
       // The emitter is a declared node in the observer's own `observer` slot,
       // not a descriptor hidden beside it. TriObserverLocal exists to hold "an
