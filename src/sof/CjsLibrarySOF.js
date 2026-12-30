@@ -19,12 +19,12 @@ const RECORD_FILE = /^([^/]+)\.(?:black|red)$/iu;
 
 /** Each record kind: its folder, and the manager's Carbon methods for it (EveSOFDataMgr.h:839-871) and our list. */
 const KINDS = {
-  hull: { directory: "hulls", has: "HasHullData", update: "UpdateHull", list: "ListHullDataNames" },
-  faction: { directory: "factions", has: "HasFactionData", update: "UpdateFaction", list: "ListFactionDataNames" },
-  race: { directory: "races", has: "HasRaceData", update: "UpdateRace", list: "ListRaceDataNames" },
-  material: { directory: "materials", has: "HasMaterialData", update: "UpdateMaterial", list: "ListMaterialDataNames" },
-  pattern: { directory: "patterns", has: "HasPatternData", update: "UpdatePattern", list: "ListPatternDataNames" },
-  layout: { directory: "layouts", has: "HasLayoutData", update: "UpdateLayout", list: "ListLayoutDataNames" }
+  hull: { directory: "hulls", has: "HasHullData", get: "GetHullData", update: "UpdateHull", list: "ListHullDataNames" },
+  faction: { directory: "factions", has: "HasFactionData", get: "GetFactionData", update: "UpdateFaction", list: "ListFactionDataNames" },
+  race: { directory: "races", has: "HasRaceData", get: "GetRaceRecord", update: "UpdateRace", list: "ListRaceDataNames" },
+  material: { directory: "materials", has: "HasMaterialData", get: "GetMaterialRecord", update: "UpdateMaterial", list: "ListMaterialDataNames" },
+  pattern: { directory: "patterns", has: "HasPatternData", get: "GetPatternData", update: "UpdatePattern", list: "ListPatternDataNames" },
+  layout: { directory: "layouts", has: "HasLayoutData", get: "GetLayoutData", update: "UpdateLayout", list: "ListLayoutDataNames" }
 };
 
 /**
@@ -258,12 +258,12 @@ export class CjsLibrarySOF
   }
 
   /**
-   * Fetches one hull record, installs it and answers its values.
+   * Returns hull values from the installed catalogue or, in lazy mode, from the requested file.
    *
-   * @param {string} name The record file's name.
+   * @param {string} name The catalogue key in full mode or the file name in lazy mode.
    * @param {import("#exposure/CjsBlueClassesGraph").CjsBlueClassesGraphOptions} [options={}] GetValues
    *   options; `skipGUIDs` defaults to true.
-   * @returns {Promise<?object>} The record's values, or null for a file resMan cannot read.
+   * @returns {Promise<?object>} The record's values, or null if unavailable.
    */
   FetchHull(name, options = {})
   {
@@ -271,11 +271,11 @@ export class CjsLibrarySOF
   }
 
   /**
-   * Fetches one faction record, installs it and answers its values.
+   * Returns faction values from the installed catalogue or, in lazy mode, from the requested file.
    *
-   * @param {string} name The record file's name.
+   * @param {string} name The catalogue key in full mode or the file name in lazy mode.
    * @param {import("#exposure/CjsBlueClassesGraph").CjsBlueClassesGraphOptions} [options={}] As `FetchHull`.
-   * @returns {Promise<?object>} The record's values, or null for a file resMan cannot read.
+   * @returns {Promise<?object>} The record's values, or null if unavailable.
    */
   FetchFaction(name, options = {})
   {
@@ -283,11 +283,11 @@ export class CjsLibrarySOF
   }
 
   /**
-   * Fetches one race record, installs it and answers its values.
+   * Returns race values from the installed catalogue or, in lazy mode, from the requested file.
    *
-   * @param {string} name The record file's name.
+   * @param {string} name The catalogue key in full mode or the file name in lazy mode.
    * @param {import("#exposure/CjsBlueClassesGraph").CjsBlueClassesGraphOptions} [options={}] As `FetchHull`.
-   * @returns {Promise<?object>} The record's values, or null for a file resMan cannot read.
+   * @returns {Promise<?object>} The record's values, or null if unavailable.
    */
   FetchRace(name, options = {})
   {
@@ -295,11 +295,11 @@ export class CjsLibrarySOF
   }
 
   /**
-   * Fetches one material record, installs it and answers its values.
+   * Returns material values from the installed catalogue or, in lazy mode, from the requested file.
    *
-   * @param {string} name The record file's name.
+   * @param {string} name The catalogue key in full mode or the file name in lazy mode.
    * @param {import("#exposure/CjsBlueClassesGraph").CjsBlueClassesGraphOptions} [options={}] As `FetchHull`.
-   * @returns {Promise<?object>} The record's values, or null for a file resMan cannot read.
+   * @returns {Promise<?object>} The record's values, or null if unavailable.
    */
   FetchMaterial(name, options = {})
   {
@@ -307,11 +307,11 @@ export class CjsLibrarySOF
   }
 
   /**
-   * Fetches one pattern record, installs it and answers its values.
+   * Returns pattern values from the installed catalogue or, in lazy mode, from the requested file.
    *
-   * @param {string} name The record file's name.
+   * @param {string} name The catalogue key in full mode or the file name in lazy mode.
    * @param {import("#exposure/CjsBlueClassesGraph").CjsBlueClassesGraphOptions} [options={}] As `FetchHull`.
-   * @returns {Promise<?object>} The record's values, or null for a file resMan cannot read.
+   * @returns {Promise<?object>} The record's values, or null if unavailable.
    */
   FetchPattern(name, options = {})
   {
@@ -319,11 +319,11 @@ export class CjsLibrarySOF
   }
 
   /**
-   * Fetches one layout record, installs it and answers its values.
+   * Returns layout values from the installed catalogue or, in lazy mode, from the requested file.
    *
-   * @param {string} name The record file's name.
+   * @param {string} name The catalogue key in full mode or the file name in lazy mode.
    * @param {import("#exposure/CjsBlueClassesGraph").CjsBlueClassesGraphOptions} [options={}] As `FetchHull`.
-   * @returns {Promise<?object>} The record's values, or null for a file resMan cannot read.
+   * @returns {Promise<?object>} The record's values, or null if unavailable.
    */
   FetchLayout(name, options = {})
   {
@@ -391,18 +391,17 @@ export class CjsLibrarySOF
   }
 
   /**
-   * One record's values: the record as `_Fetch` reads it after `LoadData`, written with GetValues. The record is read
-   * after the data load, so full mode's catalogue cannot replace it.
+   * Full mode reads the authored record installed by LoadData. Lazy mode reads and installs the named file.
    *
    * @param {string} kind A record kind (`KINDS`).
-   * @param {string} name The record file's name.
+   * @param {string} name The catalogue key in full mode or the file name in lazy mode.
    * @param {object} options GetValues options.
    * @returns {Promise<?object>} The values, or null.
    */
   async _FetchValues(kind, name, options)
   {
     await this.LoadData();
-    const record = await this._Fetch(kind, name);
+    const record = this.lazyData ? await this._Fetch(kind, name) : this.factory.dataMgr[KINDS[kind].get](name);
     return record === null ? null : record.GetValues({ skipGUIDs: true, ...options });
   }
 
@@ -577,7 +576,7 @@ export class CjsLibrarySOF
    * the name, lowercase, in the kind's folder.
    *
    * @param {string} kind A record kind (`KINDS`).
-   * @param {string} name The record file's name.
+   * @param {string} name The catalogue key in full mode or the file name in lazy mode.
    * @returns {Promise<?object>} The record, or null for a file resMan cannot read.
    */
   async _Fetch(kind, name)

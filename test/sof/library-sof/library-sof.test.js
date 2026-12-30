@@ -312,6 +312,30 @@ test("FetchGeneric returns null while the lazy generic record is missing and ret
   assert.equal(attempts, 2);
 });
 
+test("full Fetch returns installed record values by exact catalogue name without opening a file", async () =>
+{
+  const data = catalogue();
+  const filesByPath = files();
+  data.hull = [ filesByPath[`${BASE}/hulls/shoe01_t1.black`]() ];
+  data.material = [ filesByPath[`${BASE}/materials/chrome.black`]() ];
+  data.pattern = [ filesByPath[`${BASE}/patterns/stripes.black`]() ];
+  data.layout = [ filesByPath[`${BASE}/layouts/ring.black`]() ];
+  const { requests } = installSofResMan(path => path === CjsLibrarySOF.dataPath ? data : null);
+  const sof = fullDoor();
+
+  for (const kind of [ "Hull", "Faction", "Race", "Material", "Pattern", "Layout" ])
+  {
+    const entry = data[kind.toLowerCase()][0];
+    const values = await sof[`Fetch${kind}`](entry.name);
+    assert.deepEqual(values, entry.GetValues({ skipGUIDs: true }), kind);
+    const options = { skipGUIDs: false };
+    assert.deepEqual(await sof[`Fetch${kind}`](entry.name, options), entry.GetValues(options), kind);
+    assert.equal(await sof[`Fetch${kind}`](entry.name.toUpperCase()), null);
+  }
+  assert.equal(await sof.FetchHull("shoe01_t1"), null);
+  assert.deepEqual(requests, [ CjsLibrarySOF.dataPath ]);
+});
+
 test("Fetch[Kind] installs the record and answers its values; a file of another name installs under its own", async () =>
 {
   serveFiles();
