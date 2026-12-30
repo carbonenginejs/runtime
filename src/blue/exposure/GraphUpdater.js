@@ -5,6 +5,7 @@
 // Source: blueexposure/Copier.cpp:150-188 (CopyToInternal: the member walk and compare)
 // Source: blueexposure/BluePyWrap.cpp:925-952 (the attribute set: store, then OnModified for a NOTIFY member)
 import * as CcpLog from "#logging";
+import { BeTimer } from "./BeTimer.js";
 import { ClassInfo } from "./ClassInfo.js";
 import { BlueVariable } from "./BlueVariable.js";
 import { GRAPH_METADATA_KEY, GRAPH_RESERVED_KEYS } from "./graphTraits.js";
@@ -199,6 +200,26 @@ export class GraphUpdater
    * @type {Map<number, object>}
    */
   _definitions = new Map();
+
+  /** The reader's budget in seconds, refreshed when a yielding walk starts. */
+  _timeSlice = 0.005;
+
+  /** @type {?BeTimer} Null for synchronous walks, including CopyTo. */
+  _timeSinceYield = null;
+
+  /**
+   * Give the queue a turn after the budget is spent. Time waiting in the queue belongs to neither slice.
+   * Modelled on: BlackReader::ReadMembers (blue/src/BlackReader.cpp:424-433).
+   * @returns {Generator<undefined, void>} The pause, if due.
+   */
+  *_CheckTimeSlice()
+  {
+    if (this._timeSinceYield.GetSeconds() > this._timeSlice)
+    {
+      yield;
+      this._timeSinceYield.Reset();
+    }
+  }
 
   /**
    * Ours: an object's values: every persisted member of the mask's rows, defaults included unless `skipDefaults`,
@@ -536,17 +557,38 @@ export class GraphUpdater
    */
   Update(object, values, options = {}, desMan = null)
   {
+    return this.UpdateWithYield(object, values, options, desMan, null).next().value;
+  }
+
+  /**
+   * Update on the reader's time slice. Each queued operation owns its updater until the walk finishes.
+   * The synchronous entry passes null, so the first step finishes the whole walk.
+   * Modelled on: BlackReader::CreateObjectWithYield (blue/src/BlackReader.cpp:199-207).
+   * @param {object} object The object.
+   * @param {object} values Its values, whole or partial, in `GetValues`' form.
+   * @param {{mask?: number, skipInitialize?: boolean, source?: string, isStrict?: boolean, listReplace?: boolean}} [options={}]
+   *   The rows walked (`ClassInfo.RowMask` bits), whether the objects made are left for the caller to initialize, the
+   *   input form (`CjsBlueClassesGraph.Target`), whether a key no selected row takes throws (`_isStrict`), and whether
+   *   each list the values name drops the held items they do not match (`_listReplace`).
+   * @param {?import("./CjsBlueDesMan.js").CjsBlueDesMan} [desMan=null] Required when this update removes an existing pointer.
+   * @param {?number} [timeSlice=0.005] The caller's resMan.loadObjectTimeSlice in seconds, or null to run synchronously.
+   * @returns {Generator<undefined, boolean>} Yields between members and returns the update result.
+   */
+  *UpdateWithYield(object, values, options = {}, desMan = null, timeSlice = 0.005)
+  {
     if (!isPlainObject(values)) throw new TypeError("SetValues: values must be a plain object");
     this.mask = options.mask ?? BLUE | BLUE_IMPOSTER;
     this._initialize = options.skipInitialize !== true;
     this._isStrict = options.isStrict === true;
     this._listReplace = options.listReplace === true;
     this._jsonIn = options.source === CjsBlueClassesGraph.Target.JSON;
+    this._timeSlice = timeSlice;
+    this._timeSinceYield = timeSlice === null ? null : new BeTimer();
     try
     {
       this._updateOperation = { desMan };
-      this._IndexValues(values);
-      this._CopyToInternal(object, values, false);
+      yield* this._IndexValues(values);
+      yield* this._CopyToInternal(object, values, false);
       return this._changed;
     }
     catch (error)
@@ -556,6 +598,7 @@ export class GraphUpdater
     }
     finally
     {
+      this._timeSinceYield = null;
       this._changed = false;
       this._listReplace = false;
       this._ids.clear();
@@ -582,18 +625,37 @@ export class GraphUpdater
    */
   FromValues(values, options = {})
   {
+    return this.FromValuesWithYield(values, options, null).next().value;
+  }
+
+  /**
+   * FromValues on the reader's time slice. Each queued operation owns its updater until the walk finishes.
+   * The synchronous entry passes null, so the first step finishes the whole walk.
+   * Modelled on: BlackReader::CreateObjectWithYield (blue/src/BlackReader.cpp:199-207).
+   * @param {object} values The object's values, with `_type`.
+   * @param {{mask?: number, skipInitialize?: boolean, source?: string, isStrict?: boolean}} [options={}] The rows
+   *   walked (`ClassInfo.RowMask` bits), whether the objects made are left for the caller to initialize, the input
+   *   form (`CjsBlueClassesGraph.Target`), and whether a key no selected row takes throws (`_isStrict`).
+   * @param {?number} [timeSlice=0.005] The caller's resMan.loadObjectTimeSlice in seconds, or null to run synchronously.
+   * @returns {Generator<undefined, object>} Yields between members and returns the object.
+   */
+  *FromValuesWithYield(values, options = {}, timeSlice = 0.005)
+  {
     if (!isPlainObject(values)) throw new TypeError("from: values must be a plain object");
     this.mask = options.mask ?? BLUE | BLUE_IMPOSTER;
     this._initialize = options.skipInitialize !== true;
     this._isStrict = options.isStrict === true;
     this._jsonIn = options.source === CjsBlueClassesGraph.Target.JSON;
+    this._timeSlice = timeSlice;
+    this._timeSinceYield = timeSlice === null ? null : new BeTimer();
     try
     {
-      this._IndexValues(values);
-      return this._UpdateObject(null, values);
+      yield* this._IndexValues(values);
+      return yield* this._UpdateObject(null, values);
     }
     finally
     {
+      this._timeSinceYield = null;
       this._changed = false;
       this._ids.clear();
       this._definitions.clear();
@@ -638,11 +700,11 @@ export class GraphUpdater
     try
     {
       const values = this._classEventMap.get(source) ?? this._WriteIRoot__Reference(source, null);
-      this._IndexValues(values);
+      this._IndexValues(values).next();
       for (const [ object, written ] of this._classEventMap) this._sources.set(written, object);
       this._copying = true;
-      if (dest === null) return this._UpdateObject(null, values);
-      this._CopyToInternal(dest, values, false);
+      if (dest === null) return this._UpdateObject(null, values).next().value;
+      this._CopyToInternal(dest, values, false).next();
       return dest;
     }
     catch (error)
@@ -708,10 +770,10 @@ export class GraphUpdater
    * @param {boolean} created Whether this walk made it.
    * @param {boolean} [createdOwner=created] Whether this walk made it or the object it is embedded in, carried through
    *   embedded members: such an object is read as Carbon's reader reads, for its lists and its lifecycle.
-   * @returns {boolean} Whether a member changed.
+   * @returns {Generator<undefined, boolean>} Whether a member changed.
    * @throws {TypeError} When the values name another class, as CopyTo refuses another type (Copier.cpp:97-112).
    */
-  _CopyToInternal(dest, values, created, createdOwner = created)
+  *_CopyToInternal(dest, values, created, createdOwner = created)
   {
     const info = ClassInfo.exposeToBlue(dest.constructor);
     if (Object.hasOwn(values, "_type") && values._type !== info.classId)
@@ -734,7 +796,9 @@ export class GraphUpdater
     for (let i = 0; i < rows.length; i++)
     {
       const entry = rows[i];
-      if (!Object.hasOwn(values, entry.name) || !this._UpdateMember(dest, entry, values[entry.name], undefined, undefined, createdOwner)) continue;
+      if (!Object.hasOwn(values, entry.name)) continue;
+      if (this._timeSinceYield !== null) yield* this._CheckTimeSlice();
+      if (!(yield* this._UpdateMember(dest, entry, values[entry.name], undefined, undefined, createdOwner))) continue;
       changed = true;
       if (!notify || !selection.notify.has(entry.key)) continue;
       if (keys === null) keys = [entry.key];
@@ -853,10 +917,10 @@ export class GraphUpdater
    *   array.
    * @param {string|number} [slot=entry.slot] The member's place in its holder.
    * @param {boolean} [createdOwner=false] Whether this list belongs to a newly made object or its embedded storage.
-   * @returns {boolean} Whether the member changed.
+   * @returns {Generator<undefined, boolean>} Whether the member changed.
    * @throws {TypeError} When the row's variable refuses the value, or the values release or replace an embedded member.
    */
-  _UpdateMember(object, entry, value, holder = beMapMemberOffset(object, entry), slot = entry.slot, createdOwner = false)
+  *_UpdateMember(object, entry, value, holder = beMapMemberOffset(object, entry), slot = entry.slot, createdOwner = false)
   {
     const current = holder[slot];
     switch (entry.type)
@@ -864,11 +928,11 @@ export class GraphUpdater
       case VARTYPE.CHARARRAY:
         return false;
       case VARTYPE.IROOTPTR: case VARTYPE.IROOTWEAKREF:
-        return this._Store(object, entry, holder, slot, current, this._UpdateObject(current ?? null, value, value, entry.edgeType, entry.key));
+        return this._Store(object, entry, holder, slot, current, yield* this._UpdateObject(current ?? null, value, value, entry.edgeType, entry.key));
       case VARTYPE.RAWSTRUCT:
-        return this._CopyToInternal(current, value, false, createdOwner);
+        return yield* this._CopyToInternal(current, value, false, createdOwner);
       case VARTYPE.STD_VECTOR: case VARTYPE.VALUES:
-        if (GraphUpdater._HoldsObjects(entry.item)) return this._UpdateObjectArray(object, holder, slot, current, value, entry, createdOwner);
+        if (GraphUpdater._HoldsObjects(entry.item)) return yield* this._UpdateObjectArray(object, holder, slot, current, value, entry, createdOwner);
         return this._UpdateByValues(entry, holder, slot, current, value);
       case VARTYPE.IROOT:
         if (entry.wrapped !== null) return this._UpdateByValues(entry, holder, slot, current, value);
@@ -882,12 +946,12 @@ export class GraphUpdater
           if (this.CopyTo(this._sources.get(value), current) === null) throw GraphUpdater._FAILED;
           return true;
         }
-        if (this._QueryThisInterface(current, IList) !== null) return this._UpdateList(object, entry, current, value, null, null, createdOwner);
+        if (this._QueryThisInterface(current, IList) !== null) return yield* this._UpdateList(object, entry, current, value, null, null, createdOwner);
         if (this._QueryThisInterface(current, IBlueStructureList) !== null) return this._UpdateStructureList(current, value, createdOwner);
-        if (entry.collection !== null) return this._UpdateList(object, entry, current, value, entry.edgeType, null, createdOwner);
+        if (entry.collection !== null) return yield* this._UpdateList(object, entry, current, value, entry.edgeType, null, createdOwner);
         if (Object.hasOwn(value, "_guid") && !this._Matches(current, value))
           throw new TypeError(`GraphUpdater: ${entry.key} is embedded and cannot be replaced`);
-        return this._CopyToInternal(current, value, false, createdOwner);
+        return yield* this._CopyToInternal(current, value, false, createdOwner);
       default:
       {
         // A binary block's values are its member's storage type, taken by the member's own variable. Departure
@@ -953,10 +1017,11 @@ export class GraphUpdater
    * Ours: indexes input definitions independently of edited list order. A shared-list update can put an
    * alias before its definition; native Red's stream alias rules remain unchanged.
    * @param {*} values Supplied values.
-   * @returns {void}
+   * @returns {Generator<undefined, void>}
    */
-  _IndexValues(values)
+  *_IndexValues(values)
   {
+    if (this._timeSinceYield !== null) yield* this._CheckTimeSlice();
     // A live object is not walked: it is stored as given, and its references are not definitions. A value that is
     // not an object is passed over before the call, and an array is walked in place.
     if (Array.isArray(values))
@@ -964,7 +1029,7 @@ export class GraphUpdater
       for (let i = 0; i < values.length; i++)
       {
         const value = values[i];
-        if (value !== null && typeof value === "object") this._IndexValues(value);
+        if (value !== null && typeof value === "object") yield* this._IndexValues(value);
       }
       return;
     }
@@ -973,7 +1038,7 @@ export class GraphUpdater
     for (const key of Object.keys(values))
     {
       const value = values[key];
-      if (value !== null && typeof value === "object") this._IndexValues(value);
+      if (value !== null && typeof value === "object") yield* this._IndexValues(value);
     }
   }
 
@@ -1075,10 +1140,10 @@ export class GraphUpdater
    * @param {?object} [original=value] The original list-item alias, before list matching resolves it.
    * @param {string[]|null} [names=null] Declared member/item type names, or live list IID names.
    * @param {string|null} [memberKey=null] The owning member key.
-   * @returns {?object} The object.
+   * @returns {Generator<undefined, ?object>} The object.
    * @throws {TypeError} When the values name no registered class.
    */
-  _UpdateObject(current, value, original = value, names = null, memberKey = null)
+  *_UpdateObject(current, value, original = value, names = null, memberKey = null)
   {
     if (value === null) return null;
     // A live object in values is stored as given; SetValues never copies it (BlueVariable.cpp:385-396).
@@ -1109,7 +1174,7 @@ export class GraphUpdater
     {
       if (input !== value) this._CheckMemberKeys(current, input);
       if (original !== value && original !== input) this._CheckMemberKeys(current, original);
-      this._CopyToInternal(current, value, false);
+      yield* this._CopyToInternal(current, value, false);
       return current;
     }
 
@@ -1118,7 +1183,7 @@ export class GraphUpdater
     if (input !== value) this._CheckMemberKeys(created, input);
     if (original !== value && original !== input) this._CheckMemberKeys(created, original);
     if (this._copying) this._pointers.set(source, created);
-    this._CopyToInternal(created, value, true);
+    yield* this._CopyToInternal(created, value, true);
     return created;
   }
 
@@ -1187,9 +1252,9 @@ export class GraphUpdater
    * @param {Array<?object>} values The items' values.
    * @param {string[]|null} [names=null] Declared object-array or live list item type names.
    * @param {string|null} [memberKey=null] The owning member key.
-   * @returns {Array<?object>} The items.
+   * @returns {Generator<undefined, Array<?object>>} The items.
    */
-  _UpdateItems(items, values, names = null, memberKey = null)
+  *_UpdateItems(items, values, names = null, memberKey = null)
   {
     const byGuid = new Map();
     for (const item of items)
@@ -1202,6 +1267,7 @@ export class GraphUpdater
     const next = [];
     for (let i = 0; i < values.length; i++)
     {
+      if (this._timeSinceYield !== null) yield* this._CheckTimeSlice();
       const value = this._ResolveValues(values[i]);
       const guid = GraphUpdater._ItemGuid(values[i], value);
       let held = null;
@@ -1211,7 +1277,7 @@ export class GraphUpdater
         byGuid.delete(guid);
       }
       else if (i < items.length) held = items[i];
-      next.push(this._UpdateObject(held, value, values[i], names, memberKey));
+      next.push(yield* this._UpdateObject(held, value, values[i], names, memberKey));
     }
     return next;
   }
@@ -1236,10 +1302,10 @@ export class GraphUpdater
    * @param {string[]|null} [names=null] Declared object-array or live list item type names.
    * @param {import("./VarEntry.js").VarEntry|null} [item=null] The actual array item row, when present.
    * @param {boolean} [createdOwner=false] Whether this list belongs to a newly made object or its embedded storage.
-   * @returns {boolean} Whether its contents changed.
+   * @returns {Generator<undefined, boolean>} Whether its contents changed.
    * @throws {TypeError} When the values are not an array: a list is never released or replaced by values.
    */
-  _UpdateList(object, member, list, values, names = null, item = null, createdOwner = false)
+  *_UpdateList(object, member, list, values, names = null, item = null, createdOwner = false)
   {
     if (!Array.isArray(values)) throw new TypeError(`GraphUpdater: ${member.key} takes an array of item values`);
     const nativeList = this._QueryThisInterface(list, IList);
@@ -1255,9 +1321,9 @@ export class GraphUpdater
     if (this._updateOperation !== null && !this._copying && !createdOwner
       && (nativeList !== null || (member.collection === "list" && GraphUpdater._HoldsGraphRoots(member))
         || (item !== null && item.type === VARTYPE.IROOTPTR)))
-      return this._EditList(object, member, list, values, nativeList, names, item);
+      return yield* this._EditList(object, member, list, values, nativeList, names, item);
 
-    const items = Array.from(list), next = this._UpdateItems(items, values, names, member.key);
+    const items = Array.from(list), next = yield* this._UpdateItems(items, values, names, member.key);
     const same = next.length === items.length && next.every((item, i) => item === items[i]);
 
     if (nativeList !== null)
@@ -1298,10 +1364,10 @@ export class GraphUpdater
    * @param {?IList} nativeList The list's native interface, or null for plain array storage.
    * @param {string[]|null} names Declared array or live IID type names.
    * @param {import("./VarEntry.js").VarEntry|null} item The actual reference-array item row, or null for a list member.
-   * @returns {boolean} Whether an item was appended, removed or moved; nested object changes record themselves.
+   * @returns {Generator<undefined, boolean>} Whether an item was appended, removed or moved; nested object changes record themselves.
    * @throws {TypeError} When a GUID is not held, or a declared interface name is unregistered.
    */
-  _EditList(object, member, list, values, nativeList, names, item)
+  *_EditList(object, member, list, values, nativeList, names, item)
   {
     const byGuid = new Map();
     for (const held of list)
@@ -1316,6 +1382,7 @@ export class GraphUpdater
     let changed = false;
     for (let i = 0; i < values.length; i++)
     {
+      if (this._timeSinceYield !== null) yield* this._CheckTimeSlice();
       const value = this._ResolveValues(values[i]);
       const guid = GraphUpdater._ItemGuid(values[i], value);
       if (guid !== undefined)
@@ -1324,7 +1391,7 @@ export class GraphUpdater
         if (held === undefined) throw new TypeError(`GraphUpdater: ${member.key} has no item with guid ${guid}`);
         if (value._delete !== true)
         {
-          this._UpdateObject(held, value, values[i], names, member.key);
+          yield* this._UpdateObject(held, value, values[i], names, member.key);
           order.push(held);
           matched.add(held);
           continue;
@@ -1337,7 +1404,7 @@ export class GraphUpdater
         continue;
       }
 
-      const next = this._UpdateObject(null, value, values[i], names, member.key);
+      const next = yield* this._UpdateObject(null, value, values[i], names, member.key);
       if (nativeList !== null)
       {
         // The member's type admits it too: a list held under a list member takes what the member's type takes,
@@ -1395,10 +1462,10 @@ export class GraphUpdater
    * @param {?Array<?object>} values Its items' values, or null.
    * @param {import("./VarEntry.js").VarEntry} member The array's member row; its `item` is the object-item row.
    * @param {boolean} [createdOwner=false] Whether this list belongs to a newly made object or its embedded storage.
-   * @returns {boolean} Whether it changed.
+   * @returns {Generator<undefined, boolean>} Whether it changed.
    * @throws {TypeError} When an embedded array's item values name another class than the item held at their place.
    */
-  _UpdateObjectArray(object, holder, slot, current, values, member, createdOwner = false)
+  *_UpdateObjectArray(object, holder, slot, current, values, member, createdOwner = false)
   {
     // A std::vector<X> holds its items by value: an item held is never replaced, so values of another class cannot
     // go into it, as an embedded object refuses them (_CopyToInternal; CopyTo, Copier.cpp:97-112).
@@ -1414,12 +1481,12 @@ export class GraphUpdater
 
     if (values === null || current === null)
     {
-      const next = values === null ? null : this._UpdateItems([], values, member.item.edgeType, member.key);
+      const next = values === null ? null : yield* this._UpdateItems([], values, member.item.edgeType, member.key);
       if (next === current) return false;
       holder[slot] = next;
       return true;
     }
-    return this._UpdateList(object, member, current, values, member.item.edgeType, member.item, createdOwner);
+    return yield* this._UpdateList(object, member, current, values, member.item.edgeType, member.item, createdOwner);
   }
 
   /**

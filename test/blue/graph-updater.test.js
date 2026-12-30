@@ -841,3 +841,123 @@ test("graph copy notifies every selected key after stores and fails if a body an
   assert.deepEqual(refused.seen, [ "a", "b" ]);
   assert.equal(refused.b, 2, "values were stored before the first notification");
 });
+
+
+/**
+ * Finish one sliced walk, checking the reader's ordinary yield signal.
+ * @param {Generator<undefined, *>} build The walk.
+ * @returns {*} Its final result.
+ */
+function finishApply(build)
+{
+  let step = build.next();
+  while (!step.done)
+  {
+    assert.equal(step.value, undefined);
+    step = build.next();
+  }
+  return step.value;
+}
+
+test("a sliced build keeps forward references and produces the synchronous values", t =>
+{
+  let now = 0;
+  t.mock.method(performance, "now", () => now++);
+  const values = {
+    _type: "GraphUpdaterGuidNode", child: { _ref: "shared" },
+    items: [ { _type: "GraphUpdaterGuidNode", _id: "shared", value: 7 }, { _ref: "shared" } ]
+  };
+  const updater = new GraphUpdater();
+  const expected = updater.FromValues(values);
+  assert.equal(now, 0, "the synchronous walk does not read the timer");
+  const build = updater.FromValuesWithYield(values);
+  assert.deepEqual(build.next(), { done: false, value: undefined });
+  const actual = finishApply(build);
+  assert.equal(actual.child, actual.items[0]);
+  assert.equal(actual.child, actual.items[1]);
+  assert.deepEqual(actual.GetValues({ skipGUIDs: true }), expected.GetValues({ skipGUIDs: true }));
+  assert.equal(updater.FromValuesWithYield(values, {}, 1).next().done, true);
+});
+
+test("two sliced builds take turns inside their lists and initialize children before parents", t =>
+{
+  let now = 0;
+  t.mock.method(performance, "now", () => now++);
+  const order = [];
+  class Branch extends ICjsGraphRoot
+  {
+    value = 0;
+    items = [];
+    Initialize() { order.push(this.value); return true; }
+  }
+  meta.decorateField(Branch, "value", type.int32);
+  meta.decorateField(Branch, "items", type.list("GraphUpdaterBranch"));
+  meta.define(Branch, { name: "GraphUpdaterBranch", interfaces: [ IInitialize ], members: [
+      [ be.ATTR, "value", be.READWRITE | be.PERSIST ],
+      [ be.ATTR, "items", be.READWRITE | be.PERSIST ]
+    ] });
+  const tree = value => ({
+    _type: "GraphUpdaterBranch", value,
+    items: [ { _type: "GraphUpdaterBranch", value: value + 1 }, { _type: "GraphUpdaterBranch", value: value + 2 } ]
+  });
+  new GraphUpdater().FromValues(tree(10));
+  assert.deepEqual(order, [ 11, 12, 10 ]);
+  order.length = 0;
+  const a = new GraphUpdater().FromValuesWithYield(tree(10), {}, 0);
+  const b = new GraphUpdater().FromValuesWithYield(tree(20), {}, 0);
+  while (order.length < 2)
+  {
+    assert.deepEqual(a.next(), { done: false, value: undefined });
+    assert.deepEqual(b.next(), { done: false, value: undefined });
+  }
+  assert.deepEqual(order, [ 11, 21 ], "both walks reached a child before either finished its list");
+  finishApply(a);
+  finishApply(b);
+  assert.deepEqual(order, [ 11, 21, 12, 10, 22, 20 ]);
+  finishApply(new GraphUpdater().FromValuesWithYield(tree(30), { skipInitialize: true }, 0));
+  assert.equal(order.length, 6);
+});
+
+test("a failed or cancelled sliced apply drops its anchors before the next walk", t =>
+{
+  let now = 0;
+  t.mock.method(performance, "now", () => now++);
+  const updater = new GraphUpdater();
+  const node = new GuidNode();
+  const values = { _id: "root", _type: "GraphUpdaterGuidNode", value: 8, child: { _type: "NoSuchGraphChild" } };
+  const build = updater.UpdateWithYield(node, values, {}, null, 0);
+  assert.equal(build.next().done, false);
+  assert.throws(() => finishApply(build), /no registered class/);
+  assert.equal(node.value, 8);
+  assert.throws(() => updater.FromValues({ _ref: "root" }), /no definition/);
+  const another = new GuidNode();
+  const cancelled = updater.UpdateWithYield(another, values, {}, null, 0);
+  while (another.value === 0) assert.equal(cancelled.next().done, false);
+  cancelled.return();
+  assert.throws(() => updater.FromValues({ _ref: "root" }), /no definition/);
+  const live = new NotifyNode();
+  assert.equal(finishApply(updater.UpdateWithYield(live, { a: 3, b: 4 }, {}, null, 0)), true);
+  assert.deepEqual(live.modified, [ "a" ]);
+  assert.equal(updater.Update(live, { a: 3, b: 4 }), false);
+});
+
+test("only active time counts against the slice and a live update notifies after the last member", t =>
+{
+  let now = 0;
+  t.mock.method(performance, "now", () => now);
+  const live = new NotifyNode();
+  const values = {
+    get a() { now += 3; return 1; },
+    b: 2
+  };
+  const build = new GraphUpdater().UpdateWithYield(live, values, {}, null, 0.005);
+  // Indexing and applying a each spend 3 ms. The second member starts on the next slice.
+  assert.deepEqual(build.next(), { done: false, value: undefined });
+  assert.equal(live.a, 1);
+  assert.equal(live.b, 0);
+  assert.deepEqual(live.modified, []);
+  now += 1000;
+  assert.deepEqual(build.next(), { done: true, value: true });
+  assert.equal(live.b, 2);
+  assert.deepEqual(live.modified, [ "a" ]);
+});
