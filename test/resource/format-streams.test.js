@@ -50,7 +50,7 @@ test("stream flags are not part of a resource's identity", () => {
 });
 
 test("stream flags reach the real Ogg reader as a request it does not decode with", async () => {
-  const bytes = readFileSync(new URL("./runtime-resource/fixtures/ogg/sine-440.ogg", import.meta.url));
+  const bytes = readFileSync(new URL("./fixtures/ogg/sine-440.ogg", import.meta.url));
   {
     const manager = new BlueResMan({ source: { Read: () => bytes } });
     blue.resMan = manager;

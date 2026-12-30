@@ -1,0 +1,932 @@
+// The Trinity index hands TriDevice the classes a texture's preparation reaches (TriDevice.registerClasses).
+import "../../npm/dist/trinity/index.js";
+import { HostBitmap } from "@carbonenginejs/resources/imageio";
+import { PixelFormat } from "../../npm/dist/trinityal/consts/index.js";
+import assert from "node:assert/strict";
+import { test, beforeEach, afterEach } from "node:test";
+import {
+  getResourceExtension,
+  normalizeResourcePath
+} from "../../npm/dist/blue/services/path.js";
+import { meta, type } from "../../npm/dist/blue/exposure/index.js";
+import { exposure as be } from "../../npm/dist/blue/exposure/be.js";
+import { ClassInfo } from "../../npm/dist/blue/exposure/ClassInfo.js";
+
+import { classRows } from "../support/classRows.js";
+import { getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
+import { ICacheable } from "../../npm/dist/blue/index.js";
+import { LOADOBJECT_INIT_FLAG } from "../../npm/dist/blue/exposure/consts/index.js";
+import * as runtimeResource from "@carbonenginejs/resources";
+import { Tr2ImageRes, TriGeometryRes, TriTextureRes, Tr2GrannyStateRes, Tr2LightProfileRes, TriGrannyRes } from "../../npm/dist/trinity/resources/index.js";
+import { CjsResourceProbe } from "@carbonenginejs/resources";
+import { MotherLode, CjsLoadingObject, BlueResMan, BlueAsyncRes, getMotherLodeKey } from "../../npm/dist/blue/index.js";
+import { Tr2EffectRes } from "../../npm/dist/trinity/shader/index.js";
+import { LoadData } from "../support/loadData.js";
+import { RegisterDataFormat, RegisterDataLoader, TestDataRes } from "../support/testDataRes.js";
+import {blue} from "../../npm/dist/blue/index.js";
+import "../support/frameLoop.js";
+import { MarkerTag } from "../support/markerTags.js";
+import { CjsFormat } from "@carbonenginejs/resources/format";
+const { fieldRow, methodRow } = classRows(ClassInfo);
+
+/** A concrete family test double that reads with its class's own format, as a production resource does. */
+class TestValueResource extends BlueAsyncRes
+{
+  static format = null;
+  value = null;
+  async _DoLoad()
+  {
+    const resMan = blue.resMan;
+    this.value = await resMan.ReadFormatOnce(this, this.constructor.format, this._dataStream.data, resMan._GetResourceRequest(this));
+    return BlueAsyncRes.LoadingResult.LR_SUCCESS;
+  }
+  _DoPrepare() { return this.value !== null; }
+  _OnShutdown() { this.value = null; }
+}
+
+/** Exercise read caches directly: output choices do not create resource identities. */
+async function readDecodedData(manager, path, descriptor, options)
+{
+  const bytes = await manager.ReadResource(path, options);
+  const resource = new BlueAsyncRes();
+  resource.path = normalizeResourcePath(path);
+  return manager.ReadFormatOnce(resource, descriptor, bytes, options);
+}
+
+test("runtime-resource does not export an event emitter or scope layer", () => {
+  assert.equal("CjsEventEmitter" in runtimeResource, false);
+  assert.equal("CjsEventEmitterScope" in runtimeResource, false);
+  assert.equal("CjsResourceState" in runtimeResource, false);
+  assert.equal("isTerminalResourceState" in runtimeResource, false);
+  for (const name of [
+    "CjsObjectDTO",
+    "CjsGeometryDTO",
+    "CjsImageDTO",
+    "CjsTextureDTO",
+    "CjsVideoDTO",
+    "CjsShaderDTO",
+    "CjsAudioDTO"
+  ]) {
+    assert.equal(name in runtimeResource, false);
+  }
+});
+
+test("resource path helpers normalize Carbon-style paths", () => {
+  assert.equal(normalizeResourcePath("RES:\\Texture\\Ship.DDS"), "res:/texture/ship.dds");
+  assert.equal(getResourceExtension("res:/texture/ship.dds?variant=1"), "dds");
+});
+
+test("BlueResMan maps an extension to its class alone", async () =>
+{
+  class TestRouteFormat
+  {
+    static outputs = Object.freeze({ "payload": Object.freeze({ output: "payload" }) })
+    static async readAsync(bytes) { return { byte: bytes[0] }; }
+  }
+  class TestRouteResource extends TestValueResource { static format = { Format: TestRouteFormat }; }
+
+  const source = { Read() { return new Uint8Array([ 7 ]); } };
+  const resMan = new BlueResMan({ source });
+  blue.resMan = resMan;
+
+  assert.equal("isResource" in new CjsLoadingObject(), false);
+  assert.equal(resMan.RegisterExtension(".RoUtE", TestRouteResource), resMan);
+  const route = resMan.GetExtensionRoute(".ROUTE");
+  assert.equal(route.Handler, TestRouteResource);
+  assert.equal("formats" in route, false);
+
+  const resource = await resMan.Fetch("res:/data/one.route");
+  assert.equal(resource instanceof TestRouteResource, true);
+  assert.deepEqual(resource.value, { byte: 7 });
+  // LoadObject returns objects only (BlueResMan.cpp:724-785): a resource is GetResource's.
+  await assert.rejects(resMan.LoadObject("res:/data/one.route"), /is a resource, not an object/u);
+
+});
+
+test("LoadObject reads .red and .black by content: a Black header gets BlackReader, anything else YamlReader", async () =>
+{
+  // BlueResMan::GetReaderForStream (BlueResMan.cpp:796-842) follows the bytes, not the extension.
+  class RedRouteRoot { name = ""; }
+  meta.decorateField(RedRouteRoot, "name", type.string);
+  meta.define(RedRouteRoot, { name: "RedRouteRoot", members: [
+    [ be.ATTR, "name", be.PERSIST ]
+  ] });
+  const encoded = new TextEncoder().encode("type: RedRouteRoot\nname: yaml-content\n");
+  const source = { Read() { return encoded; } };
+  const resMan = new BlueResMan({ source });
+  blue.resMan = resMan;
+
+  const fromRed = await resMan.LoadObject("res:/data/value.red");
+  const fromBlack = await resMan.LoadObject("res:/data/value.black");
+  assert.equal(fromRed.constructor, RedRouteRoot);
+  assert.equal(fromRed.name, "yaml-content");
+  assert.notEqual(fromBlack, fromRed);
+  assert.deepEqual(fromBlack, fromRed);
+  assert.equal(resMan.GetReaderForStream("res:/data/value.red", encoded).constructor.name, "YamlReader");
+});
+
+test("BlueResMan exposes normalized resource paths to sources and formats", async t =>
+{
+  let formatContext = null;
+  let sourceUrl = null;
+
+  class TestContextFormat
+  {
+    static { CjsFormat.register(this, "TestContextFormat"); }
+    static async readAsync(_bytes, _options, context)
+    {
+      formatContext = context;
+      return { type: "context" };
+    }
+  }
+
+  const source = {
+    Read(url)
+    {
+      sourceUrl = url;
+      return new Uint8Array([ 1 ]);
+    }
+  };
+  const resMan = new BlueResMan({ source, extensions: { yaml: CjsLoadingObject } });
+  blue.resMan = resMan;
+  const yamlReader = CjsLoadingObject.getObjectLoader("yaml");
+  t.after(() => CjsLoadingObject.registerObjectBuilder("yaml", yamlReader));
+  CjsLoadingObject.registerObjectLoader("yaml", (bytes, context) =>
+    context.resMan.ReadFormatOnce(context.resource, { Format: TestContextFormat }, bytes, context.resMan._GetResourceRequest(context.resource)));
+
+  // The format reads before LoadObject refuses its plain values.
+  const plain = /yields plain data/u;
+  await assert.rejects(resMan.LoadObject("RES:\\Character\\Folder\\Metadata.YAML"), plain);
+
+  const expected = {
+    path: "res:/character/folder/metadata.yaml",
+    resFilePath: "res:/character/folder/metadata.yaml",
+    ext: "yaml",
+    fileName: "metadata.yaml",
+    url: null
+  };
+
+  assert.equal(sourceUrl, expected.path);
+  assert.deepEqual(formatContext, expected);
+
+  await assert.rejects(resMan.LoadObject("res:/character/folder/metadata", LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE, { ext: ".YAML" }), plain);
+  assert.equal(formatContext.resFilePath, "res:/character/folder/metadata");
+  assert.equal(formatContext.fileName, "metadata");
+  assert.equal(formatContext.ext, "yaml");
+});
+
+test("resource exports no obsolete payload vocabulary or validators", () => {
+  for (const name of ["ResourcePayloadType", "ResourcePayloadValues", "validateRgbaPayload",
+    "validateTexturePayload", "validateAudioPayload", "validateVideoPayload"])
+  {
+    assert.equal(name in runtimeResource, false);
+  }
+});
+
+test("the native base declines load and prepare by default", () =>
+{
+  const resource = new BlueAsyncRes();
+  assert.equal(resource._DoLoad(), BlueAsyncRes.LoadingResult.LR_FAILED);
+  assert.equal(resource._DoPrepare(), false);
+});
+
+test("Tr2EffectRes overrides the native load hook", () =>
+{
+  assert.equal(typeof Tr2EffectRes.prototype._DoLoad, "function");
+  assert.notEqual(Tr2EffectRes.prototype._DoLoad, BlueAsyncRes.prototype._DoLoad);
+});
+
+test("CjsResourceProbe preserves generalized output capabilities", () => {
+  const probe = CjsResourceProbe.create__Report({
+    format: "dds",
+    source: "buffer",
+    recognized: true,
+    output: "texture",
+    supported: true,
+    verified: false,
+    preferredOutput: "texture",
+    outputs: [
+      {
+        output: "rgba",
+        payloadType: "rgba",
+        codec: "rgba8unorm",
+        decoded: true,
+        supported: true,
+        verified: false
+      },
+      {
+        output: "texture",
+        payloadType: "texture",
+        codec: "bc7-rgba-unorm",
+        passthrough: false,
+        supported: true,
+        verified: false
+      }
+    ]
+  });
+
+  assert.equal(probe.preferredOutput, "texture");
+  assert.equal(probe.canUseSelected(), true);
+  assert.equal(probe.canUseSelected({ verified: true }), false);
+  assert.equal(probe.canUse("rgba"), true);
+  assert.equal(probe.canUse("texture"), true);
+  assert.equal(probe.outputs[0].payloadType, "rgba");
+  assert.equal(probe.outputs[0].decoded, true);
+  assert.equal(probe.outputs[1].passthrough, false);
+});
+
+test("CjsResourceProbe.create__Report normalizes plain reports without dropping handoff metadata", () => {
+  const probe = CjsResourceProbe.create__Report({
+    format: "webp",
+    source: "buffer",
+    recognized: true,
+    output: "raw",
+    supported: true,
+    preferredOutput: "raw",
+    outputs: [
+      {
+        output: "raw",
+        payloadType: "raw",
+        codec: "webp",
+        supported: true,
+        verified: false,
+        passthrough: true,
+        decoded: false
+      }
+    ]
+  });
+
+  assert.equal(probe.canUse("raw"), true);
+  assert.equal(probe.outputs[0].payloadType, "raw");
+  assert.equal(probe.outputs[0].passthrough, true);
+  assert.equal(probe.outputs[0].decoded, false);
+});
+
+test("TriTextureRes holds a HostBitmap, and TriGeometryRes a validated payload", () => {
+  const texture = new TriTextureRes();
+  // The image is a bitmap; the rest are values the loader knows and the
+  // bitmap does not - MSAA, LOD history, the original memory use.
+  const bitmap = new HostBitmap();
+  bitmap.Create(4, 4, 1, PixelFormat.PIXEL_FORMAT_BC1_UNORM);
+  texture.CreateFromHostBitmap(bitmap);
+  texture.path = "res:/texture/ship.dds";
+  texture.hadLodRequests = true;
+  texture.originalMemoryUsage = 64;
+
+  const geometry = new TriGeometryRes();
+  const geometryPayload = {
+    version: 1,
+    sourceFormat: "cmf",
+    meshes: [ {
+      name: "body",
+      bounds: { min: [ 0, 0, 0 ], max: [ 1, 1, 0 ] },
+      areas: [ {
+        name: "hull",
+        bounds: { min: [ 0, 0, 0 ], max: [ 1, 1, 0 ] }
+      } ],
+      vertex: {
+        position: [ 0, 0, 0, 1, 0, 0, 0, 1, 0 ],
+        blendIndices: [ 7, 0, 0, 0, 8, 0, 0, 0, 9, 0, 0, 0 ]
+      },
+      indices: [ { name: "hull", faces: [ 0, 1, 2 ] } ]
+    } ],
+    skeletons: [ { name: "skeleton" } ],
+    animations: []
+  };
+  geometry.ReadCMFFile(geometryPayload);
+  geometry._SetGood(true);
+
+  assert.equal(texture.GetPath(), "res:/texture/ship.dds");
+  assert.equal(texture.width, 4);
+  assert.equal(texture.GetMipCount(), 1);
+  // Carbon reads MSAA from the texture, and there is none until it is made.
+  assert.equal(texture.GetMsaaType(), 1);
+  assert.equal(texture.GetMsaaQuality(), 0);
+  assert.equal(texture.HadLodRequests(), true);
+  assert.equal(texture.GetOriginalMemoryUsage(), 64);
+  assert.equal(texture.GetBitmap() !== null, true);
+  assert.equal(texture.GetBitmap(), bitmap, "the bitmap IS what the resource holds");
+  assert.equal("payload" in TriTextureRes, false);
+  assert.equal(getRegisteredConstructor("TriTextureRes"), TriTextureRes);
+  assert.equal(fieldRow(TriTextureRes, "variants"), null);
+  assert.equal(MarkerTag("TriTextureRes", "Save"), "notImplemented");
+  assert.equal(MarkerTag("TriTextureRes", "CreateEmptyTexture"), "notImplemented");
+  assert.equal(MarkerTag("TriTextureRes", "_DoLoad"), "adapted");
+
+  assert.equal(geometry.GetMeshCount(), 1);
+  assert.equal(geometry.GetAnimationCount(), 0);
+  assert.equal(geometry.GetSkeletonCount(), 1);
+  assert.equal(geometry.GetSkeletonData(0).name, geometryPayload.skeletons[0].name);
+  assert.equal(geometry.GetSkeletonData(0).joints.length, 0, "a skeleton without bones has no joints");
+  assert.equal(geometry.GetSkeletonData(1), null);
+  assert.equal(geometry.GetSkeletonData(-1), null);
+  assert.equal(geometry.GetMeshAreaCount(0), 1);
+  assert.equal(geometry.GetMeshAreaName(0, 0), "hull");
+  const boundsMin = new Float32Array(3);
+  const boundsMax = new Float32Array(3);
+  assert.equal(geometry.GetBoundingBox(0, boundsMin, boundsMax), true);
+  assert.deepEqual(Array.from(boundsMin), [ 0, 0, 0 ]);
+  assert.deepEqual(Array.from(boundsMax), [ 1, 1, 0 ]);
+  assert.deepEqual(
+    geometry.CalculateBoundingBoxFromTransform(0, [
+      1, 0, 0, 0,
+      0, 1, 0, 0,
+      0, 0, 1, 0,
+      3, 4, 5, 1
+    ]),
+    { min: [ 3, 4, 5 ], max: [ 4, 5, 5 ] }
+  );
+  assert.equal(geometry.RecalculateBoundingSphere(), true);
+  const sphere = new Float32Array(4);
+  assert.equal(geometry.GetBoundingSphere(0, sphere), true);
+  assert.deepEqual(Array.from(sphere.subarray(0, 3)), [ 0.5, 0.5, 0 ]);
+  assert.ok(Math.abs(sphere[3] - Math.SQRT1_2) < 1e-6);
+
+  // The FromScript members (TriGeometryRes.cpp:416-431, 2875-2910) answer Carbon's pairs and throw its Be::Result messages.
+  assert.deepEqual(geometry.GetBoundingBoxFromScript(0), [ [ 0, 0, 0 ], [ 1, 1, 0 ] ]);
+  assert.deepEqual(geometry.GetAreaBoundingBoxFromScript(0, 0), [ [ 0, 0, 0 ], [ 1, 1, 0 ] ]);
+  const [ center, radius ] = geometry.GetBoundingSphereFromScript(0);
+  assert.deepEqual(center, [ 0.5, 0.5, 0 ]);
+  assert.ok(Math.abs(radius - Math.SQRT1_2) < 1e-6);
+  assert.throws(() => geometry.GetBoundingBoxFromScript(1), /^Error: Mesh index out of bounds$/u);
+  assert.throws(() => geometry.GetBoundingSphereFromScript(1), /^Error: Mesh index out of range$/u);
+  assert.throws(() => geometry.GetAreaBoundingBoxFromScript(1, 0), /^Error: Mesh index out of range, or invalid mesh$/u);
+  assert.throws(() => geometry.GetAreaBoundingBoxFromScript(0, 1), /^Error: Area index out of range$/u);
+  assert.throws(() => geometry.GetAreaBoundingBoxFromScript(0, -1), /^Error: Area index out of range$/u);
+  assert.throws(() => geometry.GetAreaIntersectionPointNormalBone([ 0, 0, 1 ], [ 0, 0, -1 ], -2), /^RangeError: Invalid area index$/u);
+  assert.equal(geometry.GetAreaIntersectionPointNormalBone([ 0.25, 0.25, 1 ], [ 0, 0, -1 ], 0).hit, true);
+  assert.equal(geometry.GetAreaIntersectionPointNormalBone([ 0.25, 0.25, 1 ], [ 0, 0, -1 ], 1).hit, false, "no area 1");
+  for (const [ member, exposed ] of [
+    [ "GetAreaBoundingBoxFromScript", "GetAreaBoundingBox" ],
+    [ "GetBoundingBoxFromScript", "GetBoundingBox" ],
+    [ "GetBoundingSphereFromScript", "GetBoundingSphere" ],
+    [ "GetIntersectionPointNormalBone", "GetIntersectionPointNormalBone" ],
+    [ "GetAreaIntersectionPointNormalBone", "GetAreaIntersectionPointNormalBone" ] ])
+  {
+    const row = methodRow(TriGeometryRes, member);
+    assert.equal(row.macro, "MAP_METHOD_AND_WRAP", member);
+    assert.equal(row.name, exposed, member);
+    assert.equal(MarkerTag("TriGeometryRes", member), "adapted", member);
+  }
+  assert.deepEqual(
+    geometry.GetIntersectionPointNormalBone([ 0.25, 0.25, 1 ], [ 0, 0, -1 ]),
+    {
+      hit: true,
+      boneIndex: 7,
+      position: [ 0.25, 0.25, 0 ],
+      point: [ 0.25, 0.25, 0 ],
+      normal: [ 0, 0, 1 ],
+      unnormalizedNormal: [ 0, 0, 1 ],
+      distance: 1,
+      meshIndex: 0,
+      areaIndex: 0
+    }
+  );
+  assert.equal(geometry.GetCMFData() !== null, true);
+  assert.equal("payload" in TriGeometryRes, false);
+  assert.equal(fieldRow(TriGeometryRes, "meshes"), null);
+  assert.equal(MarkerTag("TriGeometryRes", "GetMeshCount"), "implemented");
+  assert.equal(MarkerTag("TriGeometryRes", "GetSkeletonCount"), "implemented");
+  assert.equal(MarkerTag("TriGeometryRes", "GetSkeletonData"), "adapted");
+  assert.throws(
+    () => geometry.SetupMeshes({ animations: [] }),
+    error => error.code === "CJS_RESOURCE_PAYLOAD_INVALID" && error.field === "meshes"
+  );
+  assert.equal(geometry.GetCMFData(), geometryPayload);
+});
+
+test("a geometry intersection query reports unavailable CPU data instead of a miss", () =>
+{
+  // The regression this guards is silent: reading `GetPayload()?.meshes` on a
+  // released payload returned `hit: false`, which no caller can distinguish
+  // from the ray genuinely missing. Picking degrades to "nothing is ever
+  // clickable" with no error anywhere.
+  const geometry = new TriGeometryRes();
+
+  assert.equal(geometry.GetCMFData() !== null, false);
+  assert.throws(
+    () => geometry.GetIntersectionPointNormalBone([ 0, 0, 1 ], [ 0, 0, -1 ]),
+    /CPU geometry is not resident/u,
+    "an absent payload must not answer a ray query"
+  );
+  assert.throws(
+    () => geometry.GetAreaIntersectionPointNormalBone([ 0, 0, 1 ], [ 0, 0, -1 ], 0),
+    /CPU geometry is not resident/u,
+    "the area query fails the same way"
+  );
+
+  // Negative control: the failure must be about residency, not about the ray.
+  // An invalid ray still fails as an invalid ray.
+  assert.throws(
+    () => geometry.GetAreaIntersectionPointNormalBone([ 0, 0, 1 ], [ 0, 0, -1 ], -2),
+    RangeError,
+    "an invalid area index is still a RangeError"
+  );
+});
+
+test("TriTextureRes answers Carbon's HasALObject and GetPipeline", () => {
+  const resource = new TriTextureRes();
+
+  assert.equal(resource.HasALObject(0, 0), false);
+  assert.equal(resource.GetPipeline(), null);
+});
+
+test("BlueResMan reads source through a registered loader and marks the resource prepared", async () => {
+  let loaderContext = null;
+  const records = new Map([
+    [ "res:/data/example.json", "{\"name\":\"example\"}" ]
+  ]);
+  const source = {
+    Read(path)
+    {
+      return records.get(normalizeResourcePath(path));
+    }
+  };
+  const resMan = new BlueResMan({ source });
+  blue.resMan = resMan;
+
+  RegisterDataLoader(resMan, "json", (value, context) => {
+    loaderContext = context;
+    return JSON.parse(value);
+  });
+
+  const object = await LoadData(resMan, "RES:/data/example.JSON");
+  const resource = resMan.Lookup("res:/data/example.json");
+
+  assert.deepEqual(object, { name: "example" });
+  // Publishing hands over the reader OUTCOME, so the bytes are already what
+  // they needed to become - that is preparation, and the resource is good.
+  assert.equal(resource.IsPrepared(), true);
+  assert.equal(resource.IsPrepared(), true);
+  assert.equal(resource.IsPrepared(), true);
+  assert.equal(resource.IsGood(), true);
+  assert.equal(resource.value, object);
+  assert.equal(loaderContext.path, "res:/data/example.json");
+  assert.equal(loaderContext.resFilePath, "res:/data/example.json");
+  assert.equal(loaderContext.ext, "json");
+  assert.equal(loaderContext.fileName, "example.json");
+  assert.equal(loaderContext.url, null);
+});
+
+test("registered formats and resource readiness share one object operation", async () =>
+{
+  const bytes = new Uint8Array([ 1, 2, 3, 4 ]);
+  let sourceReads = 0;
+  let formatReads = 0;
+  let formatInput = null;
+  const source = {
+    async Read()
+    {
+      sourceReads += 1;
+      return bytes;
+    }
+  };
+
+  class TestFormat
+  {
+    static extensions = Object.freeze([ ".one", ".two" ]);
+    static outputs = Object.freeze({ "raw": Object.freeze({ output: "raw" }), "json": Object.freeze({ output: "json" }) })
+
+    static async readAsync(input)
+    {
+      formatReads += 1;
+      formatInput = input;
+      return input;
+    }
+  }
+
+  const resMan = new BlueResMan({ source });
+  RegisterDataFormat(resMan, "one", { Format: TestFormat });
+  blue.resMan = resMan;
+  const resource = resMan.GetResource("res:/data/shared.one", { emit: "raw" });
+  const first = resMan.Ready(resource);
+  const second = resMan.Ready(resource);
+  const third = resMan.Ready(resource);
+  // A second load of the same resource joins its operation: one source and
+  // one format read below, rather than the same promise.
+  const viaManager = LoadData(resMan, "res:/data/shared.one", { emit: "raw" });
+
+  assert.equal(first, second);
+  assert.equal(first, third);
+  assert.equal(await first, resource);
+  assert.equal(await viaManager, bytes);
+  assert.equal(formatInput, bytes);
+  assert.equal(sourceReads, 1);
+  assert.equal(formatReads, 1);
+  assert.equal(resource.value, bytes);
+});
+
+test("source revision scopes shared source and parsed format operations", async () =>
+{
+  let sourceReads = 0;
+  let formatReads = 0;
+  const source = {
+    Read(path, options)
+    {
+      sourceReads += 1;
+      return new Uint8Array([ options.sourceRevision ]);
+    }
+  };
+
+  class TestRevisionCacheFormat
+  {
+    static extensions = Object.freeze([ ".revisioncache" ]);
+    static outputs = Object.freeze({ "raw": Object.freeze({ output: "raw" }) })
+
+    static async readAsync(bytes)
+    {
+      formatReads += 1;
+      return { revision: bytes[0] };
+    }
+  }
+
+  const path = "res:/data/value.revisioncache";
+  const resMan = new BlueResMan({ source });
+  const descriptor = { Format: TestRevisionCacheFormat };
+  blue.resMan = resMan;
+  const revisionOneA = await readDecodedData(resMan, path, descriptor, {    emit: "raw",
+    sourceRevision: 1,
+    cacheSource: true,
+    cacheFormat: true
+  });
+  const revisionOneB = await readDecodedData(resMan, path, descriptor, {    emit: "raw",
+    sourceRevision: 1
+  });
+  const revisionTwo = await readDecodedData(resMan, path, descriptor, {    emit: "raw",
+    sourceRevision: 2,
+    cacheSource: true,
+    cacheFormat: true
+  });
+
+  assert.equal(revisionOneB, revisionOneA);
+  assert.deepEqual(revisionTwo, { revision: 2 });
+  assert.equal(sourceReads, 2);
+  assert.equal(formatReads, 2);
+});
+
+test("format caches isolate source objects and descriptors", async () =>
+{
+  let sourceAReads = 0;
+  let sourceBReads = 0;
+  let formatReads = 0;
+  const sourceA = { Read() { sourceAReads += 1; return new Uint8Array([ 2 ]); } };
+  const sourceB = { Read() { sourceBReads += 1; return new Uint8Array([ 7 ]); } };
+
+  class TestDescriptorCacheFormat
+  {
+    static extensions = Object.freeze([ ".descriptorcache" ]);
+    static outputs = Object.freeze({ "raw": Object.freeze({ output: "raw" }) })
+
+    static async readAsync(bytes, options)
+    {
+      formatReads += 1;
+      return { value: bytes[0] * options.multiplier, formatRead: formatReads };
+    }
+  }
+
+  const path = "res:/data/value.descriptorcache";
+  const resMan = new BlueResMan({ source: sourceA });
+  const once = { Format: TestDescriptorCacheFormat, defaults: { multiplier: 1 } };
+  const thrice = { Format: TestDescriptorCacheFormat, defaults: { multiplier: 3 } };
+  blue.resMan = resMan;
+  const fromA = await readDecodedData(resMan, path, once, {    source: sourceA,    emit: "raw",
+    sourceRevision: 1,
+    cacheSource: true,
+    cacheFormat: true
+  });
+  const fromB = await readDecodedData(resMan, path, once, {    source: sourceB,    emit: "raw",
+    sourceRevision: 1,
+    cacheSource: true,
+    cacheFormat: true
+  });
+  assert.deepEqual(fromA, { value: 2, formatRead: 1 });
+  assert.deepEqual(fromB, { value: 7, formatRead: 2 });
+
+  const reregistered = await readDecodedData(resMan, path, thrice, {    source: sourceA,    emit: "raw",
+    sourceRevision: 1,
+    cacheFormat: true
+  });
+  const bypassed = await readDecodedData(resMan, path, thrice, {    source: sourceA,    emit: "raw",
+    sourceRevision: 1,
+    cacheFormat: false
+  });
+  const retained = await readDecodedData(resMan, path, thrice, {    source: sourceA,    emit: "raw",
+    sourceRevision: 1
+  });
+
+  assert.deepEqual(reregistered, { value: 6, formatRead: 3 });
+  assert.deepEqual(bypassed, { value: 6, formatRead: 4 });
+  assert.equal(retained, reregistered);
+  assert.equal(sourceAReads, 1);
+  assert.equal(sourceBReads, 1);
+  assert.equal(formatReads, 4);
+});
+
+test("non-canonical format options bypass retained format sharing", async () =>
+{
+  let sourceReads = 0;
+  let formatReads = 0;
+  const source = { Read() { sourceReads += 1; return new Uint8Array([ 3 ]); } };
+
+  class TestNonCanonicalCacheFormat
+  {
+    static extensions = Object.freeze([ ".noncanonical" ]);
+    static outputs = Object.freeze({ "raw": Object.freeze({ output: "raw" }) })
+
+    static async readAsync(bytes)
+    {
+      formatReads += 1;
+      return { byte: bytes[0], formatRead: formatReads };
+    }
+  }
+
+  const path = "res:/data/options.noncanonical";
+  const formatOptions = { timestamp: new Date(0) };
+  const resMan = new BlueResMan({ source });
+  const descriptor = { Format: TestNonCanonicalCacheFormat };
+  blue.resMan = resMan;
+  const first = await readDecodedData(resMan, path, descriptor, {    emit: "raw",
+    formatOptions,
+    sourceRevision: 1,
+    cacheSource: true,
+    cacheFormat: true
+  });
+  const second = await readDecodedData(resMan, path, descriptor, {    emit: "raw",
+    formatOptions,
+    sourceRevision: 1,
+    cacheFormat: true
+  });
+
+  assert.deepEqual(first, { byte: 3, formatRead: 1 });
+  assert.deepEqual(second, { byte: 3, formatRead: 2 });
+  assert.equal(sourceReads, 1);
+  assert.equal(formatReads, 2);
+});
+
+test("joined cache retention upgrades and cache false bypasses source sharing", async () =>
+{
+  let sourceReads = 0;
+  let releaseFirst;
+  const source = {
+    Read()
+    {
+      sourceReads += 1;
+      if (sourceReads === 1)
+      {
+        return new Promise(resolve => { releaseFirst = resolve; });
+      }
+      return new Uint8Array([ sourceReads ]);
+    }
+  };
+  const resMan = new BlueResMan({ source });
+  blue.resMan = resMan;
+  const path = "res:/data/source-cache.bin";
+  const first = resMan.ReadResource(path, { sourceRevision: 4 });
+  const upgraded = resMan.ReadResource(path, { sourceRevision: 4, cacheSource: true });
+  assert.equal(first, upgraded);
+  await Promise.resolve();
+  assert.equal(sourceReads, 1);
+  releaseFirst(new Uint8Array([ 1 ]));
+  await first;
+
+  const retained = resMan.ReadResource(path, { sourceRevision: 4 });
+  assert.equal(retained, first);
+  const bypassed = resMan.ReadResource(path, { sourceRevision: 4, cacheSource: false });
+  assert.notEqual(bypassed, first);
+  assert.deepEqual(await bypassed, new Uint8Array([ 2 ]));
+  assert.equal(sourceReads, 2);
+
+  const invalidated = resMan.InvalidateReadCache(path, { sourceRevision: 4 });
+  assert.equal(invalidated.source, 1);
+  assert.deepEqual(await resMan.ReadResource(path, { sourceRevision: 4 }), new Uint8Array([ 3 ]));
+  assert.equal(sourceReads, 3);
+});
+
+test("late invalidated source settlement cannot displace a newer retained record", async () =>
+{
+  const resolvers = [];
+  let sourceReads = 0;
+  const source = {
+    Read()
+    {
+      sourceReads += 1;
+      return new Promise(resolve => resolvers.push(resolve));
+    }
+  };
+  const resMan = new BlueResMan({ source });
+  blue.resMan = resMan;
+  const path = "res:/data/late-cache.bin";
+  const oldOperation = resMan.ReadResource(path, { sourceRevision: "same", cacheSource: true });
+  await Promise.resolve();
+  assert.equal(resMan.InvalidateReadCache(path, { sourceRevision: "same" }).source, 1);
+  const newOperation = resMan.ReadResource(path, { sourceRevision: "same", cacheSource: true });
+  await Promise.resolve();
+  assert.equal(sourceReads, 2);
+
+  resolvers[0](new Uint8Array([ 1 ]));
+  await oldOperation;
+  resolvers[1](new Uint8Array([ 2 ]));
+  assert.deepEqual(await newOperation, new Uint8Array([ 2 ]));
+  assert.equal(resMan.ReadResource(path, { sourceRevision: "same" }), newOperation);
+});
+
+test("late invalidated format settlement cannot displace a newer retained record", async () =>
+{
+  const resolvers = [];
+  let formatReads = 0;
+  const source = { Read() { return new Uint8Array([ 0 ]); } };
+
+  class TestLateFormatCache
+  {
+    static extensions = Object.freeze([ ".lateformat" ]);
+    static outputs = Object.freeze({ "raw": Object.freeze({ output: "raw" }) })
+
+    static readAsync(bytes)
+    {
+      formatReads += 1;
+      return new Promise(resolve => resolvers.push(() => resolve({ revision: bytes[0] })));
+    }
+  }
+
+  const path = "res:/data/late.lateformat";
+  const options = {
+    emit: "raw",
+    sourceRevision: "same",
+    cacheFormat: true
+  };
+  const resMan = new BlueResMan({ source });
+  blue.resMan = resMan;
+  const resource = new BlueAsyncRes();
+  resource.path = path;
+  const descriptor = { Format: TestLateFormatCache };
+  const oldOperation = resMan.ReadFormatOnce(resource, descriptor, new Uint8Array([ 1 ]), options);
+  await Promise.resolve();
+  assert.equal(resMan.InvalidateReadCache(path, { sourceRevision: "same" }).format, 1);
+  const newOperation = resMan.ReadFormatOnce(resource, descriptor, new Uint8Array([ 2 ]), options);
+  await Promise.resolve();
+  assert.equal(formatReads, 2);
+
+  resolvers[0]();
+  assert.deepEqual(await oldOperation, { revision: 1 });
+  resolvers[1]();
+  assert.deepEqual(await newOperation, { revision: 2 });
+  assert.equal(
+    resMan.ReadFormatOnce(resource, descriptor, new Uint8Array([ 9 ]), options),
+    newOperation
+  );
+});
+
+test("Delete preserves retained reads while Clear resets every read ledger", async () =>
+{
+  let sourceReads = 0;
+  const source = { Read() { sourceReads += 1; return new Uint8Array([ sourceReads ]); } };
+  const resMan = new BlueResMan({ source });
+  blue.resMan = resMan;
+  RegisterDataLoader(resMan, "bin", value => value);
+  const path = "res:/data/delete-cache.bin";
+  const retained = resMan.ReadResource(path, { sourceRevision: 1, cacheSource: true });
+  await retained;
+  resMan.GetResource(path);
+  assert.equal(resMan.Delete(path), true);
+  assert.equal(resMan.ReadResource(path, { sourceRevision: 1 }), retained);
+  assert.equal(sourceReads, 1);
+
+  resMan.Clear();
+  assert.deepEqual(await resMan.ReadResource(path, { sourceRevision: 1 }), new Uint8Array([ 2 ]));
+  assert.equal(sourceReads, 2);
+});
+
+test("TriGeometryRes selects a LOD by screen size, lowest quality first", () => {
+  const geometry = new TriGeometryRes();
+  geometry.ReadCMFFile({
+    version: 1,
+    sourceFormat: "gr2",
+    meshes: [ {
+      name: "hull",
+      lods: [
+        { maxScreenSize: 1000, areas: [ { firstIndex: 0, primitiveCount: 100 } ] },
+        { maxScreenSize: 200, areas: [ { firstIndex: 0, primitiveCount: 40 } ] },
+        { maxScreenSize: 50, areas: [ { firstIndex: 0, primitiveCount: 10 } ] }
+      ]
+    } ]
+  });
+  geometry._SetGood(true);
+
+  assert.equal(geometry.GetLodIndexForScreenSize(0, 20), 2, "the cheapest LOD that still covers it");
+  assert.equal(geometry.GetLodIndexForScreenSize(0, 150), 1);
+  assert.equal(geometry.GetLodIndexForScreenSize(0, 900), 0);
+  assert.equal(geometry.GetLodIndexForScreenSize(0, 99999), 0,
+    "a request larger than the best LOD falls back to the highest quality one");
+  assert.equal(geometry.GetMeshLod__ScreenSize(0, 20).maxScreenSize, 50);
+  assert.equal(geometry.GetMeshLod__ScreenSize(0, 900).maxScreenSize, 1000);
+  assert.equal(geometry.GetLodIndexForScreenSize(9, 10), -1, "no such mesh");
+  assert.equal(geometry.GetMeshLod__ScreenSize(9, 10), null);
+
+  geometry.forceLod = true;
+  geometry.forcedLodIndex = 1;
+  assert.equal(geometry.GetLodIndexForScreenSize(0, 99999), 1, "forceLod pins the index");
+  geometry.forcedLodIndex = 99;
+  assert.equal(geometry.GetLodIndexForScreenSize(0, 10), 2, "clamped to the last LOD");
+});
+
+test("TriGeometryRes treats a flattened single-LOD mesh as its own LOD", () => {
+  const geometry = new TriGeometryRes();
+  geometry.ReadCMFFile({
+    version: 1,
+    sourceFormat: "cmf",
+    meshes: [ { name: "rock", areas: [ { firstIndex: 0, primitiveCount: 12 } ] } ]
+  });
+  geometry._SetGood(true);
+
+  assert.equal((geometry.GetMeshLod__ScreenSize(0, 100) ?? {}).name, "rock");
+  assert.equal(geometry.GetMeshLod__LodIndex(0, 1), null, "there is only one");
+});
+
+test("TriGeometryRes.getPrimitiveCount sums an area run and clamps it", () => {
+  const lod = { areas: [
+    { primitiveCount: 10 },
+    { primitiveCount: 12 },
+    { primitiveCount: 8 }
+  ] };
+
+  assert.equal(TriGeometryRes.getPrimitiveCount(lod, 0, 1), 10);
+  assert.equal(TriGeometryRes.getPrimitiveCount(lod, 1, 2), 20, "12 + 8");
+  assert.equal(TriGeometryRes.getPrimitiveCount(lod, 1, 99), 20, "run clamped to the list");
+  assert.equal(TriGeometryRes.getPrimitiveCount(lod, 3, 1), 0, "index out of range");
+});
+
+test("GetMeshVertexElements reads the element list the readers actually emit", () => {
+  const geometry = new TriGeometryRes();
+
+  // The CMF reader names this `decl`, after the CMF struct field.
+  geometry.ReadCMFFile({
+    version: 1,
+    sourceFormat: "cmf",
+    meshes: [ {
+      name: "hull",
+      decl: [
+        { usage: "POSITION", usageIndex: 0, type: "FLOAT3", elementCount: 3, offset: 0 },
+        { usage: "TEXCOORD", usageIndex: 0, type: "FLOAT2", elementCount: 2, offset: 12 }
+      ],
+      areas: [ { firstIndex: 0, primitiveCount: 4 } ]
+    } ]
+  });
+  geometry._SetGood(true);
+
+  const elements = geometry.GetMeshVertexElements(0);
+  assert.equal(elements.length, 2, "an empty list here means nothing can bind geometry");
+  assert.equal(elements[0].usage, "POSITION");
+  assert.equal(elements[1].offset, 12);
+  assert.deepEqual(geometry.GetMeshVertexElements(9), [], "no such mesh");
+});
+
+test("GetResource requests the resource; Ready() waits on that request (Carbon's Initialize queues the load)", async () =>
+{
+  let reads = 0;
+  const resMan = new BlueResMan({ source: { Read() { reads += 1; return "{\"loaded\":true}"; } } });
+  blue.resMan = resMan;
+  RegisterDataLoader(resMan, "json", value => JSON.parse(value));
+
+  const resource = resMan.GetResource("res:/data/requested.json");
+  // Nothing has awaited it: the request was made by asking for the resource.
+  for (let i = 0; i < 20 && reads === 0; i++) await Promise.resolve();
+  assert.equal(reads, 1, "GetResource alone read the source");
+
+  assert.equal(await resMan.Ready(resource), resource);
+  assert.deepEqual(resource.value, { loaded: true });
+  assert.equal(reads, 1, "Ready() joined the request rather than reading again");
+  assert.equal(resMan.GetResource("res:/data/requested.json"), resource);
+  assert.equal(reads, 1, "a cache hit requests nothing");
+});
+
+test("a resource that cannot be fetched fails on the resource, not in GetResource", async () =>
+{
+  const resMan = new BlueResMan();
+  blue.resMan = resMan;
+  RegisterDataLoader(resMan, "json", JSON.parse);
+  const resource = resMan.GetResource("res:/data/unreachable.json");
+  // The load fails on the resource once the read through blue.paths answers.
+  await resMan.Wait();
+
+  assert.equal(resource.IsPrepared() && !resource.IsGood(), true);
+  assert.ok(resMan.GetResourceStatus(resource).error, "the reason is kept on the resource");
+});
+
+test("an empty path answers no resource, an invalid GetResource call throws; only resource failures are recorded", async () =>
+{
+  const resMan = new BlueResMan();
+  blue.resMan = resMan;
+
+  // Carbon's GetResourceHelper answers none for an empty path (BlueResMan.cpp:171-174).
+  assert.equal(resMan.GetResource(""), null);
+  assert.throws(() => resMan.GetResource("res:/data/x.json", 5), TypeError);
+  RegisterDataLoader(resMan, "json", JSON.parse);
+  const resource = resMan.GetResource("res:/data/x.json");
+  await resMan.Wait();
+  assert.equal(resource.IsPrepared() && !resource.IsGood(), true, "no file system is the resource's failure");
+});
+
+
+let previousManager;
+beforeEach(() => { previousManager = blue.resMan; });
+afterEach(() => { try { blue.resMan.Clear(); } finally { blue.resMan = previousManager; } });

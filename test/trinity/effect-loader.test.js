@@ -13,7 +13,7 @@ import { Tr2RenderContext } from "../../npm/dist/trinity/core/index.js";
 import { ShaderType } from "../../npm/dist/trinityal/consts/index.js";
 import { SetEffectPathDefaults } from "../../npm/dist/trinity/shader/effectPath.js";
 import { CjsCarbonEffectWriter } from "@carbonenginejs/resources/format";
-import { buildSyntheticDescription } from "../resource/runtime-resource/format/carbonEffectSynthetic.js";
+import { buildSyntheticDescription } from "../resource/format/carbonEffectSynthetic.js";
 import "../support/frameLoop.js";
 
 test("CjsLibrary loads an effect and retains its permutation reader", async () =>

@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { CjsCarbonEffectWriter } from "@carbonenginejs/resources/format";
-import { buildSyntheticDescription, SYNTHETIC_PERMUTATIONS } from "../resource/runtime-resource/format/carbonEffectSynthetic.js";
+import { buildSyntheticDescription, SYNTHETIC_PERMUTATIONS } from "../resource/format/carbonEffectSynthetic.js";
 import { Tr2EffectRes } from "../../npm/dist/trinity/shader/Tr2EffectRes.js";
 import { Tr2Effect } from "../../npm/dist/trinity/shader/Tr2Effect.js";
 import { blue, BlueResMan } from "../../npm/dist/blue/index.js";
