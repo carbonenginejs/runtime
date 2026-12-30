@@ -407,7 +407,7 @@ export class CjsLibrarySOF
 
   /**
    * One kind's names, after `LoadData`. Full mode answers the manager's names. Lazy mode lists the kind's folder
-   * through `paths` without reading a file: each record file's name, lowercase, the name `_Fetch` installs it under.
+   * through `paths` without reading a file: each file stem with its case preserved, as installed by `_Fetch`.
    * Async, as names from later sources need not come from `paths`.
    *
    * @param {string} kind A record kind (`KINDS`).
@@ -423,7 +423,7 @@ export class CjsLibrarySOF
     {
       const match = RECORD_FILE.exec(entry);
       if (match === null) continue;
-      names.push(match[1].toLowerCase());
+      names.push(match[1]);
     }
     return names.sort((left, right) => left.localeCompare(right));
   }
@@ -573,19 +573,18 @@ export class CjsLibrarySOF
   /**
    * Reads one record file through resMan and installs the record with the manager's `Update*` under the file name it
    * was read by, as Carbon's `Update*(name, data)` keys by the caller's name (EveSOFDataMgr.cpp:363-512). The file is
-   * the name, lowercase, in the kind's folder.
+   * the exact name in the kind's folder. Path normalization does not change the manager's key.
    *
    * @param {string} kind A record kind (`KINDS`).
-   * @param {string} name The catalogue key in full mode or the file name in lazy mode.
+   * @param {string} name Exact file stem in the record folder.
    * @returns {Promise<?object>} The record, or null for a file resMan cannot read.
    */
   async _Fetch(kind, name)
   {
-    const file = name.toLowerCase();
-    const record = await this._LoadObject(`${BASE_PATH}/${KINDS[kind].directory}/${file}.black`);
+    const record = await this._LoadObject(`${BASE_PATH}/${KINDS[kind].directory}/${name}.black`);
     if (record === null) return null;
 
-    this.factory.dataMgr[KINDS[kind].update](file, record);
+    this.factory.dataMgr[KINDS[kind].update](name, record);
     return record;
   }
 

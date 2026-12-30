@@ -336,6 +336,24 @@ test("full Fetch returns installed record values by exact catalogue name without
   assert.deepEqual(requests, [ CjsLibrarySOF.dataPath ]);
 });
 
+test("lazy listings and loads retain mixed case in the file key even when the record name differs", async () =>
+{
+  const reads = installSofResMan(path =>
+  {
+    if (path === `${BASE}/generic.black`) return genericRecord({});
+    if (path === `${BASE}/hulls/js4_controlT.black`) return record(EveSOFDataHull, { name: "inside" });
+    return null;
+  }).requests;
+  const sof = lazyDoor();
+  sof.paths = { GetDirectoryContents: () => [ "js4_controlT.red" ] };
+  assert.deepEqual(await sof.FetchHullNames(), [ "js4_controlT" ]);
+  assert.equal((await sof.FetchHull("js4_controlT")).name, "inside");
+  assert.equal(sof.factory.dataMgr.HasHullData("js4_controlT"), true);
+  assert.equal(sof.factory.dataMgr.HasHullData("js4_controlt"), false);
+  assert.equal(sof.factory.dataMgr.HasHullData("inside"), false);
+  assert.deepEqual(reads, [ `${BASE}/generic.black`, `${BASE}/hulls/js4_controlT.black` ]);
+});
+
 test("Fetch[Kind] installs the record and answers its values; a file of another name installs under its own", async () =>
 {
   serveFiles();
