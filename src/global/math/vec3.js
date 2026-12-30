@@ -552,27 +552,15 @@ vec3.fromMat3Column = function (out, m, index)
  */
 vec3.applyQuaternion = function (out, a, q)
 {
+    const x = a[0], y = a[1], z = a[2];
+    const qx = q[0], qy = q[1], qz = q[2], qw = q[3];
+    const ww = qw * qw, wx = qw * qx, wy = qw * qy, wz = qw * qz;
+    const xx = qx * qx, xy = qx * qy, xz = qx * qz;
+    const yy = qy * qy, yz = qy * qz, zz = qz * qz;
 
-    const
-        x = a[0],
-        y = a[1],
-        z = a[2],
-        qx = q[0],
-        qy = q[1],
-        qz = q[2],
-        qw = q[3];
-
-    // calculate quat * vector
-    const
-        ix = qw * x + qy * z - qz * y,
-        iy = qw * y + qz * x - qx * z,
-        iz = qw * z + qx * y - qy * x,
-        iw = -qx * x - qy * y - qz * z;
-
-    // Multiply by the conjugate without normalizing.
-    out[0] = ix * qw + iw * -qx + iy * -qz - iz * -qy;
-    out[1] = iy * qw + iw * -qy + iz * -qx - ix * -qz;
-    out[2] = iz * qw + iw * -qz + ix * -qy - iy * -qx;
+    out[0] = x * (ww + xx - yy - zz) + 2 * (y * (xy - wz) + z * (xz + wy));
+    out[1] = y * (ww - xx + yy - zz) + 2 * (x * (xy + wz) + z * (yz - wx));
+    out[2] = z * (ww - xx - yy + zz) + 2 * (x * (xz - wy) + y * (yz + wx));
 
     return out;
 };
