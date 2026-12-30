@@ -1345,8 +1345,8 @@ export class BlueResMan extends IBlueResMan
         {
           this.PumpBackgroundQueue();
           this._UpdateStatistics(this._RunMainThreadQueue());
-          if (this.GetPendingLoads() + this.GetPendingPrepares() === 0) break;
         }
+        // The last prepare can resolve Ready. Let LoadObject enqueue a yielded build before checking both queues again.
         await yieldQueue();
       }
       return this;

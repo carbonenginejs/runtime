@@ -215,6 +215,32 @@ test("callers joining one builder load each receive their own object", async () 
   assert.equal(counter.builders, 1);
 });
 
+test("Wait drains the yielded builds that a shared file's last prepare starts", async t =>
+{
+  HoldFrameLoop(t);
+  const { resMan, counter } = builderManager();
+  let busy = false;
+  CjsLoadingObject.registerObjectBuilder("sharedreader", () => ({
+    *CreateObjectWithYield()
+    {
+      while (busy) yield true;
+      busy = true;
+      yield;
+      busy = false;
+      return {};
+    }
+  }));
+  const path = "res:/data/shared.sharedreader";
+  const first = resMan.LoadObject(path);
+  const second = resMan.LoadObject(path);
+  assert.equal(resMan.GetPendingLoads(), 1);
+
+  await resMan.Wait();
+  assert.equal(resMan.GetPendingPrepares(), 0);
+  assert.equal(counter.reads, 1);
+  assert.notEqual(await first, await second);
+});
+
 test("ReloadObject reads a cached builder's file again, and later loads build from the new builder", async () =>
 {
   const { resMan, counter } = builderManager();
