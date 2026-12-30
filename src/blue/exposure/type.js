@@ -196,6 +196,7 @@ function RejectRetiredTypeKinds(type)
  * input; applied to `Constructor.prototype` and a key, the class does, and an accessor the class owns at the key is a
  * property.
  *
+ * @adapted A decorated FLOAT field stores its initializer at Carbon float precision (BlueVariable.cpp:200-215).
  * @param {(key: (string|symbol)) => object} factsOf The member's facts it declares, by its key.
  * @returns {Function} The decorator.
  */
@@ -209,8 +210,9 @@ function memberFactDecorator(factsOf)
             // A getter, setter or accessor declares a live property; it is declared like a field.
             if (![ "field", "getter", "setter", "accessor" ].includes(context.kind)) throw new TypeError("Field decorators only support class fields and accessors.");
             const role = context.kind === "field" ? "member" : "property";
-            ClassInfo.setMetaData(context.metadata, { members: { [context.name]: { role, ...joinFlags(context.metadata, context.name, factsOf(context.name)) } } });
-            return undefined;
+            const facts = factsOf(context.name);
+            ClassInfo.setMetaData(context.metadata, { members: { [context.name]: { role, ...joinFlags(context.metadata, context.name, facts) } } });
+            return context.kind === "field" && facts.type === VARTYPE.FLOAT ? Math.fround : undefined;
         }
 
         const Constructor = targetOrValue.constructor;

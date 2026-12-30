@@ -90,3 +90,31 @@ test("from takes a hull's decal index buffers as tools-core gives them, their ui
   const hull = getRegisteredConstructor(values._type).from(values);
   AssertContains(blue.classes.graph.GetValues(hull, { skipGUIDs: true }), values, "hull");
 });
+
+test("a banner light holds the same float before and after full and sparse values", () =>
+{
+  const Light = getRegisteredConstructor("EveSOFDataHullBannerLight");
+  const light = new Light();
+  const graph = blue.classes.graph;
+  // EveSOFData.cpp:700 initialises the float member in EveSOFData.h:890.
+  const initial = Math.fround(0.3);
+  assert.equal(light.innerRadiusMultiplier, initial);
+
+  for (const skipDefaults of [ false, true ])
+  {
+    const values = graph.GetValues(light, { skipDefaults, skipGUIDs: true });
+    assert.equal("innerRadiusMultiplier" in values, !skipDefaults);
+    assert.equal(Light.from(values).innerRadiusMultiplier, initial);
+    assert.equal(graph.SetValues(light, values), false);
+  }
+
+  assert.equal(graph.SetValues(light, { innerRadiusMultiplier: 0.4 }), true);
+  assert.equal(light.innerRadiusMultiplier, Math.fround(0.4));
+  assert.equal(graph.SetValues(light, { innerRadiusMultiplier: 0.4 }), false);
+
+  // Within Carbon's AreEqual<FLOAT> tolerance, full values retain the edit and sparse values omit it.
+  const next = Math.fround(initial + 2 ** -25);
+  assert.equal(graph.SetValues(light, { innerRadiusMultiplier: next }), true);
+  assert.equal(graph.GetValues(light).innerRadiusMultiplier, next);
+  assert.equal("innerRadiusMultiplier" in graph.GetValues(light, { skipDefaults: true }), false);
+});

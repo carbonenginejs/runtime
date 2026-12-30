@@ -482,6 +482,7 @@ test("EveSOFDataMgr and EveSOFDNA preserve Carbon swarm behavior defaults", () =
     weightFormation: 1,
     formationDistance: 50,
   };
+  // The missing record uses plain fallback values. Only an actual swarm stores float32 fields.
   assert.deepEqual(EveSOFDataGeneric.generateGenericData(new EveSOFDataMgr().GetGenericData()).swarmBehavior, expected);
 
   const data = createData();
@@ -494,8 +495,9 @@ test("EveSOFDataMgr and EveSOFDNA preserve Carbon swarm behavior defaults", () =
   const manager = new EveSOFDataMgr();
   assert.equal(manager.SetData(data), true);
   const behavior = EveSOFDataGeneric.generateGenericData(manager.GetGenericData()).swarmBehavior;
+  const stored = Object.fromEntries(Object.entries(expected).map(([name, value]) => [name, Math.fround(value)]));
   assert.deepEqual(behavior, {
-    ...expected,
+    ...stored,
     speedMultiplier: 2.5,
     weightDecelerate: 0.75,
     formationDistance: 125,

@@ -522,7 +522,7 @@ test("SOF generic swarm preserves Carbon BehaviorProperties floats and defaults"
   assert.equal(Object.keys(expected).length, 22);
   for (const [name, value] of Object.entries(expected))
   {
-    assert.equal(swarm[name], value, name);
+    assert.equal(swarm[name], Math.fround(value), name);
     const field = fieldRow(EveSOFDataGenericSwarm, name);
     assert.equal(VarEntry.typeNameOf(field), "float32", name);
     assert.equal(field.enum, undefined, name);

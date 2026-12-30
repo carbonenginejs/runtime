@@ -99,10 +99,10 @@ test("native exposure order and persistence retain flat swarm fields, variant re
 test("native defaults preserve swarm behavior, empty variant and independent zero-alpha damage storage", () =>
 {
   const swarm = new Swarm();
-  for (const [name, value] of Object.entries(swarmDefaults)) assert.equal(swarm[name], value);
+  for (const [name, value] of Object.entries(swarmDefaults)) assert.equal(swarm[name], Math.fround(value), name);
   const variant = new Variant(); assert.equal(variant.name, ""); assert.equal(variant.isTransparent, false); assert.equal(variant.hullArea, null);
   const a = new Damage(), b = new Damage();
-  const nonzero = {flickerPerlinSpeed: 1, flickerPerlinAlpha: 1.1, flickerPerlinBeta: 2, flickerPerlinN: 3, armorParticleTurbulenceFrequency: 1, armorParticleColorMidPoint: 0.5};
+  const nonzero = {flickerPerlinSpeed: 1, flickerPerlinAlpha: Math.fround(1.1), flickerPerlinBeta: 2, flickerPerlinN: 3, armorParticleTurbulenceFrequency: 1, armorParticleColorMidPoint: 0.5};
   for (const [name, sample] of Object.entries(damageValues))
   {
     if (Array.isArray(sample))

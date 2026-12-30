@@ -157,3 +157,32 @@ test("two indexed rows with one exposed name are both kept", () =>
     ] })(RowsIndexedDup);
     assert.deepEqual(ClassInfo.getData(RowsIndexedDup).memberTable.map(row => [ row.name, row.index ]), [ [ "Same", 0 ], [ "Same", 1 ] ]);
 });
+
+test("a scalar float field starts at float precision without changing a property, double or list", async () =>
+{
+    const { StoredFloats } = await load(`
+      export class StoredFloats
+      {
+        @type.float32
+        @meta.ui({ group: "Angle" })
+        angle = Math.PI / 2;
+
+        @type.float32
+        zero = -0;
+
+        @type.float64
+        scale = 0.1;
+
+        @type.float32.array(2)
+        pair = [0.1, 0.2];
+
+        @type.float32
+        get amount() { return this.angle; }
+      }`);
+    const value = new StoredFloats();
+    assert.equal(value.angle, Math.fround(Math.PI / 2));
+    assert.equal(value.amount, value.angle);
+    assert.equal(value.zero, -0);
+    assert.equal(value.scale, 0.1);
+    assert.deepEqual(value.pair, [0.1, 0.2]);
+});
