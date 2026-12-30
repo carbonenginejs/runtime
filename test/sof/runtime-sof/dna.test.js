@@ -6032,6 +6032,71 @@ test("values build can opt into defaults from caller-registered class families",
   ));
 });
 
+test("CE-517 a fresh part shield encloses just the transformed hull box", async () => {
+  const sof = new EveSOF();
+  const data = createData();
+  // mcado_xl_02a with a representative integer centre. Carbon includes zero, extending [3108, 13108]
+  // to [0, 13108] and pulling the shield centre down to 6554 (EveSOF.cpp:487-490).
+  data.hull[1].shapeEllipsoidCenter = [0, 8108, 0];
+  data.hull[1].shapeEllipsoidRadius = [5000, 5000, 5000];
+  assert.equal(sof.dataMgr.SetData(data), true);
+  const owner = await sof.BuildValuesFromDNA("rifter:minmatar:minmatar");
+  for (const y of [8108, -8108, 0]) {
+    const part = await sof.BuildChildValues(owner, "rifter2:minmatar:minmatar", 7,
+      [1, 1, 1], [0, 0, 0, 1], [0, y - 8108, 0]);
+    assert.deepEqual(part.shapeEllipsoidCenter, [0, y, 0]);
+    assert.deepEqual(part.shapeEllipsoidRadius, [5000, 5000, 5000].map(value => value * Math.sqrt(3)));
+  }
+});
+
+test("CE-517 a layout with an empty shield starts at the first box and grows with the next", async () => {
+  const data = createData();
+  Object.assign(data.hull[0], {
+    shapeEllipsoidCenter: [0, 0, 0],
+    shapeEllipsoidRadius: [0, 0, 0],
+    locatorSets: [locatorSet({
+      name: "ports",
+      locators: [10, 14].map(x => ({
+        position: [x, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: -1,
+      })),
+    })],
+  });
+  Object.assign(data.hull[1], {
+    shapeEllipsoidCenter: [0, 0, 0],
+    shapeEllipsoidRadius: [1, 2, 3],
+  });
+  data.layout = [layoutRecord({
+    name: "offset",
+    placements: [{
+      name: "port",
+      locatorSetName: "ports",
+      descriptor: { hull: "rifter2" },
+      extendsShieldEllipsoid: true,
+    }],
+  })];
+  const sof = new EveSOF();
+  assert.equal(sof.dataMgr.SetData(data), true);
+  const root = rootNode(await sof.BuildValuesFromDNA("rifter:minmatar:minmatar:layout?offset"));
+  // The two boxes span [9, 15]. Carbon also includes zero, giving [0, 15].
+  assert.deepEqual(root.shapeEllipsoidCenter, [12, 0, 0]);
+  assert.deepEqual(root.shapeEllipsoidRadius, [3, 2, 3].map(value => value * Math.sqrt(3)));
+
+  // A real incoming point at zero still extends an existing shield. The parent's inner box spans [5, 7].
+  data.hull[0].shapeEllipsoidCenter = [6, 0, 0];
+  data.hull[0].shapeEllipsoidRadius = [Math.sqrt(3), Math.sqrt(3), Math.sqrt(3)];
+  data.hull[0].locatorSets = [locatorSet({
+    name: "ports",
+    locators: [{ position: [0, 0, 0], rotation: [0, 0, 0, 1], scaling: [1, 1, 1], boneIndex: -1 }],
+  })];
+  data.hull[1].shapeEllipsoidRadius = [0, 0, 0];
+  data.hull[1].boundingSphere = [0, 0, 0, 0];
+  const pointSof = new EveSOF();
+  assert.equal(pointSof.dataMgr.SetData(data), true);
+  const point = rootNode(await pointSof.BuildValuesFromDNA("rifter:minmatar:minmatar:layout?offset"));
+  assert.ok(Math.abs(point.shapeEllipsoidCenter[0] - 3.5) < 1e-6);
+  assert.ok(Math.abs(point.shapeEllipsoidRadius[0] - 3.5 * Math.sqrt(3)) < 1e-6);
+});
+
 test("BuildChild composes modular values with transformed bounds and part tags", {
   skip: !hasHydrationConsumerBundles,
 }, async () => {

@@ -1985,9 +1985,7 @@ export class EveSOF extends IRoot
     const instanceBox = transformLayoutEllipsoid(dna.GetHullShapeEllipsoid(), instanceSphere, transform);
     if (instanceBox)
     {
-      // Bug (AxisAlignedEllipsoid_inline.h:12-15,77-93; Carbon known defect CE-517):
-      // The fresh ellipsoid in EveSOF.cpp:487-490 includes the local origin as a point,
-      // so an offset instance grows the shield towards the origin.
+      // BuildChild starts fresh (EveSOF.cpp:487-490). IncludeBox skips the empty seed (CE-517).
       const updatedEllipsoid = { center: [ 0, 0, 0 ], radius: [ 0, 0, 0 ] };
       includeBoxInEllipsoid(updatedEllipsoid, instanceBox);
       newObj.shapeEllipsoidCenter = updatedEllipsoid.center;
@@ -6894,9 +6892,8 @@ function isPointInsideEllipsoid(ellipsoid, point)
 /**
  * Carbon: AxisAlignedEllipsoid::IncludeBox (math/include/AxisAlignedEllipsoid_inline.h:77-93)
  *
- * Grows the ellipsoid to hold the box: the largest box inside the ellipsoid, its box scaled by 1/√3 about its
- * centre, takes in the box, and the ellipsoid becomes that box's, its half size grown by √3. Nothing changes when the
- * box's minimum and maximum corners lie inside the ellipsoid.
+ * @adapted Starts a fresh shield with the first real box (CE-517). For an existing shield, shrink its box
+ *   about its centre (CE-371), include the new box, then grow the resulting half-size by √3.
  *
  * @param {{center: ArrayLike<number>, radius: ArrayLike<number>}} ellipsoid The ellipsoid, whose center and radius
  *   are replaced with new arrays.
@@ -6904,22 +6901,24 @@ function isPointInsideEllipsoid(ellipsoid, point)
  */
 function includeBoxInEllipsoid(ellipsoid, box)
 {
-  if (isPointInsideEllipsoid(ellipsoid, box.max) && isPointInsideEllipsoid(ellipsoid, box.min)) return;
+  // Fix (AxisAlignedEllipsoid_inline.h:12-15,77-93; Carbon known defect CE-517): Carbon includes the local
+  // origin as a point in a fresh shield, pulling an offset hull's shield towards zero. Only an initialized
+  // ellipsoid contributes a prior box (IsInitialized, :39-42).
+  const initialized = vec3.squaredLength(ellipsoid.center) !== 0 || vec3.squaredLength(ellipsoid.radius) !== 0;
+  if (initialized && isPointInsideEllipsoid(ellipsoid, box.max) && isPointInsideEllipsoid(ellipsoid, box.min)) return;
 
-  const min = new Array(3);
-  const max = new Array(3);
-  for (let axis = 0; axis < 3; axis++)
+  const min = box.min.slice();
+  const max = box.max.slice();
+  if (initialized)
   {
     // Fix (math/include/AxisAlignedEllipsoid_inline.h:84-86; Carbon known defect CE-371): Carbon's
-    // AxisAlignedBox::Scale multiplies the box's minimum and maximum (AxisAlignedBox_inline.h:154-162), so the box
-    // shrinks about the origin and an off-centre ellipsoid drifts toward it with each box taken in; ours shrinks the
-    // box about the ellipsoid's centre.
-    min[axis] = ellipsoid.center[axis] - ellipsoid.radius[axis] * ONE_OVER_SQRT_THREE;
-    max[axis] = ellipsoid.center[axis] + ellipsoid.radius[axis] * ONE_OVER_SQRT_THREE;
-
-    // AxisAlignedBox::IncludeBox takes in the box's two corners (AxisAlignedBox_inline.h:73-83).
-    min[axis] = Math.min(min[axis], box.min[axis], box.max[axis]);
-    max[axis] = Math.max(max[axis], box.min[axis], box.max[axis]);
+    // AxisAlignedBox::Scale multiplies both corners about the origin. Shrink about the shield centre instead.
+    for (let axis = 0; axis < 3; axis++)
+    {
+      const extent = ellipsoid.radius[axis] * ONE_OVER_SQRT_THREE;
+      min[axis] = Math.min(min[axis], ellipsoid.center[axis] - extent);
+      max[axis] = Math.max(max[axis], ellipsoid.center[axis] + extent);
+    }
   }
   ellipsoid.radius = max.map((value, axis) => (value - min[axis]) * 0.5 * SQRT_THREE);
   ellipsoid.center = min.map((value, axis) => (value + max[axis]) * 0.5);
