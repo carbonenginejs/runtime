@@ -961,3 +961,23 @@ test("only active time counts against the slice and a live update notifies after
   assert.equal(live.b, 2);
   assert.deepEqual(live.modified, [ "a" ]);
 });
+
+test("only object-bearing rows enter the yielding member routes", () =>
+{
+  const route = entry => GraphUpdater._ObjectMemberType(entry);
+  for (const type of [ VARTYPE.IROOTPTR, VARTYPE.IROOTWEAKREF ])
+    assert.equal(route({ type }), VARTYPE.IROOTPTR);
+  assert.equal(route({ type: VARTYPE.RAWSTRUCT }), VARTYPE.RAWSTRUCT);
+  assert.equal(route({ type: VARTYPE.IROOT, wrapped: null }), VARTYPE.IROOT);
+  assert.equal(route({ type: VARTYPE.IROOT, wrapped: {} }), null);
+  for (const type of [ VARTYPE.STD_VECTOR, VARTYPE.VALUES ])
+  {
+    for (const item of [ VARTYPE.IROOTPTR, VARTYPE.IROOTWEAKREF, VARTYPE.IROOT ])
+      assert.equal(route({ type, item: { type: item } }), VARTYPE.STD_VECTOR);
+    assert.equal(route({ type, item: { type: VARTYPE.FLOAT } }), null);
+  }
+  for (const type of [ VARTYPE.FLOAT, VARTYPE.BINARYBLOCK, VARTYPE.CHARARRAY ])
+    assert.equal(route({ type }), null);
+  const updater = new GraphUpdater();
+  assert.throws(() => updater._UpdateObjectMember(-1, {}, { slot: "x", index: -1 }, 4, false).next(), /unknown object member operation/);
+});

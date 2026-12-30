@@ -788,13 +788,9 @@ export class GraphUpdater
         yield;
         this._timeSinceYield.Reset();
       }
-      // Only an object edge can suspend the walk. Scalar and array values need no generator.
-      const type = entry.type;
-      const edge = type === VARTYPE.IROOTPTR || type === VARTYPE.IROOTWEAKREF || type === VARTYPE.RAWSTRUCT
-        || (type === VARTYPE.IROOT && entry.wrapped === null)
-        || ((type === VARTYPE.STD_VECTOR || type === VARTYPE.VALUES) && GraphUpdater._HoldsObjects(entry.item));
-      const updated = edge
-        ? yield* this._UpdateObjectMember(dest, entry, values[entry.name], createdOwner)
+      const edge = GraphUpdater._ObjectMemberType(entry);
+      const updated = edge !== null
+        ? yield* this._UpdateObjectMember(edge, dest, entry, values[entry.name], createdOwner)
         : this._UpdateMember(dest, entry, values[entry.name]);
       if (!updated) continue;
       changed = true;
@@ -894,8 +890,32 @@ export class GraphUpdater
   }
 
   /**
+   * Only an object edge can suspend the walk. Both pointer types share a store and both object arrays share an edit.
+   * @adapted Wrapped objects and value arrays are converted as values without a generator.
+   * @param {import("./VarEntry.js").VarEntry} entry The member row.
+   * @returns {?number} The object operation's canonical VARTYPE, or null for a value.
+   */
+  static _ObjectMemberType(entry)
+  {
+    switch (entry.type)
+    {
+      case VARTYPE.IROOTPTR: case VARTYPE.IROOTWEAKREF:
+        return VARTYPE.IROOTPTR;
+      case VARTYPE.RAWSTRUCT:
+        return VARTYPE.RAWSTRUCT;
+      case VARTYPE.IROOT:
+        return entry.wrapped === null ? VARTYPE.IROOT : null;
+      case VARTYPE.STD_VECTOR: case VARTYPE.VALUES:
+        return GraphUpdater._HoldsObjects(entry.item) ? VARTYPE.STD_VECTOR : null;
+      default:
+        return null;
+    }
+  }
+
+  /**
    * Ours: store a changed value using the member's variable.
-   * Compare after conversion to the storage type, using exact equality as in Copier.cpp:165-188.
+   * Copier compares the stored bytes (Copier.cpp:165-188). Compare exactly after conversion so a double default
+   * takes its stored float value. AreEqual's tolerance belongs to the writer (BlueMemberIterator.cpp:143-148).
    * @adapted Value containers and wrapped members compare their converted values. CHARARRAY has no writer.
    * @param {object} object The object.
    * @param {import("./VarEntry.js").VarEntry} entry The row.
@@ -926,24 +946,26 @@ export class GraphUpdater
   /**
    * Apply a pointer, an embedded object or an object collection in member order (Copier.cpp:150-188).
    * @adapted A live list edits items while creation and copying retain population. An embedded object stays in place.
+   * @param {number} edge The operation selected by _ObjectMemberType.
    * @param {object} object The object.
    * @param {import("./VarEntry.js").VarEntry} entry The row.
    * @param {*} value The member's values.
    * @param {boolean} createdOwner Whether the owner is new.
    * @returns {Generator<undefined, boolean>} Whether the member changed.
+   * @throws {TypeError} When the values release or replace an embedded member.
    */
-  *_UpdateObjectMember(object, entry, value, createdOwner)
+  *_UpdateObjectMember(edge, object, entry, value, createdOwner)
   {
     const holder = beMapMemberOffset(object, entry);
     const slot = entry.slot;
     const current = holder[slot];
-    switch (entry.type)
+    switch (edge)
     {
-      case VARTYPE.IROOTPTR: case VARTYPE.IROOTWEAKREF:
+      case VARTYPE.IROOTPTR:
         return this._Store(object, entry, holder, slot, current, yield* this._UpdateObject(current ?? null, value, value, entry.edgeType, entry.key));
       case VARTYPE.RAWSTRUCT:
         return yield* this._CopyToInternal(current, value, false, createdOwner);
-      case VARTYPE.STD_VECTOR: case VARTYPE.VALUES:
+      case VARTYPE.STD_VECTOR:
         return yield* this._UpdateObjectArray(object, holder, slot, current, value, entry, createdOwner);
       case VARTYPE.IROOT:
         // ConvertFromPython<IROOT> refuses None (BlueVariable.cpp:318-327): an embedded member stays with its owner.
@@ -962,6 +984,8 @@ export class GraphUpdater
         if (Object.hasOwn(value, "_guid") && !this._Matches(current, value))
           throw new TypeError(`GraphUpdater: ${entry.key} is embedded and cannot be replaced`);
         return yield* this._CopyToInternal(current, value, false, createdOwner);
+      default:
+        throw new TypeError("GraphUpdater: unknown object member operation " + edge);
     }
   }
 
