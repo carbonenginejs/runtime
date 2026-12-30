@@ -1,19 +1,15 @@
 import { blue } from "../../../npm/dist/blue/index.js";
-import { BeClasses, getRegisteredConstructor } from "../../../npm/dist/blue/exposure/registry.js";
+import { BlueStructureList } from "../../../npm/dist/blue/exposure/BlueStructureList.js";
+import { BeClasses } from "../../../npm/dist/blue/exposure/registry.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { performance } from "node:perf_hooks";
 import { EveSOF, CjsSOFUpdater } from "../../../npm/dist/sof/index.js";
 import { TriTextureParameter, Tr2Effect } from "../../../npm/dist/trinity/index.js";
-import { AudEmitter } from "../../../npm/dist/audio/trinity/index.js";
+import { random } from "../../../npm/dist/global/math/random.js";
+import "../../../npm/dist/audio/trinity/index.js";
 import { composeStubResMan } from "../../support/stubResMan.js";
-import { documentObject, installSofResMan } from "../../support/sofResMan.js";
-
-/** An object made through the values door from a class name and its values. */
-const From = (name, values) => BeClasses.graph.ClassFrom(getRegisteredConstructor(name), values);
-
-/** An object's values for comparison: guids are per object, so two builds compare without them. */
-const Values = object => BeClasses.graph.GetValues(object, { skipGUIDs: true });
+import { documentObject } from "../../support/sofResMan.js";
 
 // Opt in with an exact-build tools HTTP base. No game data is saved in the repo,
 // and the resource manager is a CPU stub: this never starts a renderer.
@@ -30,7 +26,7 @@ async function Read(route)
 /** Captures authored object/list identities without following acquired resource internals. */
 function Snapshot(live, values)
 {
-  const anchors = new Map(), indexed = new WeakSet(), seen = new WeakSet(), slots = [];
+  const anchors = new Map(), indexed = new WeakSet(), seen = new WeakSet(), slots = [], bindings = [];
   const Index = value =>
   {
     if (!value || typeof value !== "object" || indexed.has(value)) return;
@@ -43,7 +39,13 @@ function Snapshot(live, values)
     if (!object || typeof object !== "object" || !value || typeof value !== "object") return;
     if (Object.hasOwn(value, "_ref")) value = anchors.get(value._ref);
     if (!value || seen.has(value)) return;
+    // The list keeps its identity. SetValues copies its packed records by value.
+    if (BeClasses.DynamicCast(object, BlueStructureList)) return;
     seen.add(value);
+    if (BeClasses.DynamicCast(object, Tr2Effect))
+    {
+      for (const list of [object.constParameters, object.options]) bindings.push([list, list.map(record => record.name)]);
+    }
     for (const [key, child] of Object.entries(value))
     {
       if (key.startsWith("_") || !child || typeof child !== "object") continue;
@@ -53,34 +55,44 @@ function Snapshot(live, values)
   };
   Index(values);
   Visit(live, values);
-  return () => slots.forEach(([owner, key, object]) => assert.equal(owner[key], object, key));
+  return () =>
+  {
+    for (const [owner, key, object] of slots) assert.equal(owner[key], object, key);
+    for (const [list, names] of bindings) assert.deepEqual(list.map(record => record.name), names);
+  };
 }
 
-/** Normalizes process audio IDs and order-independent named effect bindings. */
+/** Compares persisted values, preserving shared references and sorting named effect bindings. */
 function ComparableValues(object)
 {
-  // A flat copy: effect lists are compared by name, which a { _ref } lacks.
-  const values = Values(object);
-  const Visit = (live, exported) =>
+  const values = BeClasses.graph.GetValues(object, { skipGUIDs: true });
+  const Visit = exported =>
   {
-    if (!exported || typeof exported !== "object" || !live) return;
-    if (BeClasses.DynamicCast(live, AudEmitter))
+    if (!exported || typeof exported !== "object") return;
+    for (const value of Object.values(exported)) Visit(value);
+    if (exported._type === "Tr2Effect")
     {
-      assert.equal(exported.ID, live.ID);
-      exported.ID = "runtime-audio-id";
-    }
-    for (const [key, value] of Object.entries(exported)) Visit(live[key], value);
-    if (BeClasses.DynamicCast(live, Tr2Effect))
-    {
-      for (const key of ["constParameters", "resources", "samplerOverrides", "lodTextureParameters"])
+      for (const key of ["constParameters", "resources", "samplerOverrides"])
       {
         assert.equal(new Set(exported[key].map(value => value.name)).size, exported[key].length);
         exported[key].sort((a, b) => a.name.localeCompare(b.name));
       }
     }
   };
-  Visit(object, values);
+  Visit(values);
   return values;
+}
+
+/** Each changed texture receives one batch naming only its resource path. */
+function AssertTextureChanges(calls, changed)
+{
+  assert.equal(calls.length, changed.size);
+  assert.equal(new Set(calls.map(([texture]) => texture)).size, changed.size);
+  for (const [texture, keys] of calls)
+  {
+    assert.ok(changed.has(texture));
+    assert.deepEqual(keys, ["resourcePath"]);
+  }
 }
 
 /** Visits only authored edges, avoiding resource caches and renderer internals. */
@@ -110,8 +122,8 @@ function VisitAuthored(live, values, callback)
 test("real SOF DNA edits preserve live graphs and match standard builds", { skip: !resourceBase }, async t =>
 {
   assert.match(resourceBase, /\/eve\/\d+$/, "pin an exact tools build");
-  // Booster flare initialization uses Math.random independently of the SOF seed.
-  t.mock.method(Math, "random", () => 0.25);
+  // Booster phases draw from the shared random stream independently of the layout seed.
+  t.mock.method(random, "triFloatRandom01", () => 0.25);
   const resources = composeStubResMan();
   t.after(() => resources.restore());
   const paths = await Read("/resfiles"), indexed = new Set(paths), records = new Map();
@@ -122,8 +134,8 @@ test("real SOF DNA edits preserve live graphs and match standard builds", { skip
     if (!records.has(path)) records.set(path, Read(`/resources/${path.slice(5)}?format=json`).then(value => value.object));
     return records.get(path);
   };
-  // The documents a build inlines load through resMan, which builds them from the files.
-  installSofResMan(async path => documentObject(await Source(path)));
+  // Keep the document loader installed through every nested test, including the final layout.
+  t.mock.method(blue.resMan, "LoadObject", async path => documentObject(await Source(path)));
   const sof = await new EveSOF().Register({
     lazyData: { source: Source, exists: path => indexed.has(path.toLowerCase()) },
     resFileIndex: paths, editorMode: true
@@ -170,10 +182,10 @@ test("real SOF DNA edits preserve live graphs and match standard builds", { skip
       const updater = new CjsSOFUpdater(sof);
       const calls = [], changedPaths = new Map();
       const originalModified = TriTextureParameter.prototype.OnModified;
-      const spy = context.mock.method(TriTextureParameter.prototype, "OnModified", function(member)
+      const spy = context.mock.method(TriTextureParameter.prototype, "OnModified", function(keys)
       {
-        calls.push([this, member]);
-        return originalModified.call(this, member);
+        calls.push([this, keys]);
+        return originalModified.call(this, keys);
       });
       const oldPaths = new Map();
       const Gather = (value, seen = new WeakSet()) =>
@@ -192,9 +204,7 @@ test("real SOF DNA edits preserve live graphs and match standard builds", { skip
       assertIdentities();
       for (const [texture, path] of oldPaths) if (texture.resourcePath !== path) changedPaths.set(texture, path);
       assert.ok(changedPaths.size > 0);
-      assert.equal(calls.length, changedPaths.size);
-      assert.equal(new Set(calls.map(([texture]) => texture)).size, changedPaths.size);
-      assert.ok(calls.every(([texture, keys]) => changedPaths.has(texture) && keys.length === 1 && keys[0] === "resourcePath"));
+      AssertTextureChanges(calls, changedPaths);
       const requests = resources.requests.length;
       assert.equal(await updater.UpdateFromDNA(live, nextDna, options), false);
       assert.equal(resources.requests.length, requests);
@@ -268,10 +278,10 @@ test("real SOF DNA edits preserve live graphs and match standard builds", { skip
     });
     const calls = [], refreshes = [];
     const originalModified = TriTextureParameter.prototype.OnModified, rebuild = Tr2Effect.prototype.RebuildCachedDataInternal;
-    const textureSpy = context.mock.method(TriTextureParameter.prototype, "OnModified", function(member)
+    const textureSpy = context.mock.method(TriTextureParameter.prototype, "OnModified", function(keys)
     {
-      calls.push([this, member]);
-      return originalModified.call(this, member);
+      calls.push([this, keys]);
+      return originalModified.call(this, keys);
     });
     const effectSpy = context.mock.method(Tr2Effect.prototype, "RebuildCachedDataInternal", function(...args)
     {
@@ -284,9 +294,7 @@ test("real SOF DNA edits preserve live graphs and match standard builds", { skip
     assert.deepEqual(ComparableValues(live), ComparableValues(rebuilt));
     const changed = new Set([...oldPaths].filter(([texture, path]) => texture.resourcePath !== path).map(([texture]) => texture));
     assert.ok(changed.size > 0);
-    assert.equal(calls.length, changed.size);
-    assert.equal(new Set(calls.map(([texture]) => texture)).size, changed.size);
-    assert.ok(calls.every(([texture, member]) => changed.has(texture) && member === "resourcePath"));
+    AssertTextureChanges(calls, changed);
     assert.equal(refreshes.length, new Set(refreshes).size);
     const requests = resources.requests.length, refreshCount = refreshes.length;
     assert.equal(await updater.UpdateFromDNA(live, nextDna), false);
@@ -429,19 +437,17 @@ test("real SOF DNA edits preserve live graphs and match standard builds", { skip
       if (BeClasses.DynamicCast(object, TriTextureParameter)) oldPaths.set(object, object.resourcePath);
     });
     const calls = [], originalModified = TriTextureParameter.prototype.OnModified;
-    const spy = context.mock.method(TriTextureParameter.prototype, "OnModified", function(member)
+    const spy = context.mock.method(TriTextureParameter.prototype, "OnModified", function(keys)
     {
-      calls.push([this, member]);
-      return originalModified.call(this, member);
+      calls.push([this, keys]);
+      return originalModified.call(this, keys);
     });
     const updater = new CjsSOFUpdater(sof);
     assert.equal(await updater.UpdateFromDNA(live, nextDna, options), true);
     assertIdentities();
     const changed = new Set([...oldPaths].filter(([texture, path]) => texture.resourcePath !== path).map(([texture]) => texture));
     assert.ok(changed.size > 0);
-    assert.equal(calls.length, changed.size);
-    assert.equal(new Set(calls.map(([texture]) => texture)).size, changed.size);
-    assert.ok(calls.every(([texture, member]) => changed.has(texture) && member === "resourcePath"));
+    AssertTextureChanges(calls, changed);
     const after = await sof.BuildValuesFromDNA(nextDna, options);
     let textures = 0, shaderOptions = 0;
     VisitAuthored(live, after, (object, value) =>
@@ -458,8 +464,9 @@ test("real SOF DNA edits preserve live graphs and match standard builds", { skip
         shaderOptions++;
       }
     });
-    const requests = resources.requests.length;
+    const requests = resources.requests.length, documents = records.size;
     assert.equal(await updater.UpdateFromDNA(live, nextDna, options), false);
+    assert.equal(records.size, documents);
     assert.equal(resources.requests.length, requests);
     assert.equal(calls.length, changed.size);
     spy.mock.restore();
