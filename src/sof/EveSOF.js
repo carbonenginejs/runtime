@@ -1167,6 +1167,10 @@ export class EveSOF extends IRoot
       const overlay = owner.impactOverlay;
       const firstChild = owner.effectChildren.length;
       const { values: built, taken } = TakeInstanceData(WithoutChildPartTags(values));
+      for (let i = firstChild; i < built.effectChildren.length; i++)
+      {
+        omitSofEmitterScaling(built.effectChildren[i]);
+      }
       owner.SetValues(built);
       ApplyChildPartTags(values, owner);
       ApplyInstanceData(owner, taken);
@@ -1176,7 +1180,7 @@ export class EveSOF extends IRoot
       for (let i = firstChild; i < owner.effectChildren.length; i++)
       {
         const child = owner.effectChildren.GetAt(i);
-        if (blue.classes.DynamicCast(child, container) !== null) initializeSofEmitters(child);
+        if (blue.classes.DynamicCast(child, container) !== null) initializeSofEmitters(child, values.effectChildren[i]);
       }
       if (overlay === null && owner.impactOverlay !== null)
       {
@@ -1570,6 +1574,7 @@ export class EveSOF extends IRoot
     const locatorSets = Object.hasOwn(values, "locatorSets") ? values.locatorSets : [];
     const withoutSets = locatorSets.length === 0 ? values : { ...values, locatorSets: [] };
     const { values: built, taken } = TakeInstanceData(WithoutChildPartTags(withoutSets));
+    omitSofEmitterScaling(built);
     const object = blue.classes.GetClassRegistration(values._type).type.from(built);
     ApplyChildPartTags(values, object);
     ApplyInstanceData(object, taken);
@@ -1589,7 +1594,7 @@ export class EveSOF extends IRoot
       object.impactOverlay.SetDamageLocatorCount(dna.GetLocatorCount("damage"));
       setImpactOverlayShape(object.impactOverlay, dna);
     }
-    initializeSofEmitters(object);
+    initializeSofEmitters(object, values);
     this.KeepLayoutTime(values, object);
     return object;
   }
@@ -6764,6 +6769,38 @@ function stampChildPartTag(child, partTag)
   for (let i = 0; i < child.objects.length; i++) stampChildPartTag(child.objects[i], partTag);
 }
 
+/** The lists that hold a space object's or container's child objects. */
+const CHILD_LIST_KEYS = [ "effectChildren", "objects" ];
+
+/**
+ * AudGameObjResource.cpp:30,551-569,875 stores the applied factor, initially one. Omit the
+ * request from the reader's copy of each new holder so only a successful setter can change it.
+ * WithoutChildPartTags already copied the holders. The observer records are still shared.
+ */
+function omitSofEmitterScaling(holder)
+{
+  if (holder.observers)
+  {
+    holder.observers = holder.observers.map(local =>
+    {
+      const emitter = local.observer;
+      if (!emitter || emitter._type !== "AudEmitter") return local;
+      const observer = { ...emitter };
+      delete observer.scalingFactor;
+      return { ...local, observer };
+    });
+  }
+  for (let j = 0; j < CHILD_LIST_KEYS.length; j++)
+  {
+    const children = holder[CHILD_LIST_KEYS[j]];
+    if (!children) continue;
+    for (let i = 0; i < children.length; i++)
+    {
+      if (children[i]._type === "EveChildContainer") omitSofEmitterScaling(children[i]);
+    }
+  }
+}
+
 /**
  * Carbon's SOF initializes each hull audio emitter it builds with its name, prefix and placed position, then sets its
  * attenuation scaling (EveSOF.cpp:2306-2310). Ours runs it on the built emitters, found in the observers of the
@@ -6771,20 +6808,23 @@ function stampChildPartTag(child, partTag)
  * emitter's TriObserverLocal, which the SOF placed at the same point. The emitter's own Initialize already ran when
  * the values were built; registration is once only, and SOF emitters post no event.
  */
-/** The lists that hold a space object's or container's child objects. */
-const CHILD_LIST_KEYS = [ "effectChildren", "objects" ];
-
-function initializeSofEmitters(holder)
+function initializeSofEmitters(holder, values)
 {
+  if (Object.hasOwn(values, "_ref")) return;
   const container = blue.classes.GetClassRegistration("EveChildContainer").type;
   for (let i = 0; i < holder.observers.length; i++)
   {
+    // Loaded effects can reference an observer owned by another node. Only a declared
+    // emitter here carries a new SOF request (EveSOF.cpp:2282-2310).
+    const request = values.observers[i].observer;
+    if (!request || request._type !== "AudEmitter") continue;
     const observer = holder.observers[i];
     // Asked only here: an emitter exists only where audio's classes are registered.
     const emitter = blue.classes.DynamicCast(observer.observer, blue.classes.GetClassRegistration("ITr2AudEmitter").type);
     if (emitter === null) continue;
     emitter.Initialize__WithParameters(emitter.name, emitter.eventPrefix, observer.position);
-    emitter.SetAttenuationScalingFactor(emitter.scalingFactor);
+    // AudEmitter.cpp:102-111 remaps the original request before asking the backend to apply it.
+    emitter.SetAttenuationScalingFactor(request.scalingFactor ?? emitter.scalingFactor);
   }
   for (let j = 0; j < CHILD_LIST_KEYS.length; j++)
   {
@@ -6794,7 +6834,7 @@ function initializeSofEmitters(holder)
     for (let i = 0; i < childList.length; i++)
     {
       const child = childList[i];
-      if (blue.classes.DynamicCast(child, container) !== null) initializeSofEmitters(child);
+      if (blue.classes.DynamicCast(child, container) !== null) initializeSofEmitters(child, values[key][i]);
     }
   }
 }

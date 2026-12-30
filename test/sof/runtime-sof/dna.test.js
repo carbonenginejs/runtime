@@ -6444,7 +6444,7 @@ test("values projection carries the audio emitter as a declared node", {
   const emitter = first.observers[0].observer;
   assert.deepEqual(Array.from(emitter.position), [1, 2, 3]);
   assert.equal(emitter.eventPrefix, "ship_");
-  assert.equal(emitter.scalingFactor, 2.5);
+  assert.equal(emitter.scalingFactor, 1, "a disabled backend leaves the applied factor at its default");
 
   // Adding the next part must leave an existing emitter at its current position.
   emitter.position[1] = 123;
@@ -6452,6 +6452,69 @@ test("values projection carries the audio emitter as a declared node", {
   const second = host.effectChildren.find(child => child.GetPartTag() === 8);
   assert.deepEqual(Array.from(second.observers[0].observer.position), [1, 2, 3]);
   assert.equal(emitter.position[1], 123);
+});
+
+test("SOF separates requested and applied attenuation for new emitters", async t => {
+  const { AudGameObjResource, AudManager, AudEmitter } = await import(audioTrinityConsumerEntry);
+  const { CjsWwiseSoundEngineStub } = await import("../../../npm/dist/audio/CjsWwiseSoundEngineStub.js");
+  const oldManager = AudGameObjResource.manager;
+  const oldBackend = AudGameObjResource.backend;
+  t.after(() => {
+    AudGameObjResource.manager = oldManager;
+    AudGameObjResource.backend = oldBackend;
+  });
+  const manager = AudGameObjResource.manager = new AudManager();
+  const backend = AudGameObjResource.backend = new CjsWwiseSoundEngineStub();
+  const data = createData();
+  data.hull[0].soundEmitters = [hullSoundEmitter({
+    name: "engine", prefix: "ship_", position: [1, 2, 3], rotation: [0, 0, 0, 1], attenuationScalingFactor: 300,
+  })];
+  const sof = new EveSOF();
+  assert.equal(sof.dataMgr.SetData(data), true);
+  const dna = "rifter:minmatar:minmatar";
+  const values = await sof.BuildValuesFromDNA(dna);
+  const apply = t.mock.method(AudEmitter.prototype, "SetAttenuationScalingFactor");
+  manager._state = "disabled";
+  const disabled = (await sof.BuildObjectFromValues(values)).observers[0].observer;
+  assert.equal(disabled.scalingFactor, 1);
+  assert.equal(apply.mock.callCount(), 1);
+  assert.deepEqual(apply.mock.calls[0].arguments, [300]);
+  manager._state = "enabled";
+  assert.equal(disabled.SetAttenuationScalingFactor(300), false, "still unregistered");
+  assert.equal(disabled.scalingFactor, 1);
+
+  const write = t.mock.method(backend, "SetScalingFactor", () => false);
+  const rejected = (await sof.BuildObjectFromValues(values)).observers[0].observer;
+  assert.equal(rejected.scalingFactor, 1);
+  assert.deepEqual(write.mock.calls[0].arguments, [rejected.ID, 300]);
+  write.mock.restore();
+  const accepted = t.mock.method(backend, "SetScalingFactor");
+  const host = await sof.BuildObjectFromValues(values);
+  const parent = host.observers[0].observer;
+  assert.equal(parent.scalingFactor, 300);
+  assert.equal(values.observers[0].observer.scalingFactor, 300);
+  assert.equal(accepted.mock.callCount(), 1);
+  parent.SetPosition([0, 0, 1], [0, 1, 0], [4, 5, 6]);
+  parent.UnregisterWwiseObject();
+  parent.Wake();
+  assert.deepEqual(accepted.mock.calls[1].arguments, [parent.ID, 300]);
+  const init = t.mock.method(parent, "Initialize__WithParameters");
+  assert.equal(await sof.BuildChild(host, dna, 7, [1, 1, 1], [0, 0, 0, 1], [5, 6, 7]), true);
+  const part = host.effectChildren.find(child => child.GetPartTag() === 7);
+  const nested = part.observers[0].observer;
+  assert.equal(nested.scalingFactor, 300);
+  assert.equal(accepted.mock.callCount(), 3);
+  assert.deepEqual(accepted.mock.calls[2].arguments, [nested.ID, 300]);
+  assert.equal(init.mock.callCount(), 0);
+  assert.equal(host.observers[0].observer, parent);
+  assert.deepEqual(Array.from(parent.position), [4, 5, 6]);
+
+  // A loaded effect can reference the same observer. Only its owner issues the request.
+  values.observers[0]._id = 9001;
+  values.effectChildren.push({ _type: "EveChildContainer", observers: [{ _ref: 9001 }] });
+  const shared = await sof.BuildObjectFromValues(values);
+  assert.equal(shared.effectChildren.at(-1).observers[0], shared.observers[0]);
+  assert.equal(accepted.mock.callCount(), 4);
 });
 
 test("SOF builds load documents through resMan and diagnose failed resolution", async () => {
