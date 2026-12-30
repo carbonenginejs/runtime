@@ -577,6 +577,12 @@ export class BlueResMan extends IBlueResMan
    */
   _stepBuilders = new Set();
 
+  /** Milliseconds spent on MAIN and subsequent inline starts since the last prepare pass. */
+  _mainThreadElapsed = 0;
+
+  /** Object builds awaiting a step on MAIN between calls. Carbon's waiting tasklets are not resource prepares. */
+  _pendingObjectBuilds = 0;
+
   /**
    * The default source: the file through blue.paths, the bytes Carbon's
    * DoOpenStream gets from BePaths->GetStreamFromPathW.
@@ -1708,7 +1714,7 @@ export class BlueResMan extends IBlueResMan
    * answers null (:766-769).
    *
    * Once a file is read its builder is the cache entry, as Carbon inserts it (BlueResMan.cpp:770-773), so a later
-   * call starts its own build immediately without reading the file again.
+   * call builds from it without reading the file again.
    *
    * @adapted the read and the reader run inside the resource load, so a file that cannot be read, or a reader that cannot read it (an IRootReaderException), rejects the load, which is logged here.
    * @param {string} path Carbon-style resource path.
@@ -2050,7 +2056,7 @@ export class BlueResMan extends IBlueResMan
   /**
    * LoadObject starts CreateObjectWithYield as soon as it has a builder (BlueResMan.cpp:722-786).
    * A reader yields when it spends its loadObjectTimeSlice or waits for another build on the
-   * same reader (BlackReader.cpp:236-275). Only these continuations go on the MAIN queue.
+   * same reader (BlackReader.cpp:236-275). Once the MAIN slice is spent, new builds also start on MAIN.
    * Each resumes behind work queued meanwhile with the caller's flags, or none while waiting.
    *
    * The promise is the object path's own, LoadObject's stand-in for Carbon's
@@ -2083,6 +2089,7 @@ export class BlueResMan extends IBlueResMan
 
     return new Promise((resolve, reject) =>
     {
+      ++this._pendingObjectBuilds;
       let build = null;
       const step = queued =>
       {
@@ -2118,8 +2125,24 @@ export class BlueResMan extends IBlueResMan
         {
           reject(error);
         }
+        --this._pendingObjectBuilds;
       };
-      step(builder);
+
+      // A nested load stays in the caller's step, preserving the reader cycle check and charging its time once.
+      if (this._stepBuilders.size)
+      {
+        step(builder);
+      }
+      else if (this._mainThreadElapsed < this.mainThreadTimeSlice * 1000)
+      {
+        const start = BlueResMan._defaultQueueNow();
+        step(builder);
+        this._mainThreadElapsed += BlueResMan._defaultQueueNow() - start;
+      }
+      else
+      {
+        this.AddToQueue(BlueResManQueue.BRMQ_MAIN, step, builder, flags);
+      }
     });
   }
 
@@ -3473,7 +3496,7 @@ export class BlueResMan extends IBlueResMan
   /**
    * The prepare loop of `BlueResMan::Update` (BlueResMan.cpp:447-465): unthrottle
    * the background queue, run one main-queue entry, and repeat while under the
-   * time slice or while more than `maxAllowedInPrepareQueue` are waiting.
+   * time slice or while the queue holds only prepares above `maxAllowedInPrepareQueue`.
    * `Update` reads its count and time for Carbon's statistics; `Wait` runs
    * it too. Nothing else runs prepare work.
    *
@@ -3487,7 +3510,7 @@ export class BlueResMan extends IBlueResMan
     const timeSlice = (options.maxTime ?? this.mainThreadTimeSlice) * 1000;
     const startedAt = now();
     let processed = 0;
-    let elapsed = 0;
+    this._mainThreadElapsed = 0;
 
     // Urgent mode only flags queue entries; the slice holds whatever the mode
     // (BlueResMan.cpp:447-466).
@@ -3495,13 +3518,16 @@ export class BlueResMan extends IBlueResMan
     {
       background.Unthrottle();
       const didSomething = main.Update();
-      elapsed = now() - startedAt;
+      this._mainThreadElapsed = now() - startedAt;
       if (!didSomething) break;
       ++processed;
     }
-    while (elapsed < timeSlice || main.GetSize() > this.maxAllowedInPrepareQueue);
+    // Carbon's overflow rule (BlueResMan.cpp:464) is for resource prepares. Here MAIN also carries
+    // waiting object builds. Draining to the threshold with builds in the queue can run thousands in one frame.
+    while (this._mainThreadElapsed < timeSlice
+      || (this._pendingObjectBuilds === 0 && main.GetSize() > this.maxAllowedInPrepareQueue));
 
-    return { processed, elapsed };
+    return { processed, elapsed: this._mainThreadElapsed };
   }
 
   /**
@@ -4186,7 +4212,7 @@ export class BlueResMan extends IBlueResMan
    * way and its remaining objects take the wrong Initialize. Ours is called before every step of a build
    * (`_QueueObjectBuild`), so the build that runs always reads its own.
    *
-   * @adapted JavaScript has no Stackless tasklets, so the main queue resumes a generator only after it yields.
+   * @adapted JavaScript has no Stackless tasklets, so MAIN runs deferred starts and yielded steps.
    * @param {IBlueObjectBuilder} builder Parsed object-file builder.
    * @param {number} init The caller's `Be::LOADOBJECT_INIT_FLAG`.
    * @returns {void}

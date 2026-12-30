@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test, beforeEach, afterEach } from "node:test";
 import { meta, type, be } from "../../npm/dist/blue/exposure/index.js";
 import { BlackReader } from "../../npm/dist/blue/formats/black/BlackReader.js";
-import { CjsLoadingObject, MotherLode, BlueResMan, BlueAsyncRes, getMotherLodeKey } from "../../npm/dist/blue/index.js";
+import { CjsLoadingObject, MotherLode, BlueResMan, BlueResManQueue, BlueAsyncRes, getMotherLodeKey } from "../../npm/dist/blue/index.js";
 import { RegisterDataLoader } from "../support/testDataRes.js";
 import { HoldFrameLoop } from "../support/frameLoop.js";
 import { LOADOBJECT_INIT_FLAG } from "../../npm/dist/blue/exposure/consts/index.js";
@@ -293,12 +293,19 @@ test("LoadObject refuses a load that yields plain data, and names the plain read
   assert.equal(BeClasses.DynamicCast(semantic, TestSemanticResource), semantic);
 });
 
+function holdFreshSlice(t, resMan, now = () => 0)
+{
+  HoldFrameLoop(t);
+  t.mock.method(BlueResMan, "_defaultQueueNow", now);
+  resMan.Update();
+}
+
 test("a cached builder starts inline and a complete build needs no MAIN entry", async t =>
 {
   const { resMan, counter } = builderManager();
   const path = "res:/data/inline.obj";
   const first = await resMan.LoadObject(path);
-  HoldFrameLoop(t);
+  holdFreshSlice(t, resMan);
   const before = resMan.GetPendingPrepares();
   const next = resMan.LoadObject(path);
   assert.equal(counter.objects, 2);
@@ -307,13 +314,90 @@ test("a cached builder starts inline and a complete build needs no MAIN entry", 
   assert.equal(counter.reads, 1);
 });
 
+test("cached first steps share the prepare slice and do not force an over-budget drain", async t =>
+{
+  const { resMan, counter } = builderManager();
+  const path = "res:/data/many.obj";
+  await resMan.LoadObject(path);
+  HoldFrameLoop(t);
+  let clock = 0;
+  t.mock.method(BlueResMan, "_defaultQueueNow", () => clock);
+  resMan._mainThreadTimeSlice = 0.005;
+  resMan.AddToQueue(BlueResManQueue.BRMQ_MAIN, () => { clock += 2; });
+  resMan.Update();
+
+  let starts = 0;
+  objectLoad(resMan, path).CreateObjectWithYield = function* ()
+  {
+    clock += 2;
+    return { index: starts++ };
+  };
+  // More than the overflow threshold for resource prepares (BlueResMan.cpp:463).
+  const requests = Array.from({ length: 305 }, () => resMan.LoadObject(path));
+  assert.equal(starts, 2, "the prepare spent 2 ms, leaving 3 ms for first steps");
+  assert.equal(resMan.GetPendingPrepares(), 303);
+  resMan.Update();
+  assert.equal(starts, 5, "three more two-millisecond reads hit the next five-millisecond limit");
+
+  while (resMan.GetPendingPrepares() > 0)
+  {
+    const before = starts;
+    resMan.Update();
+    assert.equal(starts - before, 3);
+  }
+  const objects = await Promise.all(requests);
+  assert.deepEqual(objects.map(object => object.index), Array.from(requests.keys()));
+  assert.equal(counter.reads, 1);
+});
+
+test("a zero prepare slice still advances one cold shared build per update", async t =>
+{
+  HoldFrameLoop(t);
+  const { resMan, counter } = builderManager();
+  resMan._mainThreadTimeSlice = 0;
+  resMan.maxAllowedInPrepareQueue = 0;
+  const requests = Array.from({ length: 6 }, () => resMan.LoadObject("res:/data/cold.obj"));
+  for (let pass = 0; pass < 32 && counter.objects < requests.length; pass++)
+  {
+    const before = counter.objects;
+    resMan.Update();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.ok(counter.objects - before <= 1);
+  }
+  assert.equal(counter.objects, requests.length);
+  assert.equal(counter.reads, 1);
+  assert.equal(new Set(await Promise.all(requests)).size, requests.length);
+});
+
+test("resource prepares behind a reader burst cannot force all the reader steps into one frame", async t =>
+{
+  const { resMan } = builderManager();
+  const path = "res:/data/mixed.obj";
+  await resMan.LoadObject(path);
+  HoldFrameLoop(t);
+  resMan.maxAllowedInPrepareQueue = 1;
+  resMan._mainThreadTimeSlice = 0;
+  const requests = Array.from({ length: 5 }, () => resMan.LoadObject(path));
+  let prepared = 0;
+  for (let i = 0; i < 4; i++) resMan.AddToQueue(BlueResManQueue.BRMQ_MAIN, () => { prepared++; });
+  resMan.Update();
+  assert.equal(resMan.GetPendingPrepares(), 8);
+  for (let i = 0; i < 3; i++) resMan.Update();
+  assert.equal(prepared, 0, "the last object is still ahead of the prepares");
+  resMan.Update();
+  assert.equal(prepared, 3, "resource prepares still drain to their threshold");
+  await resMan.Wait();
+  assert.equal(prepared, 4);
+  assert.equal(new Set(await Promise.all(requests)).size, requests.length);
+});
+
 test("a nested build refuses a reference to any reader already running on the same stack", async t =>
 {
   const { resMan } = builderManager();
   const outer = "res:/data/outer.obj", inner = "res:/data/inner.obj";
   await resMan.LoadObject(outer);
   await resMan.LoadObject(inner);
-  HoldFrameLoop(t);
+  holdFreshSlice(t, resMan);
 
   let nested, cycle, self;
   let calls = 0;
@@ -347,7 +431,7 @@ test("a failed first step rejects the promise and leaves the reader available", 
   const { resMan } = builderManager();
   const path = "res:/data/retry.obj";
   await resMan.LoadObject(path);
-  HoldFrameLoop(t);
+  holdFreshSlice(t, resMan);
   let calls = 0;
   objectLoad(resMan, path).CreateObjectWithYield = function* ()
   {
@@ -379,7 +463,7 @@ test("yielded object builds resume FIFO within the prepare budget, re-entrant la
   const path = "res:/data/budget.obj";
   await resMan.LoadObject(path);
   // From here this test pumps Update itself, on its own clock.
-  HoldFrameLoop(t);
+  holdFreshSlice(t, resMan, () => clock);
 
   const order = [];
   const requests = [];
@@ -401,7 +485,6 @@ test("yielded object builds resume FIFO within the prepare budget, re-entrant la
 
   // A 10 ms main-queue slice, the one the scheduler writes at each frame start, on the test's clock.
   resMan._mainThreadTimeSlice = 0.010;
-  t.mock.method(BlueResMan, "_defaultQueueNow", () => clock);
   const perPump = [];
   for (let pumps = 0; pumps < 50 && order.length < 21; pumps++)
   {

@@ -197,7 +197,7 @@ test("LoadObject sets the reader's slice from loadObjectTimeSlice and resumes th
   counter.steps = 0;
   settled = null;
   const again = resMan.LoadObject("res:/data/owner.black").then(object => { settled = object; });
-  assert.equal(counter.steps, 1, "the cached reader runs its first step before the next pump");
+  assert.equal(counter.steps, 0, "the previous build spent the MAIN slice, so even a cached reader waits");
   await pump(resMan, () => settled !== null);
   await again;
   assert.deepEqual(valuesOf(settled), [ 1, 2, 3, 4 ]);
