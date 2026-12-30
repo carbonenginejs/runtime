@@ -201,7 +201,7 @@ registerSetting(desManClaims, "maxWaiting", { name: "desManClaimsMaxWaiting", ca
 
 // RecordUse charges resMan's first slice, the main queue. Each LoadObject reader has its own yield interval.
 // Carbon defaults both to 5 ms (BlueResMan.cpp:73,78). The scheduler writes them in seconds at frame start.
-registerSetting(blue.scheduler.AddManager(blue.resMan, "_mainThreadTimeSlice", 5, 1000), "slice",
+registerSetting(blue.scheduler.AddManager(blue.resMan, "_scheduledMainThreadTimeSlice", 5, 1000), "slice",
   { name: "resManMainThreadTimeSlice", category: SettingCategory.RESOURCES }, false);
 registerSetting(blue.scheduler.AddManager(blue.resMan, "_loadObjectTimeSlice", 5, 1000), "slice",
   { name: "resManLoadObjectTimeSlice", category: SettingCategory.RESOURCES }, false);

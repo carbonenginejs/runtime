@@ -1345,6 +1345,17 @@ export class BlueCallbackMan extends IBlueCallbackMan
   }
 
   /**
+   * Next callback on a single Update slot, urgent first (CallbackMan.cpp:374-391).
+   * @adapted MAIN carries deferred JavaScript readers too. Its prepare limit must stop before one without reordering the queue.
+   * @returns {Function|null} The next queued callback, or null when none is waiting.
+   */
+  PeekSingleSlotCallback()
+  {
+    const entry = this._urgentQueue[0] ?? this._queue[0];
+    return entry === undefined ? null : entry.callback;
+  }
+
+  /**
    * `GetNextId` (CallbackMan.cpp:520-523).
    *
    * @implemented

@@ -1,3 +1,4 @@
+import { IBlueCallbackMan } from "../../npm/dist/blue/interfaces/IBlueCallbackMan.js";
 import { BeClasses } from "../../npm/dist/blue/exposure/registry.js";
 import { blue, IRootReader, g_statistics } from "../../npm/dist/blue/index.js";
 import assert from "node:assert/strict";
@@ -355,6 +356,7 @@ test("LoadObject refuses a load that yields plain data, and names the plain read
   assert.equal(BeClasses.DynamicCast(semantic, TestSemanticResource), semantic);
 });
 
+/** Hold the external frame driver and prime a deterministic MAIN slice after loading the cached reader. */
 function holdFreshSlice(t, resMan, now = () => 0)
 {
   HoldFrameLoop(t);
@@ -451,6 +453,155 @@ test("resource prepares behind a reader burst cannot force all the reader steps 
   await resMan.Wait();
   assert.equal(prepared, 4);
   assert.equal(new Set(await Promise.all(requests)).size, requests.length);
+});
+
+test("overflow drains excess prepares up to the next reader, including urgent prepares", async t =>
+{
+  const { resMan, counter } = builderManager();
+  const path = "res:/data/overflow.obj";
+  await resMan.LoadObject(path);
+  HoldFrameLoop(t);
+  resMan._mainThreadTimeSlice = 0;
+  resMan.maxAllowedInPrepareQueue = 1;
+  let prepares = 0;
+  const prepare = () => { prepares++; };
+  const first = resMan.LoadObject(path);
+  for (let i = 0; i < 4; i++) resMan.AddToQueue(BlueResManQueue.BRMQ_MAIN, prepare, null, IBlueCallbackMan.BCBF_URGENT);
+  resMan.Update();
+  assert.equal(prepares, 3, "one real prepare remains ahead of the build");
+  assert.equal(counter.objects, 1);
+  resMan.Update();
+  assert.equal(prepares, 4);
+  assert.equal(counter.objects, 1, "no overflow for just the reader");
+  resMan.Update();
+  await first;
+
+  resMan.AddToQueue(BlueResManQueue.BRMQ_MAIN, prepare);
+  resMan.AddToQueue(BlueResManQueue.BRMQ_MAIN, prepare);
+  const second = resMan.LoadObject(path);
+  for (let i = 0; i < 3; i++) resMan.AddToQueue(BlueResManQueue.BRMQ_MAIN, prepare);
+  resMan.Update();
+  assert.equal(prepares, 6, "stop at the reader even with prepares behind it");
+  assert.equal(counter.objects, 2);
+  resMan.Update();
+  assert.equal(prepares, 8, "after the reader, drain prepares down to one");
+  await second;
+  await resMan.Wait();
+  assert.equal(prepares, 9);
+});
+
+/** Use the scheduler's registered MAIN budget member on the manager owned by this test. */
+function startFrame(resMan)
+{
+  const entry = blue.scheduler._managers.find(item => item.manager.constructor === BlueResMan);
+  resMan[entry.member] = entry.slice / entry.unit;
+}
+
+test("a scheduler frame shares its slice with inline loads before the resource tick", async t =>
+{
+  const { resMan } = builderManager();
+  const path = "res:/data/frame.obj";
+  await resMan.LoadObject(path);
+  let clock = 0;
+  holdFreshSlice(t, resMan, () => clock);
+  let cost = 4;
+  objectLoad(resMan, path).CreateObjectWithYield = function* ()
+  {
+    clock += cost;
+    return {};
+  };
+  let prepared = 0;
+  const prepare = () => { clock++; prepared++; };
+  startFrame(resMan);
+  const first = resMan.LoadObject(path);
+  for (let i = 0; i < 6; i++) resMan.AddToQueue(BlueResManQueue.BRMQ_MAIN, prepare);
+  resMan.Update();
+  assert.equal(prepared, 1, "the inline step spent 4 of 5 ms");
+  await first;
+  startFrame(resMan);
+  resMan.Update();
+  assert.equal(prepared, 6);
+  cost = 5;
+  startFrame(resMan);
+  const second = resMan.LoadObject(path);
+  assert.equal(clock, 15, "new frame, new budget");
+  resMan.AddToQueue(BlueResManQueue.BRMQ_MAIN, prepare);
+  resMan.Update();
+  assert.equal(prepared, 6, "no extra entry when the inline load spent the frame");
+  await second;
+  startFrame(resMan);
+  resMan.Update();
+  assert.equal(prepared, 7);
+});
+
+test("an injected MAIN clock also measures inline starts", async t =>
+{
+  const { resMan } = builderManager();
+  const path = "res:/data/clock.obj";
+  await resMan.LoadObject(path);
+  holdFreshSlice(t, resMan);
+  let clock = 0;
+  resMan._RunMainThreadQueue({ now: () => clock });
+  let starts = 0;
+  objectLoad(resMan, path).CreateObjectWithYield = function* ()
+  {
+    starts++;
+    clock += 5;
+    return {};
+  };
+  const first = resMan.LoadObject(path);
+  const second = resMan.LoadObject(path);
+  assert.equal(starts, 1);
+  assert.equal(resMan.GetPendingPrepares(), 1);
+  resMan.Update();
+  await Promise.all([ first, second ]);
+});
+
+test("a prepare that spent the slice cannot start another cached reader inline", async t =>
+{
+  const { resMan, counter } = builderManager();
+  const path = "res:/data/inside.obj";
+  await resMan.LoadObject(path);
+  let clock = 0;
+  holdFreshSlice(t, resMan, () => clock);
+  let request;
+  resMan.AddToQueue(BlueResManQueue.BRMQ_MAIN, () =>
+  {
+    clock += 5;
+    request = resMan.LoadObject(path);
+  });
+  resMan.Update();
+  assert.equal(counter.objects, 1);
+  assert.equal(resMan.GetPendingPrepares(), 1);
+  resMan.Update();
+  await request;
+  assert.equal(counter.objects, 2);
+});
+
+test("successive frame starts cannot starve a pending prepare", async t =>
+{
+  const { resMan } = builderManager();
+  const path = "res:/data/pre-tick.obj";
+  await resMan.LoadObject(path);
+  let clock = 0;
+  holdFreshSlice(t, resMan, () => clock);
+  objectLoad(resMan, path).CreateObjectWithYield = function* ()
+  {
+    clock += 5;
+    return {};
+  };
+  let prepared = false;
+  const requests = [];
+  for (let pass = 0; pass < 3; pass++)
+  {
+    startFrame(resMan);
+    requests.push(resMan.LoadObject(path));
+    if (pass === 0) resMan.AddToQueue(BlueResManQueue.BRMQ_MAIN, () => { prepared = true; });
+    resMan.Update();
+  }
+  assert.equal(prepared, true);
+  await resMan.Wait();
+  await Promise.all(requests);
 });
 
 test("a nested build refuses a reference to any reader already running on the same stack", async t =>
