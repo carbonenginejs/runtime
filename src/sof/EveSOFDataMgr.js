@@ -313,18 +313,6 @@ export class EveSOFDataMgr extends IRoot
   }
 
   /**
-   * Returns the authored race record before generation of RaceData.
-   *
-   * @implemented
-   * @param {string} name Exact race name.
-   * @returns {EveSOFDataRace|null} The installed record, or null.
-   */
-  GetRaceRecord(name)
-  {
-    return this._raceData.get(String(name)) ?? null;
-  }
-
-  /**
    * Returns the RaceData of the race with an exact key, or null when absent.
    *
    * @adapted Carbon generates it for each race at load and returns the stored one; ours generates it from the race
@@ -335,8 +323,8 @@ export class EveSOFDataMgr extends IRoot
    */
   GetRaceData(name)
   {
-    const race = this.GetRaceRecord(name);
-    return race !== null ? EveSOFDataRace.generateRaceData(race) : null;
+    const race = this._raceData.get(String(name));
+    return race !== undefined ? EveSOFDataRace.generateRaceData(race) : null;
   }
 
   /**
@@ -352,18 +340,6 @@ export class EveSOFDataMgr extends IRoot
   }
 
   /**
-   * Returns the authored material record before generation of MaterialData.
-   *
-   * @implemented
-   * @param {string} name Exact material name.
-   * @returns {EveSOFDataMaterial|null} The installed record, or null.
-   */
-  GetMaterialRecord(name)
-  {
-    return this._materialData.get(String(name)) ?? null;
-  }
-
-  /**
    * Returns the MaterialData of the material with an exact key, or null when absent.
    *
    * @adapted Carbon generates it for each material at load and returns the stored one; ours generates it on the first
@@ -375,8 +351,8 @@ export class EveSOFDataMgr extends IRoot
    */
   GetMaterialData(name)
   {
-    const material = this.GetMaterialRecord(name);
-    return material !== null ? EveSOFDataMaterial.generateMaterialData(material) : null;
+    const material = this._materialData.get(String(name));
+    return material !== undefined ? EveSOFDataMaterial.generateMaterialData(material) : null;
   }
 
   /**

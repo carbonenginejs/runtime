@@ -19,12 +19,12 @@ const RECORD_FILE = /^([^/]+)\.(?:black|red)$/iu;
 
 /** Each record kind: its folder, and the manager's Carbon methods for it (EveSOFDataMgr.h:839-871) and our list. */
 const KINDS = {
-  hull: { directory: "hulls", has: "HasHullData", get: "GetHullData", update: "UpdateHull", list: "ListHullDataNames" },
-  faction: { directory: "factions", has: "HasFactionData", get: "GetFactionData", update: "UpdateFaction", list: "ListFactionDataNames" },
-  race: { directory: "races", has: "HasRaceData", get: "GetRaceRecord", update: "UpdateRace", list: "ListRaceDataNames" },
-  material: { directory: "materials", has: "HasMaterialData", get: "GetMaterialRecord", update: "UpdateMaterial", list: "ListMaterialDataNames" },
-  pattern: { directory: "patterns", has: "HasPatternData", get: "GetPatternData", update: "UpdatePattern", list: "ListPatternDataNames" },
-  layout: { directory: "layouts", has: "HasLayoutData", get: "GetLayoutData", update: "UpdateLayout", list: "ListLayoutDataNames" }
+  hull: { directory: "hulls", has: "HasHullData", update: "UpdateHull", list: "ListHullDataNames" },
+  faction: { directory: "factions", has: "HasFactionData", update: "UpdateFaction", list: "ListFactionDataNames" },
+  race: { directory: "races", has: "HasRaceData", update: "UpdateRace", list: "ListRaceDataNames" },
+  material: { directory: "materials", has: "HasMaterialData", update: "UpdateMaterial", list: "ListMaterialDataNames" },
+  pattern: { directory: "patterns", has: "HasPatternData", update: "UpdatePattern", list: "ListPatternDataNames" },
+  layout: { directory: "layouts", has: "HasLayoutData", update: "UpdateLayout", list: "ListLayoutDataNames" }
 };
 
 /**
@@ -36,7 +36,7 @@ const KINDS = {
  * prewarm; without it each door loads what it needs on its first call. Every door's first need is `LoadData`'s, and
  * its data comes one of two ways, chosen by `lazyData` when the door is made:
  * - full: `LoadData` is Carbon's `LoadData` with `CjsLibrarySOF.dataPath`, made once; every door awaits that one load,
- *   and nothing else is read;
+ *   and named record requests also read that catalogue through LoadObject;
  * - lazy: `LoadData` reads generic.black and its generic wreck materials when the manager lacks them, and each door
  *   also reads, before it calls the factory, the records its DNA names that the manager lacks: hulls, faction, race,
  *   materials, pattern, the faction's default pattern and area materials, and each layout's placements, recursively.
@@ -91,6 +91,9 @@ export class CjsLibrarySOF
 
   /** Full mode's one data load, made by the first `LoadData`; every later call answers it. */
   _dataLoad = null;
+
+  /** A full record request shares only the outstanding read of data.black. */
+  _catalogueRead = null;
 
   /**
    * Sets the door up. It loads nothing, so nothing waits on the SOF: `LoadData` prewarms, and otherwise each door
@@ -258,7 +261,7 @@ export class CjsLibrarySOF
   }
 
   /**
-   * Returns hull values from the installed catalogue or, in lazy mode, from the requested file.
+   * Returns hull values from data.black or, in lazy mode, from the requested file.
    *
    * @param {string} name The catalogue key in full mode or the file name in lazy mode.
    * @param {import("#exposure/CjsBlueClassesGraph").CjsBlueClassesGraphOptions} [options={}] GetValues
@@ -271,7 +274,7 @@ export class CjsLibrarySOF
   }
 
   /**
-   * Returns faction values from the installed catalogue or, in lazy mode, from the requested file.
+   * Returns faction values from data.black or, in lazy mode, from the requested file.
    *
    * @param {string} name The catalogue key in full mode or the file name in lazy mode.
    * @param {import("#exposure/CjsBlueClassesGraph").CjsBlueClassesGraphOptions} [options={}] As `FetchHull`.
@@ -283,7 +286,7 @@ export class CjsLibrarySOF
   }
 
   /**
-   * Returns race values from the installed catalogue or, in lazy mode, from the requested file.
+   * Returns race values from data.black or, in lazy mode, from the requested file.
    *
    * @param {string} name The catalogue key in full mode or the file name in lazy mode.
    * @param {import("#exposure/CjsBlueClassesGraph").CjsBlueClassesGraphOptions} [options={}] As `FetchHull`.
@@ -295,7 +298,7 @@ export class CjsLibrarySOF
   }
 
   /**
-   * Returns material values from the installed catalogue or, in lazy mode, from the requested file.
+   * Returns material values from data.black or, in lazy mode, from the requested file.
    *
    * @param {string} name The catalogue key in full mode or the file name in lazy mode.
    * @param {import("#exposure/CjsBlueClassesGraph").CjsBlueClassesGraphOptions} [options={}] As `FetchHull`.
@@ -307,7 +310,7 @@ export class CjsLibrarySOF
   }
 
   /**
-   * Returns pattern values from the installed catalogue or, in lazy mode, from the requested file.
+   * Returns pattern values from data.black or, in lazy mode, from the requested file.
    *
    * @param {string} name The catalogue key in full mode or the file name in lazy mode.
    * @param {import("#exposure/CjsBlueClassesGraph").CjsBlueClassesGraphOptions} [options={}] As `FetchHull`.
@@ -319,7 +322,7 @@ export class CjsLibrarySOF
   }
 
   /**
-   * Returns layout values from the installed catalogue or, in lazy mode, from the requested file.
+   * Returns layout values from data.black or, in lazy mode, from the requested file.
    *
    * @param {string} name The catalogue key in full mode or the file name in lazy mode.
    * @param {import("#exposure/CjsBlueClassesGraph").CjsBlueClassesGraphOptions} [options={}] As `FetchHull`.
@@ -391,7 +394,33 @@ export class CjsLibrarySOF
   }
 
   /**
-   * Full mode reads the authored record installed by LoadData. Lazy mode reads and installs the named file.
+   * Looks up one authored record in data.black by its exact name. Concurrent requests can share
+   * a read. The door releases the graph when the read settles. LoadObject caches the parsed file.
+   *
+   * @param {string} kind One of the six named record kinds.
+   * @param {string} name Exact record name.
+   * @returns {Promise<?object>} The matching record, or null.
+   */
+  async _FetchPublished(kind, name)
+  {
+    if (this._catalogueRead === null)
+    {
+      this._catalogueRead = Promise.resolve(this._LoadObject(CjsLibrarySOF.dataPath)).finally(() =>
+      {
+        this._catalogueRead = null;
+      });
+    }
+    const data = await this._catalogueRead;
+    if (!data) return null;
+    for (const record of data[kind])
+    {
+      if (record.name === name) return record;
+    }
+    return null;
+  }
+
+  /**
+   * Full mode finds the named record in data.black. Lazy mode reads and installs the named file.
    *
    * @param {string} kind A record kind (`KINDS`).
    * @param {string} name The catalogue key in full mode or the file name in lazy mode.
@@ -401,7 +430,7 @@ export class CjsLibrarySOF
   async _FetchValues(kind, name, options)
   {
     await this.LoadData();
-    const record = this.lazyData ? await this._Fetch(kind, name) : this.factory.dataMgr[KINDS[kind].get](name);
+    const record = this.lazyData ? await this._Fetch(kind, name) : await this._FetchPublished(kind, name);
     return record === null ? null : record.GetValues({ skipGUIDs: true, ...options });
   }
 

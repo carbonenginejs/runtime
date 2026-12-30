@@ -312,7 +312,7 @@ test("FetchGeneric returns null while the lazy generic record is missing and ret
   assert.equal(attempts, 2);
 });
 
-test("full Fetch returns installed record values by exact catalogue name without opening a file", async () =>
+test("full Fetch returns authored values by exact catalogue name without reading individual files", async () =>
 {
   const data = catalogue();
   const filesByPath = files();
@@ -333,7 +333,7 @@ test("full Fetch returns installed record values by exact catalogue name without
     assert.equal(await sof[`Fetch${kind}`](entry.name.toUpperCase()), null);
   }
   assert.equal(await sof.FetchHull("shoe01_t1"), null);
-  assert.deepEqual(requests, [ CjsLibrarySOF.dataPath ]);
+  assert.deepEqual(requests, Array(20).fill(CjsLibrarySOF.dataPath));
 });
 
 test("lazy listings and loads retain mixed case in the file key even when the record name differs", async () =>
@@ -352,6 +352,37 @@ test("lazy listings and loads retain mixed case in the file key even when the re
   assert.equal(sof.factory.dataMgr.HasHullData("js4_controlt"), false);
   assert.equal(sof.factory.dataMgr.HasHullData("inside"), false);
   assert.deepEqual(reads, [ `${BASE}/generic.black`, `${BASE}/hulls/js4_controlT.black` ]);
+});
+
+test("full Fetch shares an in-flight catalogue read and retains no catalogue between calls", async () =>
+{
+  let reads = 0;
+  const { requests } = installSofResMan(path =>
+  {
+    assert.equal(path, CjsLibrarySOF.dataPath);
+    const data = catalogue();
+    data.hull[0].geometryResFilePath = "res:/hull" + ++reads + ".gr2";
+    return data;
+  });
+  const sof = fullDoor();
+  await sof.LoadData();
+  const [ hull, race ] = await Promise.all([ sof.FetchHull("test"), sof.FetchRace("neutral") ]);
+  assert.equal(hull.geometryResFilePath, "res:/hull2.gr2");
+  assert.equal(race.name, "neutral");
+  assert.equal((await sof.FetchHull("test")).geometryResFilePath, "res:/hull3.gr2");
+  assert.equal(sof.factory.dataMgr.GetHullData("test").geometryResFilePath, "res:/hull1.gr2");
+  assert.equal(requests.length, 3);
+});
+
+test("a missing full catalogue does not make a later named Fetch fall back to a file", async () =>
+{
+  let reads = 0;
+  const { requests } = installSofResMan(() => ++reads === 2 ? null : catalogue());
+  const sof = fullDoor();
+  await sof.LoadData();
+  assert.equal(await sof.FetchHull("test"), null);
+  assert.equal((await sof.FetchHull("test")).name, "test");
+  assert.deepEqual(requests, Array(3).fill(CjsLibrarySOF.dataPath));
 });
 
 test("Fetch[Kind] installs the record and answers its values; a file of another name installs under its own", async () =>
