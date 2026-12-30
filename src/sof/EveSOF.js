@@ -158,8 +158,9 @@ const CHILD_TRANSFORM_SETUP_KINDS = new Set([
   "EveEllipseSet"
 ]);
 
-const SPACE_OBJECT_CHILD_KINDS = new Set([
-  ...CHILD_TRANSFORM_SETUP_KINDS,
+// These inherit EveSpaceObjectChild.cpp:60-62 or implement an empty Setup
+// (EveChildPlug.cpp:355-357, EveChildParticleSphere.cpp:134-136, EveChildInstancedMeshes.cpp:487-489).
+const EMPTY_CHILD_SETUP_KINDS = new Set([
   "EveChildAudio",
   "EveChildBulletStorm",
   "EveChildCloud",
@@ -2772,7 +2773,7 @@ export class EveSOF extends IRoot
     }
     const isTransform = CHILD_TRANSFORM_KINDS.has(kind)
       || descriptorClaimsInterface(descriptor, "EveTransform");
-    const isSpaceObjectChild = SPACE_OBJECT_CHILD_KINDS.has(kind)
+    const isSpaceObjectChild = CHILD_TRANSFORM_SETUP_KINDS.has(kind) || EMPTY_CHILD_SETUP_KINDS.has(kind)
       || descriptorClaimsInterface(descriptor, "IEveSpaceObjectChild");
     const target = descriptor.target ?? (isTransform ? "children" : "effectChildren");
     if (target !== "children" && target !== "effectChildren")
@@ -6038,8 +6039,9 @@ function boosterLightPosition(transform, lightOffset)
 function DeclaredPlacement(kind, fields, placement)
 {
   const info = ClassInfo.getData(kind);
-  if (info === null) return placement;
-  const usesSRT = fields.useSRT !== false;
+  // EveSOF.cpp:2058-2061,2222-2225 sets origin separately. Empty Setup leaves authored SRT alone
+  // (EveSpaceObjectChild.cpp:60-62), even on a cloud with exposed transform fields.
+  const usesSRT = !EMPTY_CHILD_SETUP_KINDS.has(kind) && fields.useSRT !== false;
   const declared = {};
   const placementEntries = Object.entries(placement);
   for (let i = 0; i < placementEntries.length; i++)
@@ -6047,7 +6049,7 @@ function DeclaredPlacement(kind, fields, placement)
     const entry = placementEntries[i];
     const name = entry[0], value = entry[1];
     if (!usesSRT && SRT_MEMBERS.has(name)) continue;
-    if (HasRowNamed(info, name)) declared[name] = value;
+    if (info === null || HasRowNamed(info, name)) declared[name] = value;
   }
   return declared;
 }

@@ -1874,6 +1874,32 @@ test("SOF places static effect children before their first transform update", as
   }
 });
 
+test("SOF retains authored transforms when the child's Setup does nothing", async () => {
+  const types = ["EveChildCloud", "EveChildCloud2", "EveChildPlug", "EveChildContainer"];
+  const authored = { scaling: [7, 8, 9], rotation: [0, 1, 0, 0], translation: [10, 11, 12] };
+  const placement = { scaling: [2, 3, 4], rotation: [0, 0, 0, 1], translation: [5, 6, 7] };
+  const data = createData();
+  data.hull[0].children = types.map((type, i) => hullChild({ redFilePath: `res:/child${i}.red`, ...placement }));
+  const sof = new EveSOF();
+  assert.equal(sof.dataMgr.SetData(data), true);
+  await sof.SetChildResourceResolver(path => {
+    const i = types.findIndex((type, index) => path === `res:/child${index}.red`);
+    return i % 2 ? { kind: types[i], fields: authored } : { _type: types[i], ...authored };
+  });
+  const values = await sof.BuildValuesFromDNA("rifter:minmatar:minmatar");
+  for (const child of values.effectChildren) {
+    const expected = child._type === "EveChildContainer" ? placement : authored;
+    assert.deepEqual(child.scaling, expected.scaling);
+    assert.deepEqual(child.rotation, expected.rotation);
+    assert.deepEqual(child.translation, expected.translation);
+  }
+  const root = await sof.BuildObjectFromValues(values);
+  assert.equal(root.effectChildren.length, types.length);
+  const cloud = root.effectChildren[0];
+  cloud.UpdateSyncronous({ GetTime: () => 0 }, { spaceObjectParent: root });
+  assert.deepEqual(Array.from(cloud.localTransform), [-7, 0, 0, 0, 0, 8, 0, 0, 0, 0, -9, 0, 10, 11, 12, 1]);
+});
+
 test("SOF6 child sets apply primary visibility and standalone filters", async () => {
   const data = createData();
   data.hull[0].sof6 = true;
