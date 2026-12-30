@@ -1161,7 +1161,9 @@ export class EveSOF extends IRoot
       AddSharedMeshes(values, owner, source);
       if (overlay === null && owner.impactOverlay !== null)
       {
-        setImpactOverlayShape(owner.impactOverlay, this._CreateDna(dnaString));
+        const dna = this._CreateDna(dnaString);
+        owner.impactOverlay.SetDamageLocatorCount(dna.GetLocatorCount("damage"));
+        setImpactOverlayShape(owner.impactOverlay, dna);
       }
     }
     else

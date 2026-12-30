@@ -3868,6 +3868,19 @@ test("SOF emits and hydrates Carbon impact overlays and preserves the HULL shiel
   assert.notEqual(overlay.shieldHardening, overlay.shieldBoosting);
   assert.notEqual(overlay.armorRepairing, overlay.hullRepairing);
 
+  // The first contributing part supplies the overlay on a live host without one.
+  const host = await sof.BuildFromDNA("rifter2:minmatar:minmatar");
+  assert.equal(host.impactOverlay, null);
+  const placement = [[1, 1, 1], [0, 0, 0, 1], [0, 0, 0]];
+  assert.equal(await sof.BuildChild(host, "rifter:minmatar:minmatar", 7, ...placement), true);
+  assert.equal(host.impactOverlay.GetDamageOverlay().damageLocatorCount, 2);
+  assert.equal(host.impactOverlay.HasShieldEllipsoid(), true);
+  const firstOverlay = host.impactOverlay;
+  assert.equal(await sof.BuildChild(host, "rifter2:minmatar:minmatar", 8, ...placement), true);
+  assert.equal(host.impactOverlay, firstOverlay);
+  assert.equal(host.impactOverlay.GetDamageOverlay().damageLocatorCount, 2);
+  assert.equal(host.impactOverlay.HasShieldEllipsoid(), true);
+
   const hullData = createData();
   hullData.hull[0].impactEffectType = EveSOFDataHull.ImpactEffectType.IMPACTEFFECT_HULL;
   hullData.generic.areaShaderLocation = "res:/effect";
