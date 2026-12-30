@@ -1718,6 +1718,76 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
     return ALResult.S_OK;
   }
 
+  /** Scratch draw-buffer list for the pixel UAV outputs. */
+  _pixelDrawBuffers = [];
+
+  /**
+   * Snapshots every pixel UAV before attaching any of them. The shader only reads the
+   * fragment's own texel. Each single-sample fullscreen draw takes one blit per UAV.
+   * Keep the renderer's ordinary attachments and slots intact.
+   * @adapted GLSL ES 3.00 has no image load/store and sampling the draw attachment is illegal.
+   * @param {object[]} outputs The program's pixel UAV routes.
+   * @returns {void}
+   */
+  _BeginPixelUavs(outputs)
+  {
+    const gl = this._gl;
+    const resources = this._resourceBindings;
+    const buffers = this._pixelDrawBuffers;
+    buffers.length = this._drawBuffers.length;
+    for (let i = 0; i < buffers.length; i++) buffers[i] = this._drawBuffers[i];
+    const scissor = gl.isEnabled(gl.SCISSOR_TEST);
+    if (scissor) gl.disable(gl.SCISSOR_TEST);
+    this._uavCopyFramebuffers ??= [ gl.createFramebuffer(), gl.createFramebuffer() ]; // alloc: one pair per context
+    for (let i = 0; i < outputs.length; i++)
+    {
+      const output = outputs[i];
+      const native = resources.GetUav(ShaderType.PIXEL_SHADER, output.registerIndex).texture.TrinityALImpl_GetObject();
+      gl.activeTexture(gl.TEXTURE0 + output.unit);
+      gl.bindSampler(output.unit, null);
+      const copy = native.CopyForUavRead(this._uavCopyFramebuffers[0], this._uavCopyFramebuffers[1]);
+      gl.bindTexture(gl.TEXTURE_2D, copy);
+    }
+    gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0);
+    gl.framebufferTexture2D(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0);
+    this._RebindFramebuffer();
+    if (scissor) gl.enable(gl.SCISSOR_TEST);
+    for (let i = 0; i < outputs.length; i++)
+    {
+      const output = outputs[i];
+      const point = gl.COLOR_ATTACHMENT0 + output.location;
+      const native = resources.GetUav(ShaderType.PIXEL_SHADER, output.registerIndex).texture.TrinityALImpl_GetObject();
+      native.AttachToFramebuffer(gl.FRAMEBUFFER, point, 0, 0);
+      while (buffers.length <= output.location) buffers.push(gl.NONE);
+      buffers[output.location] = point;
+    }
+    gl.drawBuffers(buffers);
+    if (this._blend.blendEnable) gl.disable(gl.BLEND);
+  }
+
+  /**
+   * Restores the render targets and releases the snapshot bindings. The texture owns
+   * the reusable copy, as it does for compute dispatches.
+   * @adapted WebGL2 pixel UAVs use colour attachments only for the duration of a draw.
+   * @param {object[]} outputs The program's pixel UAV routes.
+   */
+  _EndPixelUavs(outputs)
+  {
+    const gl = this._gl;
+    for (let i = 0; i < outputs.length; i++)
+    {
+      const output = outputs[i];
+      const point = gl.COLOR_ATTACHMENT0 + output.location;
+      const prior = this._attached.get(point);
+      if (prior) prior.texture.TrinityALImpl_GetObject().AttachToFramebuffer(gl.FRAMEBUFFER, point, 0, prior.slice);
+      else gl.framebufferTexture2D(gl.FRAMEBUFFER, point, gl.TEXTURE_2D, null, 0);
+      gl.activeTexture(gl.TEXTURE0 + output.unit);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+    }
+    gl.drawBuffers(this._drawBuffers);
+    if (this._blend.blendEnable) gl.enable(gl.BLEND);
+  }
+
   // GEOMETRY AND PROGRAMS. dx11 binds each on the device as it is set; a
   // WebGL2 vertex attribute and a uniform belong to the bound program, so the
   // setters record and the draw applies (`_ApplyDrawBindings`).
@@ -1867,7 +1937,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   /**
    * Sets a buffer UAV at a stage register.
    * Carbon: Tr2RenderContextAL::SetUav (trinityal/dx11/Tr2RenderContextDx11.cpp:1958-1961).
-   * @adapted Named overload of Carbon's SetUav; WebGL2 records no UAV view.
+   * @adapted Named overload of Carbon's SetUav; buffer UAVs are unsupported on WebGL2.
    * @param {number} stage The `ShaderType` stage.
    * @param {number} registerIndex The register in that stage.
    * @param {Tr2BufferAL|null} buffer The buffer.
@@ -1881,7 +1951,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   /**
    * Sets a texture mip UAV at a stage register.
    * Carbon: Tr2RenderContextAL::SetUav (trinityal/dx11/Tr2RenderContextDx11.cpp:1964-1967).
-   * @adapted Named overload of Carbon's SetUav; WebGL2 records no UAV view.
+   * @adapted WebGL2 retains the texture view for a map-style dispatch or a same-pixel raster draw.
    * @param {number} stage The `ShaderType` stage.
    * @param {number} registerIndex The register in that stage.
    * @param {Tr2TextureAL|null} texture The texture.
@@ -2834,7 +2904,10 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
     const mode = this._PrimitiveMode();
     if (mode === null || !this._ApplyDrawBindings(0, startInstanceLocation)) return ALResult.E_FAIL;
 
+    const outputs = this._shaderProgram._pixelUavs;
+    if (outputs.length) this._BeginPixelUavs(outputs);
     this._gl.drawArraysInstanced(mode, startVertexLocation, vertexCountPerInstance, instanceCount);
+    if (outputs.length) this._EndPixelUavs(outputs);
     this._drawCount++;
     return ALResult.S_OK;
   }
@@ -2961,7 +3034,10 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
 
     const stride = this._indexStride === 2 ? 2 : 4;
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices._indexBuffer || indices.GetGpuResource());
+    const outputs = this._shaderProgram._pixelUavs;
+    if (outputs.length) this._BeginPixelUavs(outputs);
     gl.drawElementsInstanced(mode, indexCount, stride === 2 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT, startIndex * stride, instanceCount);
+    if (outputs.length) this._EndPixelUavs(outputs);
     this._drawCount++;
     return ALResult.S_OK;
   }

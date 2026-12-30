@@ -53,7 +53,7 @@ void main()
 `;
 
 /** Binding kinds a shader samples through a texture unit. */
-const TEXTURE_KINDS = new Set([ "resource", "bufferTexture", "structuredTexture", "uavTexture", "uavRead" ]);
+const TEXTURE_KINDS = new Set([ "resource", "bufferTexture", "structuredTexture", "uavRead" ]);
 
 /** The device's texture units per stage, read once per context: `{ vertex, pixel }`. */
 const textureUnitLimits = new WeakMap();
@@ -132,6 +132,9 @@ export class Tr2ShaderProgramALWebgl2 extends Tr2DeviceResourceAL
 
   /** @adapted WebGL2 draw buffers may enable only locations active in the linked fragment stage. */
   _fragmentOutputMask = 0;
+
+  /** Extra colour attachments sampled through per-draw copies, in output order. */
+  _pixelUavs = [];
 
   /** Ours: where linking stands: LINK_NONE, LINK_PENDING, LINK_GOOD or LINK_FAILED. */
   _linkState = LINK_NONE;
@@ -443,6 +446,16 @@ export class Tr2ShaderProgramALWebgl2 extends Tr2DeviceResourceAL
       }
       this._fragmentOutputMask |= 1 << location;
     }
+    if (!compute)
+    {
+      for (const binding of block.bindings)
+      {
+        if (binding.kind !== "uavTexture") continue;
+        const location = binding.location;
+        this._pixelUavs.push({ registerIndex: binding.registerIndex, location, unit: -1 });
+        this._fragmentOutputMask |= 1 << location;
+      }
+    }
     return true;
   }
 
@@ -548,6 +561,11 @@ export class Tr2ShaderProgramALWebgl2 extends Tr2DeviceResourceAL
           if (location) gl.uniform1i(location, unit);
         }
 
+        if (type === ShaderType.PIXEL_SHADER && binding.kind === "uavRead")
+        {
+          const output = this._pixelUavs.find(item => item.registerIndex === binding.registerIndex);
+          output.unit = unit;
+        }
         const paired = binding.pairedSamplerRegisters ?? [];
         const texture = {
           stage: type,
@@ -603,6 +621,7 @@ export class Tr2ShaderProgramALWebgl2 extends Tr2DeviceResourceAL
     this._vertexInputs = [];
     this._vertexAttributeTypes = new Map();
     this._fragmentOutputMask = 0;
+    this._pixelUavs = [];
     this._dispatchOriginLocation = null;
     this._targetLayerLocation = null;
     this._dispatchSizeLocation = null;
