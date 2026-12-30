@@ -40,7 +40,7 @@ export class EveModularObjectModifier extends IRoot
   /**
    * Applies final bounds when an edit session has an object.
    * Carbon: ~EveModularObjectModifier (trinity/trinity/Eve/SpaceObject/Children/EveModularObjectModifier.cpp:41-50).
-   * @adapted Existing asynchronous edits also apply bounds as they finish; teardown adds no cancellation policy.
+   * @implemented
    * @returns {void}
    */
   _Destructor()
@@ -265,7 +265,8 @@ export class EveModularObjectModifier extends IRoot
   }
 
   /**
-   * Removes a modular part and every child carrying its tag.
+   * Removes a modular part and every child carrying its tag (EveModularObjectModifier.cpp:148-177).
+   * Bounds stay as applied until ApplyBounds runs, including at modifier teardown (:41-44).
    *
    * @implemented
    * @param {number} partId The part's tag.
@@ -289,7 +290,6 @@ export class EveModularObjectModifier extends IRoot
     this._object.InvalidateMergedLocators("structure");
     this._object.ClearImpactDamage();
     this._UpdateImpactOverlayLocatorCount();
-    this.ApplyBounds();
     return true;
   }
 
@@ -350,8 +350,7 @@ export class EveModularObjectModifier extends IRoot
    * Recomputes culling bounds from the current modular part spheres
    * (EveModularObjectModifier.cpp:46-69).
    *
-   * @adapted Asynchronous JS edits also apply bounds on completion, before explicit teardown, and the sphere handed to
-   *   the object is returned.
+   * @adapted Returns the sphere handed to the object, where Carbon returns void.
    * @returns {vec4|null} The merged bounding sphere handed to the object, as (x, y, z, radius); null without an object.
    */
   ApplyBounds()

@@ -626,6 +626,11 @@ test("EveModularObjectModifier adds, transforms, bounds and removes parts", asyn
   assert.equal(modifier.Remove(id), true);
   assert.equal(partData.parts.length, 0);
   assert.equal(object.effectChildren.includes(builtChildren[0]), false);
+  // Remove ends at the overlay update (EveModularObjectModifier.cpp:148-177).
+  assert.equal(object.boundingSphereRadius, bounds[3], "Remove leaves the last applied sphere in place");
+  assertVectorClose(object.shapeEllipsoidRadius, [ ellipsoidRadius, ellipsoidRadius, ellipsoidRadius ],
+    "Remove leaves the last applied shield in place");
+  modifier.ApplyBounds();
   assertVectorClose(object.shapeEllipsoidRadius, [ 0, 0, 0 ], "empty modular ellipsoid");
   assert.equal(object.boundingSphereRadius, -1, "no parts hand the object Carbon's default sphere (Sphere_inline.h:9-13)");
   assert.throws(() => modifier.GetPosition(id, vec3.create()), /Unknown modular part tag/);
