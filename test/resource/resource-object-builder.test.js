@@ -264,6 +264,24 @@ test("Wait after manually pumping the final prepare sees the reader it wakes", a
 
 test("Wait lets a loader start its next object through nested async helpers", async t =>
 {
+  await checkNestedWait(t, true);
+});
+
+for (const manual of [ false, true ])
+{
+  const driver = manual ? "after a manual Update" : "while pumping";
+  test(`Wait drains a dependent cached build with an immediate yield ${driver}`, async t =>
+  {
+    await checkNestedWait(t, manual, () => 0);
+  });
+  test(`Wait drains a dependent cached build with a resolved yield ${driver}`, async t =>
+  {
+    await checkNestedWait(t, manual, () => Promise.resolve());
+  });
+}
+
+async function checkNestedWait(t, manual, yieldQueue)
+{
   const { resMan, counter } = builderManager();
   const path = "res:/data/follow.obj";
   await resMan.LoadObject(path);
@@ -279,14 +297,17 @@ test("Wait lets a loader start its next object through nested async helpers", as
     return resMan.LoadObject(path);
   }
   const request = load();
-  // Finish the first step just before Wait sees two empty queues.
-  resMan.Update();
-  assert.equal(resMan.GetPendingPrepares(), 0);
-  await resMan.Wait();
+  if (manual)
+  {
+    // Finish the first step just before Wait sees two empty queues.
+    resMan.Update();
+    assert.equal(resMan.GetPendingPrepares(), 0);
+  }
+  await resMan.Wait({ yield: yieldQueue });
   assert.equal(counter.objects, 3);
   assert.equal(resMan.GetPendingPrepares(), 0);
   await request;
-});
+}
 
 test("Wait confirms an empty queue after a synchronous custom yield", async t =>
 {

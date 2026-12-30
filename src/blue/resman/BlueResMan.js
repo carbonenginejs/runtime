@@ -1337,10 +1337,11 @@ export class BlueResMan extends IBlueResMan
    * done.
    *
    * @adapted Carbon blocks; here each pass pumps both queues as `Update` does
-   *   (its statistics included). Even initially empty queues need a turn so
-   *   chained promise handlers can publish more work. Paused queues stay paused, and `Wait` waits for
-   *   them. With `pump: false` it only checks the count between yields, leaving
-   *   the pumping to whoever ticks the manager.
+   *   (its statistics included). When both queues look empty, even at entry,
+   *   give chained handlers a host turn to publish work. A custom yield runs
+   *   first and may complete immediately. Paused queues stay paused, and
+   *   `Wait` waits for them. With `pump: false` it only checks the count between
+   *   yields, leaving the pumping to whoever ticks the manager.
    * @param {CjsResManWaitOptions} [options={}] Pumping and cooperative-yield controls.
    * @returns {Promise<BlueResMan>} This manager, once both queues are empty.
    * @throws {TypeError} If options, `pump`, or `yield` are invalid.
@@ -1371,8 +1372,9 @@ export class BlueResMan extends IBlueResMan
       {
         if (this.GetPendingLoads() + this.GetPendingPrepares() === 0)
         {
-          // A manual Update may already have resolved Ready. Let dependent loads queue their next step.
+          // A custom yield can resume before the next LoadObject in a chain of async helpers.
           await yieldQueue();
+          if (yieldQueue !== BlueResMan._defaultQueueYield) await BlueResMan._defaultQueueYield();
           if (this.GetPendingLoads() + this.GetPendingPrepares() === 0) return this;
         }
         if (options.pump !== false)
