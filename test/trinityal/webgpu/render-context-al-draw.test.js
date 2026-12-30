@@ -1044,3 +1044,63 @@ test("a sampler-only change builds a group, and so does a constant region on a n
   assert.notEqual(bindGroups[2].descriptor.entries[0].resource.buffer, bindGroups[1].descriptor.entries[0].resource.buffer,
     "the uniform binds the next page's buffer");
 });
+
+test("pipeline requests deduplicate by block, including colliding hashes, and never bind during a probe", async () =>
+{
+  const { al, pipelines } = composed();
+  const pending = [];
+  al._webgpu.GetDevice().createRenderPipelineAsync = descriptor => new Promise(resolve => pending.push({ descriptor, resolve }));
+  const description = al.GetPsoDescription();
+  const hash = description.UpdateHash;
+  description.UpdateHash = function () { hash.call(this); return 7; };
+  bindGeometry(al, programFor(al));
+  assert.equal(al.IsPipelineStateLoaded(0), true);
+  assert.equal(pending.length, 0);
+  assert.equal(al.IsPipelineStateLoaded(2), false);
+  assert.equal(al.IsPipelineStateLoaded(2), false);
+  al.SetTopology(Topology.TOP_LINES);
+  assert.equal(al.IsPipelineStateLoaded(2), false);
+  assert.equal(al.GetPendingPipelineCount(), 2);
+  assert.equal(pending.length, 2);
+  const lines = { id: 9, descriptor: pending[1].descriptor };
+  pending[1].resolve(lines);
+  await Promise.resolve();
+  assert.equal(al.IsPipelineStateLoaded(2), true);
+  assert.equal(al.DrawIndexedInstanced(2, 1, 0, 0, 0), ALResult.S_OK);
+  assert.equal(al._pipeline, lines);
+  al.SetTopology(Topology.TOP_TRIANGLES);
+  assert.equal(al.IsPipelineStateLoaded(2), false);
+  assert.equal(al.DrawIndexedInstanced(3, 1, 0, 0, 0), ALResult.S_OK, "mandatory draw on a pending key");
+  assert.equal(pipelines.length, 1);
+  pending[0].resolve({ id: 8 });
+  await Promise.resolve();
+  assert.equal(al.GetPendingPipelineCount(), 0);
+  assert.equal(al._pipeline, pipelines[0]);
+  al.SetTopology(Topology.TOP_LINES);
+  assert.equal(al.IsPipelineStateLoaded(2), true);
+  al.SetTopology(Topology.TOP_TRIANGLES);
+  assert.equal(al.IsPipelineStateLoaded(2), true);
+  assert.equal(al._pipeline, pipelines[0]);
+});
+
+test("failed requests stick until the cache is released, stale completions cannot change a replacement", async () =>
+{
+  const { al } = composed();
+  bindGeometry(al, programFor(al));
+  const deferred = [];
+  al._webgpu.GetDevice().createRenderPipelineAsync = () => new Promise((resolve, reject) => deferred.push({ resolve, reject }));
+  assert.equal(al.IsPipelineStateLoaded(1), false);
+  al._ReleasePipelines();
+  assert.equal(al.GetPendingPipelineCount(), 0);
+  assert.equal(al.IsPipelineStateLoaded(1), false);
+  deferred[0].resolve({});
+  await Promise.resolve();
+  assert.equal(al.GetPendingPipelineCount(), 1);
+  deferred[1].reject(new Error("invalid async state"));
+  await Promise.resolve();
+  assert.equal(al.GetPendingPipelineCount(), 0);
+  assert.equal(al.IsPipelineStateLoaded(1), false);
+  assert.equal(al.IsPipelineStateLoaded(1), false);
+  assert.equal(deferred.length, 2);
+  assert.match(al._pipelineFailure, /invalid async state/);
+});

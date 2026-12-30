@@ -404,6 +404,36 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
   /** The bound shader program's backend object, or null. */
   _shaderProgram = null;
 
+  /** Programs awaiting parallel linking after a batch probe. */
+  _pendingPrograms = new Set();
+
+  /**
+   * @adapted WebGL2 readiness is the bound program's nonblocking link poll.
+   * @returns {boolean} Whether a batch can use this program.
+   */
+  IsPipelineStateLoaded()
+  {
+    const program = this._shaderProgram;
+    if (!program || !program.IsValid()) return false;
+    if (program.IsGood())
+    {
+      this._pendingPrograms.delete(program);
+      return true;
+    }
+    this._pendingPrograms.add(program);
+    return false;
+  }
+
+  /** @returns {number} Outstanding batch links, including programs no longer bound. */
+  GetPendingPipelineCount()
+  {
+    for (const program of this._pendingPrograms)
+    {
+      if (!program.IsValid() || program.IsGood()) this._pendingPrograms.delete(program);
+    }
+    return this._pendingPrograms.size;
+  }
+
   /** Direct bindings for the currently selected shader program. */
   _resourceBindings = new Tr2ResourceBindingsWebgl2();
 
@@ -3315,6 +3345,7 @@ export class Tr2RenderContextALWebgl2 extends Tr2RenderContextAL
    */
   Destroy()
   {
+    this._pendingPrograms.clear();
     this.ReleaseDeviceResources();
     for (const stack of this._renderTargetStacks)
     {

@@ -2237,13 +2237,38 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   EmitRenderPipelineState()
   {
     if (!this._webgpu) return true;
+    if (!this._ResolveRenderPipeline(false)) return false;
+    this._workQueue.SetRenderPipeline(this._pipeline);
+    return true;
+  }
 
-    if (!this._pipelineDirty && this._pipeline)
-    {
-      this._workQueue.SetRenderPipeline(this._pipeline);
+  /** Outstanding requests in the current cache. */
+  _pendingPipelineCount = 0;
 
-      return true;
-    }
+  /** @returns {number} Outstanding render pipeline requests. */
+  GetPendingPipelineCount()
+  {
+    return this._pendingPipelineCount;
+  }
+
+  /**
+   * @adapted PLAT-12565. WebGPU schedules its own compilation workers.
+   * @param {number} workers Zero keeps the draw-time synchronous path.
+   * @returns {boolean} Whether a batch can proceed.
+   */
+  IsPipelineStateLoaded(workers = 0)
+  {
+    return !(workers > 0) || !this._webgpu || this._ResolveRenderPipeline(true);
+  }
+
+  /**
+   * @adapted RequestGraphics and GetOrCreateGraphics share a cache. Only the draw binds the pipeline.
+   * @param {boolean} request Allow deferral while a pipeline is compiling.
+   * @returns {boolean} Whether the selected pipeline is available.
+   */
+  _ResolveRenderPipeline(request)
+  {
+    if (!this._pipelineDirty && this._pipeline) return true;
 
     const description = this.GetPsoDescription();
     const program = description.shaderProgram;
@@ -2268,8 +2293,9 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
 
     if (bucket)
     {
-      for (const candidate of bucket)
+      for (let i = 0; i < bucket.length; i++)
       {
+        const candidate = bucket[i];
         if (description.BlockEquals(candidate.block))
         {
           entry = candidate;
@@ -2310,7 +2336,9 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
       // whichever pipeline missed last.
       entry = {
         block: description.CopyBlock(),
-        pipeline: this._CreateRenderPipeline(program, recipe),
+        pipeline: null,
+        descriptor: this._RenderPipelineDescriptor(program, recipe),
+        failure: null,
         vertexBufferLayouts,
         dummyVertexStream: this._dummyVertexStream
       };
@@ -2322,6 +2350,11 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
       }
 
       bucket.push(entry);
+      if (request)
+      {
+        this._RequestGraphics(key, bucket, entry);
+        return false;
+      }
     }
     else
     {
@@ -2329,12 +2362,19 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
       this._dummyVertexStream = entry.dummyVertexStream;
     }
 
-    const pipeline = entry.pipeline;
+    if (entry.failure) return this._RefusePipeline(entry.failure);
+    if (!entry.pipeline)
+    {
+      if (request) return false;
+      // A mandatory draw cannot block on a JS promise. Install its synchronous
+      // result immediately and let the original request drain without rebinding.
+      g_ccpStatistics_renderPipelinesCreated.Inc();
+      this._StoreRenderPipeline(entry, this._webgpu.GetDevice().createRenderPipeline(entry.descriptor));
+    }
 
-    this._pipeline = pipeline;
+    this._pipeline = entry.pipeline;
     this._pipelineDirty = false;
     this._pipelineFailure = null;
-    this._workQueue.SetRenderPipeline(pipeline);
 
     return true;
   }
@@ -3284,19 +3324,19 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   }
 
   /**
-   * Creates the `GPURenderPipeline` a program and recipe describe.
+   * Describes the `GPURenderPipeline` a program and recipe describe.
    *
    * A program without a pixel stage is a depth-only pipeline, which WebGPU
    * spells by omitting `fragment` - Carbon's shadow passes are exactly this.
    *
    * @param {object} program The bound shader program implementation: its stage modules, pipeline layout and identity.
    * @param {object} recipe What the pipeline description built: vertex buffers, primitive, depth-stencil, multisample and fragment targets.
-   * @returns {GPURenderPipeline} The pipeline; one that writes depth is also noted as depth-writing.
+   * @returns {GPURenderPipelineDescriptor} The descriptor shared by both creation paths.
    */
-  _CreateRenderPipeline(program, recipe)
+  _RenderPipelineDescriptor(program, recipe)
   {
     const fragmentModule = program.GetModuleFor(ShaderType.PIXEL_SHADER);
-    const descriptor = {
+    return {
       label: `Tr2RenderContextAL ${program.GetIdentity()}`,
       layout: program.GetPipelineLayout(),
       vertex: {
@@ -3318,12 +3358,46 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
         }
         : {})
     };
+  }
 
+  /**
+   * @param {object} entry The owned cache entry.
+   * @param {GPURenderPipeline} pipeline The completed pipeline.
+   */
+  _StoreRenderPipeline(entry, pipeline)
+  {
+    const depth = entry.descriptor.depthStencil;
+    if (depth && depth.depthWriteEnabled) DEPTH_WRITING_PIPELINES.add(pipeline);
+    entry.pipeline = pipeline;
+    entry.descriptor = null;
+  }
+
+  /**
+   * @adapted RequestGraphics uses the device promise instead of a native worker.
+   * @param {number} key Description hash.
+   * @param {Array} bucket Identity changes when the device cache is cleared.
+   * @param {object} entry Single request for this exact block.
+   */
+  async _RequestGraphics(key, bucket, entry)
+  {
+    this._pendingPipelineCount++;
     g_ccpStatistics_renderPipelinesCreated.Inc();
-    const pipeline = this._webgpu.GetDevice().createRenderPipeline(descriptor);
-    // A draw through it changes the attached depth, so its float shadow goes stale (CjsWebgpuWorkQueue._NoteDepthWrite).
-    if (recipe.depthStencil && recipe.depthStencil.depthWriteEnabled) DEPTH_WRITING_PIPELINES.add(pipeline);
-    return pipeline;
+    try
+    {
+      const pipeline = await this._webgpu.GetDevice().createRenderPipelineAsync(entry.descriptor);
+      if (this._pipelines.get(key) === bucket && !entry.pipeline) this._StoreRenderPipeline(entry, pipeline);
+    }
+    catch (error)
+    {
+      if (this._pipelines.get(key) !== bucket || entry.pipeline) return;
+      entry.failure = String(error);
+      entry.descriptor = null;
+      CcpLog.CCP_LOGERR_CH(CcpLog.GetModuleChannel("trinity"), "WebGPU render pipeline creation failed: %s", entry.failure);
+    }
+    finally
+    {
+      if (this._pipelines.get(key) === bucket) this._pendingPipelineCount--;
+    }
   }
 
   /**
@@ -3802,6 +3876,7 @@ export class CjsWebgpuRenderContextAL extends Tr2RenderContextAL
   _ReleasePipelines()
   {
     this._pipelines.clear();
+    this._pendingPipelineCount = 0;
     this._pipeline = null;
     this._pipelineDirty = true;
     this._ClearBindGroups();

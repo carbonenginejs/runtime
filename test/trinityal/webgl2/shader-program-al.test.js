@@ -363,3 +363,21 @@ test("with parallel linking a failed link or compile is permanently not good and
     assert.equal(broken.IsGood(), false);
     assert.match(CcpLog.GetLastErrorMessage(), /#error/u);
 });
+
+test("batch readiness polls parallel linking without blocking, including unbound outstanding links", async () =>
+{
+    const { Tr2RenderContextALWebgl2 } = await import("../../../npm/dist/trinityal/webgl2/index.js");
+    const { gl, state, context, stage } = parallelDevice();
+    const al = new Tr2RenderContextALWebgl2({ gl });
+    const program = new Tr2ShaderProgramALWebgl2();
+    assert.equal(program.Create(...link([ stage(ShaderType.VERTEX_SHADER, VERTEX), stage(ShaderType.PIXEL_SHADER, PIXEL) ]), context), ALResult.S_OK);
+    al._shaderProgram = program;
+    assert.equal(al.IsPipelineStateLoaded(), false);
+    assert.equal(al.IsPipelineStateLoaded(), false);
+    al._shaderProgram = null;
+    assert.equal(al.GetPendingPipelineCount(), 1);
+    state.done = true;
+    assert.equal(al.GetPendingPipelineCount(), 0);
+    al._shaderProgram = program;
+    assert.equal(al.IsPipelineStateLoaded(), true);
+});

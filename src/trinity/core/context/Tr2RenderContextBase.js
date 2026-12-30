@@ -519,8 +519,10 @@ export class Tr2RenderContextBase extends IRoot
           shader.ApplyAllStateForPass(technique, passIndex, this);
           material.ApplyMaterialDataForPass(technique, passIndex, this);
 
+          const wireframe = this.ApplyGeometry(batch);
+          if (!overrideMaterial && !this.IsPipelineStateLoaded()) continue;
           Tr2GpuProfiler.GetProfiler().Begin(batch.material, Tr2RenderContextBase._GetPassName(passIndex), this);
-          this.SubmitGeometry(batch);
+          this.DrawGeometry(batch, wireframe);
           Tr2GpuProfiler.GetProfiler().End(this);
 
           // COUNTED PER PASS, INSIDE THE LOOP, which is where Carbon counts
@@ -672,12 +674,15 @@ export class Tr2RenderContextBase extends IRoot
           else Tr2PerObjectData.setPerObjectDataToDevice(batch.objectData, buffers, shaderMask, this);
           this._ApplyBoneBlock(batch.objectData);
         }
+        const edges = wireframe ? this.ApplyGeometry(batch) : null;
         if (!wireframe) this.SetTopology(batch.topology);
+        // @adapted Both normal and GDPR groups submit individual draws here.
+        if (!this.IsPipelineStateLoaded()) continue;
 
         Tr2GpuProfiler.GetProfiler().Begin(batch.material, Tr2RenderContextBase._GetPassName(passIndex), this);
         if (wireframe)
         {
-          this.SubmitGeometry(batch);
+          this.DrawGeometry(batch, edges);
         }
         else if (first.indexBuffer)
         {

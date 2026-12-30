@@ -242,3 +242,26 @@ test("switching picking frameworks retains areaId's handle and copies FLOAT or I
     }
   }
 });
+
+test("ordered, sorted and GDPR submissions skip before the draw, picking and overrides bypass the probe", () =>
+{
+  const { context, al, accumulator } = contextWith(2);
+  const before = al.GetDrawCount();
+  let probes = 0;
+  al.IsPipelineStateLoaded = () => ++probes % 2 === 0;
+  assert.equal(Tr2RenderContext.webgpuPipelineWorkerCount, 0);
+  assert.equal(context.RenderBatchesInOrder(accumulator, "Depth"), 1);
+  const list = accumulator.GetBatches();
+  list[0].groupCount = 2;
+  list[0].material.GetEffectPathName = () => "test";
+  context.RenderSortedBatches(list, "Main");
+  context.RenderGdprBatches({ GetGdprBatches: () => list }, "Main");
+  assert.equal(al.GetDrawCount() - before, 3);
+  assert.equal(context.GetSkippedBatchCount(), 3);
+  context.ResetSkippedBatchCount();
+  assert.equal(context.GetSkippedBatchCount(), 0);
+  assert.equal(context.GetPendingPipelineCount(), 0);
+  context.RenderBatchesForPicking(accumulator);
+  context.RenderBatchesWithOverride(accumulator, materialStub(shaderStub()));
+  assert.equal(probes, 6);
+});

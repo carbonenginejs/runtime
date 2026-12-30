@@ -101,7 +101,7 @@ export function recordContextEvents(al)
   const log = recordQueueEvents(al.GetWorkQueue());
   let created = false;
 
-  wrap(al, "_CreateRenderPipeline", () => { created = true; }, null);
+  wrap(al, "_RenderPipelineDescriptor", () => { created = true; }, null);
   wrap(al, "EmitRenderPipelineState", () =>
   {
     created = false;

@@ -15,7 +15,7 @@ import { exposure as be } from "#be";
 //    Tr2RenderContextBase's (h:25-74), its first base.
 //    Fork/Join parallel encoding is deliberately omitted - it exists to spread
 //    batch encoding across threads, and there is one.
-import { meta, SettingCategory, type } from "#schema";
+import { meta, SettingBackend, SettingCategory, type } from "#schema";
 import { ClassInfo } from "#exposure/ClassInfo";
 import { ALResult, Failed } from "../../../trinityal/ALResult.js";
 import { TextureAddressMode, TextureFilter, Topology, Tr2ColorSpace } from "#consts/render-context";
@@ -56,6 +56,49 @@ export class Tr2RenderContext extends Tr2RenderContextBase
     values: [ "objectId", "pointer" ]
   })
   static eveSpacePickingFramework = "objectId";
+
+  /**
+   * Ours: PLAT-12565's worker-count switch on the unmerged async PSO branch.
+   * Zero keeps synchronous creation. The browser sizes its own compiler pool.
+   */
+  @meta.setting({
+    name: "webgpuPipelineWorkerCount",
+    category: SettingCategory.DEVICE,
+    backend: SettingBackend.WEBGPU
+  })
+  static webgpuPipelineWorkerCount = 0;
+
+  /** Ours: skipped pass submissions in this frame, across all scenes. */
+  _skippedBatchCount = 0;
+
+  /** Ours: reset once at frame start, including frames with no scene batches. */
+  ResetSkippedBatchCount()
+  {
+    this._skippedBatchCount = 0;
+  }
+
+  /** @returns {number} Pass submissions skipped this frame for pipeline readiness. */
+  GetSkippedBatchCount()
+  {
+    return this._skippedBatchCount;
+  }
+
+  /** @returns {number} Pipeline requests still outstanding on this context. */
+  GetPendingPipelineCount()
+  {
+    return this._al.GetPendingPipelineCount();
+  }
+
+  /**
+   * @adapted Carbon inherits the AL context and our context embeds it.
+   * @returns {boolean} Whether to submit this batch pass.
+   */
+  IsPipelineStateLoaded()
+  {
+    if (this._al.IsPipelineStateLoaded(Tr2RenderContext.webgpuPipelineWorkerCount)) return true;
+    this._skippedBatchCount++;
+    return false;
+  }
 
   /** Ours: the diagnostics recorded through AddDiagnostic, read with GetDiagnostics. */
   _diagnostics = [];
@@ -1071,6 +1114,16 @@ export class Tr2RenderContext extends Tr2RenderContextBase
    */
   SubmitGeometry(batch)
   {
+    return this.DrawGeometry(batch, this.ApplyGeometry(batch));
+  }
+
+  /**
+   * @adapted Tr2RenderContext.cpp (PLAT-12565). Return the wireframe index range for DrawGeometry.
+   * @param {object} batch Geometry to bind.
+   * @returns {object|null} Edge range when wireframe is active.
+   */
+  ApplyGeometry(batch)
+  {
     // Wireframe as a line list over the LOD's edge buffer, since no browser
     // backend has Carbon's fill mode (Tr2EffectStateManager's wireframe note).
     // The batch itself is left as built.
@@ -1087,27 +1140,26 @@ export class Tr2RenderContext extends Tr2RenderContextBase
     if (batch.vertexStreams[0]) this._esm.ApplyStreamSource(0, batch.vertexStreams[0], 0, batch.stride[0]);
     if (batch.vertexStreams[1]) this._esm.ApplyStreamSource(1, batch.vertexStreams[1], 0, batch.stride[1]);
 
-    if (wireframe)
+    if (wireframe) this._esm.ApplyIndexBuffer__Stride(wireframe.indexBuffer, wireframe.indexStride);
+    else if (batch.indexBuffer) this._esm.ApplyIndexBuffer__Stride(batch.indexBuffer, batch.indexStride);
+    return wireframe;
+  }
+
+  /**
+   * @adapted Use the edge range when ApplyGeometry selected wireframe.
+   * @param {object} batch Bound batch.
+   * @param {object|null} wireframe Edge range or null.
+   * @returns {boolean} Whether the backend accepted the draw.
+   */
+  DrawGeometry(batch, wireframe)
+  {
+    if (wireframe || batch.indexBuffer)
     {
-      this._esm.ApplyIndexBuffer__Stride(wireframe.indexBuffer, wireframe.indexStride);
-
+      const range = wireframe || batch;
       return !Failed(this.DrawIndexedInstanced(
-        wireframe.indexCountPerInstance,
+        range.indexCountPerInstance,
         batch.instanceCount,
-        wireframe.startIndexLocation,
-        batch.baseVertexLocation,
-        batch.startInstanceLocation
-      ));
-    }
-
-    if (batch.indexBuffer)
-    {
-      this._esm.ApplyIndexBuffer__Stride(batch.indexBuffer, batch.indexStride);
-
-      return !Failed(this.DrawIndexedInstanced(
-        batch.indexCountPerInstance,
-        batch.instanceCount,
-        batch.startIndexLocation,
+        range.startIndexLocation,
         batch.baseVertexLocation,
         batch.startInstanceLocation
       ));

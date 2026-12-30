@@ -1880,6 +1880,7 @@ export class TriDevice extends ITriDevice
 
     Tr2GpuProfiler.GetProfiler().BeginFrame(Tr2Renderer.GetCurrentFrameCounter());
 
+    renderContext.ResetSkippedBatchCount();
     Tr2Renderer.BeginFrame();
     Tr2Renderer.BeginRenderContext();
     Tr2Renderer.ReserveQuadListIndexBuffer(0);

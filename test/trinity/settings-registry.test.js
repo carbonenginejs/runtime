@@ -104,7 +104,7 @@ test("only the extension names listed here are exempt from Carbon setting-name c
 {
   const approved = [ "webgpuMaxBufferSize", "webgpuTextureCompressionBC", "webgpuTextureCompressionBCSliced3D", "webgpuTextureCompressionUnaligned", "webgpuFloat32Filterable", "webgpuTextureFormatsTier2" ];
   const ours = settings.GetNames().filter(name => !settings.GetSettingInfo(name).carbon);
-  assert.deepEqual(ours.slice().sort(), [...approved, "resourceIdleRule", "resourceSweepInterval", "characterAccessoryMapFallback", "characterTextureQuality","compressUncompressedTextures", "textureCpuDataMode", "eveSpacePickingFramework", "postprocessDofCarryForegroundBlur", "postprocessDofTransparentDepth", "webgl2LightAveraging", "webgl2ProgramLinking", "webgpuLightAveraging", "geometryFirstLodOnly", "cjsRenderScale",
+  assert.deepEqual(ours.slice().sort(), [...approved, "resourceIdleRule", "resourceSweepInterval", "characterAccessoryMapFallback", "characterTextureQuality","compressUncompressedTextures", "textureCpuDataMode", "eveSpacePickingFramework", "postprocessDofCarryForegroundBlur", "postprocessDofTransparentDepth", "webgl2LightAveraging", "webgl2ProgramLinking", "webgpuLightAveraging", "webgpuPipelineWorkerCount", "geometryFirstLodOnly", "cjsRenderScale",
     // The managers' budgets, settings on their owners or the scheduler.
     "callbackManMainThreadTimeSlice", "callbackManThreadCount", "callbackManUseWorkers",
     "resManCacheSize", "resManFailedResourceTime", "resManLoadObjectCacheSize", "resManMaxAllowedInPrepareQueue", "resManMaxConcurrentLoads",
@@ -119,6 +119,9 @@ test("only the extension names listed here are exempt from Carbon setting-name c
   assert.equal(webgl2.backend, SettingBackend.WEBGL2);
   assert.equal(webgpu.backend, SettingBackend.WEBGPU);
   assert.equal(settings.GetValue("webgl2LightAveraging"), webgl2.enum.APPROXIMATION);
+  assert.equal(settings.GetValue("webgpuPipelineWorkerCount"), 0);
+  assert.equal(settings.GetSettingInfo("webgpuPipelineWorkerCount").backend, SettingBackend.WEBGPU);
+  assert.equal(settings.GetSettingInfo("webgpuPipelineWorkerCount").carbon, false);
   assert.equal(settings.GetValue("webgpuLightAveraging"), webgpu.enum.COMPUTE);
   assert.equal(settings.FindSetting("characterTextureQuality").owner, CjsCharacterTextureRoles);
   assert.equal(settings.GetSettingInfo("characterTextureQuality").applies, SettingApplies.CREATE);

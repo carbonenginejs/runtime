@@ -39,6 +39,22 @@ const DEFAULT_UPSCALING_INFO = Object.freeze(CreateUpscalingInfo());
 export class Tr2RenderContextAL
 {
   /**
+   * Carbon stub on PLAT-12565. Backends with deferred work override this.
+   * @param {number} _workers WebGPU worker setting.
+   * @returns {boolean} Whether the current draw can be issued.
+   */
+  IsPipelineStateLoaded(_workers = 0)
+  {
+    return true;
+  }
+
+  /** @returns {number} Outstanding pipeline requests on this context. */
+  GetPendingPipelineCount()
+  {
+    return 0;
+  }
+
+  /**
    * Carbon: Tr2RenderContextAL::SetPrimaryRenderContext (trinity/trinityal/stub/Tr2RenderContextStub.h:59). Each
    * backend overrides it.
    *
