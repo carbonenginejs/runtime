@@ -199,7 +199,12 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
       return boosterSet.alwaysOnIntensity;
     }
 
-    const backward = vec3.transformQuat(vec3.create(), EveBoosterSet2Renderable._zAxis, this.parentRotation);
+    // TriVectorRotatedBasisQuaternion with TRITA_Z (TriMath.cpp:101-127).
+    const q = this.parentRotation;
+    const backward = EveBoosterSet2Renderable._backward;
+    backward[0] = 2 * (q[2] * q[0] + q[3] * q[1]);
+    backward[1] = 2 * (q[2] * q[1] - q[3] * q[0]);
+    backward[2] = q[3] * q[3] - q[0] * q[0] - q[1] * q[1] + q[2] * q[2];
     const speedRatio = boosterSet.maxVel ? this.parentSpeed / boosterSet.maxVel : 0;
     let accFactor = vec3.dot(acceleration ?? EveBoosterSet2Renderable._zero, backward);
     accFactor *= Math.max(0.3, speedRatio);
@@ -937,6 +942,8 @@ export class EveBoosterSet2Renderable extends ITr2Renderable
   static _zero = [0, 0, 0];
 
   static _zAxis = [0, 0, 1];
+  /** Scratch for CalculateIntensity. */
+  static _backward = vec3.create();
 
   static _controlPointCount = 5;
 

@@ -178,6 +178,17 @@ test("EveBoosterSet2 builds Carbon booster, glow, trail, light, and bounds CPU d
   assert.equal(boosters._boosterBoundingSphere[3], 0);
 });
 
+test("booster acceleration follows the rotated Z basis for non-unit parent rotations", () =>
+{
+  const boosters = new EveBoosterSet2();
+  boosters.alwaysOn = false;
+  const item = new EveBoosterSet2Renderable();
+  item.SetBoosterSet(boosters);
+  // TriMath.cpp:101-127 gives (22, 4, 20). A unit-only shortcut gives a negative Z.
+  item.parentRotation.set([1, 2, 3, 4]);
+  assert.ok(Math.abs(item.CalculateIntensity([0.01, 0.02, 0.05]) - 0.00312) < 1e-7);
+});
+
 test("EveBoosterSet2Renderable follows Carbon intensity damping and owner update lifecycle", () =>
 {
   const boosters = new EveBoosterSet2();
