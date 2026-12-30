@@ -267,11 +267,76 @@ test("LoadObject refuses a load that yields plain data, and names the plain read
   assert.equal(BeClasses.DynamicCast(semantic, TestSemanticResource), semantic);
 });
 
-// Builds from a registered object builder are MAIN-queue tasks, FIFO, drained
-// within the prepare loop's time slice. A build whose builder never yields, as
-// this one, runs whole; a reader's yields are black-reader-yield.test.js's.
-test("object builds drain FIFO within the prepare budget, a build that never yields whole, re-entrant last", async t =>
+test("a cached builder starts inline and a complete build needs no MAIN entry", async t =>
 {
+  const { resMan, counter } = builderManager();
+  const path = "res:/data/inline.obj";
+  const first = await resMan.LoadObject(path);
+  HoldFrameLoop(t);
+  const before = resMan.GetPendingPrepares();
+  const next = resMan.LoadObject(path);
+  assert.equal(counter.objects, 2);
+  assert.equal(resMan.GetPendingPrepares(), before);
+  assert.notEqual(await next, first);
+  assert.equal(counter.reads, 1);
+});
+
+test("a nested build refuses a reference to any reader already running on the same stack", async t =>
+{
+  const { resMan } = builderManager();
+  const outer = "res:/data/outer.obj", inner = "res:/data/inner.obj";
+  await resMan.LoadObject(outer);
+  await resMan.LoadObject(inner);
+  HoldFrameLoop(t);
+
+  let nested, cycle, self;
+  let calls = 0;
+  objectLoad(resMan, outer).CreateObjectWithYield = function* ()
+  {
+    if (++calls === 1)
+    {
+      nested = resMan.LoadObject(inner);
+      self = resMan.LoadObject(outer);
+    }
+    return { outer: true };
+  };
+  objectLoad(resMan, inner).CreateObjectWithYield = function* ()
+  {
+    cycle = resMan.LoadObject(outer);
+    return { inner: true };
+  };
+
+  const first = resMan.LoadObject(outer);
+  assert.equal(calls, 1);
+  assert.deepEqual(await first, { outer: true });
+  assert.deepEqual(await nested, { inner: true });
+  assert.equal(await cycle, null);
+  assert.equal(await self, null);
+  assert.deepEqual(await resMan.LoadObject(outer), { outer: true });
+  assert.equal(calls, 2);
+});
+
+test("a failed first step rejects the promise and leaves the reader available", async t =>
+{
+  const { resMan } = builderManager();
+  const path = "res:/data/retry.obj";
+  await resMan.LoadObject(path);
+  HoldFrameLoop(t);
+  let calls = 0;
+  objectLoad(resMan, path).CreateObjectWithYield = function* ()
+  {
+    if (++calls === 1) throw new Error("first step failed");
+    return { recovered: true };
+  };
+  const failure = assert.rejects(resMan.LoadObject(path), /first step failed/);
+  assert.equal(calls, 1);
+  await failure;
+  assert.deepEqual(await resMan.LoadObject(path), { recovered: true });
+});
+
+test("yielded object builds resume FIFO within the prepare budget, re-entrant last", async t =>
+{
+  let starts = 0;
   let clock = 0;
   let built = 0;
   const resMan = new BlueResMan({ source: { Read() { return new Uint8Array([ 1 ]); } } });
@@ -279,6 +344,8 @@ test("object builds drain FIFO within the prepare budget, a build that never yie
   CjsLoadingObject.registerObjectBuilder("obj", () => ({
     *CreateObjectWithYield()
     {
+      starts++;
+      yield false;
       clock += 6;
       return { sequence: built++ };
     }
@@ -302,7 +369,8 @@ test("object builds drain FIFO within the prepare budget, a build that never yie
   }
   await Promise.resolve();
   await new Promise(resolve => setTimeout(resolve, 0));
-  // Negative control: nothing builds until the queue is pumped.
+  // Every build started, but only the initial load has resumed.
+  assert.equal(starts, 21);
   assert.equal(built, 1);
 
   // A 10 ms main-queue slice, the one the scheduler writes at each frame start, on the test's clock.
@@ -320,7 +388,7 @@ test("object builds drain FIFO within the prepare budget, a build that never yie
 
   assert.deepEqual(order.slice(0, 20), [ ...Array(20).keys() ]);
   assert.equal(order[20], "reentrant");
-  // 6 ms builds under a 10 ms budget: at most two per pump, at least one.
+  // 6 ms continuations under a 10 ms budget: at most two per pump, at least one.
   assert.ok(perPump.every(count => count >= 0 && count <= 2), JSON.stringify(perPump));
   assert.ok(perPump.filter(count => count > 0).length >= 10, JSON.stringify(perPump));
 });

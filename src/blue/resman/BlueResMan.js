@@ -569,12 +569,13 @@ export class BlueResMan extends IBlueResMan
   _objectBuilders = new WeakSet();
 
   /**
-   * Ours: the builder whose LoadObject build step is running, standing for the tasklet Carbon's reader compares with
-   * the one running its build (BlackReader.cpp:258-262).
+   * Builders running on the current call stack, including outer steps that loaded another file.
+   * Carbon's reader refuses its own tasklet (BlackReader.cpp:258-262). A suspended step may
+   * have other callers waiting on its reader.
    *
-   * @type {object|null}
+   * @type {Set<object>}
    */
-  _stepBuilder = null;
+  _stepBuilders = new Set();
 
   /**
    * The default source: the file through blue.paths, the bytes Carbon's
@@ -1707,7 +1708,7 @@ export class BlueResMan extends IBlueResMan
    * answers null (:766-769).
    *
    * Once a file is read its builder is the cache entry, as Carbon inserts it (BlueResMan.cpp:770-773), so a later
-   * call builds from it without reading the file again.
+   * call starts its own build immediately without reading the file again.
    *
    * @adapted the read and the reader run inside the resource load, so a file that cannot be read, or a reader that cannot read it (an IRootReaderException), rejects the load, which is logged here.
    * @param {string} path Carbon-style resource path.
@@ -2047,16 +2048,10 @@ export class BlueResMan extends IBlueResMan
   }
 
   /**
-   * One LoadObject build from a registered object builder, as MAIN-queue
-   * tasks. Carbon builds with CreateObjectWithYield (BlueResMan.cpp:786), which
-   * yields its tasklet each time `loadObjectTimeSlice` is spent and goes on in
-   * a later frame, and a reader serves one build at a time, a second waiting
-   * until the first is done (the m_allowYield wait, BlackReader.cpp:236-275).
-   * Here the build is a generator: each queue entry resumes it, and a build that
-   * yields queues an entry to go on in a later pass, behind what was queued
-   * meanwhile, with the caller's flags, or none while it waits for another build
-   * of the same reader. The prepare loop stops once its own slice is spent, at least one
-   * entry per pass, so one long build spreads over frames.
+   * LoadObject starts CreateObjectWithYield as soon as it has a builder (BlueResMan.cpp:722-786).
+   * A reader yields when it spends its loadObjectTimeSlice or waits for another build on the
+   * same reader (BlackReader.cpp:236-275). Only these continuations go on the MAIN queue.
+   * Each resumes behind work queued meanwhile with the caller's flags, or none while waiting.
    *
    * The promise is the object path's own, LoadObject's stand-in for Carbon's
    * Stackless yield (see `LoadObject`); the queue entries carry none. It
@@ -2080,7 +2075,7 @@ export class BlueResMan extends IBlueResMan
    */
   _QueueObjectBuild(builder, path, init, flags)
   {
-    if (builder === this._stepBuilder)
+    if (this._stepBuilders.has(builder))
     {
       CcpLog.CCP_LOGERR("Object from '%S' references itself!", path);
       return Promise.resolve(null);
@@ -2093,19 +2088,18 @@ export class BlueResMan extends IBlueResMan
       {
         try
         {
-          // Fix (BlueResMan.cpp:777-786; Carbon known defect CE-486): this caller's flags go in before every step.
-          this._PrepareBuilder(queued, init);
-          if (build === null) build = queued.CreateObjectWithYield(0, null);
-
           let next;
-          this._stepBuilder = queued;
+          this._stepBuilders.add(queued);
           try
           {
+            // Fix (BlueResMan.cpp:777-786; Carbon known defect CE-486): this caller's flags go in before every step.
+            this._PrepareBuilder(queued, init);
+            if (build === null) build = queued.CreateObjectWithYield(0, null);
             next = build.next();
           }
           finally
           {
-            this._stepBuilder = null;
+            this._stepBuilders.delete(queued);
           }
           if (!next.done)
           {
@@ -2125,12 +2119,12 @@ export class BlueResMan extends IBlueResMan
           reject(error);
         }
       };
-      this.AddToQueue(BlueResManQueue.BRMQ_MAIN, step, builder, flags);
+      step(builder);
     });
   }
 
   /**
-   * Builds a new object from the resource payload, the object builder it holds, as every LoadObject build is queued.
+   * Builds a new object from the builder held as the resource payload.
    *
    * @implemented
    * @param {BlueAsyncRes} resource Resource whose lifecycle belongs to this manager.
@@ -4192,8 +4186,7 @@ export class BlueResMan extends IBlueResMan
    * way and its remaining objects take the wrong Initialize. Ours is called before every step of a build
    * (`_QueueObjectBuild`), so the build that runs always reads its own.
    *
-   * @adapted JavaScript has no stackful coroutines: the build is a generator the main queue resumes
-   *   (`_QueueObjectBuild`), where Carbon's LoadObject runs it in its tasklet
+   * @adapted JavaScript has no Stackless tasklets, so the main queue resumes a generator only after it yields.
    * @param {IBlueObjectBuilder} builder Parsed object-file builder.
    * @param {number} init The caller's `Be::LOADOBJECT_INIT_FLAG`.
    * @returns {void}
