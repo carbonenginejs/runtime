@@ -17,7 +17,7 @@ test("the core package exports the one library, cjs, with no default", () =>
 
 test("cjs.KeepGraphAlive routes the root to Blue's scheduler for this frame", t =>
 {
-  const queue = t.mock.method(cjs.blue.scheduler, "QueueKeepAlive", () => {});
+  const queue = t.mock.method(cjs.blue.os.scheduler, "QueueKeepAlive", () => {});
   const root = {};
   cjs.KeepGraphAlive(root);
   assert.equal(queue.mock.callCount(), 1);

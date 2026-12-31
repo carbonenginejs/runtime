@@ -11,6 +11,7 @@ import { getRegisteredClassName } from "../../npm/dist/blue/exposure/className.j
 import { getRegisteredConstructor } from "../../npm/dist/blue/exposure/registry.js";
 import { AudGameObjResource } from "../../npm/dist/audio/trinity/audio/AudGameObjResource.js";
 import { CjsWwiseSoundEngineStub } from "../../npm/dist/audio/CjsWwiseSoundEngineStub.js";
+import { freshOS } from "../support/freshOS.js";
 
 /** The folder each named module lives in, under src/blue and npm/dist/blue. */
 const SOURCE_FOLDER = { BlueResMan: "resman", CjsLoadingObject: "resman", BlueAsyncRes: "resman", MotherLode: "resman", BlueClasses: "exposure", blue: "." };
@@ -50,7 +51,7 @@ function startupFixture(t)
   Object.assign(blue, {
     resMan: new BlueResMan(),
     paths: new BluePaths(),
-    os: new BlueOS(),
+    os: freshOS(),
     callbackMan: new BlueCallbackMan(),
     desMan: new CjsBlueDesMan(),
     traversal: new CjsBlueTraversal()

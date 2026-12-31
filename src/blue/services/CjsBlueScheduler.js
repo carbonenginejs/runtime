@@ -307,8 +307,8 @@ export class CjsBlueScheduler
 
   /**
    * Starts a frame: no overrun yet, each manager's slice written to its budget member, and each walk's time
-   * renewed with its share for the frame; the walks' allowance is their slices together. Blue's Tick calls it first,
-   * before the OS pump.
+   * renewed with its share for the frame; the walks' allowance is their slices together. The OS pump calls it first
+   * (`BlueOS._PumpOSInternal`).
    *
    * @returns {void}
    */
@@ -484,7 +484,7 @@ export class CjsBlueScheduler
    * ends with `EndPass` after its last root. Roots queued with `QueueKeepAlive` are walked first, whole.
    * Before them, each claims round that is due runs whole, and before those the managers' jobs (`AddJob`) and each
    * purge that is due (`AddPurge`).
-   * Blue's Tick calls it after the OS pump.
+   * The OS pump calls it after the ticks, in BeRecycler's slot (BlueOS.cpp:762).
    * @returns {void}
    */
   RunWalks()

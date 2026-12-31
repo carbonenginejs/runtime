@@ -31,7 +31,7 @@ async function makeManager()
   manager.maxTimeForPendingDeletes = 0; // a pass ends everything due, whatever the machine's speed
   const traversal = new CjsBlueTraversal(), scheduler = new CjsBlueScheduler();
   scheduler.traversal = traversal;
-  await manager.Initialize({ traversal, scheduler, scenes: new CjsBlueScenes() });
+  await manager.Initialize({ traversal, os: { scheduler }, scenes: new CjsBlueScenes() });
   return manager;
 }
 

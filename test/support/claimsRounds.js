@@ -15,7 +15,7 @@ export function runDesManUntil(desMan, pending, limit = 10000)
   for (let pass = 0; pass < limit && pending(); pass++)
   {
     if (desMan.GetClaimsWaiting() > 0) desMan.ProcessClaims();
-    desMan.Tick();
+    desMan.ProcessPendingDeletes();
   }
 
   if (pending()) throw new Error(`still pending after ${limit} desMan passes`);

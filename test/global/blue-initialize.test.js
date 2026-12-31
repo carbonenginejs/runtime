@@ -81,8 +81,8 @@ test("explicit global startup initializes actual core owners without loading dom
     assert.equal(blue.callbackMan, BeCallbackMan);
     assert.equal(blue.os.IsRegisteredForTicks(blue.resMan), true);
     assert.equal(blue.os.IsRegisteredForTicks(BeCallbackMan._ticker), true);
-    assert.equal(blue.desMan._scheduler, blue.scheduler);
-    assert.equal(blue.scheduler.traversal, blue.traversal);
+    assert.equal(blue.desMan._scheduler, blue.os.scheduler);
+    assert.equal(blue.os.scheduler.traversal, blue.traversal);
     assert.equal(blue.desMan._scenes, blue.scenes);
     assert.notEqual(blue.desMan._claimsPlan, null);
     assert.equal("sof" in blue, false, "the SOF is the library's");

@@ -26,15 +26,15 @@ test("maxTimeForPendingDeletes and maxPendingDeletes read and write the desMan's
     assert.equal(blue.classes.maxTimeForPendingDeletes, 3, "a read straight after the write returns it");
     assert.equal(desMan.maxTimeForPendingDeletes, 3);
     assert.equal(blue.settings.GetValues().resources.desManMaxTimeForPendingDeletes, 3);
-    blue.scheduler.Tick();
+    blue.os.scheduler.Tick();
     assert.equal(desMan.maxTimeForPendingDeletes, 3);
-    blue.scheduler.Tick();
+    blue.os.scheduler.Tick();
     assert.equal(blue.classes.maxTimeForPendingDeletes, 3, "the row write survives the next Tick");
   }
   finally
   {
     blue.settings.SetValue("desManMaxTimeForPendingDeletes", slice);
-    blue.scheduler.Tick();
+    blue.os.scheduler.Tick();
     desMan.maxPendingDeletes = maxPendingDeletes;
   }
 });

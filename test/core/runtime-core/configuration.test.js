@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test, { beforeEach, afterEach } from "node:test";
 import { cjs } from "../../../npm/dist/core/index.js";
-import { blue, BlueResMan, BluePaths, BlueOS, CjsBlueResFileSystemCallback, CjsLoadingObject, IBlueDynamicResourceConstructor } from "../../../npm/dist/blue/index.js";
+import { blue, BlueResMan, BluePaths, CjsBlueResFileSystemCallback, CjsLoadingObject, IBlueDynamicResourceConstructor } from "../../../npm/dist/blue/index.js";
 import { ImageIO } from "@carbonenginejs/resources/imageio";
 import { GeometryIO } from "@carbonenginejs/resources/geometryio";
 import { AudioIO } from "@carbonenginejs/resources/audioio";
@@ -20,6 +20,7 @@ import { TriTextureRes } from "../../../npm/dist/trinity/resources/texture/TriTe
 import { Tr2EffectRes } from "../../../npm/dist/trinity/shader/Tr2EffectRes.js";
 import { GetEffectPathDefaults, SetEffectPathDefaults } from "../../../npm/dist/trinity/shader/effectPath.js";
 import "../../support/frameLoop.js";
+import { freshOS } from "../../support/freshOS.js";
 
 // The library keeps no copy of its configuration: each start applies what it is given to
 // the owners, and these tests read the owners. Restarting the one library is test setup; a host starts it once.
@@ -46,7 +47,7 @@ async function initialize(owners, library = {}, settings = {})
 /** Isolated real Blue owners; no host loop, fetch or device is started. */
 function services()
 {
-  return { resMan: new BlueResMan(), paths: new BluePaths(), os: new BlueOS() };
+  return { resMan: new BlueResMan(), paths: new BluePaths(), os: freshOS() };
 }
 
 test("configuration is validated before anything starts", async t =>
@@ -145,17 +146,17 @@ test("resMan's settings apply through their setters when written, and its main-q
     resMan.SetLoadingThreadCount(5);
     assert.equal(resMan.maxConcurrentLoads, 5, "a direct call is the member");
 
-    blue.scheduler.Tick();
+    blue.os.scheduler.Tick();
     assert.equal(resMan.mainThreadTimeSlice, 0.01, "the scheduler writes the slice at the frame start");
     resMan.mainThreadTimeSlice = 0.02;
     assert.equal(blue.settings.GetValues().resources.resManMainThreadTimeSlice, 20, "a write to the member writes the setting");
-    blue.scheduler.Tick();
+    blue.os.scheduler.Tick();
     assert.equal(resMan.mainThreadTimeSlice, 0.02, "so the next frame keeps it");
   }
   finally
   {
     blue.settings.SetValues({ resources: before });
-    blue.scheduler.Tick();
+    blue.os.scheduler.Tick();
   }
 });
 

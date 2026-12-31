@@ -15,6 +15,7 @@ import { GetLogCounter, SetLogCounter, LogType, CCP_LOG, CCP_LOGERR, CCP_LOGERR_
 import { BLUEERROR } from "#consts/blue";
 import { TelemetryZone } from "../../global/statistics/TelemetryZone.js";
 import { BlueStatistics, g_statistics } from "./BlueStatistics.js";
+import { CjsBlueScheduler } from "./CjsBlueScheduler.js";
 
 // BlueOS.cpp:61-64: the log counts, which CaptureLogCountsToStats adds every frame.
 const logInfo = new CcpStaticStatisticsEntry("Blue/logInfo", false, CcpStatisticsType_t.CST_COUNTER_LOW, "Count of info logs");
@@ -313,6 +314,14 @@ export class BlueOS extends IBlueOS
   _frameTimeTimeout = 0;
 
 
+  /**
+   * Ours: the scheduler, standing in for the tasklet and thread work Carbon's pump drives. The pump starts its frame,
+   * then runs its walks and jobs in BeRecycler's slot (BlueOS.cpp:762).
+   *
+   * @type {CjsBlueScheduler}
+   */
+  scheduler = new CjsBlueScheduler();
+
   /** Registrants of `RegisterForTicks`, each with the cookie it supplied. */
   _tickers = [];
 
@@ -450,10 +459,12 @@ export class BlueOS extends IBlueOS
    * At its end, as Carbon's (BlueOS.cpp:767-772), it adds the frame's log counts to their statistics and updates
    * Blue's statistics (`g_statistics.Update`).
    *
-   * @adapted Carbon also drives scheduler, IO and recycling work, and the desMan's deletes, which our library tick
-   *   runs after this pump, so the statistics update before them, not after (BlueOS.cpp:763-772). The Stackless work
-   *   (the sleep and packet delivery, :687-696) is not ported; EvaluateTimeDilation, whose whole body is Stackless,
-   *   is called empty.
+   * After the ticks, the scheduler's walks and jobs run in BeRecycler's slot (BlueOS.cpp:762), then the desMan's
+   * pending deletes (`BeClasses->ProcessPendingDeletes`, :763), before the statistics.
+   *
+   * @adapted the scheduler's frame start (budgets and settings written to its managers) runs first, before the frame
+   *   clock; Carbon has no scheduler. The Stackless work (the sleep and packet delivery, :687-696) is not ported;
+   *   EvaluateTimeDilation, whose whole body is Stackless, is called empty.
    * @adapted `_insidePump` clears in a finally: a host frame clock's exception propagates (see GetSmoothedTime), and
    *   without it every later pump would return silently
    * @returns {void}
@@ -473,6 +484,9 @@ export class BlueOS extends IBlueOS
 
     try
     {
+      // Ours: the scheduler's frame start writes this frame's budgets and settings before anything spends them.
+      this.scheduler.Tick();
+
       const activeSample = BlueOS.monotonic();
       if (!Number.isNaN(this._activeClockSample))
       {
@@ -526,6 +540,11 @@ export class BlueOS extends IBlueOS
       }
       const denominator = (actualTime - this._timeStamps[last]) * 1e-7;
       this.fps = denominator ? steps / denominator : 0;
+
+      // BlueOS.cpp:762: BeRecycler's slot. The walks keep alive what this frame used and run the desMan's claims.
+      this.scheduler.RunWalks();
+      // BlueOS.cpp:763: the deletes act on what the claims walk found this frame.
+      BeClasses.graph.desMan.ProcessPendingDeletes();
 
       this.CaptureLogCountsToStats();
       g_statistics.Update();

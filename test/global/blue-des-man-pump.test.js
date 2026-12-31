@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import test, { after } from "node:test";
-import { blue, BlueOS, IBlueEvents } from "../../npm/dist/blue/index.js";
+import { blue, IBlueEvents } from "../../npm/dist/blue/index.js";
 import { meta, type } from "../../npm/dist/blue/exposure/index.js";
 import { ICjsGraphRoot } from "../../npm/dist/blue/exposure/graph/ICjsGraphRoot.js";
 import { CjsBlueDesMan } from "../../npm/dist/blue/exposure/CjsBlueDesMan.js";
+import { freshOS } from "../support/freshOS.js";
 
-// blue.Tick: the scheduler's frame start, the OS pump, the scheduler's walks with the desMan's claims round when it is
-// due, then the desMan's pending deletes, as Carbon's PumpOSInternal calls BeClasses->ProcessPendingDeletes() after
-// TickTickers (blue/src/BlueOS.cpp:731, :763).
+// blue.Tick is the OS pump: the scheduler's frame start, the tickers (blue/src/BlueOS.cpp:731), the scheduler's walks
+// with the desMan's claims round when it is due in BeRecycler's slot (:762), then the desMan's pending deletes (:763).
 
 const desMan = blue.desMan;
 await desMan.Initialize(blue);
@@ -70,23 +70,34 @@ function addTicker(t, onTick)
   t.after(() => blue.os.UnregisterForTicks(ticker, null));
 }
 
-test("blue.Tick runs the scheduler, then the OS pump, then the desMan", t =>
+test("blue.Tick is the OS pump", t =>
 {
-  const order = [];
-  t.mock.method(blue.scheduler, "Tick", () => order.push("scheduler"));
-  t.mock.method(blue.os, "PumpOS", () => order.push("pump"));
-  t.mock.method(desMan, "Tick", () => order.push("desMan"));
+  const pump = t.mock.method(blue.os, "PumpOS", () => {});
   blue.Tick();
-  assert.deepEqual(order, [ "scheduler", "pump", "desMan" ]);
+  assert.equal(pump.mock.callCount(), 1);
 });
 
-test("the desMan's Tick runs the pending deletes; the scheduler starts the claims round", t =>
+test("the OS pump runs the scheduler's frame start, the tickers, the walks, the pending deletes, then the statistics", t =>
 {
+  // Carbon: TickTickers (BlueOS.cpp:731), BeRecycler's slot (:762), ProcessPendingDeletes (:763), statistics (:767-772).
   const order = [];
-  t.mock.method(desMan, "ProcessClaims", () => order.push("claims"));
+  t.mock.method(blue.os.scheduler, "Tick", () => order.push("schedulerTick"));
+  addTicker(t, () => order.push("ticker"));
+  t.mock.method(blue.os.scheduler, "RunWalks", () => order.push("walks"));
   t.mock.method(desMan, "ProcessPendingDeletes", () => order.push("deletes"));
-  desMan.Tick();
-  assert.deepEqual(order, [ "deletes" ]);
+  t.mock.method(blue.os, "CaptureLogCountsToStats", () => order.push("statistics"));
+  blue.os.PumpOS();
+  assert.deepEqual(order, [ "schedulerTick", "ticker", "walks", "deletes", "statistics" ]);
+});
+
+test("a pump called from a ticker runs no second scheduler or desMan pass", t =>
+{
+  const frame = t.mock.method(blue.os.scheduler, "Tick", () => {});
+  const walks = t.mock.method(blue.os.scheduler, "RunWalks", () => {});
+  const deletes = t.mock.method(desMan, "ProcessPendingDeletes", () => {});
+  addTicker(t, () => blue.os.PumpOS());
+  blue.os.PumpOS();
+  assert.deepEqual([ frame.mock.callCount(), walks.mock.callCount(), deletes.mock.callCount() ], [ 1, 1, 1 ]);
 });
 
 test("a pending object ends in the same blue.Tick, after the tickers", t =>
@@ -102,14 +113,12 @@ test("a pending object ends in the same blue.Tick, after the tickers", t =>
   assert.equal(desMan._pendingCount, 0);
 });
 
-test("a bare OS pump does not run the desMan", t =>
+test("the OS pump runs the desMan's pending deletes (BlueOS.cpp:763)", t =>
 {
   const lost = make("lost");
   addScene(t);
   desMan._QueueDelete(lost, null);
   blue.os.PumpOS();
-  assert.equal(lost.IsPendingDestruct(), true);
-  blue.Tick();
   assert.equal(lost.IsDestructed(), true);
 });
 
@@ -140,7 +149,7 @@ test("a waiting object's claims walk runs through the scheduler, over the scene 
 {
   const lost = make("lost");
   addScene(t);
-  const run = t.mock.method(blue.scheduler, "Run");
+  const run = t.mock.method(blue.os.scheduler, "Run");
   desMan._QueueDelete(lost, null);
   blue.Tick();
   assert.equal(run.mock.callCount(), 1);
@@ -193,9 +202,9 @@ test("a ticker's throw is reported and the same tick still ends the object (Blue
 test("a tick before desMan.Initialize with nothing pending does not throw", t =>
 {
   const previous = { desMan: blue.desMan, os: blue.os };
-  t.after(() => Object.assign(blue, previous));
-  blue.desMan = new CjsBlueDesMan();
-  blue.os = new BlueOS();
+  t.after(() => { Object.assign(blue, previous); blue.classes.graph.desMan = previous.desMan; });
+  blue.desMan = blue.classes.graph.desMan = new CjsBlueDesMan();
+  blue.os = freshOS();
   blue.Tick();
 });
 
@@ -213,17 +222,17 @@ test("the desMan's pass time is the scheduler's setting desManMaxTimeForPendingD
   t.after(() => blue.settings.SetValues({ desManMaxTimeForPendingDeletes: before }));
   assert.equal(before, 1, "Carbon's 1 ms (BlueClasses.cpp:241)");
   blue.settings.SetValues({ desManMaxTimeForPendingDeletes: 3 });
-  blue.scheduler.Tick();
+  blue.os.PumpOS();
   assert.equal(desMan.maxTimeForPendingDeletes, 3);
 });
 
 test("resMan's keep-alive walk runs over the scenes each frame, its slice the setting resManKeepAliveSlice", t =>
 {
-  const entry = blue.scheduler._walks.find(walk => walk.plan === blue.traversal.keepAlivePlan);
+  const entry = blue.os.scheduler._walks.find(walk => walk.plan === blue.traversal.keepAlivePlan);
   assert.equal(entry.roots, blue.scenes);
   assert.equal(entry.deadline, blue.resMan.autoPurgeMaxIdleMilliseconds / 2, "a pass within half the purge window");
   assert.equal(blue.settings.GetValues().resources.resManKeepAliveSlice, 1);
-  const run = t.mock.method(blue.scheduler, "RunWalks");
+  const run = t.mock.method(blue.os.scheduler, "RunWalks");
   blue.Tick();
   assert.equal(run.mock.callCount(), 1);
 });

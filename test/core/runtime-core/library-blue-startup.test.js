@@ -1,17 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue, BlueResMan, BluePaths, BlueOS, BlueCallbackMan } from "../../../npm/dist/blue/index.js";
+import { blue, BlueResMan, BluePaths, BlueCallbackMan } from "../../../npm/dist/blue/index.js";
 import * as blueModule from "../../../npm/dist/blue/blue.js";
 import { cjs } from "../../../npm/dist/core/CjsLibrary.js";
 import { TriTextureRes } from "../../../npm/dist/trinity/resources/texture/TriTextureRes.js";
 import { CjsLibrarySOF } from "../../../npm/dist/sof/CjsLibrarySOF.js";
+import { freshOS } from "../../support/freshOS.js";
 
 function fixture(t)
 {
     const names = [ "resMan", "paths", "os", "callbackMan" ];
     const previous = Object.fromEntries(names.map(name => [ name, blue[name] ]));
     Object.assign(blue, {
-        resMan: new BlueResMan(), paths: new BluePaths(), os: new BlueOS(),
+        resMan: new BlueResMan(), paths: new BluePaths(), os: freshOS(),
         callbackMan: new BlueCallbackMan()
     });
     const library = cjs;

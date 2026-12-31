@@ -61,9 +61,6 @@ export class CjsBlue
   /** Walk service supplied by Blue composition. */
   traversal = null;
 
-  /** Frame-time scheduler supplied by Blue composition; Tick starts its frame. */
-  scheduler = null;
-
   /** The scene list: each scene adds itself when made and removes itself when it ends. */
   scenes = new CjsBlueScenes();
 
@@ -107,16 +104,12 @@ export class CjsBlue
   }
 
   /**
-   * One frame: the scheduler's frame start, the OS pump, the scheduler's walks, then the desMan.
-   * @adapted Carbon's pump calls BeClasses->ProcessPendingDeletes() after TickTickers (BlueOS.cpp:731, :763); here the library tick calls it after the pump.
+   * One frame: the OS pump, which runs the scheduler and the desMan's deletes in Carbon's order (`BlueOS.PumpOS`).
    * @returns {void}
    */
   Tick()
   {
-    this.scheduler.Tick();
     this.os.PumpOS();
-    this.scheduler.RunWalks();
-    this.desMan.Tick();
   }
 
   /**

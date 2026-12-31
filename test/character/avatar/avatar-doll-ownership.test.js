@@ -43,7 +43,7 @@ test("an object only the avatar's doll holds survives the claims pass; the doll 
     list.DestructItem(mesh);
     assert.equal(state(mesh), CjsGraphState.State.PENDING, "ending it through the list queues the mesh");
     blue.desMan.ProcessClaims();
-    blue.desMan.Tick();
+    blue.desMan.ProcessPendingDeletes();
     assert.equal(state(mesh), ACTIVE, "the claims pass reaches the mesh through the avatar's doll");
 
     // The slot leaves: the doll ends what it built (CjsAvatarDoll._EndSlot).
@@ -53,7 +53,7 @@ test("an object only the avatar's doll holds survives the claims pass; the doll 
     // The avatar's ending ends the doll it owns, through member release.
     avatar.Destruct();
     blue.desMan.ProcessClaims();
-    blue.desMan.Tick();
+    blue.desMan.ProcessPendingDeletes();
     assert.equal(state(doll), DESTRUCTED, "the avatar's ending ends its doll");
     scene.Destruct();
 });

@@ -390,7 +390,7 @@ export class CjsLibrary
    */
   KeepGraphAlive(root)
   {
-    blue.scheduler.QueueKeepAlive(root);
+    blue.os.scheduler.QueueKeepAlive(root);
   }
 
   /**

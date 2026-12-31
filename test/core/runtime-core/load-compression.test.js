@@ -6,10 +6,11 @@ import { CjsLibraryBackendWebgpu } from "../../../npm/dist/core/CjsLibraryBacken
 import { CjsLibraryBackendWebgl } from "../../../npm/dist/core/CjsLibraryBackendWebgl.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/index.js";
 import { BlueResManQueue } from "../../../npm/dist/blue/interfaces/IBlueResMan.js";
-import { blue, BlueResMan, BluePaths, BlueOS } from "../../../npm/dist/blue/index.js";
+import { blue, BlueResMan, BluePaths } from "../../../npm/dist/blue/index.js";
 import { BeCallbackMan } from "../../../npm/dist/blue/services/BlueCallbackMan.js";
 import { TriTextureRes } from "../../../npm/dist/trinity/resources/texture/TriTextureRes.js";
 import { HoldFrameLoop } from "../../support/frameLoop.js";
+import { freshOS } from "../../support/freshOS.js";
 
 const proof = () => ({ sample: { status: "proven" }, filter: { status: "proven" }, texture3D: { status: "unproven" } });
 const proofs = () => Object.fromEntries(["bc1-rgba-unorm", "bc1-rgba-unorm-srgb", "bc3-rgba-unorm", "bc4-r-unorm", "bc5-rg-unorm"].map(name => [name, proof()]));
@@ -65,7 +66,7 @@ async function startup(t, { formatProofs = proofs(), features = ["texture-compre
         [76,32],[80,4],[84,0x30315844],[108,0x1000],[128,source.description.format],[132,3],[140,1]])
         header.setUint32(offset, value, true);
     bytes.set(source.data,148);
-    const owners = { resMan: new BlueResMan(), paths: new BluePaths(), os: new BlueOS() };
+    const owners = { resMan: new BlueResMan(), paths: new BluePaths(), os: freshOS() };
     const library = cjs;
     const sections = { backends: { given: [backend], webgpu: { device: { requiredFeatures: features } } },
         resMan: { source: { Read: () => bytes } } };

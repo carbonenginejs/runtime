@@ -2,9 +2,10 @@
 // protocol, as the paths service routes reads (ours; see ICjsBlueResOutput.js).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { blue, BlueResMan, BluePaths, BlueOS, CjsBlueResOutputMemory, CjsBlueResOutputs } from "../../npm/dist/blue/index.js";
+import { blue, BlueResMan, BluePaths, CjsBlueResOutputMemory, CjsBlueResOutputs } from "../../npm/dist/blue/index.js";
 import { cjs } from "../../npm/dist/core/index.js";
 import "../support/frameLoop.js";
+import { freshOS } from "../support/freshOS.js";
 
 /** A memory output for a second protocol. */
 class TestCacheOutput extends CjsBlueResOutputMemory
@@ -67,7 +68,7 @@ test("CjsLibrary's outputs configuration registers on blue.outputs and refuses a
   const memory = new CjsBlueResOutputMemory();
   const library = cjs;
   const previous = { resMan: blue.resMan, paths: blue.paths, os: blue.os };
-  Object.assign(blue, { resMan: new BlueResMan(), paths: new BluePaths(), os: new BlueOS() });
+  Object.assign(blue, { resMan: new BlueResMan(), paths: new BluePaths(), os: freshOS() });
   t.after(async () =>
   {
     await library.Shutdown();

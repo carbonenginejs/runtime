@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { blue, BlueOS, BlueResMan, IBlueEvents } from "../../npm/dist/blue/index.js";
 import { TriDevice, Tr2DeviceResource, Tr2Renderer } from "../../npm/dist/trinity/index.js";
+import { freshOS } from "../support/freshOS.js";
 
 /** Isolated real pump, with only the host clock controlled by the test. */
 function clock(t)
@@ -11,7 +12,7 @@ function clock(t)
   BlueOS.activeTime = 0;
   t.after(() => { BlueOS.activeTime = oldActiveTime; });
   t.mock.method(BlueOS, "monotonic", () => now);
-  const os = new BlueOS(), previous = blue.os;
+  const os = freshOS(), previous = blue.os;
   blue.os = os;
   t.after(() => { blue.os = previous; });
   return { os, advance: ms => { now += ms; }, frame: ms => { now += ms; os.PumpOS(); } };
@@ -130,7 +131,7 @@ test("optional active time preserves old arguments and survives replacing/restor
   assert.deepEqual(recorder.values, { realTime: 123456789, simTime: 123456789, cookie: token, activeTime: 200000 });
   assert.equal(manager.activityTime, 20);
   manager.motherLode.Insert("res:/retained", {});
-  const replacement = new BlueOS();
+  const replacement = freshOS();
   blue.os = replacement;
   replacement.RegisterForTicks(manager);
   advance(60000); replacement.PumpOS();

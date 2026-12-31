@@ -146,7 +146,7 @@ test("the pass stops when its time runs out, ends at least one, and keeps going 
 test("ProcessAllPendingDeletes walks the claims first: it ends what nothing claims, and what ending hands over", async () =>
 {
   const desMan = new CjsBlueDesMan(), scenes = new CjsBlueScenes();
-  await desMan.Initialize({ scheduler: blue.scheduler, traversal: blue.traversal, scenes });
+  await desMan.Initialize({ os: { scheduler: blue.os.scheduler }, traversal: blue.traversal, scenes });
   const child = make("child"), claimed = make("claimed"), owner = make("owner"), held = make("held");
   const scene = new Holder();
   scene.held = held;

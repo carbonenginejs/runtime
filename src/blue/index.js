@@ -178,44 +178,42 @@ for (const [ name, key ] of [
 // The lower exposure manager receives its dependencies; it never imports the holder or services.
 import { CjsBlueDesMan } from "#exposure/CjsBlueDesMan";
 import { CjsBlueTraversal } from "./services/CjsBlueTraversal.js";
-import { CjsBlueScheduler } from "./services/CjsBlueScheduler.js";
 import { BeObjectMetadata } from "./services/BlueObjectMetadata.js";
 blue.traversal = new CjsBlueTraversal();
-blue.scheduler = new CjsBlueScheduler();
 blue.desMan = new CjsBlueDesMan();
 blue.classes.graph.desMan = blue.desMan;
 blue.classes.graph.traversal = blue.traversal;
 blue.classes.graph.metadata = BeObjectMetadata;
-blue.scheduler.traversal = blue.traversal;
+blue.os.scheduler.traversal = blue.traversal;
 
 // The desMan's pass time is the scheduler's to set: a goal, not a rule. Carbon's default is 1 ms (BlueClasses.cpp:241).
-registerSetting(blue.scheduler.AddManager(blue.desMan, "maxTimeForPendingDeletes", 1, 1), "slice",
+registerSetting(blue.os.scheduler.AddManager(blue.desMan, "maxTimeForPendingDeletes", 1, 1), "slice",
   { name: "desManMaxTimeForPendingDeletes", category: SettingCategory.RESOURCES }, false);
 
 // The desMan's claims rounds start when its oldest waiting entry reaches the wait, or the count reaches the limit; the
 // scheduler applies both as given. The count is Carbon's backlog limit, past which its pass budget stops applying
 // (10000, BlueClasses.cpp:242); the wait, 5 s, is ours.
-const desManClaims = blue.scheduler.AddClaims(blue.desMan, 5000, 10000);
+const desManClaims = blue.os.scheduler.AddClaims(blue.desMan, 5000, 10000);
 registerSetting(desManClaims, "maxWait", { name: "desManClaimsMaxWait", category: SettingCategory.RESOURCES }, false);
 registerSetting(desManClaims, "maxWaiting", { name: "desManClaimsMaxWaiting", category: SettingCategory.RESOURCES }, false);
 
 // RecordUse charges resMan's first slice, the main queue. Each LoadObject reader has its own yield interval.
 // Carbon defaults both to 5 ms (BlueResMan.cpp:73,78). The scheduler writes them in seconds at frame start.
-registerSetting(blue.scheduler.AddManager(blue.resMan, "_scheduledMainThreadTimeSlice", 5, 1000), "slice",
+registerSetting(blue.os.scheduler.AddManager(blue.resMan, "_scheduledMainThreadTimeSlice", 5, 1000), "slice",
   { name: "resManMainThreadTimeSlice", category: SettingCategory.RESOURCES }, false);
-registerSetting(blue.scheduler.AddManager(blue.resMan, "_loadObjectTimeSlice", 5, 1000), "slice",
+registerSetting(blue.os.scheduler.AddManager(blue.resMan, "_loadObjectTimeSlice", 5, 1000), "slice",
   { name: "resManLoadObjectTimeSlice", category: SettingCategory.RESOURCES }, false);
 
 // resMan's byte caches housekeep each frame, as Carbon's MotherLode does on its own tick (MotherLode.cpp:320-323), and
 // its file watch runs each frame. Its inactivity sweep runs every resManPurgeInterval milliseconds of its purge clock.
-blue.scheduler.AddJob(blue.resMan, "HousekeepCaches");
-blue.scheduler.AddJob(blue.resMan, "UpdateWatched");
-registerSetting(blue.scheduler.AddPurge(blue.resMan, 1000), "interval",
+blue.os.scheduler.AddJob(blue.resMan, "HousekeepCaches");
+blue.os.scheduler.AddJob(blue.resMan, "UpdateWatched");
+registerSetting(blue.os.scheduler.AddPurge(blue.resMan, 1000), "interval",
   { name: "resManPurgeInterval", category: SettingCategory.RESOURCES }, false);
 
 // resMan's job: the keep-alive walk over the scenes, drawn or not, each pass spread over half the purge window and the
 // next begun only when that has run. Its slice, the most it may take in a frame, is the scheduler's setting.
-registerSetting(blue.scheduler.AddWalk(blue.traversal.keepAlivePlan, blue.scenes, 1,
+registerSetting(blue.os.scheduler.AddWalk(blue.traversal.keepAlivePlan, blue.scenes, 1,
   blue.resMan.autoPurgeMaxIdleMilliseconds / 2, "keepAlive"), "slice",
 { name: "resManKeepAliveSlice", category: SettingCategory.RESOURCES }, false);
 export * from "./interfaces/Tr2DebugColor.js";

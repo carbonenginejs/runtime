@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test, { beforeEach, afterEach } from "node:test";
-import { blue, BlueOS } from "../../../npm/dist/blue/index.js";
+import { blue } from "../../../npm/dist/blue/index.js";
 import { cjs } from "../../../npm/dist/core/CjsLibrary.js";
 import { CjsLibraryBackendStub } from "../../../npm/dist/core/CjsLibraryBackendStub.js";
 import { CjsAudMan } from "../../../npm/dist/audio/CjsAudMan.js";
@@ -12,13 +12,14 @@ import { CjsAvatarDollPublisher } from "../../../npm/dist/character/index.js";
 import { TriGeometryRes, GrannyDeprecationLevel } from "../../../npm/dist/trinity/resources/index.js";
 // Registers the backend-categorised settings (webgpuMaxBufferSize, webgl2LightAveraging).
 import "../../../npm/dist/core/platform/Tr2PlatformInfo.js";
+import { freshOS } from "../../support/freshOS.js";
 
 // Core reference isolation is test setup; Library does not replace Blue's services.
 let previous;
 beforeEach(() =>
 {
   previous = { os: blue.os };
-  blue.os = new BlueOS();
+  blue.os = freshOS();
 });
 afterEach(() => Object.assign(blue, previous));
 

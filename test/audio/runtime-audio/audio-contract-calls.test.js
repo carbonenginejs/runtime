@@ -117,7 +117,7 @@ test("a read stretch audio keeps only its read emitters registered (StretchAudio
   desMan.maxTimeForPendingDeletes = 0;
   const traversal = new CjsBlueTraversal(), scheduler = new CjsBlueScheduler();
   scheduler.traversal = traversal;
-  await desMan.Initialize({ traversal, scheduler, scenes: [] });
+  await desMan.Initialize({ traversal, os: { scheduler }, scenes: [] });
   BeClasses.graph.desMan = desMan;
 
   // The constructor's Initialize makes three named emitters, which register with the engine.

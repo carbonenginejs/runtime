@@ -153,7 +153,7 @@ test("the scheduler supplies the LoadObject slice in seconds to a cached reader"
   t.after(() =>
   {
     blue.settings.SetValue(setting, before);
-    blue.scheduler.Tick();
+    blue.os.scheduler.Tick();
   });
 
   const path = "res:/data/slice.reader";
@@ -165,7 +165,7 @@ test("the scheduler supplies the LoadObject slice in seconds to a cached reader"
   assert.equal(reader.timeSlice, 0.005);
 
   blue.settings.SetValues({ resources: { resManLoadObjectTimeSlice: 12 } });
-  blue.scheduler.Tick();
+  blue.os.scheduler.Tick();
   await resMan.LoadObject(path, LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE, options);
   assert.equal(reader.timeSlice, 0.012);
   assert.equal(resMan.mainThreadTimeSlice, 0.005, "the prepare queue keeps its own slice");
@@ -173,7 +173,7 @@ test("the scheduler supplies the LoadObject slice in seconds to a cached reader"
   resMan.loadObjectTimeSlice = 0.25;
   assert.equal(resMan.loadObjectTimeSlice, 0.25, "direct writes take effect before the next tick");
   assert.equal(blue.settings.GetValue(setting), 250);
-  blue.scheduler.Tick();
+  blue.os.scheduler.Tick();
   await resMan.LoadObject(path, LOADOBJECT_INIT_FLAG.LDOBJ_INITIALIZE, options);
   assert.equal(reader.timeSlice, 0.25);
 });
@@ -514,7 +514,7 @@ test("overflow drains excess prepares up to the next reader, including urgent pr
 /** Use the scheduler's registered MAIN budget member on the manager owned by this test. */
 function startFrame(resMan)
 {
-  const entry = blue.scheduler._managers.find(item => item.manager.constructor === BlueResMan);
+  const entry = blue.os.scheduler._managers.find(item => item.manager.constructor === BlueResMan);
   resMan[entry.member] = entry.slice / entry.unit;
 }
 

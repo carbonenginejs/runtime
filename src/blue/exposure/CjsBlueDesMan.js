@@ -129,7 +129,7 @@ export class CjsBlueDesMan
    */
   async Initialize(blue)
   {
-    this._scheduler = blue.scheduler;
+    this._scheduler = blue.os.scheduler;
     this._scenes = blue.scenes;
     this._claimsPlan = blue.traversal.CreateClaimsPlan((object, parent) =>
     {
@@ -538,16 +538,6 @@ export class CjsBlueDesMan
   SetIndestructible(object)
   {
     (object.__cjs ??= new CjsGraphState()).state = CjsGraphState.State.INDESTRUCTIBLE;
-  }
-
-  /**
-   * One frame: the pending deletes. The scheduler starts the claims round when it is due (`ProcessClaims`).
-   * @adapted Carbon's pump calls BeClasses->ProcessPendingDeletes() after TickTickers (BlueOS.cpp:731, :763); here the library tick calls it after the pump.
-   * @returns {void}
-   */
-  Tick()
-  {
-    this.ProcessPendingDeletes();
   }
 
   /**

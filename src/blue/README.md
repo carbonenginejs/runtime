@@ -9,8 +9,9 @@ existing shared registries. The SOF, audio and characters are the library's
 `cjs.Initialize` applies configuration and load policy to the existing Blue
 owners, then awaits `blue.Initialize`. Blue initializes callbacks before resource
 loading; each child registers its own ticks. The host calls `cjs.Tick()` each
-frame, which calls `blue.Tick()`: the scheduler's frame start, `blue.os.PumpOS()`, the scheduler's walks, then
-the destruction manager's claims pass and pending deletes. None of these registers a tick.
+frame, which calls `blue.Tick()`, which is `blue.os.PumpOS()`. The pump runs the scheduler's frame start
+(`blue.os.scheduler`), the frame clock and the ticks, then the scheduler's walks and the destruction manager's
+claims pass, then its pending deletes. None of these registers a tick.
 Library shutdown ends Trinity, the backend and the audio, leaving Blue's services and
 their ticks alive. There is no provider-swap or restoration API.
 

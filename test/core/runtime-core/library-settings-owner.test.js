@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blue, BlueResMan, BluePaths, BlueOS } from "../../../npm/dist/blue/index.js";
+import { blue, BlueResMan, BluePaths } from "../../../npm/dist/blue/index.js";
 import { cjs } from "../../../npm/dist/core/CjsLibrary.js";
 import { registerSetting, Backend, SettingCategory, SettingApplies } from "../../../npm/dist/blue/exposure/meta.js";
+import { freshOS } from "../../support/freshOS.js";
 
 function register(name, value, applies = SettingApplies.ALWAYS)
 {
@@ -15,7 +16,7 @@ async function start(t, sections = {}, settings = {})
 {
     const library = cjs;
     const previous = { resMan: blue.resMan, paths: blue.paths, os: blue.os };
-    Object.assign(blue, { resMan: new BlueResMan(), paths: new BluePaths(), os: new BlueOS() });
+    Object.assign(blue, { resMan: new BlueResMan(), paths: new BluePaths(), os: freshOS() });
     t.after(async () =>
     {
         await library.Shutdown();

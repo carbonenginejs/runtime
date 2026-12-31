@@ -62,13 +62,13 @@ test("a claims round in a scene with label scenes walks only the 3D roots", t =>
   });
 
   const walked = [];
-  const run = blue.scheduler.Run;
-  blue.scheduler.Run = function (plan, roots)
+  const run = blue.os.scheduler.Run;
+  blue.os.scheduler.Run = function (plan, roots)
   {
     walked.push(...roots);
     return run.call(this, plan, roots);
   };
-  t.after(() => { blue.scheduler.Run = run; });
+  t.after(() => { blue.os.scheduler.Run = run; });
 
   // The scheduler starts a claims round when its limits are due; the test starts one itself.
   blue.desMan.ReleaseListItem(new Released());

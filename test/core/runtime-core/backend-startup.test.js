@@ -6,7 +6,7 @@ import { CjsLibraryBackend } from "../../../npm/dist/core/CjsLibraryBackend.js";
 import { CjsLibraryBackendWebgl } from "../../../npm/dist/core/CjsLibraryBackendWebgl.js";
 import { CjsLibraryBackendStub } from "../../../npm/dist/core/CjsLibraryBackendStub.js";
 import { CjsWebgpuDevice } from "../../../npm/dist/trinityal/webgpu/CjsWebgpuDevice.js";
-import { blue, BlueResMan, BluePaths, BlueOS } from "../../../npm/dist/blue/index.js";
+import { blue, BlueResMan, BluePaths } from "../../../npm/dist/blue/index.js";
 import { Tr2RenderContextALStub } from "../../../npm/dist/trinityal/stub/Tr2RenderContextALStub/Tr2RenderContextALStub.js";
 import { Tny } from "../../../npm/dist/wrap/services/Tny.js";
 import { UpscalingTechnique } from "../../../npm/dist/trinityal/consts/upscaling.js";
@@ -14,6 +14,7 @@ import { registerSetting, SettingCategory } from "../../../npm/dist/blue/exposur
 import { GetEffectPathDefaults } from "../../../npm/dist/trinity/shader/effectPath.js";
 import { Tr2EffectRes } from "../../../npm/dist/trinity/shader/Tr2EffectRes.js";
 import "../../support/frameLoop.js";
+import { freshOS } from "../../support/freshOS.js";
 
 // Tny watches its canvas with the browser's ResizeObserver, which Node lacks; these canvases never resize.
 class ResizeObserverStandIn
@@ -41,7 +42,7 @@ async function initialize(library, owners, sections = {})
 
 function services()
 {
-    return { resMan: new BlueResMan(), paths: new BluePaths(), os: new BlueOS() };
+    return { resMan: new BlueResMan(), paths: new BluePaths(), os: freshOS() };
 }
 
 function gpuHost(t, adapter)
