@@ -627,6 +627,19 @@ export class BlueCallbackMan extends IBlueCallbackMan
   }
 
   /**
+   * Registers the modules that supply named callbacks.
+   * @adapted Browser workers import the host's modules instead of sharing function pointers.
+   * @param {Object<string, string|URL|null>} [modules={}] Module URLs by callback name.
+   */
+  RegisterCallbackModules(modules = {})
+  {
+    for (const [ name, module ] of Object.entries(modules))
+    {
+      if (module !== null) this.RegisterCallbackModule(name, module);
+    }
+  }
+
+  /**
    * Registers the module that holds a named callback.
    *
    * Ours: Carbon's threads run function pointers already in the process. A

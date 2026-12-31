@@ -1444,6 +1444,20 @@ export class BlueResMan extends IBlueResMan
   }
 
   /**
+   * Registers the configured routes except those whose reader is absent.
+   * @adapted Browser hosts select the extensions Carbon registers at build time.
+   * @param {Object<string, Function|null>} [extensions={}] Resource classes by extension.
+   * @param {string[]} [excluded=[]] Extensions without a reader in this configuration.
+   */
+  RegisterExtensions(extensions = {}, excluded = [])
+  {
+    for (const [ extension, Handler ] of Object.entries(extensions))
+    {
+      if (Handler !== null && !excluded.includes(extension)) this.RegisterExtension(extension, Handler);
+    }
+  }
+
+  /**
    * Maps an extension (plus suffix) to the class that loads it, as `BLUE_REGISTER_RESOURCE_EXTENSION` fills
    * Carbon's factory table (BlueResMan.cpp:45-67). A resource class reads its own bytes in `_DoLoad`, as Carbon's
    * DoLoad does (TriTextureRes.cpp:575-645); an object class (`CjsLoadingObject`) reads through its own table.
@@ -1477,6 +1491,19 @@ export class BlueResMan extends IBlueResMan
   GetExtensionRoute(extension)
   {
     return this._extensionRoutes.get(normalizeResourceExtension(extension)) || null;
+  }
+
+  /**
+   * Registers dynamic resources by name.
+   * @adapted A host may supply a ready constructor or a class that needs this resource manager.
+   * @param {Object<string, Function|object|null>} [constructors={}] Dynamic resource constructors.
+   */
+  RegisterResourceConstructors(constructors = {})
+  {
+    for (const [ name, value ] of Object.entries(constructors))
+    {
+      if (value !== null) this.RegisterResourceConstructor(name, typeof value === "function" ? new value(this) : value);
+    }
   }
 
   /**

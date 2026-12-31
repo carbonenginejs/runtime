@@ -38,6 +38,32 @@ export class CjsLoadingObject extends BlueAsyncRes
   static _objectBuilders = new WeakSet();
 
   /**
+   * Registers the configured byte readers.
+   * @adapted The host supplies readers by extension before object loading begins.
+   * @param {Object<string, Function|null>} [loaders={}] Readers by extension.
+   */
+  static registerObjectLoaders(loaders = {})
+  {
+    for (const [ extension, loader ] of Object.entries(loaders))
+    {
+      if (loader !== null) CjsLoadingObject.registerObjectLoader(extension, loader);
+    }
+  }
+
+  /**
+   * Registers the configured object builders.
+   * @adapted The host supplies builder factories for the formats it enables.
+   * @param {Object<string, Function|null>} [builders={}] Builder factories by extension.
+   */
+  static registerObjectBuilders(builders = {})
+  {
+    for (const [ extension, builder ] of Object.entries(builders))
+    {
+      if (builder !== null) CjsLoadingObject.registerObjectBuilder(extension, builder);
+    }
+  }
+
+  /**
    * Ours: registers the byte-to-values reader for one input extension.
    *
    * @param {string} ext Input extension with or without a leading dot.

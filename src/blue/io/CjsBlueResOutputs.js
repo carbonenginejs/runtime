@@ -23,6 +23,19 @@ export class CjsBlueResOutputs
   _outputs = [];
 
   /**
+   * Appends each new output in configuration order.
+   * @adapted Hosts supply output instances for the protocols they write.
+   * @param {Object<string, import("../interfaces/ICjsBlueResOutput.js").ICjsBlueResOutput|null>} [outputs={}] Named outputs.
+   */
+  RegisterOutputs(outputs = {})
+  {
+    for (const output of Object.values(outputs))
+    {
+      if (output !== null && !this.IsOutputRegistered(output)) this.RegisterOutput(output);
+    }
+  }
+
+  /**
    * `RegisterOutput` - adds an output after the others, as
    * `BluePaths.RegisterFileSystem`.
    *

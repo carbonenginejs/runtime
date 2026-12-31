@@ -154,6 +154,19 @@ export class BluePaths extends IBluePaths
   }
 
   /**
+   * Appends each new file system in configuration order.
+   * @adapted Hosts supply file system instances bound to their own sources.
+   * @param {Object<string, import("../interfaces/IBlueResFileSystem.js").IBlueResFileSystem|null>} [fileSystems={}] Named file systems.
+   */
+  RegisterFileSystems(fileSystems = {})
+  {
+    for (const fileSystem of Object.values(fileSystems))
+    {
+      if (fileSystem !== null && !this.IsFileSystemRegistered(fileSystem)) this.RegisterFileSystem(fileSystem);
+    }
+  }
+
+  /**
    * `RegisterFileSystem` - adds a file system before or after the others
    * (cpp:364-385).
    *
