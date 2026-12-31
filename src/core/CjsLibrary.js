@@ -20,21 +20,13 @@ import { CjsAudMan } from "../audio/CjsAudMan.js";
 import { CjsAvatarFactory } from "../character/avatar/CjsAvatarFactory.js";
 // The SOF's index registers its data classes, which its door's reads through resMan create.
 import { CjsLibrarySOF } from "../sof/index.js";
-import { Backend, registerSetting, SettingApplies, SettingCategory } from "#exposure/meta";
-
-/** The device backends, as a setting's `backend` names them, with their labels. */
-const BACKEND_CATEGORIES = Object.freeze({ webgpu: "WebGPU", webgl2: "WebGL2", stub: "GPU-free" });
+import { Backend, BACKEND_CATEGORIES, registerSetting, SettingApplies, SettingCategory } from "#exposure/meta";
 
 /** The renderer's shader model for each value of the `shaderModel` setting. */
 const SHADER_MODELS = { low: TR2SHADERMODEL.TR2SM_3_0_LO, medium: TR2SHADERMODEL.TR2SM_3_0_HI, high: TR2SHADERMODEL.TR2SM_3_0_DEPTH };
 
-/** The order Initialize applies the library's sections to their owners in. */
-const CONFIGURATION_SECTIONS = [ "resMan", "objectLoaders", "objectBuilders", "extensions",
-  "resourceConstructors", "imageHandlers", "geometryHandlers", "audioHandlers", "fontHandlers", "paths", "outputs",
-  "callbackModules", "callbackMan", "effects" ];
-
 /**
- * A `{ warn, error }` logger on one of CcpLog's module channels, as the library gives imageio.
+ * A `{ warn, error }` logger on the channel shared by the format hubs (HostBitmap.cpp:77).
  * @param {object} channel The channel.
  * @returns {{ warn: Function, error: Function }} The logger.
  */
@@ -221,70 +213,61 @@ export class CjsLibrary
   }
 
   /**
-   * Applies the library's sections to their owners, in order: the resource manager's providers and registrations,
-   * the IO hubs' readers (image, geometry, audio, font; a null entry registers nothing), file systems, outputs,
-   * callback modules and the callback manager's worker module, then the effect policy, with the shader model the
-   * `shaderModel` setting names. It gives imageio CcpLog's Trinity channel, where Carbon's HostBitmap logs
-   * (HostBitmap.cpp:77). Without a gr2 reader the Granny routes are not registered, as in a build without Granny.
-   *
-   * @adapted The JavaScript application selects its formats and policies before Blue starts loading.
-   * @param {object} configuration The configuration, with the selected backend's effects.
+   * Applies each section to its owner before Blue starts loading.
+   * @adapted The host selects which formats, services and backend to use at startup.
+   * @param {object} configuration The configuration with the selected backend's effects.
    * @returns {void}
    */
   _ApplyConfiguration(configuration)
   {
     const { resMan, paths, outputs, callbackMan } = blue;
-    ImageIO.logger = ChannelLogger(CcpLog.GetModuleChannel("trinity"));
+
+    // Probe the configured readers before a failing extension check can leave partial registrations.
     const granny = Object.values(configuration.geometryHandlers).some(Format => Format !== null && Format.checkExtension("gr2"));
-    for (const section of CONFIGURATION_SECTIONS)
-    {
-      const entries = configuration[section];
-      if (section === "effects")
-      {
-        // Effects are committed together, once: the tree `/effect/` paths
-        // resolve into is the tree Tr2EffectRes translates from.
-        const { source = null, target = null, translator = null, translatorOptions, permutations } = entries;
-        if (source !== null && target !== null) Tr2EffectRes.CommitBackend({ source, target, translator, translatorOptions, permutations });
-        SetEffectPathDefaults({ platformName: source, shaderModel: this.graphics.shaderModel });
-        Tr2Renderer.SetShaderModel(SHADER_MODELS[this.graphics.shaderModel]);
-        continue;
-      }
-      if (section === "resMan")
-      {
-        if (Object.keys(entries).length) resMan.Register({ ...entries });
-        continue;
-      }
-      if (section === "callbackMan")
-      {
-        if (entries.workerModule !== undefined) callbackMan.SetWorkerModule(entries.workerModule);
-        continue;
-      }
-      for (const [key, value] of Object.entries(entries))
-      {
-        if (value === null) continue;
-        if (section === "objectLoaders") CjsLoadingObject.registerObjectLoader(key, value);
-        else if (section === "objectBuilders") CjsLoadingObject.registerObjectBuilder(key, value);
-        else if (section === "extensions")
-        {
-          if (granny || !GRANNY_EXTENSIONS.includes(key)) resMan.RegisterExtension(key, value);
-        }
-        else if (section === "resourceConstructors")
-          resMan.RegisterResourceConstructor(key, typeof value === "function" ? new value(resMan) : value);
-        else if (section === "imageHandlers") ImageIO.registerImageHandler(value);
-        else if (section === "geometryHandlers") GeometryIO.registerGeometryHandler(value);
-        else if (section === "audioHandlers") AudioIO.registerAudioHandler(value);
-        else if (section === "fontHandlers") FontIO.registerFontHandler(value);
-        else if (section === "paths")
-        {
-          if (!paths.IsFileSystemRegistered(value)) paths.RegisterFileSystem(value);
-        }
-        else if (section === "outputs")
-        {
-          if (!outputs.IsOutputRegistered(value)) outputs.RegisterOutput(value);
-        }
-        else if (section === "callbackModules") callbackMan.RegisterCallbackModule(key, value);
-      }
-    }
+
+    // Install providers first so routes and constructors use the configured manager.
+    resMan.Register(configuration.resMan);
+    CjsLoadingObject.registerObjectLoaders(configuration.objectLoaders);
+    CjsLoadingObject.registerObjectBuilders(configuration.objectBuilders);
+    resMan.RegisterExtensions(configuration.extensions, granny ? [] : GRANNY_EXTENSIONS);
+    resMan.RegisterResourceConstructors(configuration.resourceConstructors);
+
+    // Give readers their log channel and formats before any file system can supply bytes.
+    const logger = ChannelLogger(CcpLog.GetModuleChannel("trinity"));
+    ImageIO.setLogger(logger);
+    GeometryIO.setLogger(logger);
+    AudioIO.setLogger(logger);
+    FontIO.setLogger(logger);
+    ImageIO.registerImageHandlers(configuration.imageHandlers);
+    GeometryIO.registerGeometryHandlers(configuration.geometryHandlers);
+    AudioIO.registerAudioHandlers(configuration.audioHandlers);
+    FontIO.registerFontHandlers(configuration.fontHandlers);
+
+    // Make read and write destinations available before callbacks can use them.
+    paths.RegisterFileSystems(configuration.paths);
+    outputs.RegisterOutputs(configuration.outputs);
+
+    // Register callback names before selecting the worker that imports their modules.
+    callbackMan.RegisterCallbackModules(configuration.callbackModules);
+    const { workerModule } = configuration.callbackMan;
+    if (workerModule !== undefined) callbackMan.SetWorkerModule(workerModule);
+
+    // Commit the backend policy last, once effect loading and translation have their dependencies.
+    this._CommitEffects(configuration.effects);
+  }
+
+  /**
+   * Keeps effect path resolution and translation on the same source tree.
+   * @adapted The browser backend selects the target and translation policy at startup.
+   * @param {object} effects Backend effect policy.
+   * @returns {void}
+   */
+  _CommitEffects(effects)
+  {
+    const { source = null, target = null, translator = null, translatorOptions, permutations } = effects;
+    if (source !== null && target !== null) Tr2EffectRes.CommitBackend({ source, target, translator, translatorOptions, permutations });
+    SetEffectPathDefaults({ platformName: source, shaderModel: this.graphics.shaderModel });
+    Tr2Renderer.SetShaderModel(SHADER_MODELS[this.graphics.shaderModel]);
   }
 
   /**

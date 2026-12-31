@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test, { beforeEach, afterEach } from "node:test";
 import { cjs } from "../../../npm/dist/core/index.js";
-import { blue, BlueResMan, BluePaths, CjsBlueResFileSystemCallback, CjsLoadingObject, IBlueDynamicResourceConstructor } from "../../../npm/dist/blue/index.js";
+import { blue, BlueResMan, BluePaths, CjsBlueResFileSystemCallback, CjsBlueResOutputMemory, CjsBlueResOutputs, CjsLoadingObject, IBlueDynamicResourceConstructor } from "../../../npm/dist/blue/index.js";
 import { ImageIO } from "@carbonenginejs/resources/imageio";
 import { GeometryIO } from "@carbonenginejs/resources/geometryio";
 import { AudioIO } from "@carbonenginejs/resources/audioio";
@@ -160,6 +160,31 @@ test("resMan's settings apply through their setters when written, and its main-q
   }
 });
 
+test("a failed Granny capability check leaves providers, loaders, builders and routes untouched", async t =>
+{
+  const owners = services(), failure = new Error("cannot probe reader");
+  class BrokenReader
+  {
+    static checkExtension(extension)
+    {
+      assert.equal(extension, "gr2");
+      throw failure;
+    }
+  }
+  const register = t.mock.method(owners.resMan, "Register");
+  const route = t.mock.method(owners.resMan, "RegisterExtension");
+  await assert.rejects(initialize(owners, {
+    resMan: { source: { Read: () => null } },
+    objectLoaders: { earlyloader: () => null },
+    objectBuilders: { earlybuilder: () => null },
+    geometryHandlers: { gr2: BrokenReader }
+  }), error => error === failure);
+  assert.equal(register.mock.callCount(), 0);
+  assert.equal(route.mock.callCount(), 0);
+  assert.equal(CjsLoadingObject.getObjectLoader("earlyloader"), null);
+  assert.equal(CjsLoadingObject.getObjectLoader("earlybuilder"), null);
+});
+
 test("a startup registration failure propagates without rolling back what was registered", async t =>
 {
   const owners = services(), first = bytes => bytes, second = bytes => bytes;
@@ -206,6 +231,59 @@ test("a started library shut down starts again, with its render context and fram
   assert.notEqual(cjs.backend.al, null);
   assert.equal(owners.os._tickers.length, tickers, "the same tickers again, none doubled");
   owners.os.PumpOS();
+});
+
+test("file systems and outputs skip empty entries and append an instance only once", () =>
+{
+  const paths = new BluePaths(), outputs = new CjsBlueResOutputs();
+  const content = new CjsBlueResFileSystemCallback(() => new Uint8Array());
+  const memory = new CjsBlueResOutputMemory();
+  paths.RegisterFileSystems({ content, disabled: null, alias: content });
+  outputs.RegisterOutputs({ memory, disabled: null, alias: memory });
+  paths.RegisterFileSystems({ content });
+  outputs.RegisterOutputs({ memory });
+  paths.UnregisterFileSystem(content);
+  outputs.UnregisterOutput(memory);
+  assert.equal(paths.IsFileSystemRegistered(content), false);
+  assert.equal(outputs.IsOutputRegistered(memory), false);
+  assert.equal(outputs.IsOutputRegistered(null), false);
+});
+
+test("dynamic constructors see configured providers and routes before callbacks and effects", async t =>
+{
+  const owners = services(), source = { Read: () => null }, order = [];
+  class Dynamic extends IBlueDynamicResourceConstructor
+  {
+    constructor(manager)
+    {
+      super();
+      assert.equal(manager, owners.resMan);
+      assert.equal(manager.source, source);
+      assert.equal(manager.GetExtensionRoute("dds").Handler, TriTextureRes);
+      order.push("constructor");
+    }
+  }
+  const register = blue.callbackMan.RegisterCallbackModule;
+  t.mock.method(blue.callbackMan, "RegisterCallbackModule", function(name, url)
+  {
+    if (name === "example") order.push("callback");
+    else register.call(this, name, url);
+    return this;
+  });
+  t.mock.method(blue.callbackMan, "SetWorkerModule", () => order.push("worker"));
+  const commit = cjs._CommitEffects;
+  t.mock.method(cjs, "_CommitEffects", function(effects)
+  {
+    order.push("effects");
+    commit.call(this, effects);
+  });
+  await initialize(owners, {
+    callbackMan: { workerModule: "worker.js" },
+    callbackModules: { example: "callback.js" },
+    resourceConstructors: { custom: Dynamic },
+    resMan: { source }
+  });
+  assert.deepEqual(order, [ "constructor", "callback", "worker", "effects" ]);
 });
 
 test("plain provider objects remain borrowed references", async () =>

@@ -259,6 +259,13 @@ export const Backend = Object.freeze({
     GPU_FREE: "stub"
 });
 
+/** Display labels for settings that require a specific backend. */
+export const BACKEND_CATEGORIES = Object.freeze({
+    [Backend.WEBGPU]: "WebGPU",
+    [Backend.WEBGL2]: "WebGL2",
+    [Backend.GPU_FREE]: "GPU-free"
+});
+
 /** Settings and startup share backend identities; null still means every backend. */
 export const SettingBackend = Backend;
 
