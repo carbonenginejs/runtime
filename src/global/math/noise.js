@@ -151,7 +151,6 @@ noise.turbulence = (function()
  *
  * @param {number} [seed]
  * @returns {{ sample: (x: number) => number, fractalSum: (x: number, octaves: number, amplitudeScale?: number, frequencyScale?: number) => number }}
- * @see Perlin 1985, An Image Synthesizer (REFERENCES.md)
  */
 noise.createPerlinNoise1D = function(seed = random.randomDevice())
 {
@@ -234,7 +233,6 @@ noise.perlin1DCarbon = function(x, inverseAmplitude, frequency, octaves)
  *
  * @param {number} a
  * @returns {number}
- * @see Perlin 1985, An Image Synthesizer (REFERENCES.md)
  */
 noise.perlin1 = (function()
 {
