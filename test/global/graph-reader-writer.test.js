@@ -57,7 +57,7 @@ test("explicit Values doors use the root service and retired Graph conveniences 
 
 test("no member may be declared with a reserved values key", () =>
 {
-  assert.deepEqual([ ...GRAPH_RESERVED_KEYS ], [ "_type", "_id", "_ref", "_meta", "_guid" ]);
+  assert.deepEqual([ ...GRAPH_RESERVED_KEYS ], [ "_type", "_id", "_ref", "_meta", "_guid", "_buildID" ]);
   for (const name of GRAPH_RESERVED_KEYS)
   {
     class Reserved extends IRoot { [name] = 0; }

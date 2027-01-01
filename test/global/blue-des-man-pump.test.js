@@ -299,7 +299,8 @@ test("the desMan reports its claims job: the count waiting and how long the firs
   const since = manager._waitingSince;
   manager._QueueDelete(b, null);
   assert.equal(manager.GetClaimsWaiting(), 2);
-  assert.equal(manager.GetClaimsWaitAge(since + 100), 100);
+  // Compared at the same float subtraction: (since + 100) - since is not exactly 100 once performance.now() is large.
+  assert.equal(manager.GetClaimsWaitAge(since + 100), (since + 100) - since);
   manager.Claim(b);
   assert.equal(manager.GetClaimsWaiting(), 1);
   manager.BeginClaimsWalk();
