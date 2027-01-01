@@ -596,11 +596,11 @@ export function buildStructuredLoadPixelDxbc(register = 5, stride = 48, index = 
 }
 
 /**
- * Build a compute-shader SHEX payload that stores twice to one typed UAV
- * whose address register (`r0`) is never written by a constant `mov`: the
- * emitter's UAV-store pre-pass must reject it as not map-style (a dynamic
- * multi-slice store for a texture2darray UAV, a plain multi-store for any
- * other dimension).
+ * Build a compute-shader SHEX payload that stores twice to one typed UAV at
+ * the thread's own texel (`vThreadID.xyzz`), so the stores pass the
+ * emitter's scatter proof and its UAV-store pre-pass must reject them as not
+ * map-style (a dynamic multi-slice store for a texture2darray UAV, whose
+ * slice is the thread's z, a plain multi-store for any other dimension).
  *
  * @param {number} resourceDimension DXBC resource dimension for the UAV
  *   declaration (8 = texture2darray, 3 = texture2d).
@@ -619,15 +619,17 @@ export function buildDoubleStoreComputeShex(resourceDimension)
     // dimension count, bits 22-24 first index representation (0 = imm32).
     const uavMaskXyzw = 2 | (0 << 2) | (0xF << 4) | (30 << 12) | (1 << 20);
     const tempSwizzleXyzw = 2 | (1 << 2) | (0xE4 << 4) | (0 << 12) | (1 << 20);
+    // vThreadID (operand type 32, no index) through swizzle xyzz (0xA4).
+    const threadIdSwizzleXyzz = 2 | (1 << 2) | (0xA4 << 4) | (32 << 12) | (0 << 20);
     const store = [
-        opcodeToken(STORE_UAV_TYPED, 7),
-        uavMaskXyzw, 0,      // u0.xyzw
-        tempSwizzleXyzw, 0,  // r0.xyzw address (slice component never constant)
-        tempSwizzleXyzw, 0   // r0.xyzw value
+        opcodeToken(STORE_UAV_TYPED, 6),
+        uavMaskXyzw, 0,       // u0.xyzw
+        threadIdSwizzleXyzz,  // vThreadID.xyzz address (the slice is the thread's z, never constant)
+        tempSwizzleXyzw, 0    // r0.xyzw value
     ];
     const tokens = new Uint32Array([
         versionToken(5, 5, 0),
-        27,                          // program length in dwords, including this header
+        25,                          // program length in dwords, including this header
         opcodeToken(DCL_THREAD_GROUP, 4), 8, 8, 1,
         opcodeToken(DCL_TEMPS, 2), 1,
         // dcl_unordered_access_view_typed: dimension in bits 11-15, then the
