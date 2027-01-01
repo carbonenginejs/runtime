@@ -14,9 +14,17 @@ are in `THIRD-PARTY-NOTICES.md`.
 Annals of Mathematical Statistics* 29(2):610-611, 1958. doi:10.1214/aoms/1177706645
 - `src/global/math/random.js`, `random.triFloatRandomGauss`, with Carbon's 0.75 exponent.
 
+**Capens.** Nicolas Capens, "Smallest Enclosing Spheres", flipcode.
+https://www.flipcode.com/archives/Smallest_Enclosing_Spheres.shtml
+- `src/global/math/sph3.js`, `sph3.fromPointsCarbon`, as Carbon's `BoundingSphereFromPoints` cites it.
+
 **d'Eon and Luebke 2007.** Eugene d'Eon, David Luebke, "Advanced Techniques for Realistic Real-Time Skin Rendering",
 *GPU Gems 3*, chapter 14, Addison-Wesley, 2007.
 - `src/trinity/core/Tr2SSSSS.js`, `_profile`: the profile's variances, 0.0484 to 7.41.
+
+**Fischer, Gärtner and Kutz.** Kaspar Fischer, Bernd Gärtner, Martin Kutz, "Fast Smallest-Enclosing-Ball Computation
+in High Dimensions". http://hbf.github.io/miniball/seb.pdf
+- `src/global/math/sph3.js`, `sph3.fromPointsCarbon`, as Carbon's `BoundingSphereFromPoints` cites it.
 
 **Gribb and Hartmann 2001.** Gil Gribb, Klaus Hartmann, "Fast Extraction of Viewing Frustum Planes from the
 World-View-Projection Matrix", 2001.

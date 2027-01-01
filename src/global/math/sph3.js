@@ -281,7 +281,7 @@ sph3.fromBox3 = function(out, b)
 
 /**
  * Carbon's BoundingSphereFromPoints (trinity/Utilities/BoundingSphere.cpp:
- * 200-353): the smallest enclosing sphere by move-to-front recursion (Welzl),
+ * 200-353): the smallest enclosing sphere by move-to-front recursion,
  * in double precision, each radius padded by 1e-4. Up to four points solve
  * directly; a degenerate three or four falls back to one point fewer, as
  * Carbon does (it logs a warning there). Recursion depth is bounded by the
@@ -292,6 +292,8 @@ sph3.fromBox3 = function(out, b)
  * @param {sph3} out
  * @param {Array<ArrayLike<number>>} points Each an [x, y, z].
  * @returns {sph3}
+ * @see Fischer, Gärtner and Kutz, Fast Smallest-Enclosing-Ball Computation in High Dimensions (REFERENCES.md)
+ * @see Capens, Smallest Enclosing Spheres (REFERENCES.md)
  */
 sph3.fromPointsCarbon = function(out, points)
 {
