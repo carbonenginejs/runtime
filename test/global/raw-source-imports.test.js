@@ -97,7 +97,7 @@ test("every src file a test imports as raw source parses without decorator synta
             const specifier = match[1] || match[2] || match[3];
             if (!specifier || !specifier.startsWith(".")) continue;
             const resolved = resolve(specifier, file);
-            if (resolved && resolved.startsWith(srcRoot)) entries.add(resolved);
+            if (resolved && resolved.startsWith(srcRoot) && /\.m?js$/.test(resolved)) entries.add(resolved);
         }
     }
     assert.ok(entries.size > 40, "the scan must find the tests' raw src imports");

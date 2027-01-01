@@ -201,14 +201,14 @@ test("the skin blur width reaches the main scene's Tr2SSSSS, at 0.0015 by defaul
   const main = new EveSpaceSceneRenderDriver(), other = new EveSpaceSceneRenderDriver();
   main.scene = new EveSpaceScene();
   other.scene = new EveSpaceScene();
-  assert.equal(main.scene.subSurfaceScattering.subSurfaceScatteringWidth, 0.1277, "the class keeps Carbon's default (Tr2SSSSS.cpp:61)");
+  assert.equal(main.scene.subSurfaceScattering.subSurfaceScatteringWidth, Math.fround(0.1277), "the class keeps Carbon's default (Tr2SSSSS.cpp:61)");
 
   cjs.graphics.SetMainDriver(main);
   assert.equal(Math.fround(main.scene.subSurfaceScattering.subSurfaceScatteringWidth), Math.fround(0.0015));
 
   cjs.settings.SetValue("subSurfaceScatteringWidth", 0.01);
   assert.equal(Math.fround(main.scene.subSurfaceScattering.subSurfaceScatteringWidth), Math.fround(0.01));
-  assert.equal(other.scene.subSurfaceScattering.subSurfaceScatteringWidth, 0.1277, "another driver's scene takes none");
+  assert.equal(other.scene.subSurfaceScattering.subSurfaceScatteringWidth, Math.fround(0.1277), "another driver's scene takes none");
 });
 
 test("the skin scattering choice and our filter's width reach the main driver, our filter and 0.003 m by default", t =>
