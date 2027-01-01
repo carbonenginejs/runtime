@@ -1,9 +1,10 @@
 import { after, beforeEach, afterEach } from "node:test";
 import { cjs, DefaultConfiguration } from "../../npm/dist/core/index.js";
 import { CopyConfiguration } from "../../npm/dist/core/configurationValues.js";
-import { blue, BlueOS, BluePaths } from "../../npm/dist/blue/index.js";
+import { blue, BluePaths } from "../../npm/dist/blue/index.js";
 import { BeCallbackMan } from "../../npm/dist/blue/services/BlueCallbackMan.js";
 import { GrannyDeprecationLevel } from "../../npm/dist/trinity/resources/index.js";
+import { freshOS } from "./freshOS.js";
 
 // Node has no host frame loop. Pump the same background callback queue while
 // these resource tests await loads; real worker tests retain their worker path.
@@ -23,7 +24,7 @@ export async function configureResourceManager(resMan, configuration = {})
   // Tests select their isolated references; production Library never replaces core services.
   blue.resMan = resMan;
   blue.paths = new BluePaths();
-  blue.os = new BlueOS();
+  blue.os = freshOS();
   // The library's settings step: it reads Granny geometry by design, so Carbon's report of each Granny load is off.
   blue.settings.SetValue("grannyDeprecationLevel", GrannyDeprecationLevel.DO_NOTHING);
   const requested = CopyConfiguration(DefaultConfiguration);
