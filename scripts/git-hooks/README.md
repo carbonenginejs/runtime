@@ -16,7 +16,7 @@ case. Lowercase `r:/` is the supported resource alias and remains allowed;
 the uppercase spelling is treated as a filesystem path. The checker cannot distinguish
 a filesystem path deliberately spelled like that resource alias.
 
-Private documentation references and agent-workspace paths are prohibited.
+Private documentation references and agent workspace paths are prohibited.
 Ignore files may name ignored infrastructure directories. Binary payloads are
 not text-scanned. These checks do not replace review for confidential prose,
 credentials, prohibited assets, or the actual package contents.
