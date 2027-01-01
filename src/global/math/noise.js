@@ -17,7 +17,6 @@ export const noise = {};
  * @param {number} pos_3
  * @param {number} power
  * @returns {vec3} out
- * @see Perlin 1985, An Image Synthesizer (REFERENCES.md)
  */
 noise.turbulence = (function()
 {

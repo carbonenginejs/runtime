@@ -1,15 +1,14 @@
 # References
 
-Published methods this package's code follows. Each site names its entry with a JSDoc `@see` line (author, year and
-title). "Likely" marks code whose method matches the work where the code does not record its origin. Code licences
+Published works this package's code draws on, credited by author, year and title. An entry names a code location
+only where that is provable: for our own code, where we followed the work; for Carbon's or a third party's code, only
+where that code's own source cites the work. A named site carries a JSDoc `@see` line for its entry. Code licences
 are in `THIRD-PARTY-NOTICES.md`.
 
 ## Methods
 
 **Akenine-Möller 2001.** Tomas Akenine-Möller, "Fast 3D Triangle-Box Overlap Testing", *Journal of Graphics Tools*
 6(1):29-33, 2001. doi:10.1080/10867651.2001.10487535
-- `src/global/math/tri3.js`, `tri3.intersectsOrientedBoxCarbon`: the edge-axis vertex pairs are
-  the paper's.
 
 **Box and Muller 1958.** G. E. P. Box, Mervin E. Muller, "A Note on the Generation of Random Normal Deviates", *The
 Annals of Mathematical Statistics* 29(2):610-611, 1958. doi:10.1214/aoms/1177706645
@@ -21,11 +20,9 @@ Annals of Mathematical Statistics* 29(2):610-611, 1958. doi:10.1214/aoms/1177706
 
 **Gribb and Hartmann 2001.** Gil Gribb, Klaus Hartmann, "Fast Extraction of Viewing Frustum Planes from the
 World-View-Projection Matrix", 2001.
-- `src/trinity/core/view/TriFrustum.js`, `ExtractFrustum`.
 
 **Jimenez et al. 2015.** Jorge Jimenez et al., "Separable Subsurface Scattering", *Computer Graphics Forum*
 34(6):188-197, 2015. doi:10.1111/cgf.12529
-- `src/trinity/core/Tr2SSSSS.js`, `UpdateSubSurfaceFrontScatterData`: the separable kernel.
 
 **Lengyel 2001.** Eric Lengyel, "Computing Tangent Space Basis Vectors for an Arbitrary Mesh", Terathon Software,
 2001, revised 2004. https://terathon.com/blog/tangent-space.html
@@ -39,8 +36,6 @@ Equidistributed Uniform Pseudo-Random Number Generator", *ACM Transactions on Mo
 
 **Möller and Trumbore 1997.** Tomas Möller, Ben Trumbore, "Fast, Minimum Storage Ray-Triangle Intersection", *Journal
 of Graphics Tools* 2(1):21-28, 1997. doi:10.1080/10867651.1997.10487468
-- `src/trinity/utilities/geometryUtils.js`, `IntersectTriXM`, and its use in
-  `src/trinity/utilities/BoundingVolumeHierarchy.js`.
 
 **Noll et al. 2026.** Landon Curt Noll, Kiem-Phong Vo, Donald Eastlake 3rd, Tony Hansen, "The FNV Non-Cryptographic
 Hash Algorithm", RFC 9923, February 2026. https://www.rfc-editor.org/info/rfc9923. The algorithm is Glenn Fowler's,
@@ -50,16 +45,13 @@ Landon Curt Noll's and Kiem-Phong Vo's.
 **Perlin 1985.** Ken Perlin, "An Image Synthesizer", *SIGGRAPH '85*, Computer Graphics 19(3):287-296, 1985.
 doi:10.1145/325165.325247
 - `src/global/math/noise.js`: `noise.createPerlinNoise1D`; `noise.perlin1`, Perlin's reference
-  `noise1` with its tables and offset; `noise.turbulence`, likely.
+  `noise1` with its tables and offset.
 
 **Press et al. 1992.** William H. Press, Saul A. Teukolsky, William T. Vetterling, Brian P. Flannery, *Numerical
 Recipes in C*, 2nd ed., Cambridge University Press, 1992, §7.1 (the constants 714025, 4096 and 150889).
-- `src/global/math/random.js`, the TriRand linear congruential generator. Likely.
 
 **Sloan 2008.** Peter-Pike Sloan, "Stupid Spherical Harmonics (SH) Tricks", *Game Developers Conference*, 2008.
 https://www.ppsloan.org/publications/StupidSH36.pdf
-- `src/trinity/core/lighting/Tr2ShLightingManager.js`, `_EvalSphericalLightL1` and the packing constants. Likely.
 
 **Welzl 1991.** Emo Welzl, "Smallest enclosing disks (balls and ellipsoids)", *New Results and New Trends in Computer
 Science*, LNCS 555:359-370, 1991. doi:10.1007/BFb0038202
-- `src/global/math/sph3.js`, `sph3.fromPointsCarbon`.

@@ -176,7 +176,6 @@ random.triFloatRandomGauss = function(mu, deviation)
 /**
  * One TriRand integer-state step; also used by isolated SOF planning state.
  *
- * @see Press et al. 1992, Numerical Recipes in C, §7.1 (REFERENCES.md)
  */
 random.triRandStep = function(seed)
 {

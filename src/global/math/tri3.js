@@ -217,7 +217,6 @@ tri3.intersectsBoundsCarbon = function(a, min, max)
  * @param {tri3} a
  * @param {mat4} invOrientedBox inverse of the box transform
  * @returns {boolean} true when no separating axis was found
- * @see Akenine-Möller 2001, Fast 3D Triangle-Box Overlap Testing (REFERENCES.md)
  */
 tri3.intersectsOrientedBoxCarbon = (function()
 {
