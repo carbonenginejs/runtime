@@ -234,14 +234,10 @@ export class CjsLibrary
 
     // Give readers their log channel and formats before any file system can supply bytes.
     const logger = ChannelLogger(CcpLog.GetModuleChannel("trinity"));
-    ImageIO.setLogger(logger);
-    GeometryIO.setLogger(logger);
-    AudioIO.setLogger(logger);
-    FontIO.setLogger(logger);
-    ImageIO.registerImageHandlers(configuration.imageHandlers);
-    GeometryIO.registerGeometryHandlers(configuration.geometryHandlers);
-    AudioIO.registerAudioHandlers(configuration.audioHandlers);
-    FontIO.registerFontHandlers(configuration.fontHandlers);
+    ImageIO.registerHandlers(configuration.imageHandlers, logger);
+    GeometryIO.registerHandlers(configuration.geometryHandlers, logger);
+    AudioIO.registerHandlers(configuration.audioHandlers, logger);
+    FontIO.registerHandlers(configuration.fontHandlers, logger);
 
     // Make read and write destinations available before callbacks can use them.
     paths.RegisterFileSystems(configuration.paths);
