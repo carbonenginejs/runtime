@@ -543,7 +543,7 @@ async function drawScreen(e, c)
 const UV_TRANSFORM = [ 0.1, -0.2, 1.3, 0.9 ];
 const scene = skip ? null : sceneRegisters();
 const rows = (matrix, first) => Object.fromEntries(matrix.map((r, i) => [ first + i, r ]));
-const lastJoints = skip ? null : Object.fromEntries(Object.entries(scene.joints).map(([ r, v ]) => [ 216 + +r, v ]));
+const lastJoints = skip ? null : Object.fromEntries(Object.entries(scene.joints).map(([ r, v ]) => [ 240 + +r, v ]));
 const grid = skip ? null : makeGrid();
 const GRID_GEOMETRY = skip ? null : { vertexBuffer: grid.buffer, vertexCount: grid.count };
 
@@ -583,7 +583,7 @@ function oursVertexBound(t, transform)
     return {
         "vertex:cb0": uniformBuffer(localConstants(vertexStage(t), t.vertex, { TransformUV0: UV_TRANSFORM, TattooVSUVTransform: transform })),
         cb1: uniformBuffer(registers(46, { ...rows(scene.inverseView, 0), ...rows(scene.viewProjection, 4), ...rows(scene.viewProjection, 28) })),
-        cb3: uniformBuffer(registers(427, { ...scene.joints, ...rows(scene.world, 207), ...lastJoints, ...rows(scene.world, 423) }))
+        cb3: uniformBuffer(registers(475, { ...scene.joints, ...rows(scene.world, 231), ...lastJoints, ...rows(scene.world, 471) }))
     };
 }
 

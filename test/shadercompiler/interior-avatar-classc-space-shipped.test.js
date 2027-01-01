@@ -114,7 +114,7 @@ function sceneBuffers()
 {
     const scene = sceneRegisters();
     const rows = (matrix, first) => Object.fromEntries(matrix.map((r, i) => [ first + i, r ]));
-    const lastJoints = Object.fromEntries(Object.entries(scene.joints).map(([ r, v ]) => [ 216 + +r, v ]));
+    const lastJoints = Object.fromEntries(Object.entries(scene.joints).map(([ r, v ]) => [ 240 + +r, v ]));
     return {
         shippedFrame: uniformBuffer(registers(10, { ...rows(scene.inverseView, 0), ...rows(scene.viewProjection, 6) })),
         shippedSkinned: uniformBuffer(registers(212, { ...scene.joints, ...rows(scene.world, 207) })),
@@ -122,7 +122,7 @@ function sceneBuffers()
         // row-vector world matrix whose rows the skinned stages read.
         shippedWorld: uniformBuffer(registers(4, { 0: scene.world.map(r => r[0]), 1: scene.world.map(r => r[1]), 2: scene.world.map(r => r[2]) })),
         oursFrame: uniformBuffer(registers(46, { ...rows(scene.inverseView, 0), ...rows(scene.viewProjection, 4), ...rows(scene.viewProjection, 28) })),
-        oursObject: uniformBuffer(registers(427, { ...scene.joints, ...rows(scene.world, 207), ...lastJoints, ...rows(scene.world, 423) }))
+        oursObject: uniformBuffer(registers(475, { ...scene.joints, ...rows(scene.world, 231), ...lastJoints, ...rows(scene.world, 471) }))
     };
 }
 

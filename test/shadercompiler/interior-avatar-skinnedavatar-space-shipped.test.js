@@ -572,11 +572,11 @@ test("our Main and Depth vertex stages give the shipped Main's varyings on a ski
         cb1: uniformBuffer(registers(10, { ...rows(scene.inverseView, 0), ...rows(scene.viewProjection, 6) })),
         cb3: uniformBuffer(registers(212, { ...scene.joints, ...rows(scene.world, 207) }))
     };
-    const lastJoints = Object.fromEntries(Object.entries(scene.joints).map(([ r, v ]) => [ 216 + +r, v ]));
+    const lastJoints = Object.fromEntries(Object.entries(scene.joints).map(([ r, v ]) => [ 240 + +r, v ]));
     const oursVS = {
         "vertex:cb0": uniformBuffer(registers(1, { 0: transform })),
         cb1: uniformBuffer(registers(46, { ...rows(scene.inverseView, 0), ...rows(scene.viewProjection, 4), ...rows(scene.viewProjection, 28) })),
-        cb3: uniformBuffer(registers(427, { ...scene.joints, ...rows(scene.world, 207), ...lastJoints, ...rows(scene.world, 423) }))
+        cb3: uniformBuffer(registers(475, { ...scene.joints, ...rows(scene.world, 231), ...lastJoints, ...rows(scene.world, 471) }))
     };
     const geometry = { vertexBuffer: grid.buffer, vertexCount: grid.count };
     // Depth's vertex stage writes the texture coordinates and the frame alone.

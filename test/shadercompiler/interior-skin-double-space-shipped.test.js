@@ -172,8 +172,8 @@ test("our Main vertex stage gives the shipped one's varyings on a skinned grid, 
     const oursObject = moved =>
     {
         const last = moved ? scene.world.map((r, i) => (i === 3 ? [ r[0] + 0.05, r[1] - 0.04, r[2], r[3] ] : r)) : scene.world;
-        const lastJoints = Object.fromEntries(Object.entries(scene.joints).map(([ r, v ]) => [ 216 + +r, v ]));
-        return registers(427, { ...scene.joints, ...Object.fromEntries(scene.world.map((r, i) => [ 207 + i, r ])), ...lastJoints, ...Object.fromEntries(last.map((r, i) => [ 423 + i, r ])) });
+        const lastJoints = Object.fromEntries(Object.entries(scene.joints).map(([ r, v ]) => [ 240 + +r, v ]));
+        return registers(475, { ...scene.joints, ...Object.fromEntries(scene.world.map((r, i) => [ 231 + i, r ])), ...lastJoints, ...Object.fromEntries(last.map((r, i) => [ 471 + i, r ])) });
     };
 
     const shippedBound = { "vertex:cb0": uniformBuffer(registers(1, { 0: transform })), cb1: uniformBuffer(shippedVS.cb1), cb3: uniformBuffer(shippedVS.cb3) };

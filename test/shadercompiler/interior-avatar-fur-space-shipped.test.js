@@ -405,7 +405,7 @@ async function gridVaryings(full, gravity)
     const grid = makeGrid();
     const scene = sceneRegisters();
     const rows = (matrix, first) => Object.fromEntries(matrix.map((r, i) => [ first + i, r ]));
-    const lastJoints = Object.fromEntries(Object.entries(scene.joints).map(([ r, v ]) => [ 216 + +r, v ]));
+    const lastJoints = Object.fromEntries(Object.entries(scene.joints).map(([ r, v ]) => [ 240 + +r, v ]));
     const vertexConstants = technique =>
     {
         const { constants, defaults } = technique.vertexConstants;
@@ -425,7 +425,7 @@ async function gridVaryings(full, gravity)
     {
         const pass = PASSES[i];
         const shippedVS = { "vertex:cb0": vertexConstants(full.shipped.get(pass)), cb1: uniformBuffer(registers(10, { ...rows(scene.inverseView, 0), ...rows(scene.viewProjection, 6) })), cb3: uniformBuffer(registers(212, { ...scene.joints, ...rows(scene.world, 207) })) };
-        const oursVS = { "vertex:cb0": vertexConstants(full.ours.get(pass)), cb1: uniformBuffer(registers(46, { ...rows(scene.inverseView, 0), ...rows(scene.viewProjection, 4), ...rows(scene.viewProjection, 28) })), cb3: uniformBuffer(registers(427, { ...scene.joints, ...rows(scene.world, 207), ...lastJoints, ...rows(scene.world, 423) })) };
+        const oursVS = { "vertex:cb0": vertexConstants(full.ours.get(pass)), cb1: uniformBuffer(registers(46, { ...rows(scene.inverseView, 0), ...rows(scene.viewProjection, 4), ...rows(scene.viewProjection, 28) })), cb3: uniformBuffer(registers(475, { ...scene.joints, ...rows(scene.world, 231), ...lastJoints, ...rows(scene.world, 471) })) };
         const own = { worst: 0, covered: 0, at: null, pixels: [] };
         for (const names of [ [ "uv", "n" ], [ "t", "b" ], [ "e", "p" ] ])
         {
