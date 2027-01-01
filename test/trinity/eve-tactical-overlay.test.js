@@ -93,7 +93,7 @@ test("EveTacticalOverlay is maintained with scalar Carbon range fields", () =>
   assert.equal(overlay.arcSegmentMultiplier, 1);
   assert.equal(overlay.segmentCountMultiplier, 2);
   assert.equal(overlay.minRadiusForRange, 150);
-  assert.equal(overlay.outsideInterestIntensity, 0.35);
+  assert.equal(overlay.outsideInterestIntensity, Math.fround(0.35));
   assert.equal(VarEntry.typeNameOf(fieldRow(eve.EveTacticalOverlay, "activeRange")), "float32");
   assert.equal(VarEntry.typeNameOf(fieldRow(eve.EveTacticalOverlay, "rangeFadeLength")), "float32");
   assert.equal(MarkerTag("EveTacticalOverlay", "UpdateVisibility"), "adapted");

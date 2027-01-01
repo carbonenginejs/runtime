@@ -285,7 +285,7 @@ test("maintained SSAO owns Carbon quality state and leaves filtering explicit", 
   assertEquals(ssao.downsampled, false);
   assertEquals(ssao.zoomLevel, 5);
   assertEquals(ssao.radius, 6);
-  assertEquals(ssao.shadowPower, 2.6);
+  assertEquals(ssao.shadowPower, Math.fround(2.6));
   assertEquals(ssao.cortaoMipBias, -4);
   assertEquals(VarEntry.typeNameOf(fieldRow(Tr2SSAO, "shadowClamp")), "float32");
 

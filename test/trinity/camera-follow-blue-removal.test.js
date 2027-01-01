@@ -65,7 +65,7 @@ test("camera declarations preserve native exposure order, flags, defaults and in
       assert.notEqual(key[field.name], other[field.name]);
     }
   }
-  assert.deepEqual([key.name, key.time, key.interpolation, key.angle, key.angleZero, key.fovMultiplication, key.enabled], ["",0,1,0,Math.PI/2,.5,true]);
+  assert.deepEqual([key.name, key.time, key.interpolation, key.angle, key.angleZero, key.fovMultiplication, key.enabled], ["",0,1,0,Math.fround(Math.PI/2),.5,true]);
   assert.notEqual(key._lastEnabledInverseViewMatrix, other._lastEnabledInverseViewMatrix);
 });
 

@@ -591,7 +591,7 @@ test("EveShip2 rebuilds boosters from Carbon locator names", () =>
 test("EveCamera restores Carbon constructor defaults and portable controls", () =>
 {
   const camera = new EveCamera();
-  assert.equal(camera.fieldOfView, Math.PI / 2);
+  assert.equal(camera.fieldOfView, Math.fround(Math.PI / 2));
   assert.equal(camera.zoomCurve.GetKeys().length, 4);
   assert.ok(camera.projectionMatrix);
   assert.ok(camera.viewMatrix);

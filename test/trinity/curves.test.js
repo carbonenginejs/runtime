@@ -131,7 +131,7 @@ test("TriPerlinCurve follows Carbon fixed-seed noise and update caching", () =>
   assertEquals(curve.name, "");
   assertEquals(curve.value, 0);
   assertEquals(curve.speed, 1);
-  assertEquals(curve.alpha, 1.1);
+  assertEquals(curve.alpha, Math.fround(1.1));
   assertEquals(curve.beta, 2);
   assertEquals(curve.offset, 0);
   assertEquals(curve.scale, 1);
