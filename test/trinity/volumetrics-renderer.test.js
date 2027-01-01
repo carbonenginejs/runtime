@@ -72,7 +72,7 @@ test("Tr2VolumetricsRenderer is maintained with Carbon defaults and scene owners
     false
   );
   assert.equal(renderer.quality, core.Tr2VolumetricsRenderer.Tr2VolumerticQuality.High);
-  assert.equal(renderer.scaleFactor, 0.7);
+  assert.equal(renderer.scaleFactor, Math.fround(0.7));
   assert.equal(renderer.blur, true);
   assert.equal(renderer.castShadows, false, "constructor High does not apply SetQuality");
   assert.equal(renderer.receiveShadows, false);
@@ -262,11 +262,11 @@ test("quality presets and per-frame fog values preserve Carbon behavior", () =>
   renderer.SetQuality(quality.Ultra);
   assert.deepEqual([ renderer.scaleFactor, renderer.castShadows, renderer.receiveShadows ], [ 1, true, true ]);
   renderer.SetQuality(quality.High);
-  assert.deepEqual([ renderer.scaleFactor, renderer.castShadows, renderer.receiveShadows ], [ 0.7, true, false ]);
+  assert.deepEqual([ renderer.scaleFactor, renderer.castShadows, renderer.receiveShadows ], [ Math.fround(0.7), true, false ]);
   renderer.SetQuality(quality.Medium);
   assert.deepEqual([ renderer.scaleFactor, renderer.castShadows, renderer.receiveShadows ], [ 0.5, false, false ]);
   renderer.SetQuality(quality.Low);
-  assert.deepEqual([ renderer.scaleFactor, renderer.castShadows, renderer.receiveShadows ], [ 0.3, false, false ]);
+  assert.deepEqual([ renderer.scaleFactor, renderer.castShadows, renderer.receiveShadows ], [ Math.fround(0.3), false, false ]);
 
   renderer.thickness = 2;
   renderer.backgroundVisibility = 2;

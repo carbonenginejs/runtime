@@ -551,17 +551,17 @@ export class Tr2VolumetricsRenderer extends IRoot
         this.receiveShadows = true;
         break;
       case Tr2VolumerticQuality.High:
-        this.scaleFactor = 0.7;
+        this.scaleFactor = Math.fround(0.7);
         this.castShadows = true;
         this.receiveShadows = false;
         break;
       case Tr2VolumerticQuality.Medium:
-        this.scaleFactor = 0.5;
+        this.scaleFactor = Math.fround(0.5);
         this.castShadows = false;
         this.receiveShadows = false;
         break;
       default:
-        this.scaleFactor = 0.3;
+        this.scaleFactor = Math.fround(0.3);
         this.castShadows = false;
         this.receiveShadows = false;
         break;
@@ -623,8 +623,9 @@ export class Tr2VolumetricsRenderer extends IRoot
     depthSlices, raytracingEnabled, gpuResourcePool, renderContext)
   {
     const originalWidth = sceneDepth.GetWidth(), originalHeight = sceneDepth.GetHeight();
-    const width = Math.min(originalWidth, Math.max(1, Math.floor(originalWidth * this.scaleFactor)));
-    const height = Math.min(originalHeight, Math.max(1, Math.floor(originalHeight * this.scaleFactor)));
+    // Carbon multiplies in float (Tr2VolumetricsRenderer.cpp:168-169): 80 * 0.7f is 56, not 55.99.
+    const width = Math.min(originalWidth, Math.max(1, Math.floor(Math.fround(originalWidth * this.scaleFactor))));
+    const height = Math.min(originalHeight, Math.max(1, Math.floor(Math.fround(originalHeight * this.scaleFactor))));
     const slices = 4;
     const description = Tr2BitmapDimensions.create__AllFields(TextureType.TEX_TYPE_2D,
       PixelFormat.PIXEL_FORMAT_R16G16B16A16_FLOAT, width, height, 1, 1, slices);
