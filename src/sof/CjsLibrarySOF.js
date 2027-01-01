@@ -74,6 +74,17 @@ export class CjsLibrarySOF
   /** The data.black full mode installs. */
   static dataPath = `${BASE_PATH}/data.black`;
 
+  /**
+   * Whether a value is DNA: a string of at least three `:` parts that is not a `scheme:/` path. Ours: the library's
+   * `Fetch` asks it to route a value to this door.
+   * @param {string|object} value The value.
+   * @returns {boolean} Whether it is DNA.
+   */
+  static IsDna(value)
+  {
+    return typeof value === "string" && !/^[a-z][a-z0-9+.-]*:[/\\]/i.test(value) && value.split(":").length >= 3;
+  }
+
   /** This door's mode, read from `CjsLibrarySOF.lazyData` when the door is made; a host may set it before `Initialize`. */
   lazyData = CjsLibrarySOF.lazyData;
 

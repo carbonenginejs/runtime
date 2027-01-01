@@ -41,6 +41,9 @@ import { BlueFileUtil } from "./BlueFileUtil.js";
 import { IBluePaths } from "../interfaces/IBluePaths.js";
 import { BlueResFileSystemForm } from "../interfaces/IBlueResFileSystem.js";
 import { exposure as be } from "#be";
+import { CjsBlueResFileSystemFetch } from "../io/CjsBlueResFileSystemFetch.js";
+import { BlueResFileSystemRemote } from "../io/BlueResFileSystemRemote.js";
+import { RemoteFileCache } from "../io/RemoteFileCache.js";
 
 const { BYTES, TEXT, STREAM, VALUE } = BlueResFileSystemForm;
 
@@ -163,6 +166,43 @@ export class BluePaths extends IBluePaths
     for (const fileSystem of Object.values(fileSystems))
     {
       if (fileSystem !== null && !this.IsFileSystemRegistered(fileSystem)) this.RegisterFileSystem(fileSystem);
+    }
+  }
+
+  /**
+   * Registers each configured source in order, after loading its indices in order: a fetch file system at the
+   * source's root, behind a remote file system when the source lists indices.
+   * @adapted Browser hosts provide URL roots and complete index locations before Blue startup.
+   * @param {Object<string, {root: string, indices?: string[]}[]>} [fileSources={}] Protocols mapped to ordered sources.
+   * @returns {Promise<void>} Resolves when every source is registered.
+   */
+  async RegisterFileSources(fileSources = {})
+  {
+    for (const [ protocol, sources ] of Object.entries(fileSources))
+    {
+      const FetchFileSystem = class extends CjsBlueResFileSystemFetch
+      {
+        static protocols = [ protocol ];
+      };
+      const RemoteFileSystem = class extends BlueResFileSystemRemote
+      {
+        static protocols = [ protocol ];
+      };
+      for (const source of sources)
+      {
+        const fetchFileSystem = new FetchFileSystem();
+        fetchFileSystem.SetPath(protocol, source.root);
+        if (source.indices === undefined)
+        {
+          this.RegisterFileSystem(fetchFileSystem);
+        }
+        else
+        {
+          const remoteFileSystem = new RemoteFileSystem(new RemoteFileCache(), fetchFileSystem);
+          await remoteFileSystem.LoadIndices(source.indices);
+          this.RegisterFileSystem(remoteFileSystem);
+        }
+      }
     }
   }
 

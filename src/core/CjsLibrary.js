@@ -1,4 +1,4 @@
-import { blue, CjsLoadingObject, RemoteFileCache, BlueResFileSystemRemote, CjsBlueResFileSystemFetch } from "../blue/index.js";
+import { blue, CjsLoadingObject } from "../blue/index.js";
 import { BeClasses } from "#exposure/registry";
 import { CjsOverlay2D } from "./overlay/CjsOverlay2D.js";
 
@@ -112,14 +112,25 @@ export class CjsLibrary
    * @param {object} [options={}] Initialize's options; `library.backends` steers selection.
    * @returns {Promise<CjsLibraryBackend>} The backend, `this.backend`.
    */
-  async AcquireBackend({ library = {}, ...settings } = {})
+  async AcquireBackend(options = {})
+  {
+    await this._Acquire(options);
+    return this.backend;
+  }
+
+  /**
+   * Validates the library section, writes the settings and acquires the backend; AcquireBackend and Initialize share
+   * it, and a second call joins the first acquisition.
+   * @param {object} options Initialize's options.
+   * @returns {Promise<object>} The configuration, with the realized backend's effects.
+   */
+  _Acquire({ library = {}, ...settings })
   {
     const acquisition = LibraryAcquisition(library);
     // The library reads Granny geometry by design, so Carbon's report of each Granny load is off unless a host sets it.
     blue.settings.SetValue("grannyDeprecationLevel", GrannyDeprecationLevel.DO_NOTHING);
     blue.settings.SetValues(settings);
-    await this.backend.Acquire(acquisition);
-    return this.backend;
+    return this.backend.Acquire(acquisition);
   }
 
   /**
@@ -145,16 +156,12 @@ export class CjsLibrary
    *   passes its own, as only the top-level window hears of long animation frames and of the page's user gestures.
    * @returns {Promise<CjsLibrary>} This library.
    */
-  async Initialize({ library = {}, ...settings } = {}, view = globalThis)
+  async Initialize(options = {}, view = globalThis)
   {
     // The library is validated before anything is applied; the settings are written before the backend is made.
-    const acquisition = LibraryAcquisition(library);
-    // The library reads Granny geometry by design, so Carbon's report of each Granny load is off unless a host sets it.
-    blue.settings.SetValue("grannyDeprecationLevel", GrannyDeprecationLevel.DO_NOTHING);
-    blue.settings.SetValues(settings);
-    const configured = await this.backend.Acquire(acquisition);
+    const configured = await this._Acquire(options);
     this._ApplyConfiguration(configured);
-    await this._RegisterFileSources(configured.fileSources);
+    await blue.paths.RegisterFileSources(configured.fileSources);
     this.backend.ConfigureTextureLoads(blue.resMan);
     await blue.Initialize(view);
 
@@ -174,42 +181,6 @@ export class CjsLibrary
     await this.audio.Initialize(view);
     await this.character.Initialize();
     return this;
-  }
-
-  /**
-   * Registers each configured source in order, after loading its indices in order.
-   * @adapted Browser hosts provide URL roots and complete index locations before Blue startup.
-   * @param {object} fileSources Protocols mapped to ordered source descriptions.
-   * @returns {Promise<void>} Resolves when every source is registered.
-   */
-  async _RegisterFileSources(fileSources)
-  {
-    for (const [protocol, sources] of Object.entries(fileSources))
-    {
-      const FetchFileSystem = class extends CjsBlueResFileSystemFetch
-      {
-        static protocols = [protocol];
-      };
-      const RemoteFileSystem = class extends BlueResFileSystemRemote
-      {
-        static protocols = [protocol];
-      };
-      for (const source of sources)
-      {
-        const fetchFileSystem = new FetchFileSystem();
-        fetchFileSystem.SetPath(protocol, source.root);
-        if (source.indices === undefined)
-        {
-          blue.paths.RegisterFileSystem(fetchFileSystem);
-        }
-        else
-        {
-          const remoteFileSystem = new RemoteFileSystem(new RemoteFileCache(), fetchFileSystem);
-          await remoteFileSystem.LoadIndices(source.indices);
-          blue.paths.RegisterFileSystem(remoteFileSystem);
-        }
-      }
-    }
   }
 
   /**
@@ -384,22 +355,12 @@ export class CjsLibrary
    */
   async Fetch(value, { awaitResources = false, ...options } = {})
   {
-    const result = IsDna(value)
+    const result = CjsLibrarySOF.IsDna(value)
       ? await this.sof.BuildFromDNA(value, options)
       : await blue.resMan.Fetch(value, options);
     if (awaitResources && result) await blue.resMan.Watch(result);
     return result;
   }
-}
-
-/**
- * Whether a Fetch value is DNA: a string of at least three `:` parts that is not a `scheme:/` path.
- * @param {string|object} value The Fetch value.
- * @returns {boolean} Whether it is DNA.
- */
-function IsDna(value)
-{
-  return typeof value === "string" && !/^[a-z][a-z0-9+.-]*:[/\\]/i.test(value) && value.split(":").length >= 3;
 }
 
 /**
