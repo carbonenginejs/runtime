@@ -43,9 +43,10 @@ function permutationFixture(unsupportedHigh = false)
                     operandToken(0, [ 0 ]), 0, operandToken(30, [ 0 ]), 1);
             }
             instructions.push(opcodeToken(62, 1));
-            stage.shaderData = blob(buildContainer([ { fourCC: "SHEX", payload: buildShex(instructions, {
-                programType: stage.type === 0 ? 1 : 0
-            }) } ]));
+            const chunks = [ { fourCC: "SHEX", payload: buildShex(instructions, { programType: stage.type === 0 ? 1 : 0 }) } ];
+            // A compiled pixel stage with a UAV carries its output signature, here empty (no element, elements at 8).
+            if (high && unsupportedHigh && stage.type === 1) chunks.push({ fourCC: "OSGN", payload: new Uint8Array(new Uint32Array([ 0, 8 ]).buffer) });
+            stage.shaderData = blob(buildContainer(chunks));
         }
         writer.addBody(index, description);
     }
@@ -303,8 +304,9 @@ test("unsupported selected bodies and strict all-mode fail while supported sibli
         permutation: [ { name: "QUALITY", value: "HIGH" } ], allowFailures: true
     });
     assert.equal(diagnostic.metadata.bodyIndex, 1);
+    // The typed UAV load is at no fragment's own texel, so the pixel UAV proof refuses it.
     assert.deepEqual(diagnostic.glsl.shaders.filter(shader => shader.excluded)
-        .map(shader => shader.excluded.opcodeName), [ "ld_uav_typed" ]);
+        .map(shader => shader.excluded.reason), [ "Pixel UAV access is not supported: address must be int(SV_Position.xy)" ]);
 });
 
 test("Tr2EffectRes on-demand translation caches aliases and propagates unsupported requests", () =>
