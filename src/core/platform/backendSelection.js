@@ -2,7 +2,7 @@
 // browser library must rank supplied APIs and keep probe and device lifetimes apart.
 import { Backend } from "#exposure/meta";
 import { CopyConfiguration, ValidateConfiguration } from "../configurationValues.js";
-import { CjsBackendPreference } from "./backendOptions.js";
+import { CjsBackendPreference, ValidateBackendChoice } from "./backendOptions.js";
 import { ResolveBackendConfiguration } from "./backendConfiguration.js";
 import { CjsLibraryBackendWebgpu } from "../CjsLibraryBackendWebgpu.js";
 import { CjsLibraryBackendWebgl } from "../CjsLibraryBackendWebgl.js";
@@ -15,8 +15,9 @@ export const CjsBackendRejection = Object.freeze({
 
 /**
  * Selects a built-in backend without acquiring a live renderer or publishing settings.
- * Configuration uses backends.given/request, skipEarlyExit, decisionHandler and
- * cacheProbe. The awaited handler receives detached report/configuration containers
+ * `backend` names the one backend to use; `preference` lists graphics backends tried in
+ * that order; with neither, the built-in order. The backends section's skipEarlyExit,
+ * decisionHandler and cacheProbe steer probing. The awaited handler receives detached report/configuration containers
  * and returns {backend, configuration?}; named entries replace, never deep-merge.
  * Required native features/extensions and maximum limits are checked separately
  * from probe failure, so a handler may relax requirements using existing evidence.
@@ -26,28 +27,26 @@ export const CjsBackendRejection = Object.freeze({
  * @param {object} [options] Configuration and host inputs.
  * @param {object} [options.configuration] Standard CjsLibrary configuration.
  * @param {object|null} [options.canvas=null] Presence allows graphics selection; never probed itself.
+ * @param {string[]} [options.preference] Graphics backends in the order to try.
+ * @param {string} [options.backend] The one backend to use, with no fallback; GPU_FREE forces GPU-free.
  * @param {"opaque"|"premultiplied"} [options.alphaMode="opaque"] Probe and live canvas compositing.
  * @param {Function} [options.probe] Per-backend detached evidence producer; defaults to disposable probes.
  * @param {Map|null} [options.cache=null] Caller-owned session cache; clear at shutdown or device loss.
  * @returns {Promise<{report: object, configuration: object}>} Selection and unpublished configuration.
  * @throws {Error} Selection failures carry report and per-candidate reasons. Handler errors propagate unchanged.
  */
-export async function SelectBackend({ configuration = {}, canvas = null, probe = ProbeBackend, cache = null, alphaMode = "opaque" } = {})
+export async function SelectBackend({ configuration = {}, canvas = null, probe = ProbeBackend, cache = null, alphaMode = "opaque", preference, backend } = {})
 {
     ValidateConfiguration(configuration);
+    ValidateBackendChoice(preference, backend);
     let staged = CopyConfiguration(configuration);
     const options = staged.backends ?? {};
     if (!["opaque", "premultiplied"].includes(alphaMode)) throw new TypeError("Invalid canvas alphaMode.");
-    const given = options.given ?? CjsBackendPreference;
-    const request = options.request ?? null;
     const handler = options.decisionHandler ?? null;
-    const gpuFree = canvas === null || request === Backend.GPU_FREE;
-    if (!gpuFree && request !== null && !given.includes(request))
-        throw new TypeError("Requested backend is not in backends.given.");
-    const order = request === null || request === Backend.GPU_FREE ? CjsBackendPreference
-        : [request, ...CjsBackendPreference.filter(name => name !== request)];
-    const ranked = order.filter(name => given.includes(name));
-    const report = { requested: request, suggested: gpuFree ? Backend.GPU_FREE : null,
+    const gpuFree = canvas === null || backend === Backend.GPU_FREE;
+    const ranked = backend === undefined ? preference ?? CjsBackendPreference
+        : backend === Backend.GPU_FREE ? CjsBackendPreference : [ backend ];
+    const report = { requested: backend ?? null, suggested: gpuFree ? Backend.GPU_FREE : null,
         effective: null, committed: false, candidates: [] };
     if (gpuFree) report.candidates.push({ name: Backend.GPU_FREE, probeStatus: "available", rejected: null, error: null, evidence: null });
     for (const name of ranked)

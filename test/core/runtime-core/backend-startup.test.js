@@ -180,7 +180,7 @@ test("AcquireBackend and Initialize share one decision and one realization", asy
 {
     let handled = 0;
     const library = cjs;
-    const configuration = { backends: { request: Backend.GPU_FREE,
+    const configuration = { backend: Backend.GPU_FREE, backends: {
         decisionHandler: () => { handled++; return { backend: Backend.GPU_FREE }; } } };
     t.after(() => library.Shutdown());
     const create = t.mock.method(CjsLibraryBackendStub, "create");
@@ -327,7 +327,7 @@ test("registered settings negotiate before publication and effects reach their s
     const library = cjs;
     t.after(() => library.Shutdown());
     t.after(() => blue.settings.SetValue("shaderModel", "high"));
-    await initialize(library, services(), { canvas: {}, backends: { given: [Backend.WEBGPU], decisionHandler: () =>
+    await initialize(library, services(), { canvas: {}, preference: [Backend.WEBGPU], backends: { decisionHandler: () =>
     {
         blue.settings.SetValue("webgpuTextureCompressionBC", false);
         blue.settings.SetValue("shaderModel", "medium");
@@ -365,7 +365,7 @@ test("Tny attaches the selected stub, and the renderer takes the shaderModel set
     t.after(() => host._Stop());
     t.after(() => blue.settings.SetValue("shaderModel", "high"));
     await host.Initialize({ canvas: { width: 1, height: 1 }, services: services(),
-        configuration: { backends: { request: Backend.GPU_FREE } }, settings: { graphics: { shaderModel: "medium" } } });
+        backend: Backend.GPU_FREE, settings: { graphics: { shaderModel: "medium" } } });
     assert.equal(Tny.instance, host);
     assert.equal(host.backend.name, Backend.GPU_FREE);
     assert.equal(host.backend.GetDecision().committed, true);
@@ -385,7 +385,7 @@ test("Tny tells the device a new canvas size before applying it, so a device mad
     const host = new Tny();
     t.after(() => host._Stop());
     const canvas = { width: 1, height: 1, clientWidth: 3, clientHeight: 2 };
-    await host.Initialize({ canvas, services: services(), configuration: { backends: { request: Backend.GPU_FREE } }, pixelRatio: 1 });
+    await host.Initialize({ canvas, services: services(), backend: Backend.GPU_FREE, pixelRatio: 1 });
 
     host._FitCanvas();
 

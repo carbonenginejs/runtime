@@ -49,6 +49,9 @@ export class CjsLibrary
   /** The one library, set by its construction; a second construction throws. */
   static instance = null;
 
+  /** The backend names a host passes as `library.backend` or in `library.preference`. */
+  static Backend = Backend;
+
   /**
    * Constructs the one library; `cjs` is it. Construction starts nothing.
    *
@@ -150,7 +153,9 @@ export class CjsLibrary
    * @param {object} [options.library={}] Configuration sections over `DefaultConfiguration`, and the backend inputs.
    * @param {object|null} [options.library.canvas=null] The page canvas; none selects GPU-free.
    * @param {"opaque"|"premultiplied"} [options.library.alphaMode="opaque"] Canvas compositing.
-   * @param {string[]} [options.library.preference] Legacy candidate order, mapped to `backends.given` and `request`.
+   * @param {string[]} [options.library.preference] Graphics backends in the order to try, the first that works winning.
+   * @param {string} [options.library.backend] The one backend to use (`CjsLibrary.Backend`); Initialize throws when it
+   *   is unavailable, and GPU_FREE forces GPU-free. Passing it with `preference` throws.
    * @param {object} [options.library.fileSources={}] Protocols mapped to ordered `{ root, indices? }` source arrays.
    * @param {Window|typeof globalThis} [view=globalThis] The top-level window. A host that runs the library in a frame
    *   passes its own, as only the top-level window hears of long animation frames and of the page's user gestures.
@@ -383,9 +388,9 @@ function RequestedConfiguration(configuration)
  * @param {object} library Initialize's `library`.
  * @returns {object} What `CjsLibraryBackend.Acquire` takes.
  */
-function LibraryAcquisition({ canvas, alphaMode, preference, ...configuration })
+function LibraryAcquisition({ canvas, alphaMode, preference, backend, ...configuration })
 {
-  return { canvas, alphaMode, preference, configuration: RequestedConfiguration(configuration) };
+  return { canvas, alphaMode, preference, backend, configuration: RequestedConfiguration(configuration) };
 }
 
 /** The library: the one `CjsLibrary`. */

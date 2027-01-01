@@ -240,7 +240,8 @@ export class Tny
      * @param {object} options Start-up options.
      * @param {HTMLCanvasElement} options.canvas The canvas to draw to.
      * @param {object} [options.resources] `CjsBlueResFileSystemFetch` options (`paths`, `pathResolver`) for `res:`.
-     * @param {string[]} [options.preference] Backends to try, default `["webgpu", "webgl2"]`.
+     * @param {string[]} [options.preference] Backends to try in this order, default `["webgpu", "webgl2"]`.
+     * @param {string} [options.backend] The one backend to use, with no fallback.
      * @param {string|null} [options.scene] An EveSpaceScene resource path; omitted, an empty EveSpaceScene.
      * @param {object} [options.configuration] The library section (`cjs.Initialize`'s `library`); its `effects` replace the
      *   backend's.
@@ -249,7 +250,7 @@ export class Tny
      * @param {number} [options.pixelRatio] Device pixels per CSS pixel, default the window's.
      * @returns {Promise<Tny>} This host.
      */
-    async Initialize({ canvas, resources = null, preference, scene = null, configuration = {}, settings = {},
+    async Initialize({ canvas, resources = null, preference, backend, scene = null, configuration = {}, settings = {},
         alphaMode = "opaque", pixelRatio = globalThis.devicePixelRatio || 1 } = {})
     {
         if (this.library) throw new Error("Tny is already initialized.");
@@ -267,7 +268,7 @@ export class Tny
             const library = this.library = engine.cjs;
             if (resources)
                 configuration = { ...configuration, paths: { ...configuration.paths, tny: new engine.CjsBlueResFileSystemFetch(resources) } };
-            await library.Initialize({ library: { ...configuration, canvas, preference, alphaMode }, ...settings });
+            await library.Initialize({ library: { ...configuration, canvas, preference, backend, alphaMode }, ...settings });
             this.backend = library.backend;
 
             this.driver = engine.createSpaceSceneDriver();

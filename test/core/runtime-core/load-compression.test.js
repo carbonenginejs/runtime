@@ -68,7 +68,7 @@ async function startup(t, { formatProofs = proofs(), features = ["texture-compre
     bytes.set(source.data,148);
     const owners = { resMan: new BlueResMan(), paths: new BluePaths(), os: freshOS() };
     const library = cjs;
-    const sections = { backends: { given: [backend], webgpu: { device: { requiredFeatures: features } } },
+    const sections = { preference: [backend], backends: { webgpu: { device: { requiredFeatures: features } } },
         resMan: { source: { Read: () => bytes } } };
     // Each start of the library in this test, the restarts included, takes this test's library and settings.
     const start = library.Initialize;

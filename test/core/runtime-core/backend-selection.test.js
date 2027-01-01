@@ -11,10 +11,10 @@ function evidence()
         formatProofs: { rgba8unorm: { sample: { status: "proven" }, texture3D: { status: "unproven" } } } };
 }
 
-function fixture(backends = {})
+function fixture({ preference, backend, ...backends } = {})
 {
     const calls = [];
-    return { calls, options: { canvas: {}, configuration: { backends }, probe: async name => { calls.push(name); return evidence(); } } };
+    return { calls, options: { canvas: {}, configuration: { backends }, preference, backend, probe: async name => { calls.push(name); return evidence(); } } };
 }
 
 test("one backend enum serves settings and platform reports; effect path stays webgl", () =>
@@ -37,20 +37,29 @@ test("default selection proves only the first eligible given backend", async () 
     assert.equal(result.report.candidates[0].evidence.formatProofs.rgba8unorm.texture3D.status, "unproven");
 });
 
-test("request ranks first; fallback stays inside given and retains the failure", async () =>
+test("preference is tried in its order; fallback stays inside it and retains the failure", async () =>
 {
-    const { calls, options } = fixture({ request: Backend.WEBGL2 });
+    const { calls, options } = fixture({ preference: [Backend.WEBGL2, Backend.WEBGPU] });
     options.probe = async name => { calls.push(name); if (name === Backend.WEBGL2) throw new Error("context unavailable"); return evidence(); };
     const { report } = await SelectBackend(options);
     assert.deepEqual(calls, [Backend.WEBGL2, Backend.WEBGPU]);
     assert.equal(report.effective, Backend.WEBGPU);
     assert.equal(report.candidates[0].error, "context unavailable");
-    const only = fixture({ given: [Backend.WEBGL2] });
+    const only = fixture({ preference: [Backend.WEBGL2] });
     await SelectBackend(only.options);
     assert.deepEqual(only.calls, [Backend.WEBGL2]);
 });
 
-test("exhausted graphics and empty given never fall back to GPU_FREE", async () =>
+test("backend names the one backend, with no fallback", async () =>
+{
+    const { calls, options } = fixture({ backend: Backend.WEBGL2 });
+    options.probe = async name => { calls.push(name); throw new Error(`${name} failed`); };
+    await assert.rejects(SelectBackend(options), /no backend/);
+    assert.deepEqual(calls, [Backend.WEBGL2]);
+    await assert.rejects(SelectBackend(fixture({ backend: Backend.WEBGL2, preference: [Backend.WEBGL2] }).options), /not both/);
+});
+
+test("exhausted graphics and an empty preference never fall back to GPU_FREE", async () =>
 {
     const { calls, options } = fixture();
     options.probe = async name => { calls.push(name); throw new Error(`${name} failed`); };
@@ -62,7 +71,7 @@ test("exhausted graphics and empty given never fall back to GPU_FREE", async () 
         return true;
     });
     assert.deepEqual(calls, [Backend.WEBGPU, Backend.WEBGL2]);
-    await assert.rejects(SelectBackend(fixture({ given: [] }).options), /no backend/);
+    await assert.rejects(SelectBackend(fixture({ preference: [] }).options), /no backend/);
 });
 
 test("full probing is independent of the handler and preserves every success", async () =>
@@ -113,7 +122,7 @@ test("handler rejection propagates unchanged with no further probes", async () =
     assert.deepEqual(calls, [Backend.WEBGPU]);
 });
 
-test("handler cannot select an unvisited, failed or non-given backend", async () =>
+test("handler cannot select an unvisited, failed or unlisted backend", async () =>
 {
     for (const skipEarlyExit of [false, true])
     {
@@ -122,14 +131,14 @@ test("handler cannot select an unvisited, failed or non-given backend", async ()
         await assert.rejects(SelectBackend(options), /no backend/);
         assert.equal(calls.length, skipEarlyExit ? 2 : 1);
     }
-    await assert.rejects(SelectBackend(fixture({ given: [Backend.WEBGPU], decisionHandler: () => ({ backend: Backend.WEBGL2 }) }).options), /no backend/);
+    await assert.rejects(SelectBackend(fixture({ preference: [Backend.WEBGPU], decisionHandler: () => ({ backend: Backend.WEBGL2 }) }).options), /no backend/);
     await assert.rejects(SelectBackend(fixture({ decisionHandler: () => undefined }).options), /must return/);
 });
 
 test("requirement relaxation reuses successful evidence; it cannot revive failed probes", async () =>
 {
     const patch = { backend: Backend.WEBGPU, configuration: { backends: { require: { limits: { maxTextureDimension2D: 4096 } } } } };
-    const { calls, options } = fixture({ given: [Backend.WEBGPU], require: { limits: { maxTextureDimension2D: 16384 } },
+    const { calls, options } = fixture({ preference: [Backend.WEBGPU], require: { limits: { maxTextureDimension2D: 16384 } },
         decisionHandler: ({ report }) => { assert.equal(report.candidates[0].rejected, "requirements"); return patch; } });
     const result = await SelectBackend(options);
     assert.equal(result.report.candidates[0].rejected, null);
@@ -152,7 +161,7 @@ test("raised requirements and unenabled features reject without a hidden reprobe
 
 test("handler cannot revise selection controls after probing", async () =>
 {
-    for (const configuration of [{ backends: { given: [Backend.WEBGL2] } }, { backends: { skipEarlyExit: true } }])
+    for (const configuration of [{ backends: { cacheProbe: false } }, { backends: { skipEarlyExit: true } }])
         await assert.rejects(SelectBackend(fixture({ decisionHandler: () => ({ backend: Backend.WEBGPU, configuration }) }).options), /selection controls/);
     await assert.rejects(SelectBackend(fixture({ decisionHandler: () => ({ backend: Backend.WEBGPU, configuration: { unknown: {} } }) }).options), /Unsupported configuration/);
 });
@@ -162,7 +171,7 @@ test("GPU_FREE and absent canvas never invoke graphics, even with full probing",
     for (const explicit of [false, true])
     {
         let handled = 0;
-        const { calls, options } = fixture({ skipEarlyExit: true, request: explicit ? Backend.GPU_FREE : null,
+        const { calls, options } = fixture({ skipEarlyExit: true, backend: explicit ? Backend.GPU_FREE : undefined,
             decisionHandler: ({ report }) => { handled++; assert.equal(report.suggested, Backend.GPU_FREE); return { backend: Backend.GPU_FREE }; } });
         if (!explicit) options.canvas = null;
         const { report } = await SelectBackend(options);
@@ -201,7 +210,7 @@ test("session cache keeps evidence detached, reevaluates requirements and never 
 test("failed probes are not cached", async () =>
 {
     let calls = 0;
-    const options = { ...fixture({ given: [Backend.WEBGPU] }).options, cache: new Map(), probe: async () =>
+    const options = { ...fixture({ preference: [Backend.WEBGPU] }).options, cache: new Map(), probe: async () =>
     { if (++calls === 1) throw new Error("temporarily unavailable"); return evidence(); } };
     await assert.rejects(SelectBackend(options), /no backend/);
     await SelectBackend(options);
@@ -210,14 +219,14 @@ test("failed probes are not cached", async () =>
 
 test("invalid backend vocabulary fails before probing", async () =>
 {
-    for (const backends of [{ given: [Backend.WEBGPU, Backend.WEBGPU] }, { given: ["webgl"] }, { skipEarlyExit: 1 },
+    for (const backends of [{ preference: [Backend.WEBGPU, Backend.WEBGPU] }, { preference: ["webgl"] }, { backend: "webgl" },
+        { given: [Backend.WEBGPU] }, { request: Backend.WEBGL2 }, { skipEarlyExit: 1 },
         { report: true }, { require: { limits: { minUniformBufferOffsetAlignment: 4 } } }, { decisionHandler: true }])
     {
         const { calls, options } = fixture(backends);
-        await assert.rejects(SelectBackend(options), /Invalid configuration/);
+        await assert.rejects(SelectBackend(options), /Invalid/);
         assert.deepEqual(calls, []);
     }
-    await assert.rejects(SelectBackend(fixture({ given: [Backend.WEBGPU], request: Backend.WEBGL2 }).options), /not in/);
 });
 
 test("library preparation preserves public configuration and shutdown clears its cache", async () =>
@@ -267,7 +276,7 @@ test("GPU_FREE setting metadata is explicit; unspecified settings still mean eve
 
 test("device overrides are resolved without publication or reprobe, and a settings patch is refused", async () =>
 {
-    const { calls, options } = fixture({ given: [Backend.WEBGPU], decisionHandler: () => ({ backend: Backend.WEBGPU,
+    const { calls, options } = fixture({ preference: [Backend.WEBGPU], decisionHandler: () => ({ backend: Backend.WEBGPU,
         configuration: { effects: { permutations: "all" },
             backends: { webgpu: { device: { requiredFeatures: [], requiredLimits: { maxTextureDimension2D: 8192 } } } } } }) });
     const { report, configuration } = await SelectBackend(options);
@@ -275,14 +284,14 @@ test("device overrides are resolved without publication or reprobe, and a settin
     assert.equal(configuration.effects.permutations, "all");
     assert.deepEqual(calls, [Backend.WEBGPU]);
     // Settings are not a library section: a handler writes them through blue.settings.
-    const refused = fixture({ given: [Backend.WEBGPU], decisionHandler: () => ({ backend: Backend.WEBGPU,
+    const refused = fixture({ preference: [Backend.WEBGPU], decisionHandler: () => ({ backend: Backend.WEBGPU,
         configuration: { settings: { webgpuTextureCompressionBC: false } } }) });
     await assert.rejects(SelectBackend(refused.options), /Unsupported configuration section: settings/);
 });
 
 test("WebGL texture budget lowers each stage independently", async () =>
 {
-    const { options } = fixture({ given: [Backend.WEBGL2], webgl2: { textureUnits: 16 } });
+    const { options } = fixture({ preference: [Backend.WEBGL2], webgl2: { textureUnits: 16 } });
     const { report } = await SelectBackend(options);
     assert.deepEqual(report.candidates[0].configuration.textureUnitBudget, { vertex: 16, pixel: 16 });
 });
@@ -291,7 +300,7 @@ test("handler cannot demand an unenabled device feature or excessive limit", asy
 {
     for (const device of [{ requiredFeatures: ["depth-clip-control"] }, { requiredLimits: { maxTextureDimension2D: 16384 } }])
     {
-        const { calls, options } = fixture({ given: [Backend.WEBGPU], decisionHandler: () => ({ backend: Backend.WEBGPU,
+        const { calls, options } = fixture({ preference: [Backend.WEBGPU], decisionHandler: () => ({ backend: Backend.WEBGPU,
             configuration: { backends: { webgpu: { device } } } }) });
         await assert.rejects(SelectBackend(options), error => error.report.candidates[0].rejected === "requirements");
         assert.equal(calls.length, 1);
@@ -316,7 +325,7 @@ test("real WebGL aggregation preserves setup exceptions through selection", asyn
     assert.equal(platform.webgl.available, false);
     assert.equal(platform.webgl.probeError, reason);
     assert.equal(platform.probeError, reason);
-    await assert.rejects(SelectBackend({ canvas: {}, configuration: { backends: { given: [Backend.WEBGL2] } } }), error =>
+    await assert.rejects(SelectBackend({ canvas: {}, preference: [Backend.WEBGL2] }), error =>
     {
         assert.equal(error.candidates[0].probeStatus, "failed");
         assert.equal(error.candidates[0].rejected, "unproven");
@@ -335,7 +344,7 @@ test("real WebGL aggregation keeps absent contexts distinct from probe exception
     assert.equal(platform.webgl.available, false);
     assert.equal(platform.webgl.probeError, null);
     assert.equal(platform.probeError, null);
-    await assert.rejects(SelectBackend({ canvas: {}, configuration: { backends: { given: [Backend.WEBGL2] } } }), error =>
+    await assert.rejects(SelectBackend({ canvas: {}, preference: [Backend.WEBGL2] }), error =>
     {
         assert.equal(error.candidates[0].probeStatus, "unsupported");
         assert.equal(error.candidates[0].rejected, "unsupported");

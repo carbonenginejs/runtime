@@ -63,10 +63,11 @@ export class CjsLibraryBackend
      * configuration with the selected backend's effect policy in its `effects` section.
      * @adapted Browser backend acquisition replaces the native client's device creation.
      * @param {object} options Acquisition inputs.
-     * @param {object} options.configuration The library configuration; its `backends` section steers selection.
+     * @param {object} options.configuration The library configuration; its `backends` section steers probing.
      * @param {object|null} [options.canvas=null] The page canvas; none selects GPU-free.
      * @param {string} [options.alphaMode="opaque"] Canvas compositing.
-     * @param {string[]} [options.preference] Legacy candidate order, mapped to `backends.given` and `request`.
+     * @param {string[]} [options.preference] Graphics backends in the order to try.
+     * @param {string} [options.backend] The one backend to use, with no fallback.
      * @returns {Promise<object>} The configuration, with the realized backend's effects.
      */
     Acquire(options)
@@ -81,14 +82,9 @@ export class CjsLibraryBackend
      * @param {object} options See Acquire.
      * @returns {Promise<object>} The configuration, with the realized backend's effects.
      */
-    async _Acquire({ configuration, canvas = null, alphaMode = "opaque", preference })
+    async _Acquire({ configuration, canvas = null, alphaMode = "opaque", preference, backend })
     {
-        // Compatibility input for existing callers; configuration is canonical and cannot silently
-        // conflict with a second requested order.
-        if (preference !== undefined && Object.keys(configuration.backends).length)
-            throw new TypeError("Use backends configuration instead of combining it with preference.");
-        if (preference !== undefined) configuration = { ...configuration, backends: { given: preference, request: preference[0] ?? null } };
-        const prepared = await this.Select({ configuration, canvas, alphaMode });
+        const prepared = await this.Select({ configuration, canvas, alphaMode, preference, backend });
         const { report } = prepared;
         const entry = report.candidates.find(candidate => candidate.name === report.effective);
         const Owner = OWNERS[report.effective];

@@ -13,7 +13,7 @@ function evidence()
     };
 }
 
-function fixture(backends = {})
+function fixture({ preference, backend, ...backends } = {})
 {
     const calls = [];
     const probe = async (name, options) =>
@@ -21,7 +21,7 @@ function fixture(backends = {})
         calls.push({ name, alphaMode: options.alphaMode });
         return evidence();
     };
-    return { calls, options: { canvas: {}, configuration: { backends }, probe } };
+    return { calls, options: { canvas: {}, configuration: { backends }, preference, backend, probe } };
 }
 
 test("retains the returned report for realization while readback is detached", async () =>
@@ -158,7 +158,7 @@ test("failed probes retry and selection failure leaves prior decision and error 
     assert.deepEqual(owner.GetDecision(), prior.report);
 
     let attempts = 0;
-    const retry = { canvas: {}, configuration: { backends: { given: [Backend.WEBGL2] } }, probe: async () =>
+    const retry = { canvas: {}, preference: [Backend.WEBGL2], probe: async () =>
     {
         if (++attempts === 1) throw new Error("probe unavailable");
         return evidence();
@@ -178,7 +178,7 @@ test("failed probes retry and selection failure leaves prior decision and error 
 test("ranking, fallback and full probing continue through the actual selector", async () =>
 {
     const owner = new CjsLibraryBackend();
-    const { calls, options } = fixture({ request: Backend.WEBGL2 });
+    const { calls, options } = fixture({ preference: [Backend.WEBGL2, Backend.WEBGPU] });
     options.probe = async name =>
     {
         calls.push(name);
@@ -193,7 +193,7 @@ test("ranking, fallback and full probing continue through the actual selector", 
     const full = fixture({ skipEarlyExit: true });
     await owner.Select(full.options);
     assert.deepEqual(full.calls.map(call => call.name), [Backend.WEBGPU, Backend.WEBGL2]);
-    await assert.rejects(owner.Select({ canvas: {}, configuration: { backends: { given: [] } } }), /no backend/);
+    await assert.rejects(owner.Select({ canvas: {}, preference: [] }), /no backend/);
 });
 
 test("absent canvas and explicit stub do not probe or acquire graphics", async () =>
@@ -202,7 +202,7 @@ test("absent canvas and explicit stub do not probe or acquire graphics", async (
     const probe = () => assert.fail("no graphics probe expected");
     assert.equal((await owner.Select({ probe })).report.effective, Backend.GPU_FREE);
     const result = await owner.Select({ canvas: {}, probe,
-        configuration: { backends: { request: Backend.GPU_FREE, skipEarlyExit: true } } });
+        backend: Backend.GPU_FREE, configuration: { backends: { skipEarlyExit: true } } });
     assert.equal(result.report.effective, Backend.GPU_FREE);
     assert.equal(result.report.committed, false);
     assert.equal(Object.hasOwn(result, "backend"), false);

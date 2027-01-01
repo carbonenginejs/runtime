@@ -27,9 +27,9 @@ function report()
     };
 }
 
-function options(backends = {})
+function options({ preference, backend, ...backends } = {})
 {
-    return { canvas: {}, configuration: { backends } };
+    return { canvas: {}, configuration: { backends }, preference, backend };
 }
 
 test("direct default routing retains cache identity and detached API-specific evidence", async t =>
@@ -91,7 +91,7 @@ test("alpha mode and cache preference preserve default probe boundaries", async 
 {
     const detect = t.mock.method(Tr2PlatformInfo, "Detect", async () => report());
     const cache = new Map();
-    const input = { ...options({ given: [Backend.WEBGL2] }), cache };
+    const input = { ...options({ preference: [Backend.WEBGL2] }), cache };
     await SelectBackend(input);
     await SelectBackend({ ...input, alphaMode: "premultiplied" });
     await SelectBackend(input);
@@ -146,7 +146,7 @@ test("explicit or absent-canvas stub never asks for graphics evidence", async t 
     t.mock.method(Tr2PlatformInfo, "Detect", () => assert.fail("no device probe"));
     const probe = () => assert.fail("no custom probe");
     assert.equal((await SelectBackend({ probe })).report.effective, Backend.GPU_FREE);
-    assert.equal((await new CjsLibraryBackend().Select({ ...options({ request: Backend.GPU_FREE, skipEarlyExit: true }), probe }))
+    assert.equal((await new CjsLibraryBackend().Select({ ...options({ backend: Backend.GPU_FREE, skipEarlyExit: true }), probe }))
         .report.effective, Backend.GPU_FREE);
 });
 
